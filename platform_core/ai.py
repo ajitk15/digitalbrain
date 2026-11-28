@@ -1114,6 +1114,37 @@ def switch_task(request, app, purpose):
     return None
 
 
+#: Tasks "One model for every task" leaves alone: embeddings are OpenAI's, and
+#: Chat searching's point is a model other than chat's.
+KEEP_OWN_MODEL = frozenset({"embeddings", "chat_search"})
+
+
+def shared_model(configs, shown):
+    """What "One model for every task" starts on: the model the tasks it sets use.
+
+    It used to start on the default Claude model whatever the tasks used, so an
+    application moved to another model read as if it had not been. Where the tasks
+    differ, the one most of them use; where none is offered, the default.
+    """
+    offered = {
+        value
+        for _, options in AllModelsForm.base_fields["model_choice"].choices
+        for value, _ in options
+    }
+    counts = {}
+    for purpose in shown:
+        config = configs.get(purpose)
+        if purpose in KEEP_OWN_MODEL or config is None or not config.model:
+            continue
+        value = f"{config.provider}:{config.model}"
+        if value in offered:
+            counts[value] = counts.get(value, 0) + 1
+    if counts:
+        # max keeps the first of a tie, which is the task listed first.
+        return max(counts, key=counts.get)
+    return f"claude:{DEFAULT_MODELS['claude']}"
+
+
 def apply_to_all(request, app, groups):
     """Give every listed task but embeddings one model. None, or the bound form."""
     from .model_catalog import model_label
@@ -1122,11 +1153,9 @@ def apply_to_all(request, app, groups):
     if not form.is_valid():
         return form
     provider, model = form.cleaned_data["model_choice"].split(":", 1)
-    # Not embeddings, which are OpenAI's; not Chat searching, whose point is a
-    # model other than chat's.
     purposes = [
         purpose for _, tasks in groups for purpose, _ in tasks
-        if purpose not in {"embeddings", "chat_search"}
+        if purpose not in KEEP_OWN_MODEL
     ]
     with transaction.atomic():
         rates = model_price(app, provider, model)
@@ -1232,9 +1261,7 @@ def ai_settings(request, pk):
         prefix="budget", initial={"monthly_limit": existing.monthly_limit if existing else None}
     )
     prices = PriceFormSet(prefix="price", initial=price_initial(found))
-    all_form = AllModelsForm(
-        prefix="all", initial={"model_choice": f"claude:{DEFAULT_MODELS['claude']}"}
-    )
+    all_form = AllModelsForm(prefix="all", initial={"model_choice": shared_model(configs, shown)})
     holds_sources = feature_enabled("knowledge", app)
     personal_form = personal_data_form(app) if holds_sources else None
     if request.method == "POST":

@@ -7,6 +7,8 @@ somewhere unexpected, the feature rows it writes, and - importantly - that none
 of it quietly widens access.
 """
 
+import re
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -247,6 +249,21 @@ class ApplicationCreationTests(TestCase):
         # Still reachable, via the sidebar tree that renders on every page.
         self.assertIn(f'href="{reverse("organization", args=[self.org.pk])}"', body)
         self.assertIn('class="org-tree"', body)
+
+    def test_every_level_of_the_tree_starts_expanded(self):
+        """The tree opened only the branch holding the current application, so on
+        the Overview a portfolio sat folded and its products and applications were
+        out of sight. Every level now starts open; a person may still fold one."""
+        portfolio = Portfolio.objects.create(organization=self.org, name="Integrated Care")
+        product = Product.objects.create(portfolio=portfolio, name="CarePath")
+        app = Application.objects.create(product=product, name="Anchor")
+        ApplicationGrant.objects.create(application=app, user=self.admin, role="owner")
+        body = self.client.get(reverse("dashboard")).content.decode()
+        tree = body.split('class="workspace-tree"', 1)[1].split("</nav>", 1)[0]
+        tags = re.findall(r"<details\b[^>]*>", tree)
+        self.assertGreaterEqual(len(tags), 3, tags)
+        self.assertTrue(all(re.search(r"\bopen\b", tag) for tag in tags), tags)
+        self.assertIn(f'href="{reverse("application", args=[app.pk])}"', tree)
 
     def test_the_overview_still_explains_an_empty_workspace(self):
         """Removing the list must not remove the only "you have nothing" guidance."""

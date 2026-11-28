@@ -729,12 +729,19 @@ def described(agent, app):
 @login_required
 @require_GET
 def agents_view(request, pk):
-    """Every agent and how it stands here. Anyone who can open the application."""
+    """Every agent and how it stands here. Anyone who can open the application.
+
+    `?agent=<key>` (repeated) narrows it to those agents: what a badge standing for
+    several opens, so each is one click from its own page. Unknown keys are
+    ignored, and none known lists every agent.
+    """
     from .policy import application_for
 
     app, grant = application_for(request.user, pk)
     from .agent_measurements import latest_by_agent, pack_for
 
+    asked = set(request.GET.getlist("agent"))
+    chosen = [agent for agent in _agents() if agent.key in asked] or _agents()
     latest = latest_by_agent(app)
     rows = [
         {
@@ -745,9 +752,14 @@ def agents_view(request, pk):
             "tools": tools(agent),
             "use": activity(agent, app),
         }
-        for agent in _agents()
+        for agent in chosen
     ]
-    return render(request, "agents.html", {"application": app, "grant": grant, "rows": rows})
+    return render(
+        request,
+        "agents.html",
+        {"application": app, "grant": grant, "rows": rows,
+         "narrowed": len(chosen) < len(_agents())},
+    )
 
 
 @login_required

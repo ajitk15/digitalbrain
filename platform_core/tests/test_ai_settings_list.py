@@ -5,6 +5,7 @@ output price. Six tasks on one model meant pricing that model six times, and a
 wrong copy made that task's cost reports wrong while the others were right.
 """
 
+import re
 import tempfile
 from decimal import Decimal
 from pathlib import Path
@@ -270,6 +271,31 @@ class AISettingsListTests(TestCase):
         self.assertEqual(embeddings.model, "text-embedding-3-small")
         # Rows it had to create start the way a new application's do: on.
         self.assertTrue(configs.get(purpose="reranking").enabled)
+
+    def picked_for_every_task(self):
+        page = self.client.get(self.url).content.decode()
+        select = re.search(r'<select name="all-model_choice".*?</select>', page, re.S).group(0)
+        return re.search(r'<option value="([^"]+)" selected>', select).group(1)
+
+    def test_one_model_for_every_task_starts_on_the_model_the_tasks_use(self):
+        """Every task on Sonnet 5.5 read as Sonnet 5 there: the picker started on
+        the default model, whatever the tasks used."""
+        for purpose in ("chat", "graph_retrieval", "conversation_title"):
+            self.configure(purpose, model="claude-sonnet-5-5")
+        # Chat searching keeps its own model, so it does not count.
+        self.configure("chat_search", model="claude-haiku-5-5")
+        self.assertEqual(self.picked_for_every_task(), "claude:claude-sonnet-5-5")
+
+    def test_where_tasks_differ_it_starts_on_the_one_most_use(self):
+        for purpose in ("chat", "graph_retrieval"):
+            self.configure(purpose, model="claude-opus-5")
+        self.configure("conversation_title", model="claude-sonnet-5-5")
+        self.assertEqual(self.picked_for_every_task(), "claude:claude-opus-5")
+
+    def test_with_no_task_configured_it_starts_on_the_default(self):
+        self.assertEqual(
+            self.picked_for_every_task(), f"claude:{ai.DEFAULT_MODELS['claude']}"
+        )
 
     def test_one_model_for_every_task_takes_only_a_listed_model(self):
         response = self.client.post(self.url, {"purpose": "all", "all-model_choice": "custom"})

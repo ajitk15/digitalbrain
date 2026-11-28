@@ -1240,6 +1240,7 @@
   .ai-task-name { min-width: 0; }
   .ai-task-name strong { font-size: var(--t-14); }
   .ai-task-name .pill { margin: 0 0 0 var(--s-1); vertical-align: 1px; }
+  .ai-task-name .agent-badge { margin-left: var(--s-2); }
   .ai-task-name small { margin-top: 2px; }
   .ai-task-model {
     display: flex;
@@ -3443,6 +3444,9 @@
   .verdict-form small { flex-basis: 100%; }
 
   .guide { max-width: 720px; }
+  /* The agents index is a table, not prose: it takes the page, its lead a reading line. */
+  .guide.agents-page { max-width: none; }
+  .agents-page .guide-lead { max-width: 80ch; }
 
   /* Agents: the badge beside a control that starts one, and its page (`agent_catalog`). */
   .agent-badge { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; padding: 2px 4px 2px 8px; border-radius: 999px; border: 1px solid var(--c-brand-border); background: var(--c-brand-tint); color: var(--c-brand-strong); font-size: var(--t-11); font-weight: 600; line-height: 1.6; white-space: nowrap; }
@@ -3455,6 +3459,7 @@
   .agent-badge-blocked .agent-badge-state { color: var(--c-bad); }
   .agent-badge-off { border-color: var(--c-line); background: var(--c-well); color: var(--c-ink-muted); }
   .agent-badge-off .agent-badge-state { color: var(--c-ink-muted); }
+  .agent-badge-steps { margin-left: -2px; padding: 0 6px; border-radius: 999px; background: var(--c-surface); color: var(--c-ink-2); font-weight: 500; }
   /* On what an agent made: an answer, a draft, a finding, a step, a triage run. */
   .agent-tag { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; margin: 0 4px; padding: 1px 3px 1px 7px; border-radius: 999px; border: 1px solid var(--c-brand-border); background: var(--c-brand-tint); color: var(--c-brand-strong); font-size: var(--t-11); font-weight: 600; letter-spacing: 0; text-transform: none; line-height: 1.5; white-space: nowrap; }
   a.agent-tag:hover { text-decoration: none; border-color: var(--c-brand); }

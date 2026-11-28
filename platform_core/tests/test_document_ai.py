@@ -536,7 +536,7 @@ class DocumentReviewAgentTests(TestCase):
         page = self.client.get(url)
         self.assertContains(page, "Non-functional requirements</a>, line 1:")
         self.assertContains(page, "retained for six years")
-        self.assertContains(page, 'agent-tag')
+        self.assertContains(page, 'agent-badge-steps')
         KnowledgeEntry.objects.filter(pk=self.requirements.pk).update(
             content="Audit records are immutable and retained for seven years."
         )

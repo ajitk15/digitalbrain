@@ -240,13 +240,99 @@ class CatalogTests(TestCase):
             self.assertContains(page, reverse("agent", args=[self.app.pk, agent.key]))
 
     def test_the_badge_sits_where_the_agent_starts_and_opens_as_a_popup(self):
-        screens = (("chat", "chat"), ("learned", "draft-a-fix"), ("plans", "code-factory"))
-        for screen, key in screens:
+        both = escape(self.both())
+        screens = (
+            ("chat", reverse("agent", args=[self.app.pk, "chat"])),
+            ("learned", reverse("agent", args=[self.app.pk, "draft-a-fix"])),
+            # Code Factory runs two agents: one badge for both, never two.
+            ("plans", both),
+        )
+        for screen, link in screens:
             with self.subTest(screen=screen):
                 page = self.client.get(reverse(screen, args=[self.app.pk])).content.decode()
-                link = reverse("agent", args=[self.app.pk, key])
                 self.assertIn('class="agent-badge agent-badge-', page)
-                self.assertRegex(page, rf'href="{link}" data-modal')
+                self.assertIn(f'href="{link}" data-modal', page)
+                self.assertEqual(page.count('class="agent-badge '), 1)
+
+    def both(self):
+        """Where Code Factory's one badge leads: the index narrowed to its two agents."""
+        return reverse("agents", args=[self.app.pk]) + "?agent=gap-analysis&agent=code-factory"
+
+    # One badge per place --------------------------------------------------------
+
+    def test_a_task_or_feature_running_two_agents_shows_one_badge(self):
+        """Code Factory's AI settings task and feature each run gap analysis and
+        Code Factory's own agent, and showed two identical "Agent · On" chips."""
+        settings_page = self.client.get(reverse("ai-settings", args=[self.app.pk]))
+        row = settings_page.content.decode().split('id="task-plan_drafting"', 1)[1]
+        row = row[: row.index("</div>")]
+        self.assertEqual(row.count('class="agent-badge '), 1, row)
+        self.assertIn(">Agents<", row)
+        self.assertIn(escape(self.both()), row)
+        features = self.client.get(reverse("application-features", args=[self.app.pk]))
+        features = features.content.decode()
+        for feature in ("code_factory", "knowledge"):
+            with self.subTest(feature=feature):
+                line = features.split(f'name="feature_{feature}"', 1)[1]
+                line = line[: line.index('class="list-row"')]
+                self.assertEqual(line.count('class="agent-badge '), 1, line)
+
+    def test_no_screen_puts_two_agent_chips_side_by_side(self):
+        """The rest of the application, held to the same rule: a badge is never
+        next to another badge, nor next to its own agent's step tag."""
+        screens = ("ai-settings", "application-features", "plans", "chat", "learned", "agents")
+        for screen in screens:
+            with self.subTest(screen=screen):
+                page = self.client.get(reverse(screen, args=[self.app.pk])).content.decode()
+                self.assertNotRegex(page, r'agent-badge[^"]*"[^>]*>(?:(?!</a>).)*</a>\s*'
+                                    r'(?:</h\d>\s*)?<(?:a|span) class="agent-(?:badge|tag)')
+
+    def test_the_two_agents_agree_or_say_mixed(self):
+        from django.template import Context, Template
+
+        page = Template('{% load agent_badges %}{% agent_badge application "gap-analysis" '
+                        '"code-factory" %}')
+        shown = page.render(Context({"application": self.app}))
+        self.assertIn(">Agents<", shown)
+        self.assertIn("Gap analysis", shown)
+        self.assertIn("Code Factory", shown)
+        def forecast(agent, app):
+            if agent.key == "code-factory":
+                return "one-call", "One call", "No snapshot here."
+            return "on", "On", "Runs as an agent."
+
+        with patch("platform_core.templatetags.agent_badges.status", forecast):
+            mixed = page.render(Context({"application": self.app}))
+        # One asks once and one runs as an agent: neither label is the whole truth.
+        self.assertIn('class="agent-badge-state">Mixed<', mixed)
+        self.assertIn("agent-badge-on", mixed)
+
+    def test_the_narrowed_index_lists_only_the_agents_asked_for(self):
+        page = self.client.get(self.both()).content.decode()
+        listed = {agent.key for agent in agent_catalog.agents()
+                  if reverse("agent", args=[self.app.pk, agent.key]) in page}
+        self.assertEqual(listed, {"gap-analysis", "code-factory"})
+        self.assertIn(f'href="{reverse("agents", args=[self.app.pk])}">every agent', page)
+        # A popup of the agents behind one badge, like one agent's own page: no
+        # Settings menu beside it. The whole index is still a Settings screen.
+        self.assertNotIn('class="settings-sidebar"', page)
+        whole = self.client.get(reverse("agents", args=[self.app.pk]), {"agent": "nobody"})
+        self.assertNotContains(whole, "every agent</a>")
+        self.assertContains(whole, 'class="settings-sidebar"')
+        for agent in agent_catalog.agents():
+            self.assertContains(whole, reverse("agent", args=[self.app.pk, agent.key]))
+
+    def test_a_result_beside_its_badge_counts_its_steps_inside_it(self):
+        from django.template import Context, Template
+
+        page = Template('{% load agent_badges %}{% agent_badge application "code-review" '
+                        'calls=calls %}')
+        for calls in (0, None, "", True):
+            self.assertNotIn("agent-badge-steps",
+                             page.render(Context({"application": self.app, "calls": calls})))
+        shown = page.render(Context({"application": self.app, "calls": 4}))
+        self.assertIn('<span class="agent-badge-steps">4 steps</span>', shown)
+        self.assertNotIn("agent-tag", shown)
 
     # The Agent tag on what an agent made ------------------------------------
 
@@ -353,12 +439,23 @@ class CatalogTests(TestCase):
         ).content.decode()
         self.assertIn("4 steps", page)
         self.assertIn(reverse("agent", args=[self.app.pk, "code-review"]), page)
+        # On the review itself the steps sit inside its badge: one chip, not two.
+        detail = self.client.get(
+            reverse("code-review", args=[self.app.pk, review.pk])
+        ).content.decode()
+        heading = detail[detail.index("AI review"):]
+        heading = heading[: heading.index("</div>")]
+        self.assertEqual(heading.count('class="agent-badge '), 1, heading)
+        self.assertNotIn('class="agent-tag"', heading)
+        self.assertIn('<span class="agent-badge-steps">4 steps</span>', heading)
 
     def test_ai_settings_shows_the_badge_on_every_task_an_agent_runs(self):
         page = self.client.get(reverse("ai-settings", args=[self.app.pk])).content.decode()
-        for key in ("chat", "draft-a-fix", "code-review", "code-factory", "triage"):
+        for key in ("chat", "draft-a-fix", "code-review", "triage"):
             with self.subTest(agent=key):
                 self.assertIn(reverse("agent", args=[self.app.pk, key]), page)
+        # Code Factory's task runs two agents, so its one badge opens both.
+        self.assertIn(escape(self.both()), page)
         row = page[page.index('id="task-conversation_title"'):]
         self.assertNotIn("agent-badge", row[: row.index("</div>")])
 
@@ -400,9 +497,13 @@ class CatalogTests(TestCase):
         templates = Path(__file__).resolve().parents[2] / "templates"
         drawn = {}
         for path in templates.glob("*.html"):
-            pattern = r'agent_(badge|tag) application "([a-z-]+)"'
-            for kind, key in re.findall(pattern, path.read_text(encoding="utf-8")):
-                drawn.setdefault(key, set()).add(kind)
+            pattern = r'agent_(badge|tag) application ((?:"[a-z-]+" ?)+)(calls=)?'
+            for kind, keys, counted in re.findall(pattern, path.read_text(encoding="utf-8")):
+                for key in re.findall(r'"([a-z-]+)"', keys):
+                    drawn.setdefault(key, set()).add(kind)
+                    # A badge beside what its agent made counts that result's steps.
+                    if counted:
+                        drawn[key].add("tag")
         for agent in agent_catalog.agents():
             with self.subTest(agent=agent.key):
                 self.assertTrue(agent.shown)
@@ -419,7 +520,13 @@ class CatalogTests(TestCase):
             with self.subTest(agent=agent.key):
                 row = page[page.index(f'name="feature_{agent.feature}"'):]
                 row = row[: row.index('class="list-row"') if 'class="list-row"' in row else None]
-                self.assertIn(reverse("agent", args=[self.app.pk, agent.key]), row)
+                # One badge a switch: its agent's page, or the index narrowed to
+                # every agent the feature runs.
+                self.assertEqual(row.count('class="agent-badge '), 1, row)
+                shared = len(agent_catalog.for_feature(agent.feature)) > 1
+                link = (f"agent={agent.key}" if shared
+                        else reverse("agent", args=[self.app.pk, agent.key]))
+                self.assertIn(link, row)
 
     def test_api_access_says_the_chat_endpoint_answers_through_the_chat_agent(self):
         page = self.client.get(reverse("api-tokens", args=[self.app.pk]))

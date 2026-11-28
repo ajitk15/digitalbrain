@@ -415,7 +415,11 @@ made none - a single call to the model is not an agent at work. **Every list tha
 a result carries it too**: Chat's conversation list (as text, `link=False`, since each row is
 a link), Code Repos → Reviews, Code Factory's run rows on its home and history, ServiceOps'
 incident list and runs list, Learned's decided table; and AI settings puts each agent's badge
-on the task it runs under (`agent_badge_for`). A list view counts its rows' steps in one query
+on the task it runs under (`agent_badge_for`). **One place, one badge**: agents that start from the same control - Code
+Factory's gap analysis and its own agent, Knowledge's upkeep and document review - share one
+"Agents" badge (`agent_badge application "a" "b"`; "Mixed" when they differ) that opens the
+agents index narrowed to them (`?agent=`), and a badge beside what its agent made counts that
+result's steps inside it (`calls=`) rather than a second chip. A list view counts its rows' steps in one query
 with `agent_catalog.mark(rows, field)`, which sets `agent_calls`, and the tag reads it from the
 row. While chat's agent is searching,
 its "Searching sources" line is labelled Agent by CSS alone (`.chat-tool::before`), so

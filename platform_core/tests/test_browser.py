@@ -1870,6 +1870,48 @@ class PhoneHeaderTests(BrowserTestCase):
 class AgentBadgeTests(BrowserTestCase):
     """The agent badge opens what that agent does as a popup, from the screen it runs on."""
 
+    def test_an_ai_settings_task_name_stands_clear_of_its_badge(self):
+        """"Chat conversation" ran straight into its Agent badge, with no gap."""
+        self.open("ai-settings", self.app.pk)
+        gap = self.page.locator("#task-chat .ai-task-name").evaluate(
+            """(name) => name.querySelector('.agent-badge').getBoundingClientRect().left
+                 - name.querySelector('strong').getBoundingClientRect().right"""
+        )
+        self.assertGreaterEqual(gap, 6)
+        self.assertNoScriptErrors()
+
+    def test_the_agents_table_takes_the_page_width(self):
+        """It sat in half the screen: the guide's 720px reading width held a table."""
+        self.page.set_viewport_size({"width": 1440, "height": 900})
+        self.open("agents", self.app.pk)
+        found = self.page.locator(".agents-page").evaluate(
+            """(page) => ({
+                 table: page.querySelector('.agents-table').getBoundingClientRect().width,
+                 room: page.parentElement.getBoundingClientRect().width,
+                 lead: page.querySelector('.guide-lead').getBoundingClientRect().width,
+               })"""
+        )
+        self.assertGreater(found["table"], found["room"] * 0.95, found)
+        # The lead is prose, still kept to a reading line.
+        self.assertLess(found["lead"], found["table"], found)
+        self.assertNoScriptErrors()
+
+    def test_code_factorys_one_badge_opens_both_of_its_agents(self):
+        """It drew two identical "Agent · On" chips; one now opens the two agents."""
+        self.open("plans", self.app.pk)
+        badges = self.page.locator("h1 a.agent-badge[data-modal]")
+        self.assertEqual(badges.count(), 1)
+        badges.click()
+        dialog = self.page.locator("dialog[open]")
+        dialog.get_by_role("link", name="Gap analysis").wait_for()
+        dialog.get_by_role("link", name="Code Factory").first.wait_for()
+        self.assertEqual(dialog.locator("a.agents-table-name").count(), 2)
+        # The two agents alone, without the Settings menu the index page carries.
+        self.assertEqual(dialog.locator(".settings-sidebar").count(), 0)
+        dialog.locator("[data-modal-close]").click()
+        dialog.wait_for(state="detached")
+        self.assertNoScriptErrors()
+
     def test_the_chat_badge_opens_the_agent_in_a_popup(self):
         self.open("chat", self.app.pk)
         self.page.locator("a.agent-badge[data-modal]").click()
@@ -1907,9 +1949,8 @@ class AgentBadgeTests(BrowserTestCase):
                         "tools": {**totals, "fixed": 2, "checks_met": 60.0,
                                   "tool_calls": 6}},
         })
-        self.open("plans", self.app.pk)
-        # Code Factory's heading carries two badges: gap analysis, then this one.
-        self.page.locator('a.agent-badge[data-modal][href*="/code-factory/"]').click()
+        self.open("agents", self.app.pk)
+        self.page.locator('a.agents-table-name[data-modal][href*="/code-factory/"]').click()
         dialog = self.page.locator("dialog[open]")
         dialog.get_by_role("heading", name="Code Factory agent").wait_for()
         dialog.locator("svg rect.measure-bar.measure-agent").first.wait_for()

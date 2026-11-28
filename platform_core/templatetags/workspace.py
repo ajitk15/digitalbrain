@@ -311,7 +311,6 @@ def organization_tree(context):
             "id": org.pk,
             "name": org.name,
             "portfolios": {},
-            "current": org.pk == org_id,
             "selected": org.pk == org_id and not selected_app,
             "can_create": org.pk in administered,
         }
@@ -336,7 +335,7 @@ def organization_tree(context):
     ):
         branch = tree[portfolio.organization_id]["portfolios"].setdefault(
             portfolio.pk,
-            {"id": portfolio.pk, "name": portfolio.name, "products": {}, "current": False},
+            {"id": portfolio.pk, "name": portfolio.name, "products": {}},
         )
         for product in sorted(portfolio.products.all(), key=lambda item: (item.name, item.pk)):
             branch["products"].setdefault(
@@ -345,7 +344,6 @@ def organization_tree(context):
                     "id": product.pk,
                     "name": product.name,
                     "applications": [],
-                    "current": False,
                 },
             )
 
@@ -380,7 +378,7 @@ def organization_tree(context):
         portfolio = app.product.portfolio
         branch = org["portfolios"].setdefault(
             portfolio.pk,
-            {"id": portfolio.pk, "name": portfolio.name, "products": {}, "current": False},
+            {"id": portfolio.pk, "name": portfolio.name, "products": {}},
         )
         product = branch["products"].setdefault(
             app.product_id,
@@ -388,12 +386,9 @@ def organization_tree(context):
                 "id": app.product_id,
                 "name": app.product.name,
                 "applications": [],
-                "current": False,
             },
         )
         current = bool(app.accessible and selected_app and app.pk == selected_app.pk)
-        branch["current"] |= current
-        product["current"] |= current
         purpose_list = serving.get(app.pk, [])
         purpose = purpose_list[0] if len(purpose_list) == 1 else "both" if purpose_list else ""
         product["applications"].append(

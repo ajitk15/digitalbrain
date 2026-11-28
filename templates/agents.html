@@ -1,14 +1,1 @@
-{% extends 'base.html' %}{% load workspace icons %}{% block title %}Agents · {{ application.name }}{% endblock %}{% block content %}{% comment %}Every agent at a glance (`agent_catalog.agents_view`): one row each - what it does, why tools help it, the tools the harness hands it (`registry.for_scope`), what it did here lately and where it runs. The name opens the agent's own page as a popup; the screen opens where it is started. Settings → AI → Agents, for anyone who can open the application; nothing here starts an agent.{% endcomment %}{% application_nav %}{% settings_page %}
-<div class="guide agent-page">
-<p class="eyebrow">{{ application.name }} / AGENTS</p>
-<h1>Agents</h1>
-<p class="guide-lead">AI that chooses what to read before it answers, through read-only tools. Every step is access-checked, verified and recorded. Open an agent for its limits, safeguards and measurements.</p>
-<div class="table-wrap"><table class="agents-table">
-<thead><tr><th scope="col">Agent</th><th scope="col">What it does, and why tools</th><th scope="col">Tools</th></tr></thead>
-<tbody>{% for row in rows %}<tr>
-<th scope="row"><a class="agents-table-name" href="{% url 'agent' application.pk row.agent.key %}" data-modal>{{ row.agent.name }}</a><span class="agent-badge agent-badge-{{ row.state }}" title="{{ row.detail }}">{% icon "agent" 12 %}<span class="agent-badge-state">{{ row.label }}</span></span>{% if row.measured %}<span class="measure-chip measure-{{ row.measured.verdict }}">Measured: {{ row.measured.get_verdict_display }}</span>{% elif row.measurable %}<span class="measure-chip measure-none">Not measured yet</span>{% endif %}<small class="agents-table-where">In {% if row.screen_url %}<a href="{{ row.screen_url }}">{{ row.agent.screen_label }}</a>{% else %}{{ row.agent.screen_label }}{% endif %} · {% if row.use.runs %}{{ row.use.runs }} run{{ row.use.runs|pluralize }}, {{ row.use.steps }} step{{ row.use.steps|pluralize }}{% else %}no runs{% endif %} in {{ row.use.days }} days</small></th>
-<td class="agents-table-what">{{ row.agent.what }}<small>{{ row.agent.why }}</small></td>
-<td><ul class="agents-table-tools">{% for tool in row.tools %}<li><code title="{{ tool.description }}">{{ tool.name }}</code></li>{% endfor %}</ul></td>
-</tr>{% endfor %}</tbody>
-</table></div>
-</div>{% endsettings_page %}{% endblock %}
+{% extends 'base.html' %}{% load workspace icons %}{% block title %}Agents · {{ application.name }}{% endblock %}{% block content %}{% comment %}Every agent at a glance (`agent_catalog.agents_view`): one row each - what it does, why tools help it, the tools the harness hands it (`registry.for_scope`), what it did here lately and where it runs. The name opens the agent's own page as a popup; the screen opens where it is started. Settings → AI → Agents, for anyone who can open the application; nothing here starts an agent.{% endcomment %}{% if narrowed %}{% include "_agents_index.html" %}{% else %}{% application_nav %}{% settings_page %}{% include "_agents_index.html" %}{% endsettings_page %}{% endif %}{% endblock %}

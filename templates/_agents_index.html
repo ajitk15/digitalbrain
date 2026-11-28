@@ -1,0 +1,14 @@
+{% load icons %}{% comment %}The agents index itself, drawn by `agents.html` inside the Settings frame, or alone when narrowed to the agents one badge stands for - a popup like one agent's own page, with no Settings menu.{% endcomment %}
+<div class="guide agent-page agents-page">
+<p class="eyebrow">{{ application.name }} / AGENTS</p>
+<h1>Agents</h1>
+<p class="guide-lead">AI that chooses what to read before it answers, through read-only tools. Every step is access-checked, verified and recorded. Open an agent for its limits, safeguards and measurements.{% if narrowed %} These are the agents that run here; <a href="{% url 'agents' application.pk %}">every agent</a>.{% endif %}</p>
+<div class="table-wrap"><table class="agents-table">
+<thead><tr><th scope="col">Agent</th><th scope="col">What it does, and why tools</th><th scope="col">Tools</th></tr></thead>
+<tbody>{% for row in rows %}<tr>
+<th scope="row"><a class="agents-table-name" href="{% url 'agent' application.pk row.agent.key %}" data-modal>{{ row.agent.name }}</a><span class="agent-badge agent-badge-{{ row.state }}" title="{{ row.detail }}">{% icon "agent" 12 %}<span class="agent-badge-state">{{ row.label }}</span></span>{% if row.measured %}<span class="measure-chip measure-{{ row.measured.verdict }}">Measured: {{ row.measured.get_verdict_display }}</span>{% elif row.measurable %}<span class="measure-chip measure-none">Not measured yet</span>{% endif %}<small class="agents-table-where">In {% if row.screen_url %}<a href="{{ row.screen_url }}">{{ row.agent.screen_label }}</a>{% else %}{{ row.agent.screen_label }}{% endif %} · {% if row.use.runs %}{{ row.use.runs }} run{{ row.use.runs|pluralize }}, {{ row.use.steps }} step{{ row.use.steps|pluralize }}{% else %}no runs{% endif %} in {{ row.use.days }} days</small></th>
+<td class="agents-table-what">{{ row.agent.what }}<small>{{ row.agent.why }}</small></td>
+<td><ul class="agents-table-tools">{% for tool in row.tools %}<li><code title="{{ tool.description }}">{{ tool.name }}</code></li>{% endfor %}</ul></td>
+</tr>{% endfor %}</tbody>
+</table></div>
+</div>
