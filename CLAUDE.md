@@ -1739,7 +1739,16 @@ a person decides. It is tagged **PHI** when a labelled health identifier is amon
 found (MRN, health plan member number, NHS number, `Patient name:`; `PHI_KINDS`) and
 **PII** otherwise - each needs its label beside the value, so text *about* MRNs is not
 flagged, and `benchmarks/phi-samples.json` holds both kinds of case. Anyone who may change knowledge can restrict; only an owner lifts it; a
-re-import of the same record stays restricted.
+re-import of the same record stays restricted. **Every source says which rules scanned it**
+(`personal_scanned`, `SCAN_VERSION`, migration 0119): one stored before the scan, or before its
+latest pattern, is scanned again by the maintenance lane a batch at a time (`rescan_step`,
+resting while none is left) - raise `SCAN_VERSION` when `PATTERNS` change. **A person can mark
+what the patterns cannot see** (`personal_marked`, PHI or PII: a name with no label, a
+diagnosis in prose): it only raises the tag, never hides a finding (`category(found, marked)`);
+anyone who may change knowledge raises it, only an owner lowers or removes it, audited
+`knowledge.personal_marked`/`_unmarked`, and re-imports and "Convert again" keep it, like a
+restriction. It restricts nothing. The tag is the same on Documents, Tickets and ServiceOps'
+incidents (`source_library.personal`).
 
 **Masking happens once, before a source is stored** (`masking.py`, `PersonalDataPolicy`,
 the Personal data card in AI settings, owner-only, off by default). `workbench.add_knowledge`

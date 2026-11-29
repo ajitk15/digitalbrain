@@ -229,6 +229,7 @@ def maintenance_steps():
     from .partitions import warn_if_due
     from .queue_status import log_if_due
     from .retention import purge_if_due
+    from .sensitivity import rescan_step
     from .slo import read_if_due
 
     # Checking a source is maintenance, not intake: it reads one cheap signal,
@@ -251,6 +252,8 @@ def maintenance_steps():
     # nothing (`policy.applications_for`), so every other reader agrees.
     # Offering what use taught (`learning`): rules over stored records, every ten
     # minutes, so the Attention count is true without anyone opening the inbox.
+    # Scanning sources for personal data that were stored before the scan, or
+    # before its rules changed: a batch at a time, catching up like passages.
     return (
         purge_chat_if_due,
         expire_due,
@@ -261,6 +264,7 @@ def maintenance_steps():
         observe,
         read_if_due,
         backfill_step,
+        rescan_step,
         record_step,
         slim_step,
         purge_if_due,

@@ -108,6 +108,45 @@ def ask_ai_about_document(request, app, grant, entry, action):
     return back_to_source(request, app, entry)
 
 
+def mark_personal_data(request, app, grant, entry, action):
+    """A person's word that a source holds PHI or PII the scan cannot see.
+
+    The scan reads labelled values only, so a bare name or a diagnosis in prose
+    passes it. Like a restriction: anyone who may change knowledge may raise the
+    mark, only an owner may lower or remove it, it covers every revision of the
+    record and later imports keep it. It never hides what the scan found
+    (`sensitivity.category`), and it restricts nothing - that stays its own step.
+    """
+    from django.utils import timezone
+
+    from .sensitivity import rank
+
+    mark = {"mark_pii": "PII", "mark_phi": "PHI"}.get(action, "")
+    if rank(mark) < rank(entry.personal_marked) and grant.role != "owner":
+        raise PermissionDenied
+    with transaction.atomic():
+        KnowledgeEntry.objects.filter(
+            application=app, **({"source": entry.source} if entry.source else {"pk": entry.pk})
+        ).update(
+            personal_marked=mark,
+            personal_marked_by=request.user if mark else None,
+            personal_marked_at=timezone.now() if mark else None,
+        )
+        audit(
+            request.user,
+            "knowledge.personal_marked" if mark else "knowledge.personal_unmarked",
+            entry.pk,
+            app.product.portfolio.organization,
+            details={"as": mark} if mark else None,
+        )
+    messages.success(
+        request,
+        f"Marked as holding {mark}. Restrict it too if no model should read it."
+        if mark else "Mark removed: the tag is the scan's alone again.",
+    )
+    return back_to_source(request, app, entry)
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def knowledge_detail(request, pk, entry_id):
@@ -143,6 +182,8 @@ def knowledge_detail(request, pk, entry_id):
                 else "AI may use this source again.",
             )
             return redirect("knowledge-detail", pk=pk, entry_id=entry.pk)
+        if action in {"mark_pii", "mark_phi", "unmark"}:
+            return mark_personal_data(request, app, grant, entry, action)
         if action == "set_type":
             return set_document_type(request, app, entry)
         if action in {"ai_type", "ai_review"}:
@@ -199,7 +240,8 @@ def knowledge_detail(request, pk, entry_id):
             "source_link": entry.source if entry.source.startswith(("https://", "http://")) else "",
             "versions": graph_usage(app, [entry]).get(str(entry.pk), []),
             "personal_data": personal_summary(entry.personal_data),
-            "personal_category": personal_category(entry.personal_data),
+            "personal_category": personal_category(entry.personal_data, entry.personal_marked),
+            "scan_category": personal_category(entry.personal_data),
             "masked": personal_summary(entry.masked),
             "grant": grant,
         },

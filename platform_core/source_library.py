@@ -48,14 +48,22 @@ def file_type(name):
 
 
 def personal(entry):
-    """The PHI / PII tag for a row: which, and what was found, in words."""
+    """The PHI / PII tag for a row: which, and what was found, in words.
+
+    Shared by Documents, Tickets and ServiceOps' incidents, so a source carries
+    the same tag wherever it is listed. A person's mark raises the tag and says
+    so; it never hides what the scan found."""
     found = entry.personal_data if entry else None
     masked = entry.masked if entry else None
-    if not found and not masked:
+    marked = entry.personal_marked if entry else ""
+    if not found and not masked and not marked:
         return None
+    said = sensitivity.summary(found)
+    if marked:
+        said = f"{said}; marked {marked}" if said else f"marked {marked} by a person"
     return {
-        "category": sensitivity.category(found),
-        "summary": sensitivity.summary(found),
+        "category": sensitivity.category(found, marked),
+        "summary": said,
         "masked": sensitivity.summary(masked or {}),
     }
 

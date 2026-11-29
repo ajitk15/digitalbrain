@@ -3443,6 +3443,8 @@
   .hypothesis-statement { margin: var(--s-2) 0; color: var(--c-ink-2); font-size: var(--t-13); max-width: var(--measure); }
   .verdict-form small { flex-basis: 100%; }
 
+  .personal-mark { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-3); }
+  .personal-mark p { margin: 0; flex-basis: 100%; }
   .guide { max-width: 720px; }
   /* The agents index is a table, not prose: it takes the page, its lead a reading line. */
   .guide.agents-page { max-width: none; }

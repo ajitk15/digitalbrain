@@ -247,6 +247,23 @@ class KnowledgeEntry(models.Model):
     #: What `masking` replaced before the text was stored: {kind: count}. The
     #: values themselves are never kept; `personal_data` is what is still there.
     masked = models.JSONField(default=dict, blank=True)
+    #: The `sensitivity.SCAN_VERSION` that wrote `personal_data`. None - a source
+    #: added before the scan existed, or by a release before this field - or an
+    #: older version is scanned again by the maintenance lane (`sensitivity.rescan`).
+    personal_scanned = models.PositiveSmallIntegerField(null=True, blank=True)
+    #: "PHI" or "PII" when a person said this source holds it: what the patterns
+    #: cannot see, such as a name with no label beside it. It adds a tag and never
+    #: hides one the scan found; anyone who may change knowledge may mark, only an
+    #: owner may lower or remove a mark.
+    personal_marked = models.CharField(
+        max_length=3, blank=True, default="", db_default="",
+        choices=[("PHI", "PHI"), ("PII", "PII")],
+    )
+    personal_marked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    personal_marked_at = models.DateTimeField(null=True, blank=True)
     #: What `source_quality.run` found when the source was added: the rules'
     #: version and each check. Empty until checked; stale rules are re-run on read.
     quality = models.JSONField(default=dict, blank=True)

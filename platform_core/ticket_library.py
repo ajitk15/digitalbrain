@@ -171,7 +171,7 @@ def library(app, grant, request):
     entries = list(
         ticket_entries(app, connectors).order_by("-created_at", "-pk").only(
             "pk", "title", "content", "source", "created_at", "digest", "sensitivity",
-            "personal_data", "masked", "application_id",
+            "personal_data", "personal_marked", "masked", "application_id",
         )
     )
     rows = [describe(entry, read_header(entry.content), connectors) for entry in entries]

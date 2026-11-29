@@ -40,7 +40,7 @@ from django.db import transaction
 
 from digitalbrain.configuration import read_secret
 
-from .sensitivity import CARD, PATTERNS, PHI_KINDS, luhn, scan
+from .sensitivity import CARD, PATTERNS, PHI_KINDS, SCAN_VERSION, luhn, scan
 
 CARD_KIND = "payment card number"
 #: Every kind that can be masked, health identifiers first: they claim their
@@ -275,7 +275,8 @@ def remask(user, app):
                 if entry.masked.get(kind) or found.get(kind)
             }
             entry.personal_data = scan(f"{title}\n{content}")
-            fields = ["title", "content", "digest", "masked", "personal_data"]
+            entry.personal_scanned = SCAN_VERSION
+            fields = ["title", "content", "digest", "masked", "personal_data", "personal_scanned"]
             if entry.document is not None:
                 entry.quality = check_source(
                     content, entry.document.conversion_report, title,

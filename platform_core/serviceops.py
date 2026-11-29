@@ -28,6 +28,7 @@ from .models import (
 )
 from .ranking import stem
 from .services import audit
+from .source_library import personal
 from .workbench import access, add_knowledge
 
 INCIDENT_LIMIT = 100
@@ -779,6 +780,8 @@ def serviceops(request, pk):
                     "last_run": latest.get(entry.pk),
                     "needs_assessment": entry.pk in unassessed,
                     "finished": is_finished(incident_fields),
+                    # The same PHI / PII tag the Tickets tab draws on this record.
+                    "personal": personal(entry),
                 }
             )
         priority = request.GET.get("priority", "")
@@ -850,6 +853,7 @@ def serviceops(request, pk):
             "grant": grant,
             "view": "incidents",
             "selected": selected,
+            "personal_row": {"personal": personal(selected), "entry": selected},
             "fields": fields,
             "priority_tone": priority_tone(fields.get("Priority")),
             "number": fields.get("Number", ""),

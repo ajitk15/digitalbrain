@@ -376,6 +376,13 @@ def supersede(user, app_id, document, content):
     if previous and previous.sensitivity == RESTRICTED:
         entry.sensitivity = RESTRICTED
         entry.save(update_fields=["sensitivity"])
+    # A person's word that it holds personal data: new text of the same document
+    # is the same document, and the scan still cannot see what they saw.
+    if previous and previous.personal_marked:
+        entry.personal_marked = previous.personal_marked
+        entry.personal_marked_by_id = previous.personal_marked_by_id
+        entry.personal_marked_at = previous.personal_marked_at
+        entry.save(update_fields=["personal_marked", "personal_marked_by", "personal_marked_at"])
     # And an owner's word that it is rules: new text of the same document is
     # still the document the work is checked against.
     if previous and previous.rules_by_id:

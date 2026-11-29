@@ -46,7 +46,7 @@ class QuestionForm(forms.Form):
 def add_knowledge(user, app_id, title, content, source="", document=None):
     from .document_ai import cached_type
     from .masking import prepare
-    from .sensitivity import RESTRICTED, STANDARD, scan
+    from .sensitivity import RESTRICTED, SCAN_VERSION, STANDARD, scan
     from .source_quality import run as check_source
 
     app, _ = access(user, app_id, "knowledge", write=True)
@@ -61,6 +61,16 @@ def add_knowledge(user, app_id, title, content, source="", document=None):
             application=app, source=source, sensitivity=RESTRICTED
         ).exists()
     )
+    # So does a person's word that it holds personal data the scan cannot see.
+    marked = (
+        KnowledgeEntry.objects.filter(application=app, source=source)
+        .exclude(personal_marked="")
+        .order_by("-personal_marked_at")
+        .values("personal_marked", "personal_marked_by", "personal_marked_at")
+        .first()
+        if source
+        else None
+    ) or {}
     entry = KnowledgeEntry(
         application=app,
         author=user,
@@ -70,6 +80,10 @@ def add_knowledge(user, app_id, title, content, source="", document=None):
         document=document,
         digest=digest,
         personal_data=scan(f"{title}\n{content}"),
+        personal_scanned=SCAN_VERSION,
+        personal_marked=marked.get("personal_marked", ""),
+        personal_marked_by_id=marked.get("personal_marked_by"),
+        personal_marked_at=marked.get("personal_marked_at"),
         masked=masked,
         # Documents only: a typed note or an imported ticket is not a document,
         # and a ticket has its own score (`ticket_quality`). A type a model

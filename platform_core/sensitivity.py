@@ -74,6 +74,16 @@ PHI_KINDS = frozenset(
 CARD = re.compile(r"(?<![\w-])(?:\d[ -]?){13,19}(?![\w-])")
 #: Enough to judge a source; a million characters of logs is not read twice over.
 SCAN_LIMIT = 200000
+#: The rules' version, stored on each source it scanned (`personal_scanned`).
+#: Raise it when `PATTERNS` change, and every source is scanned again under them.
+SCAN_VERSION = 1
+#: What a person may mark a source as holding, lowest first.
+MARKS = ("PII", "PHI")
+#: Sources the maintenance lane scans again in one step, and how long it waits
+#: after finding none: the query for unscanned sources reads the whole table.
+RESCAN_BATCH = 50
+RESCAN_IDLE_SECONDS = 300
+_rescan_idle_until = 0.0
 
 
 def luhn(digits):
@@ -108,17 +118,78 @@ def scan(text):
     return {kind: count for kind, count in found.items() if count}
 
 
-def category(findings):
+def category(findings, marked=""):
     """"PHI" when a health identifier was found, "PII" for any other personal
-    data, "" for none. A tag on the Sources list, so it says which in one word."""
-    if not findings:
-        return ""
-    return "PHI" if PHI_KINDS & set(findings) else "PII"
+    data, "" for none. A tag on the Sources list, so it says which in one word.
+
+    `marked` is a person's word (`KnowledgeEntry.personal_marked`). It can only
+    raise the tag: a source the scan found PHI in is PHI whatever was marked."""
+    findings = findings or {}
+    if marked == "PHI" or PHI_KINDS & set(findings):
+        return "PHI"
+    if marked == "PII" or findings:
+        return "PII"
+    return ""
+
+
+def rank(mark):
+    """0 for no mark, then each of `MARKS` higher: lowering one is an owner's call."""
+    return MARKS.index(mark) + 1 if mark in MARKS else 0
 
 
 def summary(findings):
     """The findings in words, for the source page: "2 email addresses, 1 date of birth"."""
     return ", ".join(
         f"{count} {kind}{'es' if count > 1 and kind.endswith('ss') else 's' if count > 1 else ''}"
-        for kind, count in sorted(findings.items())
+        for kind, count in sorted((findings or {}).items())
     )
+
+
+def rescan(limit=RESCAN_BATCH):
+    """Scan active sources never scanned, or scanned under older rules. A count.
+
+    A source is scanned when it is added, so these are the ones from before the
+    scan - or before its latest pattern - which nobody would otherwise check
+    until someone ran `manage.py scan_personal_data`. Oldest first, a batch at a
+    time. It records what was found and changes nothing else: no restriction,
+    no mask, no graph rebuild (`personal_data` is not one of `GRAPH_FIELDS`).
+    """
+    from django.db.models import Q
+
+    from .models import KnowledgeEntry
+
+    stale = (
+        KnowledgeEntry.objects.filter(active=True)
+        .filter(Q(personal_scanned__isnull=True) | Q(personal_scanned__lt=SCAN_VERSION))
+        .order_by("created_at", "pk")
+        .only("pk", "title", "content")[:limit]
+    )
+    count = 0
+    for entry in stale:
+        KnowledgeEntry.objects.filter(pk=entry.pk).update(
+            personal_data=scan(f"{entry.title}\n{entry.content}"),
+            personal_scanned=SCAN_VERSION,
+        )
+        count += 1
+    return count
+
+
+def rescan_step():
+    """A maintenance step: True while there were sources to scan.
+
+    With none left it rests `RESCAN_IDLE_SECONDS`, since asking reads the table."""
+    import logging
+    import time
+
+    global _rescan_idle_until
+    if time.monotonic() < _rescan_idle_until:
+        return False
+    count = rescan()
+    if not count:
+        _rescan_idle_until = time.monotonic() + RESCAN_IDLE_SECONDS
+        return False
+    logging.getLogger(__name__).info(
+        "sources scanned for personal data",
+        extra={"event": "personal_data_rescanned", "count": count},
+    )
+    return True

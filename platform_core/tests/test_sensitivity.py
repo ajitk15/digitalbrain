@@ -2,6 +2,7 @@
 
 from io import StringIO
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
@@ -9,6 +10,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from platform_core import sensitivity
 from platform_core.agent_runtime.tools import NOT_FOUND, fetch_source, verify_citations
 from platform_core.graph_ai import graph_citations
 from platform_core.graphs import build_graph, sources_for
@@ -20,7 +22,7 @@ from platform_core.models import (
     OrganizationMember,
     User,
 )
-from platform_core.sensitivity import category, scan, summary
+from platform_core.sensitivity import SCAN_VERSION, category, scan, summary
 from platform_core.workbench import add_knowledge, retrieve
 
 from . import test_documents
@@ -75,6 +77,13 @@ class ScanTests(SimpleTestCase):
         self.assertEqual(category({"email address": 1}), "PII")
         self.assertEqual(category({"email address": 1, "medical record number": 2}), "PHI")
         self.assertEqual(category({}), "")
+
+    def test_a_persons_mark_raises_the_tag_and_never_lowers_it(self):
+        self.assertEqual(category({}, "PII"), "PII")
+        self.assertEqual(category({}, "PHI"), "PHI")
+        self.assertEqual(category({"email address": 1}, "PHI"), "PHI")
+        # A health identifier the scan found is PHI whatever was marked.
+        self.assertEqual(category({"medical record number": 1}, "PII"), "PHI")
 
     def test_summary_reads_as_words(self):
         self.assertEqual(
@@ -218,3 +227,146 @@ class RestrictionTests(TestCase):
         self.secret.refresh_from_db()
         self.assertEqual(self.secret.personal_data, {"email address": 1})
         self.assertEqual(self.secret.sensitivity, "standard")
+
+    # The three gaps: incidents, older sources, what the patterns cannot see ---
+
+    def test_a_new_source_records_which_rules_scanned_it(self):
+        self.assertEqual(self.secret.personal_scanned, SCAN_VERSION)
+
+    def test_older_sources_are_scanned_by_the_maintenance_lane(self):
+        """A source stored before the scan read as holding nothing until someone
+        ran a command; the maintenance lane now catches it up."""
+        from platform_core.document_worker import maintenance_steps
+
+        self.assertIn(sensitivity.rescan_step, maintenance_steps())
+        KnowledgeEntry.objects.update(personal_data={}, personal_scanned=None)
+        retired = add_knowledge(self.owner, self.app.pk, "Old", "Call 020 7946 0958 today.")
+        KnowledgeEntry.objects.filter(pk=retired.pk).update(active=False, personal_scanned=None)
+        self.assertEqual(sensitivity.rescan(), 2)
+        self.secret.refresh_from_db()
+        self.assertEqual(self.secret.personal_data, {"email address": 1})
+        self.assertEqual(self.secret.personal_scanned, SCAN_VERSION)
+        self.assertEqual(self.secret.sensitivity, "standard")
+        # Retired sources are not read again, and nothing is scanned twice.
+        self.assertIsNone(KnowledgeEntry.objects.get(pk=retired.pk).personal_scanned)
+        self.assertEqual(sensitivity.rescan(), 0)
+
+    def test_new_rules_scan_every_source_again(self):
+        KnowledgeEntry.objects.update(personal_data={})
+        with patch.object(sensitivity, "SCAN_VERSION", SCAN_VERSION + 1):
+            self.assertEqual(sensitivity.rescan(), 2)
+            self.assertEqual(sensitivity.rescan(), 0)
+        self.secret.refresh_from_db()
+        self.assertEqual(self.secret.personal_data, {"email address": 1})
+
+    def test_the_lane_rests_when_there_is_nothing_to_scan(self):
+        with patch.object(sensitivity, "_rescan_idle_until", 0.0), patch.object(
+            sensitivity, "rescan", return_value=0
+        ) as rescan:
+            self.assertFalse(sensitivity.rescan_step())
+            self.assertFalse(sensitivity.rescan_step())
+        self.assertEqual(rescan.call_count, 1)
+
+    def mark(self, action, entry=None, user=None):
+        self.client.force_login(
+            user or self.owner, backend="django.contrib.auth.backends.ModelBackend"
+        )
+        return self.client.post(
+            reverse("knowledge-detail", args=[self.app.pk, (entry or self.public).pk]),
+            {"action": action},
+        )
+
+    def test_a_person_marks_what_the_scan_cannot_see(self):
+        """A name with no label passes the scan; a person can say what it holds."""
+        self.assertEqual(self.public.personal_data, {})
+        self.assertEqual(self.mark("mark_phi", user=self.contributor).status_code, 302)
+        self.public.refresh_from_db()
+        self.assertEqual(self.public.personal_marked, "PHI")
+        self.assertEqual(self.public.personal_marked_by, self.contributor)
+        event = AuditEvent.objects.get(action="knowledge.personal_marked")
+        self.assertEqual(event.details, {"as": "PHI"})
+        listed = self.client.get(reverse("documents", args=[self.app.pk]))
+        self.assertContains(listed, "<strong>PHI</strong> marked PHI by a person")
+        page = self.client.get(reverse("knowledge-detail", args=[self.app.pk, self.public.pk]))
+        self.assertContains(page, "Marked as holding PHI by contributor")
+        # It marks; it does not restrict. That stays its own step.
+        self.assertEqual(self.public.sensitivity, "standard")
+
+    def test_anyone_who_writes_raises_a_mark_and_only_an_owner_lowers_it(self):
+        self.assertEqual(self.mark("mark_pii", user=self.viewer).status_code, 403)
+        self.assertEqual(self.mark("mark_pii", user=self.contributor).status_code, 302)
+        self.assertEqual(self.mark("mark_phi", user=self.contributor).status_code, 302)
+        self.assertEqual(self.mark("mark_pii", user=self.contributor).status_code, 403)
+        self.assertEqual(self.mark("unmark", user=self.contributor).status_code, 403)
+        self.assertEqual(self.mark("unmark").status_code, 302)
+        self.public.refresh_from_db()
+        self.assertEqual(
+            (self.public.personal_marked, self.public.personal_marked_by), ("", None)
+        )
+        self.assertTrue(AuditEvent.objects.filter(action="knowledge.personal_unmarked").exists())
+
+    def test_only_a_mark_that_would_raise_the_tag_is_offered(self):
+        """A source the scan already calls PHI was offered "Mark as PHI" and "Mark
+        as PII", neither of which changed anything."""
+        phi = add_knowledge(self.owner, self.app.pk, "Referral", "MRN: RGH-0142857 referred.")
+        self.client.force_login(self.owner, backend="django.contrib.auth.backends.ModelBackend")
+        cases = ((self.public, True, True), (self.secret, True, False), (phi, False, False))
+        for entry, phi_offered, pii_offered in cases:
+            with self.subTest(source=entry.title):
+                page = self.client.get(reverse("knowledge-detail", args=[self.app.pk, entry.pk]))
+                body = page.content.decode()
+                self.assertEqual("Mark as PHI" in body, phi_offered)
+                self.assertEqual("Mark as PII" in body, pii_offered)
+        # A person's PHI mark leaves an owner only the way to remove it.
+        self.mark("mark_phi")
+        page = self.client.get(reverse("knowledge-detail", args=[self.app.pk, self.public.pk]))
+        self.assertNotContains(page, "Mark as P")
+        self.assertContains(page, "Remove the mark")
+
+    def test_a_mark_never_hides_what_the_scan_found(self):
+        self.mark("mark_pii", entry=self.secret)
+        self.mark("unmark", entry=self.secret)
+        page = self.client.get(reverse("knowledge-detail", args=[self.app.pk, self.secret.pk]))
+        self.assertContains(page, "1 email address")
+        self.assertContains(page, 'class="data-tag tag-pii"')
+
+    def test_the_next_import_of_the_same_record_keeps_the_mark(self):
+        self.mark("mark_phi", entry=self.secret)
+        again = add_knowledge(
+            self.owner, self.app.pk, "Patient roster", "Updated roster.",
+            source="https://jira.example/browse/CARE-1",
+        )
+        self.assertEqual(again.personal_marked, "PHI")
+        self.assertEqual(again.personal_marked_by, self.owner)
+
+    def test_serviceops_incidents_carry_the_tag(self):
+        """Incidents were scanned like every source, but their list and page never
+        said so; you had to find the same record under Tickets."""
+        incident = add_knowledge(
+            self.owner, self.app.pk, "Ward pager down",
+            "Ward pager down\n\nType: Incident\nNumber: INC0010001\nState: New\n"
+            "Service: Paging\n\nPatient name: Amara Okonjo could not be paged.",
+            source="https://acme.service-now.com/nav_to.do?uri=incident.do%3Fsys_id%3D1",
+        )
+        quiet = add_knowledge(
+            self.owner, self.app.pk, "Queue alarm",
+            "Queue alarm\n\nType: Incident\nNumber: INC0010002\nState: New\n\n"
+            "Workers time out.",
+            source="https://acme.service-now.com/nav_to.do?uri=incident.do%3Fsys_id%3D2",
+        )
+        self.client.force_login(self.owner, backend="django.contrib.auth.backends.ModelBackend")
+        url = reverse("serviceops", args=[self.app.pk])
+        listed = self.client.get(url, {"show": "all"}).content.decode()
+        row = listed[listed.index("Ward pager down"):]
+        row = row[: row.index("</tr>")]
+        self.assertIn('class="data-tag tag-phi"', row)
+        self.assertIn("<strong>PHI</strong> 1 patient name", row)
+        other = listed[listed.index("Queue alarm"):]
+        self.assertNotIn("data-tag", other[: other.index("</tr>")])
+        page = self.client.get(url, {"incident": str(incident.pk)})
+        self.assertContains(page, 'class="data-tag tag-phi"')
+        self.assertContains(
+            page, f'href="{reverse("knowledge-detail", args=[self.app.pk, incident.pk])}#ai-use"'
+        )
+        quiet_page = self.client.get(url, {"incident": str(quiet.pk)})
+        self.assertNotContains(quiet_page, "data-tag tag-")
