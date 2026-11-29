@@ -652,6 +652,14 @@ filters would otherwise retire each other's imports). Retiring is `active=False`
 the same supersede an updated record performs - nothing is deleted. Leave it
 default-off: under `updated >= -30d`, absence means the ticket is old.
 
+**ServiceNow is read both ways, and its dates as stored** (`sysparm_display_value=all`,
+`connector_kinds.servicenow_fields`/`servicenow_utc`): names and choice labels from the
+display value, every date from the stored value - UTC, written `...T14:05:00Z` - and a date
+alone (`valid_to`) as ISO. Read for display only, a date came in the account's own time zone
+with no offset and was taken as UTC: a Pacific developer instance's incidents opened eight
+hours early. Changing it changes every ServiceNow record's text, so the next import
+supersedes them all.
+
 **Every kind pages, and says whether it read to the end.** GitHub reads up to
 `MAX_PAGES` of issues (a short page is the last, counted before pull requests are
 dropped); ServiceNow reads any table but `incident` to its end the same way, so a

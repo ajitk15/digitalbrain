@@ -202,7 +202,77 @@ class ServiceNowIncidentMappingTests(SimpleTestCase):
             record = servicenow_records(config, "password")[0]
         self.assertIn("Type: Change", record.body)
         self.assertIn("CI: api-1", record.body)
-        self.assertIn("Start: 2026-09-25 08:00:00", record.body)
+        # ServiceNow stores UTC; the header says so.
+        self.assertIn("Start: 2026-09-25T08:00:00Z", record.body)
+
+    def test_dates_are_read_as_stored_in_utc_never_as_the_accounts_display(self):
+        """Under sysparm_display_value=true a date came as display text in the
+        account's own time zone, with no offset, and was read as UTC: a Pacific
+        instance's incidents opened eight hours early. The live reply under
+        `all` - each field both ways - is the shape here."""
+        config = {
+            "base_url": "https://acme.service-now.com",
+            "auth": "basic",
+            "identity": "svc",
+            "table": "incident",
+        }
+
+        def both(display, value):
+            return {"display_value": display, "value": value}
+
+        row = {
+            "sys_id": both("abc123", "abc123"),
+            "number": both("INC0010006", "INC0010006"),
+            "short_description": both("Patient records hang", "Patient records hang"),
+            "description": both("The browser hangs.", "The browser hangs."),
+            "state": both("New", "1"),
+            "priority": both("2 - High", "2"),
+            "cmdb_ci": {
+                "display_value": "carepath-api-blue",
+                "value": "0123",
+                "link": "https://acme.service-now.com/api/now/table/cmdb_ci/0123",
+            },
+            # 14:05 UTC, as a Pacific account sees it.
+            "opened_at": both("2026-11-20 06:05:00", "2026-11-20 14:05:00"),
+            "resolved_at": both("", ""),
+        }
+        with patch("platform_core.connector_kinds.api_json", return_value={"result": [row]}) as api:
+            record = servicenow_records(config, "password")[0]
+        self.assertIn("sysparm_display_value=all", api.call_args.args[0])
+        self.assertEqual(record.external_id, "abc123")
+        self.assertEqual(record.title, "Patient records hang")
+        self.assertIn("Opened: 2026-11-20T14:05:00Z", record.body)
+        self.assertNotIn("06:05", record.body)
+        # Names and labels as a person reads them, never the stored codes.
+        self.assertIn("State: New", record.body)
+        self.assertIn("Priority: 2 - High", record.body)
+        self.assertIn("CI: carepath-api-blue", record.body)
+        self.assertNotIn("0123", record.body)
+        self.assertNotIn("Resolved:", record.body)
+
+    def test_an_articles_valid_to_is_read_as_stored_whatever_the_date_format(self):
+        config = {
+            "base_url": "https://acme.service-now.com",
+            "auth": "basic",
+            "identity": "svc",
+            "table": "kb_knowledge",
+        }
+        row = {
+            "sys_id": {"display_value": "kb-1", "value": "kb-1"},
+            "number": {"display_value": "KB0010001", "value": "KB0010001"},
+            "short_description": {"display_value": "Restart", "value": "Restart"},
+            "text": {"display_value": "<p>Restart the worker.</p>", "value": "<p>x</p>"},
+            "workflow_state": {"display_value": "Published", "value": "published"},
+            "valid_to": {"display_value": "12/31/2026", "value": "2026-12-31"},
+            "sys_updated_on": {"display_value": "11-20-2026 06:05:00",
+                               "value": "2026-11-20 14:05:00"},
+        }
+        with patch("platform_core.connector_kinds.api_json", return_value={"result": [row]}):
+            record = servicenow_records(config, "password")[0]
+        self.assertIn("State: Published", record.body)
+        self.assertIn("Valid to: 2026-12-31", record.body)
+        self.assertIn("Updated: 2026-11-20T14:05:00Z", record.body)
+        self.assertIn("Restart the worker.", record.body)
 
 
 @override_settings(

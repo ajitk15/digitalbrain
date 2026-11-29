@@ -130,8 +130,8 @@ def named(value):
     object with a name. Reading it defensively keeps a malformed record from
     raising where it should simply be reported as unknown.
 
-    ServiceNow is the exception: with `sysparm_display_value=true` a reference
-    field arrives as `{"display_value": ..., "link": ...}` and has no name. Read
+    ServiceNow is the exception: read for display, a reference field arrives as
+    `{"display_value": ..., "link": ...}` and has no name. Read
     only as a name, every incident's Service, CI and assignment group came
     through empty - and ServiceOps matches precedents and changes on exactly
     those, so triage lost its strongest signals without a word.
@@ -643,6 +643,42 @@ def servicenow_token(config, secret):
     return token
 
 
+def servicenow_fields(row):
+    """(shown, stored) for one row read with `sysparm_display_value=all`.
+
+    `all` sends each field as `{"display_value", "value"}` - and a reference
+    `"link"` too. `shown` is what a person reads: a reference's name, a choice's
+    label. `stored` is ServiceNow's own value, which for a date is UTC. Under
+    `true`, which this read before, a date came only as display text in the
+    *account's* time zone with no offset, and was read as UTC: every imported
+    date was off by the account's offset - eight hours on a Pacific developer
+    instance - so the "Opened" a person saw and the window that links a change
+    to its incident were both wrong. A field that is not such an object (an
+    older reply, a test) reads as itself both ways.
+    """
+    shown, stored = {}, {}
+    for key, value in row.items():
+        if isinstance(value, dict) and ("display_value" in value or "value" in value):
+            shown[key] = value.get("display_value")
+            stored[key] = value.get("value")
+        else:
+            shown[key] = stored[key] = value
+    return shown, stored
+
+
+#: ServiceNow's stored date-time: UTC, with no offset written.
+SERVICENOW_UTC = re.compile(r"(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})")
+
+
+def servicenow_utc(value):
+    """A stored date-time as ISO 8601 in UTC - "2026-11-20 14:05:00" becomes
+    "2026-11-20T14:05:00Z", which says its zone to whoever reads it. A date alone
+    (a knowledge article's "valid to") or anything else is returned as given."""
+    value = text(value)
+    match = SERVICENOW_UTC.fullmatch(value)
+    return f"{match[1]}T{match[2]}Z" if match else value
+
+
 def servicenow_records(config, secret):
     base = config["base_url"]
     if config.get("auth") == "oauth":
@@ -722,7 +758,8 @@ def servicenow_records(config, secret):
                 "sysparm_offset": page * MAX_RECORDS,
                 "sysparm_query": encoded_query,
                 "sysparm_fields": ",".join(dict.fromkeys(fields)),
-                "sysparm_display_value": "true",
+                # Both forms of every field: names for people, UTC for dates.
+                "sysparm_display_value": "all",
             }
         )
         payload = api_json(
@@ -731,20 +768,21 @@ def servicenow_records(config, secret):
         batch = payload.get("result") if isinstance(payload, dict) else None
         if not isinstance(batch, list):
             raise ValidationError("ServiceNow returned an unexpected record list.")
-        for row in batch:
-            if not isinstance(row, dict) or not isinstance(row.get("sys_id"), str):
+        for raw in batch:
+            if not isinstance(raw, dict):
+                raise ValidationError("ServiceNow returned an unexpected record.")
+            row, stored = servicenow_fields(raw)
+            if not isinstance(row.get("sys_id"), str):
                 raise ValidationError("ServiceNow returned an unexpected record.")
             if row["sys_id"] not in seen_ids:
-                rows.append(row)
+                rows.append((row, stored))
                 seen_ids.add(row["sys_id"])
         if len(batch) < MAX_RECORDS:
             read_all = True
             break
     records = []
     allowed_groups = {group.casefold() for group in groups}
-    for row in rows:
-        if not isinstance(row, dict) or not isinstance(row.get("sys_id"), str):
-            raise ValidationError("ServiceNow returned an unexpected record.")
+    for row, stored in rows:
         if allowed_groups:
             raw_group = row.get("assignment_group")
             group = (
@@ -768,8 +806,8 @@ def servicenow_records(config, secret):
                     ("CI", named(row.get("cmdb_ci"))),
                     ("Environment", named(row.get("environment"))),
                     ("Assignment group", named(row.get("assignment_group"))),
-                    ("Opened", text(row.get("opened_at"))),
-                    ("Resolved", text(row.get("resolved_at"))),
+                    ("Opened", servicenow_utc(stored.get("opened_at"))),
+                    ("Resolved", servicenow_utc(stored.get("resolved_at"))),
                     ("Close code", named(row.get("close_code"))),
                     ("Close notes", text(row.get("close_notes"))),
                     ("Problem", named(row.get("problem_id"))),
@@ -785,8 +823,8 @@ def servicenow_records(config, secret):
                     ("State", named(row.get("state"))),
                     ("Service", named(row.get("business_service"))),
                     ("CI", named(row.get("cmdb_ci"))),
-                    ("Start", text(row.get("start_date"))),
-                    ("End", text(row.get("end_date"))),
+                    ("Start", servicenow_utc(stored.get("start_date"))),
+                    ("End", servicenow_utc(stored.get("end_date"))),
                     ("Change type", named(row.get("type"))),
                 ]
             )
@@ -800,9 +838,10 @@ def servicenow_records(config, secret):
                     ("Category", named(row.get("kb_category"))),
                     ("Knowledge base", named(row.get("kb_knowledge_base"))),
                     ("CI", named(row.get("cmdb_ci"))),
-                    ("Valid to", text(row.get("valid_to"))),
+                    # A date's display follows the account's format; stored is ISO.
+                    ("Valid to", servicenow_utc(stored.get("valid_to"))),
                     ("Keywords", text(row.get("meta"))),
-                    ("Updated", text(row.get("sys_updated_on"))),
+                    ("Updated", servicenow_utc(stored.get("sys_updated_on"))),
                 ]
             )
             body = f"{state}\n\n{html_text(body)}".strip()
@@ -819,7 +858,7 @@ def servicenow_records(config, secret):
                     endpoint=base,
                     meta=automation_meta((), description),
                     state="Inactive" if active in {"false", "0"} else named(row.get("status")),
-                    last=(text(row.get("sys_updated_on")), ""),
+                    last=(servicenow_utc(stored.get("sys_updated_on")), ""),
                 )
             )
             continue
