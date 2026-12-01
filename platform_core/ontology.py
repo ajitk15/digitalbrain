@@ -221,6 +221,10 @@ class Ontology:
     masked_types: frozenset = frozenset()
     #: Bump when one of the pack's own types or relations changes meaning.
     version: int = 1
+    #: The business capabilities an application serves, one line each
+    #: (`with_capabilities`). Empty for every registry above: they are the
+    #: same prompt, rubric and fingerprint whether capabilities exist or not.
+    capabilities: tuple = ()
 
     def __post_init__(self):
         everything = frozenset(self.types)
@@ -285,7 +289,32 @@ class Ontology:
             f"Every relation is exactly one of these, from subject type to object type: "
             f"{relations}. Use 'references' only when no other relation fits. "
             + self.others
+            + self.capability_sentence()
         )
+
+    def capability_sentence(self):
+        """The capability names the prompt offers, or nothing without any."""
+        if not self.capabilities:
+            return ""
+        return (
+            " A Capability is one of this application's business capabilities, named "
+            "exactly as listed here and only when the quote is about it: "
+            + "; ".join(self.capabilities)
+            + "."
+        )
+
+    @property
+    def plain(self):
+        """True for the core registry with no capabilities: the prompt, rubric and
+        fingerprint every application had before packs."""
+        return not self.key and not self.capabilities
+
+    @property
+    def capability_digest(self):
+        """Eight hex characters naming the capability list, for cache keys."""
+        if not self.capabilities:
+            return ""
+        return hashlib.sha256("\n".join(self.capabilities).encode()).hexdigest()[:8]
 
     def self_phrase(self):
         """"ticket, runbook, incident or change", for the extraction prompt."""
@@ -808,12 +837,80 @@ PACKS = {pack.key: pack for pack in (CORE, US_INSURANCE, HEALTHCARE)}
 CHOICES = [(pack.key, pack.label) for pack in PACKS.values()]
 
 
+#: What a Capability is, as the type list says it.
+CAPABILITY_TYPE = "a business capability the application serves, such as patient scheduling"
+
+#: How the rest of the graph reaches a capability. Added only for an application
+#: mapped to one (`with_capabilities`), so no other prompt changes.
+CAPABILITY_RELATIONS = {
+    "realizes": Relation(
+        _types("Component", "Code", "Requirement", "Control"),
+        frozenset({"Capability"}),
+        ("enables", "delivers", "provides", "implements the capability"),
+    ),
+    "supports": Relation(
+        _types("Runbook", "Ticket", "Incident", "Change"),
+        frozenset({"Capability"}),
+        ("serves", "is used for", "operates"),
+    ),
+}
+
+_DERIVED = {}
+
+
+def with_capabilities(base, lines):
+    """`base` plus a Capability type, its two relations and the names offered.
+
+    `lines` is `Application.capability_names`: blank returns `base` itself, so an
+    application mapped to no capability reads exactly as before. The same base
+    and list always return the same object, as the packs do.
+    """
+    names = tuple(line.strip() for line in (lines or "").splitlines() if line.strip())
+    if not names:
+        return base
+    key = (base.key, names)
+    if key not in _DERIVED:
+        everything = base.any | {"Capability"}
+        relations = {name: rule for name, rule in base.relations.items() if name != "references"}
+        relations |= CAPABILITY_RELATIONS
+        relations["references"] = Relation(
+            everything, everything, base.relations["references"].aliases
+        )
+        _DERIVED[key] = Ontology(
+            key=base.key,
+            label=base.label,
+            description=base.description,
+            types={**base.types, "Capability": CAPABILITY_TYPE},
+            type_aliases={**base.type_aliases, "business capability": "Capability"},
+            relations=relations,
+            self_types=base.self_types,
+            preference=base.preference,
+            others=base.others,
+            domain_relations=base.domain_relations,
+            masked_types=base.masked_types,
+            version=base.version,
+            capabilities=names,
+        )
+    return _DERIVED[key]
+
+
+def for_app(app):
+    """The ontology an application row follows, with no query of its own."""
+    return with_capabilities(PACKS.get(app.ontology or "", CORE), app.capability_names)
+
+
 def for_application(app_id):
-    """The ontology an application follows: its pack, else the core registry."""
+    """The ontology an application follows: its pack, else the core registry,
+    plus the business capabilities it serves."""
     from .models import Application
 
-    key = Application.objects.filter(pk=app_id).values_list("ontology", flat=True).first()
-    return PACKS.get(key or "", CORE)
+    found = (
+        Application.objects.filter(pk=app_id)
+        .values_list("ontology", "capability_names")
+        .first()
+    )
+    key, lines = found or ("", "")
+    return with_capabilities(PACKS.get(key or "", CORE), lines)
 
 
 # ── merging names ────────────────────────────────────────────────────────────

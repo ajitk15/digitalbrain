@@ -81,6 +81,14 @@ def settings_sections(app, grant):
         sections.append(
             ("Industry domain", "application-domain", {"application-domain"}, "graph")
         )
+        sections.append(
+            (
+                "Business capabilities",
+                "application-capabilities",
+                {"application-capabilities"},
+                "network",
+            )
+        )
         if feature_enabled("chat", app):
             sections.append(("Chat history", "chat-settings", {"chat-settings"}, "history"))
         sections.append(("AI settings", "ai-settings", {"ai-settings"}, "sliders"))
@@ -276,6 +284,7 @@ SETTINGS_GROUPS = {
     "application-identity": "Application",
     "application-features": "Application",
     "application-domain": "Application",
+    "application-capabilities": "Application",
     "chat-settings": "Application",
     "ai-settings": "AI",
     "usage": "AI",

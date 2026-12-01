@@ -130,6 +130,12 @@ class Application(NamedResource):
         on_delete=models.SET_NULL,
         related_name="+",
     )
+    #: The business capabilities this application serves, one line each as AI
+    #: extraction names them (`capabilities.prompt_lines`). Written whenever its
+    #: mapping or a mapped capability changes, so the ontology and the graph's
+    #: fingerprint read it with the application row and cost no query of their
+    #: own. Blank - no capability mapped - leaves extraction exactly as it was.
+    capability_names = models.TextField(blank=True, default="", db_default="")
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -139,6 +145,66 @@ class Application(NamedResource):
     @property
     def organization_id(self):
         return self.product.portfolio.organization_id
+
+
+class Capability(models.Model):
+    """One business capability in an organization's hierarchy (`capabilities.py`).
+
+    L1 is a capability with no parent, L2 its children and so on, to any depth.
+    The organization's administrators maintain it; an application's owner maps
+    the application to the capabilities it serves. A capability is retired
+    (`active=False`), never deleted from a screen, because sources and mappings
+    name it.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="capabilities"
+    )
+    #: Removing a parent removes what is under it; only `hierarchy.delete` of
+    #: the organization ever does, since a screen retires and never deletes.
+    parent = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.CASCADE, related_name="children"
+    )
+    #: A short, stable identifier such as "CD.PA.SCH", unique in the organization.
+    code = models.CharField(max_length=40)
+    name = models.CharField(max_length=120)
+    description = models.TextField(blank=True)
+    #: Other words a source or question uses for it, comma separated.
+    keywords = models.CharField(max_length=300, blank=True)
+    position = models.PositiveIntegerField(default=0)
+    active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["position", "code"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["organization", "code"], name="unique_capability_code"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.code} {self.name}"
+
+
+class ApplicationCapability(models.Model):
+    """An application serves a capability, as its owner said."""
+
+    application = models.ForeignKey(
+        Application, on_delete=models.CASCADE, related_name="capability_links"
+    )
+    capability = models.ForeignKey(
+        Capability, on_delete=models.CASCADE, related_name="application_links"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["application", "capability"], name="unique_application_capability"
+            )
+        ]
 
 
 class ApplicationLogo(models.Model):

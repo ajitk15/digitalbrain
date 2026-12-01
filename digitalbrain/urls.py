@@ -9,6 +9,7 @@ from platform_core import (
     authenticator,
     automation_execution,
     benchmark,
+    capability_views,
     chat_views,
     code_docs,
     code_graph,
@@ -20,6 +21,7 @@ from platform_core import (
     graphs,
     knowledge_views,
     learning,
+    portfolio_search,
     release,
     rules,
     scim,
@@ -255,6 +257,11 @@ urlpatterns = [
     path("applications/<uuid:pk>/logo.png", views.application_logo, name="application-logo"),
     path("applications/<uuid:pk>/domain/", graphs.domain_settings, name="application-domain"),
     path(
+        "applications/<uuid:pk>/capabilities/",
+        capability_views.application_capabilities,
+        name="application-capabilities",
+    ),
+    path(
         "applications/<uuid:pk>/onboarding/connectors/",
         views.onboarding_connectors,
         name="onboarding-connectors",
@@ -391,7 +398,13 @@ urlpatterns = [
         name="connector-edit",
     ),
     path("organizations/new/", views.create_organization, name="organization-new"),
+    path("search/", portfolio_search.portfolio_search, name="portfolio-search"),
     path("organizations/<uuid:pk>/", views.organization, name="organization"),
+    path(
+        "organizations/<uuid:pk>/capabilities/",
+        capability_views.organization_capabilities,
+        name="organization-capabilities",
+    ),
     path(
         "organizations/<uuid:pk>/members/", views.organization_members, name="organization-members"
     ),

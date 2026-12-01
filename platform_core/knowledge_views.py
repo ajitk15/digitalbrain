@@ -186,6 +186,10 @@ def knowledge_detail(request, pk, entry_id):
             return mark_personal_data(request, app, grant, entry, action)
         if action == "set_type":
             return set_document_type(request, app, entry)
+        if action == "set_capability":
+            from .capability_views import set_source_capability
+
+            return set_source_capability(request, app, entry)
         if action in {"ai_type", "ai_review"}:
             return ask_ai_about_document(request, app, grant, entry, action)
         if action != "archive":
@@ -196,6 +200,7 @@ def knowledge_detail(request, pk, entry_id):
             audit(request.user, "knowledge.archived", entry.pk, app.product.portfolio.organization)
         messages.success(request, "Source archived. New answers will exclude it.")
         return redirect("knowledge", pk=pk)
+    from .capability_views import panel as capability_panel
     from .document_ai import panel as document_ai_panel
     from .document_types import CHOICES as TYPE_CHOICES
     from .sensitivity import category as personal_category
@@ -239,6 +244,7 @@ def knowledge_detail(request, pk, entry_id):
             "ticket_description": description,
             "source_link": entry.source if entry.source.startswith(("https://", "http://")) else "",
             "versions": graph_usage(app, [entry]).get(str(entry.pk), []),
+            "capability": capability_panel(app, entry),
             "personal_data": personal_summary(entry.personal_data),
             "personal_category": personal_category(entry.personal_data, entry.personal_marked),
             "scan_category": personal_category(entry.personal_data),

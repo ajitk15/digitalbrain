@@ -270,6 +270,16 @@ class KnowledgeEntry(models.Model):
     #: The kind of document a person said this is, a `document_types` key. Blank
     #: means the type the rules detect, which `quality` records either way.
     document_type = models.CharField(max_length=40, blank=True)
+    #: The business capability a person said this source serves. Empty means
+    #: the one the rules detect, if any (`capabilities.of`). Not a graph field:
+    #: setting it rebuilds nothing.
+    capability = models.ForeignKey(
+        "platform_core.Capability",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
     #: The owner who said the work must be checked against this source (`rules.py`).
     #: Empty means it is knowledge only. A rule only adds a check.
     rules_by = models.ForeignKey(
@@ -465,6 +475,9 @@ class KnowledgeGraph(models.Model):
     )
     #: Why the last version did not publish itself, or that it did.
     auto_publish_note = models.CharField(max_length=300, blank=True, default="", db_default="")
+    #: An owner let answers rank sources of the question's business capability
+    #: first (`capabilities.boost`). Off, the default, ranks exactly as before.
+    capability_ranking = models.BooleanField(default=False, db_default=False)
     updated_at = models.DateTimeField(auto_now=True)
 
 

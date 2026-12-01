@@ -301,6 +301,54 @@
    "better": "lower",
    "tolerance": 15.0,
    "value": 4.8
+  },
+  "capability_agreement": {
+   "aspect": "Capabilities",
+   "label": "Labelled documents tagged as a person would",
+   "unit": "%",
+   "better": "higher",
+   "tolerance": 0,
+   "value": 92.9
+  },
+  "capability_mistagged": {
+   "aspect": "Capabilities",
+   "label": "Labelled documents tagged with another capability",
+   "unit": "",
+   "better": "lower",
+   "tolerance": 0,
+   "value": 0
+  },
+  "capability_graph_mrr": {
+   "aspect": "Capabilities",
+   "label": "Graph answers with capability ranking on (MRR)",
+   "unit": "",
+   "better": "higher",
+   "tolerance": 0.005,
+   "value": 0.781
+  },
+  "capability_keyword_mrr": {
+   "aspect": "Capabilities",
+   "label": "Keyword answers with capability ranking on (MRR)",
+   "unit": "",
+   "better": "higher",
+   "tolerance": 0.005,
+   "value": 0.766
+  },
+  "capability_ranked_worse": {
+   "aspect": "Capabilities",
+   "label": "Questions ranked worse with capability ranking on",
+   "unit": "",
+   "better": "lower",
+   "tolerance": 0,
+   "value": 4
+  },
+  "capability_rows_same": {
+   "aspect": "Capabilities",
+   "label": "Answers from rows identical to memory, ranking on",
+   "unit": "%",
+   "better": "exact",
+   "tolerance": 0,
+   "value": 100.0
   }
  },
  "details": {
@@ -580,6 +628,258 @@
   ],
   "cost": {
    "first_run_calls": 25
+  },
+  "capabilities": {
+   "tags": [
+    {
+     "source": "02-design/adr/0002-static-token-directory.md",
+     "label": "SEC.AUTH",
+     "tag": null
+    },
+    {
+     "source": "02-design/adr/0004-fhir-profile-scope.md",
+     "label": "PD.EXP",
+     "tag": "PD.EXP"
+    },
+    {
+     "source": "02-design/security-design.docx",
+     "label": "SEC",
+     "tag": "SEC"
+    },
+    {
+     "source": "05-release/deployment-runbook.md",
+     "label": "OPS.REL",
+     "tag": "OPS.REL"
+    },
+    {
+     "source": "05-release/release-plan.docx",
+     "label": "OPS.REL",
+     "tag": "OPS.REL"
+    },
+    {
+     "source": "06-operate/incident-2026-08-14-postmortem.docx",
+     "label": "OPS.INC",
+     "tag": "OPS.INC"
+    },
+    {
+     "source": "06-operate/service-level-objectives.xlsx",
+     "label": "OPS.SLO",
+     "tag": "OPS.SLO"
+    },
+    {
+     "source": "07-govern/change-management.docx",
+     "label": "GOV.CHG",
+     "tag": "GOV.CHG"
+    },
+    {
+     "source": "07-govern/hipaa-control-matrix.xlsx",
+     "label": "GOV",
+     "tag": "GOV"
+    },
+    {
+     "source": "07-govern/risk-register.xlsx",
+     "label": "GOV.RISK",
+     "tag": "GOV.RISK"
+    },
+    {
+     "source": "08-quality-samples/escalation-policy.md",
+     "label": "OPS.INC",
+     "tag": "OPS.INC"
+    },
+    {
+     "source": "01-requirements/business-requirements.docx",
+     "label": null,
+     "tag": null
+    },
+    {
+     "source": "02-design/architecture.html",
+     "label": null,
+     "tag": null
+    },
+    {
+     "source": "04-test/test-plan.docx",
+     "label": null,
+     "tag": null
+    }
+   ],
+   "questions": [
+    {
+     "question": "Is patient consent checked before a FHIR export?",
+     "off": [
+      1,
+      1
+     ],
+     "on": [
+      1,
+      1
+     ]
+    },
+    {
+     "question": "Why can a partner download records of people who said no?",
+     "off": [
+      3,
+      null
+     ],
+     "on": [
+      3,
+      null
+     ]
+    },
+    {
+     "question": "What limits the page size of patient search?",
+     "off": [
+      1,
+      1
+     ],
+     "on": [
+      1,
+      1
+     ]
+    },
+    {
+     "question": "Why did the service fail on 14 August?",
+     "off": [
+      null,
+      1
+     ],
+     "on": [
+      null,
+      1
+     ]
+    },
+    {
+     "question": "Which log line leaks the patient name and date of birth?",
+     "off": [
+      1,
+      1
+     ],
+     "on": [
+      1,
+      1
+     ]
+    },
+    {
+     "question": "Are referral status changes written to the audit trail?",
+     "off": [
+      1,
+      1
+     ],
+     "on": [
+      1,
+      1
+     ]
+    },
+    {
+     "question": "What should an auditor see when reading a patient record?",
+     "off": [
+      1,
+      4
+     ],
+     "on": [
+      1,
+      4
+     ]
+    },
+    {
+     "question": "How is login protected against credential stuffing?",
+     "off": [
+      4,
+      3
+     ],
+     "on": [
+      1,
+      1
+     ]
+    },
+    {
+     "question": "Which deployment names does the operations runbook use?",
+     "off": [
+      3,
+      2
+     ],
+     "on": [
+      6,
+      null
+     ]
+    },
+    {
+     "question": "How is a release deployed and rolled back?",
+     "off": [
+      1,
+      1
+     ],
+     "on": [
+      1,
+      1
+     ]
+    },
+    {
+     "question": "Why was SQLite chosen for release one?",
+     "off": [
+      1,
+      1
+     ],
+     "on": [
+      1,
+      1
+     ]
+    },
+    {
+     "question": "How are API tokens issued and rotated?",
+     "off": [
+      8,
+      5
+     ],
+     "on": [
+      null,
+      null
+     ]
+    },
+    {
+     "question": "Which HIPAA controls are not implemented?",
+     "off": [
+      1,
+      1
+     ],
+     "on": [
+      1,
+      1
+     ]
+    },
+    {
+     "question": "What availability target does the service commit to?",
+     "off": [
+      1,
+      2
+     ],
+     "on": [
+      1,
+      1
+     ]
+    },
+    {
+     "question": "What does minimum necessary disclosure require?",
+     "off": [
+      1,
+      1
+     ],
+     "on": [
+      1,
+      1
+     ]
+    },
+    {
+     "question": "Which risks are still open?",
+     "off": [
+      6,
+      null
+     ],
+     "on": [
+      1,
+      1
+     ]
+    }
+   ]
   }
  }
 }

@@ -388,6 +388,10 @@ def supersede(user, app_id, document, content):
     if previous and previous.rules_by_id:
         entry.rules_by_id, entry.rules_at = previous.rules_by_id, previous.rules_at
         entry.save(update_fields=["rules_by", "rules_at"])
+    # And the business capability a person said it serves.
+    if previous and previous.capability_id:
+        entry.capability_id = previous.capability_id
+        entry.save(update_fields=["capability"])
     # So does the type a person set: new text of the same document is the same
     # kind of document, and checking it as whatever the rules guess would undo them.
     if previous and previous.document_type:
