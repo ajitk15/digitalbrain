@@ -114,6 +114,8 @@ class PlatformMetricTests(Measured, TestCase):
             "http.route": "applications/<uuid:pk>/documents/",
             "http.response.status_code": 200,
             "digitalbrain.streamed": False,
+            # Which way in, chosen by the route's name (`usage_surface.surface_of`).
+            "digitalbrain.surface": "browser",
         })
         self.assertEqual(point.count, 1)
         self.assertEqual(tuple(point.explicit_bounds), metrics.SECONDS)

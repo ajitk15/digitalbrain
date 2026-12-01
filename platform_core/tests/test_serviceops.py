@@ -20,6 +20,7 @@ from platform_core.models import (
     TriageHypothesis,
     TriageRun,
     TriageVerdict,
+    UsageCount,
 )
 from platform_core.serviceops import fingerprint, priority_tone
 from platform_core.serviceops_triage import _parsed_hypotheses, _score, redact
@@ -327,6 +328,15 @@ class ServiceOpsViewTests(TestCase):
             source="https://acme.service-now.com/nav_to.do?uri=incident.do%3Fsys_id%3D123",
         )
 
+    def test_pressing_triage_is_counted_as_browser_use(self):
+        incident = self.incident("Queue timeout")
+        with patch("platform_core.graph_ai.graph_citations", return_value=[]):
+            self.triage(incident)
+        self.assertEqual(
+            list(UsageCount.objects.values_list("application", "surface", "action", "count")),
+            [(self.app.pk, "browser", "triage", 1)],
+        )
+
     def test_imported_incident_number_appears_in_list_and_detail(self):
         incident = self.incident("Test incident", number="INC0010001", priority="4 - Low")
         response = self.client.get(self.url)
@@ -613,6 +623,12 @@ class ServiceOpsViewTests(TestCase):
         self.assertEqual(tool.status_code, 200)
         self.assertEqual(tool.json()["result"]["structuredContent"]["id"], run_id)
         ai.assert_not_called()
+        # Counted by surface, once each: the triage API's run and the MCP tool
+        # call; reading the brief over REST starts nothing and counts nothing.
+        self.assertEqual(
+            sorted(UsageCount.objects.values_list("surface", "action", "count")),
+            [("mcp", "tool_call", 1), ("triage_api", "triage", 1)],
+        )
         foreign = reverse("api-triage-brief", args=[self.other.pk, run_id])
         self.assertEqual(
             self.client.get(foreign, headers={"Authorization": f"Bearer {secret}"}).status_code, 401

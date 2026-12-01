@@ -16,6 +16,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
+from . import usage_surface
 from .api_auth import ApiError, authenticate
 from .automation_adapters import ADAPTERS, LOCAL_JOBS, LaunchUnknown
 from .connector_kinds import https_base
@@ -376,6 +377,7 @@ def execution_api(request, reference, run_id=None):
             raise ApiError("Provide a JSON object.")
         run = queue_execution(user, app.pk, data.get("automation_id"), data.get("connection_id"),
                               data.get("request_key"), data.get("incident_id"))
+        usage_surface.count(app.pk, "automation_api", "automation")
         return JsonResponse(run_payload(run), status=202)
     except ApiError as exc:
         return JsonResponse({"error": {"code": exc.code, "message": exc.message}},

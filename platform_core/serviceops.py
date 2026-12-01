@@ -17,7 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import agent_catalog, sorting
+from . import agent_catalog, sorting, usage_surface
 from .models import (
     AutomationRun,
     Connector,
@@ -753,6 +753,7 @@ def serviceops(request, pk):
             run = queue_run(request.user, app.pk, incident)
         except ValidationError:
             raise Http404 from None
+        usage_surface.count(app.pk, "browser", "triage")
         return redirect(incident_url(app, incident.pk, run.pk))
 
     incident_id = request.GET.get("incident", "").strip()

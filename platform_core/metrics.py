@@ -63,6 +63,7 @@ INSTRUMENTS = {
     "http.server.request.duration": instrument(
         "histogram", "s", "How long a request took until its view returned.",
         "http.request.method", "http.route", "http.response.status_code", "streamed",
+        "surface",
     ),
     "digitalbrain.lane.step.duration": instrument(
         "histogram", "s", "How long a lane step that did work took.",

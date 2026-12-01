@@ -23,6 +23,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
+from . import usage_surface
 from .api_auth import ApiError, authenticate
 from .models import TriageRun
 from .serviceops_triage import brief_payload
@@ -171,6 +172,7 @@ def graph_search(request, reference):
         app.product.portfolio.organization,
         details={"token": token.name, "version": payload["version"], "results": payload["count"]},
     )
+    usage_surface.count(app.pk, "rest", "search")
     return JsonResponse(payload)
 
 
@@ -245,6 +247,7 @@ def mcp(request, reference):
                 if not run:
                     raise ValidationError("No such triage run.")
                 payload = brief_payload(run, user)
+                usage_surface.count(app.pk, "mcp", "tool_call")
             except (PermissionDenied, Http404, ValueError, ValidationError):
                 return rpc_result(
                     request_id,
@@ -285,6 +288,7 @@ def mcp(request, reference):
                 "results": payload["count"],
             },
         )
+        usage_surface.count(app.pk, "mcp", "tool_call")
         return rpc_result(
             request_id,
             {

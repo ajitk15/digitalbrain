@@ -1340,6 +1340,30 @@ and `slo` in the browser), Settings and Audit, as `platform_tabs.html` on each.
 Platform administrators see every control-plane event in the audit log
 (`services.control_plane`) and who holds which grant, names and roles only.
 
+**Which way in people use is counted in the database, not inferred** (`usage_surface.py`,
+`UsageCount`, migration 0122, PS-03). Metrics go to a collector the console cannot read,
+and the audit trail missed the triage API and wrote a browser `chat.answered` beside every
+non-streamed API question, so neither could say whether a dedicated screen still earns its
+cost. `count(app, surface, action)` adds one to a row a day per application, surface
+(`SURFACES`: browser, rest, mcp, chat_api, triage_api, automation_api) and action
+(`ACTIONS`) - a number, never who asked or what. It is called **once, where each use is
+accepted, by the code that knows its surface**: REST search, an MCP tool call (not the
+handshake), the chat API (streamed or not), the triage API, an automation invoked through
+the API, and in the browser a chat question (sent, streamed, edited or regenerated - in
+`chat_views`, never in `workbench.answer_question`, which the API shares), a triage
+pressed and a Code Factory run started. A refusal counts nothing. It never fails or slows
+its caller: an `F()` update in a savepoint of its own, a create that lost the race adds
+to the winner's row, and any error is logged `usage_count_failed` by class name. The table
+is SECURED like every table with a required application, and goes with an application
+deleted. Administration → Operations shows `report()`: the last 30 days by surface - uses,
+share, applications, against the 30 before - and no application's name. The request
+metric carries `surface` too (`digitalbrain.surface`, from the route's **name** through
+`surface_of`, so a closed set; SCIM is `provisioning`). A new way in is a `SURFACES` word,
+a `ROUTE_PREFIXES` row and one `count` where it is accepted.
+`documentation/engineering/surfaces-and-integrations.md` says what each surface is for,
+how to connect an IDE over MCP, the Teams and Jira pilots over the chat API (one token, a
+user, no new permission model; not built) and how to decide from these counts.
+
 ## Graph lifecycle
 
 Generate → draft → publish. The background worker keeps the **structural** graph current for

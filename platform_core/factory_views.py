@@ -24,7 +24,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from . import agent_catalog
+from . import agent_catalog, usage_surface
 from .model_catalog import MODEL_CHOICES
 from .models import (
     AIConfiguration,
@@ -69,6 +69,7 @@ def plans(request, pk):
             # is an answer to give the person now, not a 500.
             messages.error(request, " ".join(error.messages))
             return redirect("plans", pk=pk)
+        usage_surface.count(app.pk, "browser", "factory_run")
         messages.success(
             request,
             f"Queued analysis of {entry.title}. Its stages appear below as it runs.",
@@ -284,6 +285,7 @@ def ticket_new(request, pk):
         except ValidationError as refusal:
             error = " ".join(refusal.messages)
         else:
+            usage_surface.count(app.pk, "browser", "factory_run")
             messages.success(
                 request,
                 f"Queued analysis of {run.ticket_title}. Its stages appear below as it runs.",

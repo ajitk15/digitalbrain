@@ -72,6 +72,8 @@ ATTRIBUTES = frozenset({
     "digitalbrain.mode",
     "digitalbrain.objective",
     "digitalbrain.currency",
+    # A word from `usage_surface.ROUTE_SURFACES`, chosen by the route's name.
+    "digitalbrain.surface",
     "error.type",
 })
 METHODS = frozenset({"GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"})
@@ -144,6 +146,7 @@ SHORT = {
     "mode": "digitalbrain.mode",
     "objective": "digitalbrain.objective",
     "currency": "digitalbrain.currency",
+    "surface": "digitalbrain.surface",
 }
 
 
@@ -374,7 +377,7 @@ class TelemetryMiddleware:
     def __call__(self, request):
         if not enabled():
             return self.get_response(request)
-        from . import metrics
+        from . import metrics, usage_surface
 
         method = request.method if request.method in METHODS else "_OTHER"
         started = time.monotonic()
@@ -390,6 +393,8 @@ class TelemetryMiddleware:
                 traced.rename(f"{method} {route}")
             pk = (getattr(match, "kwargs", None) or {}).get("pk")
             streamed = bool(getattr(response, "streaming", False))
+            # Which way in, by the route's name - never the path a caller wrote.
+            surface = usage_surface.surface_of(getattr(match, "url_name", None))
             traced.set(**{
                 "http.route": route or None,
                 "http.response.status_code": response.status_code,
@@ -397,6 +402,7 @@ class TelemetryMiddleware:
                 "application_id": pk if APPLICATION_ROUTE.match(route)
                 and isinstance(pk, uuid.UUID) else None,
                 "streamed": streamed,
+                "surface": surface,
             })
             # Until the view returned: a stream's own length is the answer's.
             metrics.record(
@@ -407,6 +413,7 @@ class TelemetryMiddleware:
                     "http.route": route or "unmatched",
                     "http.response.status_code": response.status_code,
                     "streamed": streamed,
+                    "surface": surface,
                 },
             )
             return response

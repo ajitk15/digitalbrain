@@ -28,6 +28,7 @@ from platform_core.models import (
     KnowledgeEntry,
     OperationsGraph,
     OpsNode,
+    UsageCount,
 )
 from platform_core.workbench import add_knowledge
 
@@ -184,6 +185,11 @@ class LocalExecutionTests(LocalFixture, TestCase):
             response.json()["id"]]), HTTP_AUTHORIZATION=f"Bearer {token}")
         self.assertEqual(receipt.json()["status"], "succeeded")
         self.assertEqual(receipt.json()["result"]["verification"], "passed")
+        # The refused call and the read count nothing; the invocation counts once.
+        self.assertEqual(
+            list(UsageCount.objects.values_list("surface", "action", "count")),
+            [("automation_api", "automation", 1)],
+        )
 
 
 class AWXExecutionTests(TestCase):

@@ -24,7 +24,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from . import agent_catalog, metrics
+from . import agent_catalog, metrics, usage_surface
 from .agent_runtime import streaming
 from .models import AIConfiguration, ChatConversation, ChatMessage
 from .services import audit
@@ -167,6 +167,7 @@ def chat(request, pk):
                     release_submission(claim)
                     raise
                 settle_submission(claim, conversation)
+                usage_surface.count(app.pk, "browser", "question")
                 audit(
                     request.user,
                     "chat.answered",
@@ -203,6 +204,7 @@ def chat(request, pk):
                     submission=submission,
                 )
                 settle_submission(claim, conversation)
+                usage_surface.count(app.pk, "browser", "question")
                 return redirect(f"{reverse('chat', args=[pk])}?conversation={conversation.pk}")
             except (ValidationError, ImproperlyConfigured) as error:
                 # Nothing was saved, so the key is free again. The page that
@@ -418,6 +420,8 @@ def resend(request, pk, app, conversation, question, trim_from=None):
         )
     except (ValidationError, ImproperlyConfigured) as error:
         messages.error(request, failure_text(error))
+    else:
+        usage_surface.count(app.pk, "browser", "question")
     return redirect(destination)
 
 

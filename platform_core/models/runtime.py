@@ -86,3 +86,30 @@ class Job(models.Model):
             models.Index(fields=["status", "lease_expires_at"]),
             models.Index(fields=["status", "finished_at"]),
         ]
+
+
+class UsageCount(models.Model):
+    """How often one application was used through one surface, for one day (`usage_surface`).
+
+    A count, never a record of what was asked: day, application, the surface it
+    came through (browser, REST, MCP, the chat, triage or automation API) and the
+    action (question, search, tool call, triage, automation, Code Factory run),
+    each a word from `usage_surface`'s registries. It is how the console says
+    which surfaces people use, which pushed metrics cannot tell it.
+    """
+
+    day = models.DateField()
+    application = models.ForeignKey(
+        "Application", on_delete=models.CASCADE, related_name="usage_counts"
+    )
+    surface = models.CharField(max_length=20)
+    action = models.CharField(max_length=20)
+    count = models.PositiveBigIntegerField(default=0, db_default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["day", "application", "surface", "action"], name="unique_usage_count"
+            ),
+        ]
+        indexes = [models.Index(fields=["day", "surface"])]
