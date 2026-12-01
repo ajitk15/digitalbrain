@@ -215,11 +215,64 @@ PACKS = {
 }
 
 
+#: Ground-truth replays (`replay_pack`): an agent asked what history already
+#: answered - a ticket and the change that closed it - beside its pack, never in
+#: its place. One pack per agent decides its switch (`pack_for`); these are shown
+#: on the agent's page as "Ground-truth replays", numbers only.
+GROUND_TRUTH = {
+    pack.key: pack
+    for pack in (
+        Pack(
+            "replay-stories",
+            "gap-analysis",
+            "manage.py replay_pack <application id> --as <user> --pack stories --record",
+            AGAINST,
+            (
+                Figure("paths_hit", "Changed files its items cite", "higher",
+                       of="paths_expected"),
+                Figure("recall", "Recall of changed files", "higher", "%"),
+                Figure("precision", "Precision of files cited", "higher", "%"),
+                Figure("symbols_named", "Changed definitions named", "higher",
+                       of="symbols_expected"),
+                Figure("identifiers_cited", "References the change added, cited", "higher",
+                       of="identifiers_expected"),
+                Figure("failed", "Cases unanswered", "lower"),
+                *TIMING,
+            ),
+            "Changed files its items cite",
+            judge="replay_pack",
+            folder="replay/stories",
+        ),
+        Pack(
+            "replay-fixes",
+            "code-review",
+            "manage.py replay_pack <application id> --as <user> --pack fixes --record",
+            AGAINST,
+            (
+                Figure("found", "Fixes found", "higher", of="cases"),
+                Figure("noise", "Findings that are noise", "lower"),
+                Figure("failed", "Cases unanswered", "lower"),
+                *TIMING,
+            ),
+            "Fixes found",
+            judge="replay_pack",
+            folder="replay/fixes",
+        ),
+    )
+}
+#: Every pack a measurement row may name.
+EVERY_PACK = {**PACKS, **GROUND_TRUTH}
+
+
 def pack_for(agent_key):
     for pack in PACKS.values():
         if pack.agent == agent_key:
             return pack
     return None
+
+
+def replays_for(agent_key):
+    return [pack for pack in GROUND_TRUTH.values() if pack.agent == agent_key]
 
 
 def main_share(pack, totals):
@@ -240,6 +293,10 @@ def main_share(pack, totals):
         return _share(totals.get("found"), totals.get("items"))
     if pack.key == "analysis_pack":
         return _share(totals.get("cited"), totals.get("expected"))
+    if pack.key == "replay-stories":
+        return _share(totals.get("paths_hit"), totals.get("paths_expected"))
+    if pack.key == "replay-fixes":
+        return _share(totals.get("found"), totals.get("cases"))
     return _number(totals.get("accept_rate")) / 100
 
 
@@ -434,7 +491,7 @@ def carried_by(app, pack_key):
     from .ai import provider_credential
     from .models import AIConfiguration
 
-    pack = PACKS.get(pack_key)
+    pack = EVERY_PACK.get(pack_key)
     agent = agent_catalog.get(pack.agent) if pack else None
     if agent is None:
         return ""
@@ -579,7 +636,7 @@ def record(app, pack_key, found, user=None, path=None):
     (row, created): the same record kept twice is the one row, updated."""
     from .models import AgentMeasurement
 
-    pack = PACKS[pack_key]
+    pack = EVERY_PACK[pack_key]
     metrics = numbers_only(found.get("metrics") or {}, pack.modes)
     if pack.judge:
         state, text = judged(pack, metrics)
@@ -619,12 +676,20 @@ def relative(path):
         return path.name
 
 
+def folder_of(path):
+    """The pack whose folder under `benchmarks/` holds `path`, or None: a pack's
+    folder is one name (`factory`) or two (`replay/fixes`)."""
+    parent = Path(path).resolve().parent
+    folders = {pack.folder: pack for pack in EVERY_PACK.values() if pack.folder}
+    return folders.get(f"{parent.parent.name}/{parent.name}") or folders.get(parent.name)
+
+
 def load(app, path, user=None):
     """Read a pack's recorded JSON file into this database. The pack is the folder
     under `benchmarks/` it was recorded into."""
     path = Path(path)
-    folders = {pack.folder: pack for pack in PACKS.values() if pack.folder}
-    pack = folders.get(path.resolve().parent.name)
+    folders = {pack.folder: pack for pack in EVERY_PACK.values() if pack.folder}
+    pack = folder_of(path)
     if pack is None:
         named = ", ".join(f"benchmarks/{folder}" for folder in sorted(folders))
         raise ValidationError(
@@ -646,8 +711,8 @@ def forget(app, path):
     from .models import AgentMeasurement
 
     path = Path(path)
-    folders = {pack.folder for pack in PACKS.values() if pack.folder}
-    if path.resolve().parent.name not in folders:
+    folders = {pack.folder for pack in EVERY_PACK.values() if pack.folder}
+    if folder_of(path) is None:
         named = ", ".join(f"benchmarks/{folder}" for folder in sorted(folders))
         raise ValidationError(f"{path.name} is not under one of {named}.")
     removed, _ = AgentMeasurement.objects.filter(
@@ -659,18 +724,23 @@ def forget(app, path):
     return removed, existed
 
 
-def measurements(app, agent_key):
+def measurements(app, agent_key, packs=None):
+    """The agent's recorded runs of its pack (or of `packs`), oldest first: a
+    ground-truth replay is never read as a run of the pack that decides its switch."""
     from .models import AgentMeasurement
 
-    return list(AgentMeasurement.objects.filter(application=app, agent=agent_key))
+    return list(AgentMeasurement.objects.filter(
+        application=app, agent=agent_key, pack__in=list(packs or PACKS)
+    ))
 
 
 def latest_by_agent(app):
-    """{agent key: its newest measurement here}, in one query."""
+    """{agent key: its newest measurement here}, in one query - of its pack, never
+    of a ground-truth replay."""
     from .models import AgentMeasurement
 
     found = {}
-    for row in AgentMeasurement.objects.filter(application=app):
+    for row in AgentMeasurement.objects.filter(application=app, pack__in=list(PACKS)):
         found[row.agent] = row
     return found
 
@@ -702,7 +772,7 @@ def comparison(row, show_cost=True):
     """The measurement as paired bars, each figure one row: the way it is compared
     against, then the other, each bar scaled to the larger of the two (to 100 for a
     percentage, to its count for one out of a count)."""
-    pack = PACKS.get(row.pack)
+    pack = EVERY_PACK.get(row.pack)
     if pack is None:
         return None
     (first, first_label), (second, second_label) = pack.modes
@@ -793,7 +863,7 @@ def trend(rows):
     None with fewer than two measurements."""
     if len(rows) < 2:
         return None
-    pack = PACKS.get(rows[-1].pack)
+    pack = EVERY_PACK.get(rows[-1].pack)
     if pack is None:
         return None
     span = len(rows) - 1
@@ -907,4 +977,32 @@ def page(agent, app, show_cost, days):
         "count": len(rows),
         "use": use(agent, app, days, show_cost),
         "show_cost": show_cost,
+        "replays": replays(agent, app, show_cost),
     }
+
+
+def replays(agent, app, show_cost):
+    """Each ground-truth replay of the agent: its newest record here as a table of
+    figures each way (numbers only), and how many were kept."""
+    found = []
+    for pack in replays_for(agent.key):
+        rows = measurements(app, agent.key, [pack.key])
+        latest = rows[-1] if rows else None
+        table = []
+        if latest is not None:
+            (first, _), (second, _) = pack.modes
+            totals = latest.metrics or {}
+            for figure in pack.figures:
+                if figure.cost and not show_cost:
+                    continue
+                cells = []
+                for mode in (first, second):
+                    held = totals.get(mode) or {}
+                    cells.append(
+                        _shown(figure, held[figure.key], held.get(figure.of))
+                        if figure.key in held else "-"
+                    )
+                if cells != ["-", "-"]:
+                    table.append({"label": figure.label, "cells": cells})
+        found.append({"pack": pack, "latest": latest, "count": len(rows), "table": table})
+    return found

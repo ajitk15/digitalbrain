@@ -447,6 +447,44 @@ may open the page, since a step holds nothing that was asked or read. `manage.py
 <app> --load <file>` keeps a record made on another machine (the folder under `benchmarks/`
 names its pack), and `--forget <file>` removes one kept by mistake - its row and its file. A measurement switches nothing on: tools stay an operator's setting. **`manage.py measure_agents <app> --as <user>` checks every pack at once** (`measure_agents.py`, free): each pack's own prerequisite - the task configured, the planted files' snapshot, documentation with components, the CarePath documents, benchmark questions, confirmed incident causes - and what to set up for each one not ready; `--load-questions` copies the demo's benchmark questions into an application with none; `--run` runs every ready pack with `--record` (chat with `--routed` when Chat searching routes), then `llm_drift --record`. **A run that compared nothing is not a measurement** (`nothing_compared`: either way failed every case or had none - a pack's documents or tickets not in this application; both ways failed most cases - a provider's rate limit failed 15 of 16 chat questions both ways on the first real run; or both ways kept nothing to score - code documentation describing no component either way): every pack's `verdict` says `NOTHING_COMPARED` rather than "no better", and `--record` keeps neither the file nor the row. **Nor is a tools way that never called a tool** (`tools_unused`, `TOOLS_UNUSED`): it was one call asked twice - `docs_pack`'s first real run "failed" that way - so every pack counts its tools way's `tool_calls`. **Every record says how it was carried** (`carried_by`, `stamp`, `AgentMeasurement.runtime`): `cli`, `messages`, `messages-cached` or `openai`, read as `harness.runtime_for` reads it; a different runtime is a new reference on the trend, as a model or pack is, since the same model costs differently through each. A case's receipts are counted once and **by id** (`measuring` on every pack's `run`, `mark`, `case_receipts`, `services.RECEIPTS_WRITTEN`): `record_ai_usage` notes each receipt it writes while a pack runs, in that run's context, so a case totals only what its own calls wrote - by time alone a receipt written in the tick the next case started was counted again, and a development server in use added that person's own Code Factory calls to a measured run. Runs an hour apart start cold: the CLI writes to the hour-long prompt cache, so a rerun inside the hour reads one call's prompt back at a tenth, which a fresh ticket never does. **Every pack's cost is its receipts' amount** - the bill - never tokens priced in the pack: `factory_pack`, `review_pack` and `triage_pack` priced tokens at the input rate, which ignored the prompt cache - the CLI writes every one-call prompt to the hour's cache at twice the rate and a tool run reads most of its prompt back at a tenth - so one call read at about half its bill and tools at about 1.4x theirs, and a run that failed after it was billed cost nothing. **`--run --repeat N` (1-5) runs each pack N times** and `combine` says whether most runs cleared - two of three; a run that compared nothing counts against - since four or five cases are not a verdict. A second record in the same minute is named `-2` (`unused`), never written over the first.
 
+**Gap analysis and code review are also replayed against real history** (`replay_pack.py`,
+`github_history.py`, `manage.py replay_mine` and `replay_pack <app> --as <user> --pack
+stories|fixes [--record]`, paid; QG-02 and QG-04). Every other pack's cases were written for
+it. A replay case is a ticket and the change that closed it, mined from history: a merged pull
+request (`github_history`: closed pull requests a page at a time up to `MAX_PAGES`, merged only,
+ticket keys by regex in title, branch or body, each file read at `base.sha` and
+`merge_commit_sha` - read-only, through `github_write.call`/`read_file`, so through `fetching`;
+no third fetcher) or, with `--from-git <commit> --key`, a commit of this repository, read with
+`git show` here only and mapped from `demo-artifacts/carepath/` to today's CarePath paths. The
+ticket is the application's import, or for `--from-git` without `--app` the repository's Jira
+export read as the connector reads it; its `Type:` line chooses the kind (Bug is a fix). The
+Jira import is never asked where a fix is: it carries no pull request link, and adding one to
+`connector_kinds.header` would supersede every record. **The labels come from the change by
+rule, never a person or a model** (`labels`): files it changed that are not tests, the line
+ranges it wrote in the text after it, the definitions those lines sit in, the references its
+added lines name that the text before did not. A snapshot cannot be indexed at a past commit,
+so each case reads an **overlay** (`overlay`): the newest snapshot of this application holding
+the case's files, copied - files and relationships as indexed - into a repository of its own
+with the case's text swapped in, removed with every review and step in `finally` (`remove`),
+also when a case fails. **Stories** ask gap analysis exactly as `analysis_pack.ask_ticket`
+does, over the code *before* the change, and score recall and precision of the files its items
+cite, the definitions named and the references cited. **Fixes** put the bug back - the whole
+fixed text replaced by the whole text before, one review file per changed source file, tests
+not put back since a review shown removed tests has been told - over the code *after* the fix,
+and count a kept finding a hit when a quote falls inside a fix hunk or names a fixed definition;
+every other kept finding is noise. Verdicts are worded as every pack's (`state_of`). Records go
+to `benchmarks/replay/stories|fixes/` and are kept as `AgentMeasurement` rows with pack
+`replay-stories` or `replay-fixes` under `agent_measurements.GROUND_TRUTH` - **never in
+`PACKS`**: one pack per agent decides its switch, so `measurements` and `latest_by_agent` read
+`PACKS` only and the agent page shows replays in a "Ground-truth replays" block of their own,
+numbers only. `measure_agents` checks both (the pack, a snapshot holding a case's files, for
+stories the ticket imported and something published) and runs them as `replay_pack --pack`.
+`benchmarks/replay-pack.json` starts with one real fix, commit 9300775 for CARE-401, as a story
+and as a fix; `test_replay_pack` holds its `after` to today's CarePath file and its `before` to
+the commit's parent (skipped where the clone is shallow). Two cases are a floor, not proof:
+mine more before reading a verdict as one. On that story, retrieval over the code before the
+fix hands analysis the consent service, not the export route the fix changed.
+
 **Chat's agent is measured by `chat_pack`** (`chat_pack.py`, `manage.py chat_pack <app> --as
 <user> [--record]`, paid): each of the application's own `BenchmarkQuestion`s, its evidence
 found once as chat finds it (`seeded`, reranked where reranking is on) and asked twice through

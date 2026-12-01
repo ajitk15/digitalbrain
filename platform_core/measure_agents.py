@@ -4,7 +4,8 @@
     manage.py measure_agents <application id> --as <username> --load-questions  (free)
     manage.py measure_agents <application id> --as <username> --run          (paid)
 
-Each agent is measured by its own pack (`agent_measurements.PACKS`), each needing
+Each agent is measured by its own pack (`agent_measurements.PACKS`), and gap
+analysis and code review also by a ground-truth replay (`replay_pack`), each needing
 something the application may not have yet: a code snapshot holding the planted
 files, documentation with components, the CarePath documents, benchmark
 questions, incidents whose cause a person confirmed, the AI task configured. Run
@@ -142,6 +143,52 @@ def _cases(app):
     )
 
 
+def _replay(which):
+    """A ground-truth replay is ready with its pack, a snapshot holding a case's
+    files and - for stories, which gap analysis reads - the ticket imported and
+    something published."""
+
+    def check(app):
+        from . import replay_pack
+        from .graphs import published_revision
+
+        cases = replay_pack.cases_of(replay_pack.load_pack(), which)
+        if not cases:
+            raise ValidationError(
+                f"benchmarks/replay-pack.json has no {which}: add some with manage.py "
+                "replay_mine."
+            )
+        held = [key for key, case in cases.items() if replay_pack.snapshot_for(app, case)]
+        if not held:
+            raise ValidationError(
+                "No code snapshot here holds the files its cases changed. Index "
+                "documentation/demo/carepath on Knowledge → Code Repos first."
+            )
+        if which == "fixes":
+            return f"{len(held)} of its {len(cases)} fixes have their files here"
+        if published_revision(app.pk) is None:
+            raise ValidationError(
+                "Nothing is published: publish a version on Knowledge → Versions."
+            )
+        asked = [key for key in held
+                 if replay_pack.application_ticket(app, cases[key]["ticket"]["key"])]
+        if not asked:
+            raise ValidationError(
+                "None of its stories' tickets is imported here: import the CarePath Jira "
+                "project on Knowledge → Tickets."
+            )
+        return f"{len(asked)} of its {len(cases)} stories have their ticket and files here"
+
+    return check
+
+
+#: The command each check's pack is run by, where it is not the pack's own name.
+COMMANDS = {
+    "replay-stories": ("replay_pack", "--pack", "stories"),
+    "replay-fixes": ("replay_pack", "--pack", "fixes"),
+}
+
+
 def triage_labelled(app):
     """Whether triage is measured against the pack's labels here: no cause a person
     confirmed, and the labelled incidents loaded."""
@@ -161,6 +208,10 @@ def checks():
         Check("analysis_pack", "Gap analysis agent", "plan_drafting", _analysis),
         Check("chat_pack", "Chat agent", "chat", _questions),
         Check("triage_pack", "Incident triage agent", "serviceops_triage", _cases),
+        Check("replay-stories", "Gap analysis, replayed on history", "plan_drafting",
+              _replay("stories")),
+        Check("replay-fixes", "Code review, replayed on history", "code_review",
+              _replay("fixes")),
     )
 
 
