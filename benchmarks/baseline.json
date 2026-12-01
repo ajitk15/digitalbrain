@@ -349,6 +349,14 @@
    "better": "exact",
    "tolerance": 0,
    "value": 100.0
+  },
+  "graph_scale_crossed": {
+   "aspect": "Graph storage",
+   "label": "Graph database limits crossed",
+   "unit": "",
+   "better": "exact",
+   "tolerance": 0,
+   "value": 0
   }
  },
  "details": {
@@ -880,6 +888,26 @@
      ]
     }
    ]
-  }
+  },
+  "graph_scale": [
+   {
+    "trigger": "size",
+    "value": 3040,
+    "limit": 1000000,
+    "state": "ok"
+   },
+   {
+    "trigger": "speed",
+    "value": 10.6,
+    "limit": 200.0,
+    "state": "ok"
+   },
+   {
+    "trigger": "depth",
+    "value": 2,
+    "limit": 2,
+    "state": "ok"
+   }
+  ]
  }
 }

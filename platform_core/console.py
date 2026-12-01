@@ -15,7 +15,7 @@ from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.urls import reverse
 from django.utils import timezone
 
-from . import access_review, invitations, slo, usage_surface
+from . import access_review, graph_scale, invitations, slo, usage_surface
 from .gateway import in_flight
 from .models import (
     Application,
@@ -94,6 +94,15 @@ def attention(now=None):
         len(apps),
         reverse("platform-organizations"),
         ", ".join(f"{app.name} ({app.product.portfolio.organization.name})" for app in apps[:5]),
+    )
+    # PS-02's early warning: a graph past a limit where a graph database may pay off.
+    scale = graph_scale.report()
+    add(
+        "Graph store limits crossed",
+        len(scale.crossed),
+        reverse("platform-operations"),
+        ", ".join(trigger.label for trigger in scale.crossed),
+        level="note",
     )
     rows_by_lane = lane_status(now)
     stale = [row["lane"] for row in rows_by_lane if row["stale"]]
@@ -187,6 +196,8 @@ def operations(now=None):
         "min_events": slo.MIN_EVENTS,
         # Which way in people use, from `UsageCount`: numbers only, no application.
         "usage": usage_surface.report(),
+        # When a graph database would start to pay off (`graph_scale`, PS-02).
+        "graph_scale": graph_scale.report(),
     }
 
 

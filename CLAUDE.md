@@ -2319,6 +2319,22 @@ once, as a draft. The source check is the one reader still bounded (`source_map.
 What still grows with the library is a build holding every answerable source's text at
 once, which AI carry-forward and quote checks read.
 
+**A graph database is a decision with triggers, not a preference** (`graph_scale.py`,
+PS-02 of the architecture review). Graphs stay rows in PostgreSQL - one database keeps row
+security, backups, transactions and the audit trail together - until one of three measured
+limits is reached: relationships in the largest application's newest recorded version
+(`MAX_RELATIONSHIPS`, a million), the graph part of an answer on that graph at the 95th
+percentile over its own benchmark questions (`RowsGraph.ranked` and the walk, no
+verification or model; `MAX_QUERY_MS`, 200), and the hops retrieval may walk
+(`graph_ai.MAX_HOPS` against `graph_scale.MAX_HOPS`, 2). Half a limit reads "watch"; the
+limit reads "revisit", which means running the spike - Apache AGE inside PostgreSQL first,
+then Neo4j, compared on the scorecard's graph questions - not switching. One graph across
+applications does not exist by design and is stated, not measured. Administration →
+Operations shows it (sizes and times only, no application named, a probe reused for
+`CACHE_SECONDS`), Overview lists a limit crossed, `manage.py graph_scale --check` fails on
+one, and the scorecard's "Graph database limits crossed" holds CarePath to none. Raising
+`graph_ai.MAX_HOPS` past 2 is itself a trigger: decide the store before walking deeper.
+
 ## Verified against a live CLI
 
 `agent_runtime/claude_runtime.py:TOOL_PREFIX` — **confirmed**. A live run reported

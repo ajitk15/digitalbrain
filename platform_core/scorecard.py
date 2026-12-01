@@ -211,6 +211,15 @@ METRICS = {
         "lower",
         2.0,
     ),
+    # PS-02's early warning (`graph_scale`): the limits past which a graph
+    # database may pay off - size, query time, walk depth. CarePath crosses none.
+    "graph_scale_crossed": (
+        "Graph storage",
+        "Graph database limits crossed",
+        "",
+        "exact",
+        0,
+    ),
     "graph_rows_same": (
         "Graph storage",
         "Graph answers from rows identical to memory",
@@ -777,6 +786,17 @@ def graph_rows(ws, revision, questions):
         "graph_rows_same": round(100 * same / len(asked), 1),
         "graph_rows_p50_ms": round(statistics.median(timings), 1),
     }, {"asked": len(asked), "different": differ}
+
+
+def graph_scale_check(ws, questions):
+    """The graph-store limits (`graph_scale`), on the workspace's graph."""
+    from . import graph_scale
+
+    found = graph_scale.measure(ws.app.pk, [q["question"] for q in questions])
+    return {"graph_scale_crossed": len(found.crossed)}, [
+        {"trigger": t.key, "value": t.value, "limit": t.limit, "state": t.state}
+        for t in found.triggers
+    ]
 
 
 def ontology_quality():
@@ -2360,6 +2380,8 @@ def measure():
         found, details["code_evidence"] = code_evidence(ws, revision)
         values.update(found)
         found, details["graph_rows"] = graph_rows(ws, revision, questions)
+        values.update(found)
+        found, details["graph_scale"] = graph_scale_check(ws, questions)
         values.update(found)
         found, details["ontology"] = ontology_quality()
         values.update(found)
