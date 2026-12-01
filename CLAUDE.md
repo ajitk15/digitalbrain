@@ -848,6 +848,34 @@ demoted, removed or deactivated (offboarding included) stops it, audited
 `graph.auto_publish_stopped`, and it stays off until an owner switches it on again.
 Without the release check it must not exist.
 
+**Published knowledge may be mirrored to Git, one way** (`mirror.py`, `KnowledgeMirror`,
+migration 0121, the "Mirror to Git" card on Versions). The database stays the record and
+nothing is ever read back. Off until an owner names a repository (`code_graph_ingest.valid_name`),
+a branch under `github_write.BRANCH_PREFIX` (default `digital-brain/knowledge`) and a folder
+(`knowledge-mirror`, a plain POST, audited `mirror.on`/`.off`/`.changed`). Then each
+published version is one commit of `<folder>/versions/v<N>/graph.json`, its `README.md` -
+the release check's labels and outcomes, counts, sources, every relationship with its quote,
+labelled structural or AI-inferred - and `<folder>/index.md`; code documentation added to
+knowledge is `<folder>/code-docs/<repo>/snapshot-<n>.md`, through `code_docs.markdown` over
+`checked_ai` and traceability narrowed the same way. **Only what may leave, leaves**, read
+against the live sources at commit time (`shareable`): nothing outside `answerable()`, nothing
+with `access_principals` set, nothing the personal-data scan flagged or a person marked, no
+node or relationship read from those, and no relationship that fails `release._citations`'
+rule - the README counts each, naming none. A check's detail, who published and a typed
+reason stay here; commit messages carry the version and counts only. `release.publish` and
+`code_docs.add_to_knowledge` enqueue `knowledge_mirror` (graph lane, one attempt) inside their
+transaction, so a rolled-back publish - the scorecard's probes - asks for nothing. The job
+re-reads `enabled_by`'s owner grant (lost: off, `last_error`, audited `mirror.stopped`),
+commits every published version above `last_version` in number order, `MAX_VERSIONS` a run,
+audits `mirror.committed` (version, sha, files), and on failure writes `last_error` - the
+class and, for a refusal, its words with the token taken out - for the next publish or
+Mirror now to retry. A version published after a higher one was mirrored is not
+back-filled. It commits with the `github_write` credential through `commit_files` (the git
+data API: a tree on the head, a commit, the branch moved without force - `fetching` now
+allows PATCH for that one call; a missing branch is made from the default one), which keeps
+the prefix rule, `safe_path` and `MAX_COMMIT_BYTES`. The credential is offered on Credentials
+once a mirror exists. A demonstration reset keeps the mirror and counts again from v1.
+
 **What use teaches comes back as candidates, never as knowledge** (`learning.py`,
 `LearningCandidate`, migration 0104, Knowledge → Learned). Rules - never a model - build a
 candidate from four records already kept: a Code Factory run delivered after an approved

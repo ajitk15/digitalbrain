@@ -864,3 +864,44 @@ class LearningCandidate(models.Model):
     def is_question(self):
         """A gap or a wrong answer: decided by naming a source, not by adding one."""
         return self.kind in {"gap", "wrong"}
+
+
+class KnowledgeMirror(models.Model):
+    """Where an owner said published knowledge is copied in Git (`mirror.py`).
+
+    One-way: each published version, and code documentation added to knowledge,
+    is committed to `branch` of `repository` under `folder`. The database stays
+    the record and nothing is ever read back. `enabled_by` is the owner it
+    commits as, re-read on every commit; empty means off.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    application = models.OneToOneField(
+        Application, on_delete=models.CASCADE, related_name="knowledge_mirror"
+    )
+    #: `owner/name` on github.com, checked by `code_graph_ingest.valid_name`.
+    repository = models.CharField(max_length=200)
+    #: Always under `github_write.BRANCH_PREFIX`, so a mirror never lands on main.
+    branch = models.CharField(
+        max_length=200, default="digital-brain/knowledge", db_default="digital-brain/knowledge"
+    )
+    folder = models.CharField(
+        max_length=200, blank=True, default="knowledge", db_default="knowledge"
+    )
+    enabled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    #: The newest published version committed; every one above it is still to go.
+    last_version = models.PositiveIntegerField(default=0, db_default=0)
+    last_commit_sha = models.CharField(max_length=64, blank=True, default="", db_default="")
+    last_committed_at = models.DateTimeField(null=True, blank=True)
+    #: Why the last attempt failed: the error's class and a safe message, never a token.
+    last_error = models.CharField(max_length=300, blank=True, default="", db_default="")
+    #: {documentation id: sha256 of the Markdown committed}, so unchanged
+    #: documentation is not committed again.
+    mirrored_docs = models.JSONField(default=dict, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)

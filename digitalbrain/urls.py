@@ -20,6 +20,7 @@ from platform_core import (
     graphs,
     knowledge_views,
     learning,
+    mirror,
     release,
     rules,
     scim,
@@ -49,6 +50,11 @@ urlpatterns = [
         "applications/<uuid:pk>/graph/auto-publish/",
         release.auto_publish_view,
         name="graph-auto-publish",
+    ),
+    path(
+        "applications/<uuid:pk>/graph/mirror/",
+        mirror.mirror_view,
+        name="knowledge-mirror",
     ),
     path(
         "applications/<uuid:pk>/graph/benchmark/",

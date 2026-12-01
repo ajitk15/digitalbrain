@@ -647,6 +647,14 @@ def auto_publish_state(application):
 
 
 @register.simple_tag
+def knowledge_mirror_state(application):
+    """Where published knowledge is mirrored in Git, or None (`mirror.py`)."""
+    from platform_core.mirror import state
+
+    return state(application)
+
+
+@register.simple_tag
 def ticket_tab(application):
     """The Tickets tab's count, or None when the application imports no tickets."""
     from platform_core.ticket_library import tab_count
