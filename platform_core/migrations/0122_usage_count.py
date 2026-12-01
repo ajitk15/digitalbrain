@@ -22,7 +22,7 @@ def backwards(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('platform_core', '0119_personal_data_scanned_and_marked'),
+        ('platform_core', '0121_knowledge_mirror'),
     ]
 
     operations = [
