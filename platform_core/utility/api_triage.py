@@ -8,6 +8,7 @@ from django.http import Http404, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 
+from .. import usage_surface
 from ..api_auth import ApiError, authenticate
 from ..models import TriageRun
 from ..serviceops import incident_queryset, verified
@@ -70,6 +71,7 @@ def triage(request, reference):
         if not incident or not verified(incident):
             raise ApiError("No such incident.", status=404, code="not_found")
         run = create_run(user, app.pk, incident, trigger="api")
+        usage_surface.count(app.pk, "triage_api", "triage")
         return JsonResponse(_brief(run, user), status=201)
     except ValidationError as failure:
         return _error(ApiError(" ".join(failure.messages), status=409, code="triage_unavailable"))

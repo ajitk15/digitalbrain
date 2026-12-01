@@ -27,6 +27,7 @@ from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
+from .. import usage_surface
 from ..agent_runtime import streaming
 from ..api import authorize, error
 from ..api_auth import ApiError
@@ -168,6 +169,7 @@ def chat(request, reference):
                 app.product.portfolio.organization,
                 details={"mode": mode, "stream": True},
             )
+            usage_surface.count(app.pk, "chat_api", "question")
             return started
         try:
             # Returns the conversation; the reply is its newest assistant row,
@@ -194,6 +196,7 @@ def chat(request, reference):
         app.product.portfolio.organization,
         details={"mode": mode, "stream": False},
     )
+    usage_surface.count(app.pk, "chat_api", "question")
     return JsonResponse({"conversation_id": str(conversation.pk), **rendered(message)})
 
 

@@ -111,4 +111,5 @@ from .runtime import (  # noqa: F401
     Job,
     LaneHeartbeat,
     StreamLease,
+    UsageCount,
 )

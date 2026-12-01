@@ -15,7 +15,7 @@ from django.db.models import Count, Exists, OuterRef, Q, Sum
 from django.urls import reverse
 from django.utils import timezone
 
-from . import access_review, invitations, slo
+from . import access_review, invitations, slo, usage_surface
 from .gateway import in_flight
 from .models import (
     Application,
@@ -185,6 +185,8 @@ def operations(now=None):
         "objectives": slo.measure(now),
         "window_days": slo.WINDOW_DAYS,
         "min_events": slo.MIN_EVENTS,
+        # Which way in people use, from `UsageCount`: numbers only, no application.
+        "usage": usage_surface.report(),
     }
 
 
