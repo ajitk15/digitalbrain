@@ -7,6 +7,7 @@ loop and returned nothing usable - after 829 seconds and real provider charges.
 """
 
 import json
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
@@ -20,6 +21,7 @@ from platform_core.graph_ai import (
     enrich_graph,
 )
 from platform_core.graphs import build_graph, sources_for
+from platform_core.models import KnowledgeEntry
 from platform_core.workbench import add_knowledge
 
 from . import test_documents
@@ -53,6 +55,12 @@ class PerSourceExtractionTests(TestCase):
         )
         self.second = add_knowledge(
             self.owner, self.app.pk, "Gamma", "Service Gamma depends on Service Alpha."
+        )
+        # Sources are read oldest first, and two made in one clock tick tie on
+        # their creation time (Windows' clock is coarse) and fall to the random
+        # id: the answers below are in the order the sources were made.
+        KnowledgeEntry.objects.filter(pk=self.second.pk).update(
+            created_at=self.first.created_at + timedelta(seconds=1)
         )
         self.config = type(
             "Config",

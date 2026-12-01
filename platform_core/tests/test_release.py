@@ -7,6 +7,7 @@ audit event. These pin each check, both ways, and every way of publishing.
 """
 
 import hashlib
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
@@ -64,7 +65,7 @@ class ReleaseCheckTests(TestCase):
         }
 
     def scored(self, revision, found, questions=4, structure=None):
-        return BenchmarkRun.objects.create(
+        run = BenchmarkRun.objects.create(
             application=self.app,
             revision=revision,
             questions=questions,
@@ -73,6 +74,11 @@ class ReleaseCheckTests(TestCase):
             reciprocal_rank=found / questions,
             structure=structure,
         )
+        # The newest run counts, by creation time; two made in one clock tick
+        # tie on it (Windows' clock is coarse), so each is a second after the last.
+        run.created_at += timedelta(seconds=BenchmarkRun.objects.count())
+        BenchmarkRun.objects.filter(pk=run.pk).update(created_at=run.created_at)
+        return run
 
     def failing(self, report):
         return {item.key for item in report.checks if not item.ok}
