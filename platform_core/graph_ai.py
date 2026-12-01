@@ -132,7 +132,9 @@ def extract_relationships(app_id, config, citation, receipt=None, domain=None):
         "graph_generation",
         "Extract source-backed relationships for the knowledge graph.",
         [citation],
-        instructions=EXTRACTION_INSTRUCTIONS if domain in (None, CORE) else instructions(domain),
+        instructions=(
+            EXTRACTION_INSTRUCTIONS if domain is None or domain.plain else instructions(domain)
+        ),
         max_tokens=EXTRACTION_TOKENS,
         # Still a background job: generous, but now it is a ceiling rather than
         # the thing every run runs into.
@@ -263,6 +265,7 @@ def reusable(app_id, entries, domain=None):
         previous is None
         or previous.data.get("ontology") != ONTOLOGY_VERSION
         or previous.data.get("ontology_pack", "") != (domain or CORE).key
+        or previous.data.get("capabilities", "") != (domain or CORE).capability_digest
     ):
         return [], {}, {}
     current = {str(e.pk): e.digest for e in entries}
@@ -343,9 +346,11 @@ def rubric(domain=None):
     paid for under it is asked again.
     """
     base = f"ontology-{ONTOLOGY_VERSION}"
-    if domain is None or domain is CORE:
-        return base
-    return f"{base}-{domain.key}-{domain.version}"
+    domain = domain or CORE
+    if domain.key:
+        base = f"{base}-{domain.key}-{domain.version}"
+    # A capability list asks again, and never shares answers with another list.
+    return f"{base}-cap-{domain.capability_digest}" if domain.capabilities else base
 
 
 def cached_answers(app_id, keys, domain=None):
@@ -659,11 +664,13 @@ def enrich_graph(app_id, config, entries, data, quality, should_stop=None):
     reused_accepted, reasons = judged.reused_accepted, judged.reasons
     merged = merge_entities(app_id, data, domain.types)
     data["ontology"] = ONTOLOGY_VERSION
-    if domain is not CORE:
+    if domain.key:
         # Absent under the core registry, so a version from before packs reads
         # as what it is.
         data["ontology_pack"] = domain.key
         quality["ontology_pack"] = domain.key
+    if domain.capabilities:
+        data["capabilities"] = domain.capability_digest
     complete = {
         str(entry.pk): entry.digest
         for entry, items, _ in planned
@@ -1137,6 +1144,8 @@ def citations_from(
     `follow` is how many passages to add, after those, that name a reference the
     evidence already cited names and the question does not (`evidence_references`).
     """
+    from .capabilities import boost
+    from .capabilities import preferred as preferred_sources
     from .graphs import sources_for
     from .permissions import permitted
     from .ranking import spread
@@ -1155,10 +1164,23 @@ def citations_from(
     # down and one out of the eight (14/16, MRR 0.678, against 15/16 without).
     # After the direct matches it still reaches a source no word leads to, when
     # the direct matches leave room, and displaces nothing.
-    ordered = [(edge, text, 0, None) for edge, text in ranked] + paths[:MAX_WALKED]
     # One-hop graph expansion from the highest-ranked relationship endpoints.
     seeds = {edge[k] for edge, _ in ranked[:3] for k in ("source", "target")}
-    ordered.extend((edge, text, 1, None) for edge, text in graph.touching(seeds))
+    # Where an owner switched it on and the question names a business
+    # capability, that capability's sources go first within each group - direct
+    # matches, the walk, the expansion - so a walked find still never displaces
+    # a direct match. Nothing preferred is exactly the order before
+    # (`capabilities.boost`, a stable sort).
+    first = preferred_sources(app_id, question)
+
+    def source_of(item):
+        return item[0].get("knowledge_id")
+
+    ordered = (
+        boost([(edge, text, 0, None) for edge, text in ranked], first, source_of)
+        + boost(paths[:MAX_WALKED], first, source_of)
+        + boost([(edge, text, 1, None) for edge, text in graph.touching(seeds)], first, source_of)
+    )
     source_ids = graph.source_ids()
     # Who is asking decides what may be cited, where a source system says so;
     # no viewer sees only sources no system restricts (`permissions.py`).

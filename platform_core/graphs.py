@@ -26,7 +26,7 @@ from .graph_ai import MAX_EXTRACTION_SOURCES, rubric
 from .hierarchy import is_live
 from .model_catalog import MODEL_CHOICES
 from .models import AIConfiguration, Document, GraphRevision, KnowledgeEntry, KnowledgeGraph
-from .ontology import CORE, PACKS, for_application
+from .ontology import CORE, PACKS, for_application, with_capabilities
 from .services import audit, feature_enabled
 from .workbench import access
 
@@ -75,9 +75,9 @@ def fingerprint(app_id, domain=None):
         "sources": [(str(pk), digest) for pk, digest in records],
     }
     domain = domain or for_application(app_id)
-    if domain is not CORE:
-        # Only a pack is named, so choosing none leaves every graph's
-        # fingerprint as it was and rebuilds nothing.
+    if not domain.plain:
+        # Only a pack or a capability list is named, so choosing neither leaves
+        # every graph's fingerprint as it was and rebuilds nothing.
         settings["ontology"] = rubric(domain)
     return hashlib.sha256(json.dumps(settings, separators=(",", ":")).encode()).hexdigest()
 
@@ -966,12 +966,15 @@ def domain_impacts(app):
     ).first()
     configured = config is not None and bool(config.model)
     found = {}
-    for pack in PACKS.values():
+    for listed in PACKS.values():
+        # What a run would really ask under it: the pack plus this
+        # application's business capabilities, as `for_application` builds it.
+        pack = with_capabilities(listed, app.capability_names)
         done = set(cached_answers(app.pk, set(passages), pack))
         left = [size for key, size in passages.items() if key not in done]
-        prompt = len(instructions(None if pack is CORE else pack)) + CALL_OVERHEAD
+        prompt = len(instructions(None if pack.plain else pack)) + CALL_OVERHEAD
         found[pack.key] = DomainImpact(
-            pack=pack,
+            pack=listed,
             sources=len(entries),
             passages=len(passages),
             read=len(passages) - len(left),
@@ -1569,11 +1572,13 @@ def graph_view(request, pk):
         glance = at_a_glance(health, graph.quality, sources_for(pk).count(), scored)
         quality_summary = quality_overview(health, glance, graph.quality)
         quality_notes = notes(graph.quality.get("warnings"))
-    trend = None
+    trend = capability_coverage = None
     if tab == "quality":
+        from .capabilities import coverage
         from .graph_trend import trend as version_trend
 
         trend = version_trend(app)
+        capability_coverage = coverage(app, published) if app.capability_names else None
     return render(
         request,
         "graph.html",
@@ -1586,6 +1591,7 @@ def graph_view(request, pk):
             "code_links_enabled": feature_enabled("code_graph", app),
             "knowledge_view": tab,
             "trend": trend,
+            "capability_coverage": capability_coverage,
             "active_version": active_graph.version if active_graph else None,
             "versions": versions,
             "source_count": sources_for(pk).count(),

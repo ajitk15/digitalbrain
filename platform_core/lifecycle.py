@@ -124,7 +124,7 @@ def summary(app):
     """
     from .graphs import fingerprint
     from .models import GraphRevision
-    from .ontology import CORE, PACKS
+    from .ontology import for_app
 
     revisions = GraphRevision.objects.filter(application=app).defer("data")
     published_pk = (
@@ -146,7 +146,7 @@ def summary(app):
         default=None,
     )
     latest = ordered[-1] if ordered else None
-    current = fingerprint(app.pk, PACKS.get(app.ontology or "", CORE)) if latest else ""
+    current = fingerprint(app.pk, for_app(app)) if latest else ""
     draft = (
         latest
         if latest

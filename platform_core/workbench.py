@@ -71,8 +71,18 @@ def add_knowledge(user, app_id, title, content, source="", document=None):
         if source
         else None
     ) or {}
+    # And the business capability a person said the record serves.
+    capability = (
+        KnowledgeEntry.objects.filter(application=app, source=source, capability__isnull=False)
+        .order_by("-created_at")
+        .values_list("capability_id", flat=True)
+        .first()
+        if source
+        else None
+    )
     entry = KnowledgeEntry(
         application=app,
+        capability_id=capability,
         author=user,
         title=title,
         content=content,
@@ -300,6 +310,11 @@ def retrieve(app, question, user=None, limit=5, candidates=None):
     order = [position for _, position in scored]
     if by_meaning:
         order = fuse(order, by_meaning)
+    # The question's business capability first, where an owner switched it on
+    # (`capabilities.boost`, a stable sort: nothing preferred moves nothing).
+    from .capabilities import boost, preferred
+
+    order = boost(order, preferred(app.pk, question), lambda position: passages[position][0].pk)
     ranked = [
         (scores.get(position, 0.0), passages[position][0], texts[position]) for position in order
     ]

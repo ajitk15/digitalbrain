@@ -36,7 +36,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import Application, Organization, Portfolio, Product
+from .models import Application, Capability, Organization, Portfolio, Product
 from .services import audit
 
 logger = logging.getLogger(__name__)
@@ -396,6 +396,14 @@ def delete(actor, obj, typed_name, require_disabled=True):
             removed["OrganizationMember"] = OrganizationMember.objects.filter(
                 organization=obj
             ).delete()[0]
+            # Its business capabilities: the organization row stays as a
+            # tombstone, so its cascade never runs. Counted by model, since a
+            # parent's delete takes its children with it.
+            removed["Capability"] = (
+                Capability.objects.filter(organization=obj).delete()[1].get(
+                    "platform_core.Capability", 0
+                )
+            )
         if level != "application":
             model.everything.filter(pk=obj.pk).update(active=False, deleted_at=now)
         removed["Application"] = len(apps)

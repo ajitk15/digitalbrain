@@ -1,0 +1,37 @@
+{
+  "about": "A business capability hierarchy for CarePath and, for each CarePath document, the one capability a person reading it said it serves - or null where it serves several and no single tag is right. Labelled by hand from the documents under documentation/demo/docs/, before the rules were run against them; the keywords are what each capability is called, not tuned to the labels. The scorecard maps the application to every L1 (so no capability is lent by default), tags each source by rule (capabilities.of) and measures agreement, then measures retrieval with capability ranking on against the same questions with it off. Fourteen labels are a floor, not proof.",
+  "capabilities": [
+    {"code": "PD", "name": "Patient data access", "parent": "", "keywords": ""},
+    {"code": "PD.SRCH", "name": "Patient search", "parent": "PD", "keywords": "patient search, search"},
+    {"code": "PD.EXP", "name": "Data exchange", "parent": "PD", "keywords": "FHIR, interoperability, data exchange"},
+    {"code": "PD.CON", "name": "Consent management", "parent": "PD", "keywords": "consent"},
+    {"code": "RF", "name": "Referral management", "parent": "", "keywords": "referral, referrals"},
+    {"code": "GOV", "name": "Compliance and governance", "parent": "", "keywords": "HIPAA, compliance, control matrix"},
+    {"code": "GOV.AUD", "name": "Audit and accountability", "parent": "GOV", "keywords": "audit trail, audit log"},
+    {"code": "GOV.RISK", "name": "Risk management", "parent": "GOV", "keywords": "risk register, risks"},
+    {"code": "GOV.CHG", "name": "Change management", "parent": "GOV", "keywords": "change request, change approval"},
+    {"code": "OPS", "name": "Service operations", "parent": "", "keywords": ""},
+    {"code": "OPS.REL", "name": "Release and deployment", "parent": "OPS", "keywords": "deployment, release, rollback"},
+    {"code": "OPS.INC", "name": "Incident management", "parent": "OPS", "keywords": "incident, postmortem, escalation, on-call"},
+    {"code": "OPS.SLO", "name": "Service levels", "parent": "OPS", "keywords": "service level, SLO, availability"},
+    {"code": "SEC", "name": "Security and identity", "parent": "", "keywords": "security"},
+    {"code": "SEC.AUTH", "name": "Authentication", "parent": "SEC", "keywords": "login, API token, tokens, credential"}
+  ],
+  "mapped": ["PD", "RF", "GOV", "OPS", "SEC"],
+  "labels": {
+    "02-design/adr/0002-static-token-directory.md": "SEC.AUTH",
+    "02-design/adr/0004-fhir-profile-scope.md": "PD.EXP",
+    "02-design/security-design.docx": "SEC",
+    "05-release/deployment-runbook.md": "OPS.REL",
+    "05-release/release-plan.docx": "OPS.REL",
+    "06-operate/incident-2026-08-14-postmortem.docx": "OPS.INC",
+    "06-operate/service-level-objectives.xlsx": "OPS.SLO",
+    "07-govern/change-management.docx": "GOV.CHG",
+    "07-govern/hipaa-control-matrix.xlsx": "GOV",
+    "07-govern/risk-register.xlsx": "GOV.RISK",
+    "08-quality-samples/escalation-policy.md": "OPS.INC",
+    "01-requirements/business-requirements.docx": null,
+    "02-design/architecture.html": null,
+    "04-test/test-plan.docx": null
+  }
+}

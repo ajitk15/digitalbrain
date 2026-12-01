@@ -243,6 +243,51 @@ METRICS = {
         "lower",
         0.5,
     ),
+    # Business capabilities (`capabilities.py`), against
+    # `benchmarks/capability-pack.json`: sources tagged as a person labelled
+    # them, and answers with capability ranking on against the same questions off.
+    "capability_agreement": (
+        "Capabilities",
+        "Labelled documents tagged as a person would",
+        "%",
+        "higher",
+        0,
+    ),
+    "capability_mistagged": (
+        "Capabilities",
+        "Labelled documents tagged with another capability",
+        "",
+        "lower",
+        0,
+    ),
+    "capability_graph_mrr": (
+        "Capabilities",
+        "Graph answers with capability ranking on (MRR)",
+        "",
+        "higher",
+        0.005,
+    ),
+    "capability_keyword_mrr": (
+        "Capabilities",
+        "Keyword answers with capability ranking on (MRR)",
+        "",
+        "higher",
+        0.005,
+    ),
+    "capability_ranked_worse": (
+        "Capabilities",
+        "Questions ranked worse with capability ranking on",
+        "",
+        "lower",
+        0,
+    ),
+    "capability_rows_same": (
+        "Capabilities",
+        "Answers from rows identical to memory, ranking on",
+        "%",
+        "exact",
+        0,
+    ),
     # The learning loop (`learning.py`): what use teaches, and what it may not.
     "learning_probes_passed": (
         "Learning loop",
@@ -1347,6 +1392,103 @@ def application_rules(ws):
     }, details
 
 
+def capability_quality(ws, revision, questions):
+    """Business capabilities: tagging against labels, and ranking off against on.
+
+    Inside a rolled-back savepoint the pack's hierarchy is made for the
+    workspace's organization and the application mapped to every L1, so no
+    capability is lent to every source. Each labelled document is tagged by
+    `capabilities.of`; then every benchmark question is ranked with capability
+    ranking off and on, by graph and by keyword, and from the version's rows
+    as well as its JSON with ranking on.
+    """
+    from django.db import transaction
+
+    from . import capabilities
+    from .graph_ai import citations_from, prepare
+    from .graph_store import RowsGraph
+    from .models import Capability, KnowledgeEntry, KnowledgeGraph
+    from .workbench import retrieve
+
+    pack = json.loads((BENCH / "capability-pack.json").read_text(encoding="utf-8"))
+    owner = ws.people["owner"]
+    org = ws.app.product.portfolio.organization
+    entries = {str(e.pk): e for e in KnowledgeEntry.objects.filter(application=ws.app)}
+    ready = prepare(revision.data)
+    details = {"tags": [], "questions": []}
+    with transaction.atomic():
+        made = {}
+        for row in pack["capabilities"]:
+            made[row["code"]] = Capability.objects.create(
+                organization=org,
+                code=row["code"],
+                name=row["name"],
+                keywords=row["keywords"],
+                parent=made.get(row["parent"]),
+            )
+        capabilities.set_mapping(owner, ws.app, [made[code].pk for code in pack["mapped"]])
+        ws.app.refresh_from_db()
+        found = capabilities.tree(org.pk)
+        nodes = capabilities.served(ws.app, found)
+        by_title = {
+            e.title: e for e in KnowledgeEntry.objects.filter(application=ws.app, active=True)
+        }
+        agree = mistagged = 0
+        for title, label in pack["labels"].items():
+            answer = capabilities.of(by_title[title], ws.app, found, nodes)
+            tag = answer.capability.code if answer.capability else None
+            agree += tag == label
+            mistagged += tag is not None and label is not None and tag != label
+            details["tags"].append({"source": title, "label": label, "tag": tag})
+
+        def ranked(question):
+            cited = citations_from(
+                ws.app.pk, revision.data, revision.number, question["question"], ready,
+                viewer=owner,
+            )
+            words = retrieve(ws.app, question["question"], owner, candidates="sources")
+            return (
+                ranks(list(dict.fromkeys(c["id"] for c in cited)), question["expected"], entries),
+                ranks(
+                    list(dict.fromkeys(str(e.pk) for _, e, _ in words)),
+                    question["expected"],
+                    entries,
+                ),
+                cited,
+            )
+
+        off = [ranked(question) for question in questions]
+        KnowledgeGraph.objects.update_or_create(
+            application=ws.app, defaults={"capability_ranking": True}
+        )
+        on = [ranked(question) for question in questions]
+        worse = same = 0
+        for question, before, after in zip(questions, off, on, strict=True):
+            for old, new in zip(before[:2], after[:2], strict=True):
+                worse += bool(old) and (not new or new > old)
+            rows = citations_from(
+                ws.app.pk, None, revision.number, question["question"], viewer=owner,
+                graph=RowsGraph(revision),
+            )
+            same += rows == after[2]
+            details["questions"].append(
+                {"question": question["question"], "off": before[:2], "on": after[:2]}
+            )
+        transaction.set_rollback(True)
+
+    def mrr(values):
+        return round(sum(1 / r for r in values if r) / len(values), 3)
+
+    return {
+        "capability_agreement": round(100 * agree / len(pack["labels"]), 1),
+        "capability_mistagged": mistagged,
+        "capability_graph_mrr": mrr([r[0] for r in on]),
+        "capability_keyword_mrr": mrr([r[1] for r in on]),
+        "capability_ranked_worse": worse,
+        "capability_rows_same": round(100 * same / len(questions), 1),
+    }, details
+
+
 def learning_loop(ws, revision):
     """Whether the learning loop offers, refuses and withdraws as designed. Inside
     a savepoint that is rolled back, so nothing it learns reaches the aspects
@@ -2232,6 +2374,8 @@ def measure():
         found, details["learning_loop"] = learning_loop(ws, revision)
         values.update(found)
         found, details["rules"] = application_rules(ws)
+        values.update(found)
+        found, details["capabilities"] = capability_quality(ws, revision, questions)
         values.update(found)
         found, details["agents"] = agent_guardrails(ws)
         values.update(found)

@@ -915,6 +915,41 @@ breaks, labelled from the gaps document): shown and first recall, quotes verifie
 and rules shown on tickets that break none. Three labelled tickets are a floor, not
 proof - add to the pack before widening it to code review or triage.
 
+**Business capabilities are an organization's map, kept by rules and people**
+(`capabilities.py`, `capability_views.py`, migration 0120). An organization's
+administrators keep an L1/L2/L3… hierarchy (`Capability`, the organization's
+Capabilities page, `organization-capabilities`: add, edit, move, retire, CSV import - all
+or nothing - audited `capability.*`); it is the first edit screen at organization level
+and, like the rest of the tree, opens no application. An owner maps an application to the
+capabilities it serves (`ApplicationCapability`, SECURED; Settings → Business
+capabilities, audited `application.capabilities_set`). **Only the mapping changes what AI
+extraction reads**: `capabilities.refresh` writes the mapped capabilities and those under
+them to `Application.capability_names`, and `ontology.with_capabilities` adds a
+Capability type, `realizes` and `supports`, and the names to the prompt, with
+`-cap-<digest>` on the rubric and a `capabilities` key in the fingerprint - **only when
+the list is non-empty**, so an unmapped application is byte-for-byte the prompt, rubric
+and fingerprint it had (`Ontology.plain`; `test_capabilities` pins it). It is read with
+the application row (`ontology.for_app`), so the Knowledge strip's query budget holds. A
+rename or retirement of a mapped capability is a new list: the next AI run reads again,
+answers paid for under a list stay cached under it. A source's capability is a person's
+choice (`KnowledgeEntry.capability`, audited `knowledge.capability_set`, carried across
+"Convert again" and re-imports), else the rules' (`detect`: the source's own title and
+headings name one capability, file-name separators read as spaces, `MIN_SCORE` and
+`MIN_MARGIN` ahead of any rival, a parent beside its child being the child), else the
+application's only mapped one; never a model. **Ranking by capability is off unless an
+owner switches it on** (`KnowledgeGraph.capability_ranking`, audited): a stable sort that
+puts the question's capability's sources first within each group - direct matches, the
+walk, the expansion - in `graph_ai.citations_from` and after `fuse` in
+`workbench.retrieve`; nothing named, or nothing tagged, is exactly the order before. The
+scorecard's "Capabilities" aspect holds tagging to `benchmarks/capability-pack.json`
+(fourteen labelled CarePath documents) and measures ranking off against on: on, both MRRs
+rose and some questions ranked worse, which is why it stays an owner's choice. **Searching
+across applications widens nothing** (`portfolio_search.py`, `/search/`): only
+applications `applications_for` returns and `access(..., "knowledge")` passes, each
+searched as itself under `tenancy.scoped` with `spend=False`, narrowed by portfolio,
+product or capability, audited with counts only. It is not on the token API, since a
+token is bound to one application. Deleting an organization removes its capabilities.
+
 **Graphify is used for its deterministic parts only.** `code_graph_graphify.py`
 calls `graphify.extract.extract` (Tree-sitter AST, cross-file calls and
 inheritance) on text the clone already read, in a scratch directory of its own;
