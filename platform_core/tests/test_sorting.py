@@ -141,9 +141,18 @@ class IncidentSortTests(TestCase):
     incident = test_serviceops.ServiceOpsViewTests.incident
 
     def test_incidents_sort_by_urgency_and_keep_their_order_until_asked(self):
-        self.incident("Disk full", number="INC0010009", priority="4 - Low")
-        self.incident("Checkout down", number="INC0010010", priority="1 - Critical")
-        self.incident("Slow search", number="INC0010002", priority="")
+        made = [
+            self.incident("Disk full", number="INC0010009", priority="4 - Low"),
+            self.incident("Checkout down", number="INC0010010", priority="1 - Critical"),
+            self.incident("Slow search", number="INC0010002", priority=""),
+        ]
+        # Newest first is by creation time, and three rows made in one clock tick
+        # tie on it (Windows' clock is coarse), so each gets its own second.
+        start = timezone.now()
+        for offset, entry in enumerate(made):
+            KnowledgeEntry.objects.filter(pk=entry.pk).update(
+                created_at=start + timedelta(seconds=offset)
+            )
         url = self.url + "?show=all"
         response = self.client.get(url)
         self.assertEqual([item["number"] for item in response.context["incidents"]],
