@@ -338,6 +338,18 @@ class HierarchyTests(TestCase):
         self.assertIsNotNone(Application.everything.get(pk=self.app.pk).deleted_at)
         self.assertFalse(AutomationRun.objects.filter(application_id=self.app.pk).exists())
 
+    def test_deleting_an_application_removes_its_git_mirror(self):
+        from platform_core.models import KnowledgeMirror
+
+        KnowledgeMirror.objects.create(
+            application=self.app, repository="acme/knowledge", enabled_by=self.owner
+        )
+        KnowledgeMirror.objects.create(application=self.other, repository="acme/other")
+        self.status("application", self.app, "disable")
+        self.delete("application", self.app, "Primary")
+        self.assertFalse(KnowledgeMirror.objects.filter(application_id=self.app.pk).exists())
+        self.assertTrue(KnowledgeMirror.objects.filter(application_id=self.other.pk).exists())
+
     def test_nothing_outside_the_delete_order_protects_what_it_deletes(self):
         """A new model that PROTECTs one the delete removes must join the order.
 

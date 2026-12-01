@@ -32,6 +32,7 @@ sanitised.
 
 import base64
 import json
+import re
 
 from django.core.exceptions import ValidationError
 
@@ -227,6 +228,82 @@ def commit_file(repository, branch, path, text, sha, message, token, *, create=F
         payload=payload,
         label="GitHub commit",
     )
+
+
+#: A mirror commit (`commit_files`): many files, every one written whole, sent
+#: inline in one request - so bounded together, under `fetching`'s own cap.
+MAX_COMMIT_FILES = 200
+MAX_COMMIT_BYTES = 6_000_000
+#: A branch name that is safe in a URL path and that git accepts.
+BRANCH_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,199}")
+
+
+def commit_files(repository, branch, files, message, token):
+    """Write several files as one commit on a branch this platform owns. Returns its sha.
+
+    The git data API, not the contents API: a tree from the branch's head with
+    every file inline, a commit of that tree with the head as its parent, then
+    the branch moved to it - refused by GitHub if anything moved it meanwhile
+    (no `force`). A branch that does not exist yet is made from the default
+    branch's head. Same prefix rule and `safe_path` as every other write, and
+    nothing is deleted: a path not named keeps what it held.
+    """
+    from .code_graph_ingest import valid_name
+
+    valid_name(repository)
+    if not branch.startswith(BRANCH_PREFIX):
+        raise ValidationError("Refusing to commit outside this platform's branch prefix.")
+    if not BRANCH_NAME.fullmatch(branch) or ".." in branch or branch.endswith(("/", ".lock")):
+        raise ValidationError("That is not a branch name this platform writes to.")
+    if not files:
+        raise ValidationError("Nothing to commit.")
+    if len(files) > MAX_COMMIT_FILES:
+        raise ValidationError(f"Refusing to commit more than {MAX_COMMIT_FILES} files at once.")
+    entries = [
+        {"path": safe_path(path), "mode": "100644", "type": "blob", "content": text}
+        for path, text in sorted(files.items())
+    ]
+    if sum(len(entry["content"].encode("utf-8")) for entry in entries) > MAX_COMMIT_BYTES:
+        raise ValidationError("Refusing a commit that large: it would not fit one request.")
+    try:
+        head = branch_head(repository, branch, token)
+    except ValidationError as failure:
+        if getattr(failure, "status", None) != 404:
+            raise
+        head = branch_head(repository, default_branch(repository, token), token)
+        create_branch(repository, branch, head, token)
+    base = call(f"{API}/repos/{repository}/git/commits/{head}", token, label="GitHub commit")
+    base_tree = (base.get("tree") or {}).get("sha") if isinstance(base, dict) else None
+    if not isinstance(base_tree, str) or not base_tree:
+        raise ValidationError(f"GitHub did not report the tree of {branch}'s head.")
+    tree = call(
+        f"{API}/repos/{repository}/git/trees",
+        token,
+        method="POST",
+        payload={"base_tree": base_tree, "tree": entries},
+        label="GitHub tree",
+    )
+    tree_sha = tree.get("sha") if isinstance(tree, dict) else None
+    if not isinstance(tree_sha, str) or not tree_sha:
+        raise ValidationError("GitHub did not report the tree it made.")
+    commit = call(
+        f"{API}/repos/{repository}/git/commits",
+        token,
+        method="POST",
+        payload={"message": message[:500], "tree": tree_sha, "parents": [head]},
+        label="GitHub commit",
+    )
+    commit_sha = commit.get("sha") if isinstance(commit, dict) else None
+    if not isinstance(commit_sha, str) or not commit_sha:
+        raise ValidationError("GitHub did not report the commit it made.")
+    call(
+        f"{API}/repos/{repository}/git/refs/heads/{branch}",
+        token,
+        method="PATCH",
+        payload={"sha": commit_sha, "force": False},
+        label="GitHub branch update",
+    )
+    return commit_sha
 
 
 def check_runs(repository, ref, token):

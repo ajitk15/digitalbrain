@@ -87,6 +87,7 @@ from .models import (
     IncidentProfile,
     KnowledgeEntry,
     KnowledgeGraph,
+    KnowledgeMirror,
     KnowledgeSource,
     LearningCandidate,
     OperationsGraph,
@@ -292,6 +293,11 @@ def reset(user, organization, typed_name):
                        auto_refresh_by_id=refreshing.get(pk),
                        auto_refresh_declined=pk in declined)
         for pk in ids
+    )
+    # A Git mirror is setup and stays, switched as it was; the versions it
+    # counted are gone, so it counts again from the first one built after this.
+    KnowledgeMirror.objects.filter(application_id__in=ids).update(
+        last_version=0, last_commit_sha="", last_error="", mirrored_docs={}
     )
     # A conversation can pin a graph version for its graph answers. The version
     # is gone; the conversation is not, so it goes back to the current graph

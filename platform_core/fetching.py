@@ -275,12 +275,13 @@ def fetch(raw, *, headers=None, method="GET", body=None):
     """Retrieve a URL. Returns (bytes, content_type, filename, final_url).
 
     `method`/`body` exist for the exchanges that cannot be a GET: trading OAuth
-    client credentials for an access token, and the GitHub calls that open a pull
-    request. They change nothing about the address checks - resolution, the
+    client credentials for an access token, the GitHub calls that open a pull
+    request, and the one that moves a mirror's branch to its new commit (PATCH).
+    They change nothing about the address checks - resolution, the
     private-address refusal, the pinned connection and the no-redirect rule all
     still apply, which is the whole reason nothing here opens its own socket.
     """
-    if method not in {"GET", "POST", "PUT"}:
+    if method not in {"GET", "POST", "PUT", "PATCH"}:
         raise FetchError("Unsupported request method.")
     parsed = normalise(raw)
     addresses = resolve(parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80))

@@ -86,6 +86,9 @@ KINDS = {
     # One attempt: an import that died halfway is not repeated by the queue.
     # The schedule asks again at the next interval, as it always did.
     "connector_sync": Kind(lane="connectors", handler="platform_core.connectors.scheduled_job"),
+    # One attempt: a commit is somebody else's system. A failure is written on
+    # the mirror and the next publish, or Mirror now, asks again (`mirror.py`).
+    "knowledge_mirror": Kind(lane="graph", handler="platform_core.mirror.mirror_job"),
 }
 
 #: How long a claim holds without being renewed, and how often it is renewed.

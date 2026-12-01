@@ -100,7 +100,8 @@ MANAGEABLE = {
             "github_write",
             "GitHub (write)",
             "github",
-            "Opening a pull request at the end of a Code Factory run.",
+            "Opening a pull request at the end of a Code Factory run, and committing published "
+            "knowledge to a Git mirror.",
             "A separate token with pull request write access. Deliberately not the read token.",
         ),
         Manageable(
@@ -365,8 +366,8 @@ def relevant(app, key):
     """Whether this application uses a credential, by what it is set up for.
 
     Jira and ServiceNow follow the connector kinds its owner chose, automation
-    sources the connectors that exist; GitHub
-    (write) follows Code Factory. GitHub (read) is also how link imports and Code
+    sources the connectors that exist; GitHub (write) follows Code Factory or a
+    Git mirror of knowledge. GitHub (read) is also how link imports and Code
     Graph authenticate, so it stays. The registry is unchanged - this only
     decides which rows the screen offers.
     """
@@ -384,7 +385,13 @@ def relevant(app, key):
             and Connector.objects.filter(application=app, kind=key).exists()
         )
     if key == "github_write":
-        return feature_enabled("code_factory", app)
+        # Code Factory delivers with it, and a Git mirror of knowledge commits with it.
+        from .models import KnowledgeMirror
+
+        return (
+            feature_enabled("code_factory", app)
+            or KnowledgeMirror.objects.filter(application=app).exists()
+        )
     return True
 
 

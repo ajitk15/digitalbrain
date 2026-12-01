@@ -678,6 +678,9 @@ def add_to_knowledge(user, doc):
             )
             entry = add_knowledge(user, app.pk, title_of(doc), content, source=source)
         CodeDocumentation.objects.filter(pk=doc.pk).update(knowledge_entry=entry)
+        from .mirror import on_change
+
+        on_change(app.pk)
         audit(
             user,
             "code_docs.added_to_knowledge",

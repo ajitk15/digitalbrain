@@ -90,6 +90,7 @@ from .knowledge import (  # noqa: F401
     KnowledgeEntry,
     KnowledgeEntryQuerySet,
     KnowledgeGraph,
+    KnowledgeMirror,
     KnowledgeSource,
     LearningCandidate,
     PersonalDataPolicy,

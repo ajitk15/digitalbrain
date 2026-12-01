@@ -589,6 +589,10 @@ def publish(user, app, number, reason=""):
         revision.published_by = user
         revision.publish_reason = reason if report.soft_failures else ""
         revision.save(update_fields=["published_at", "published_by", "publish_reason"])
+        # The outbox: a publish that rolls back asks for no commit (`mirror.py`).
+        from .mirror import on_change
+
+        on_change(app.pk)
     return revision, report
 
 
