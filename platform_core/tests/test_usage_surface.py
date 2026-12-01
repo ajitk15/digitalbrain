@@ -15,6 +15,7 @@ from unittest.mock import MagicMock, patch
 from django.db import DatabaseError
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import resolve, reverse
+from django.utils import timezone
 
 from platform_core import metrics, telemetry, usage_surface
 from platform_core.api_auth import issue, reset_throttle
@@ -289,7 +290,11 @@ class ConsoleTests(TestCase):
 
     def test_platform_administrators_see_use_by_surface(self):
         UsageCount.objects.create(
-            day=date.today(), application=self.app, surface="mcp", action="tool_call", count=7
+            day=timezone.localdate(),
+            application=self.app,
+            surface="mcp",
+            action="tool_call",
+            count=7,
         )
         self.client.force_login(self.admin, backend="django.contrib.auth.backends.ModelBackend")
         page = self.client.get(reverse("platform-operations"))
@@ -301,7 +306,11 @@ class ConsoleTests(TestCase):
 
     def test_nobody_else_sees_it(self):
         UsageCount.objects.create(
-            day=date.today(), application=self.app, surface="mcp", action="tool_call", count=7
+            day=timezone.localdate(),
+            application=self.app,
+            surface="mcp",
+            action="tool_call",
+            count=7,
         )
         for user in (self.owner, self.viewer):
             with self.subTest(user=user.username):
