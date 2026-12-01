@@ -161,41 +161,62 @@ with citations you can open.
 
 *Phase: operations. Application: **CarePathOps**. Feature: ServiceOps.*
 
-**Before you start (2 minutes):** open CarePathOps › ServiceOps, choose
-**All**, open **INC0010010** (*Clinic C export timing out with 504*) and press
-**Triage this incident**. It takes about 30–50 seconds and one AI call
-(~USD 0.04). Do this *before* the audience is watching — past runs are hidden
-because a runbook source they quoted was removed today.
+CarePathOps holds the six labelled CarePath incidents and eight changes from
+ServiceNow (`benchmarks/triage-pack.json`, service `CAREPATH_OPS`) and the four
+automations in `automations.csv`. The incident to show is **INC0010002** (*Patient
+records failing to open, 5xx rising*): its labelled cause is the change two hours
+before it, **CHG0030001**, which removed the page-size clamp added after a near-identical
+earlier incident.
 
-1. **The list opens on what needs doing.** *Needs triage* is the default, and
-   resolved incidents are never in it.
-   **Say:** a resolved incident is not a task — it is a precedent for the next one.
+**Before you start (2 minutes):** open CarePathOps › ServiceOps › **INC0010002** and
+press **Triage this incident**. With the triage agent's tools on it takes about a
+minute - several model turns while it reads with read-only tools - and costs about
+USD 0.08. Do this *before* the audience is watching; reopening the incident shows
+the finished run.
 
-2. **Open INC0010010. Lead with the outcome card.** A confidence ring
-   (e.g. *75/100 · Medium*) and *"Most likely: …"*.
-   **Say:** the score is out of 100, not a percentage — it rates how strongly
-   the evidence supports the ideas, not the odds they are right. There is no
-   "High" until enough responders have recorded outcomes to calibrate it.
+1. **The list opens on what needs doing.** *Needs triage* is the default - five
+   open incidents - and the resolved one is not in it (choose **All** to see it).
+   **Say:** a resolved incident is not a task. It is the precedent for the next one.
 
-3. **The ideas, each with its own confidence.** Open *"Why, and the evidence"*
-   on idea 1 — every quote is checked word for word against its live source.
-   **Say:** the AI is the only step that calls a model; every other step is
-   rules over your own records.
+2. **Open INC0010002 and its evidence before the result.** *Around this incident*
+   draws what the operations graph joins it to - carepath-api-green, the service,
+   the symptoms, **CHG0030001** (1.6 hours before) and the resolved **INC0010001** -
+   with no AI.
+   **Say:** a match is a lead, not a cause. Every row says how it was reached.
 
-4. **Automations that may help.** Point at *Restart export worker* and *Raise
-   ingress timeout*: each says *why* it was suggested — targets
-   carepath-api-green, remediates timeout — with its risk and approval.
-   Press **Simulate run**.
-   **Say:** nothing was executed. The platform records exactly what a real run
-   would send — the AWX launch address, the incident's details as inputs — and
-   audits it. Running for real is a deliberate later step, not a side effect.
+3. **Lead with the outcome card.** A confidence ring (*80/100 · Medium*) and
+   *"Most likely: Recent change removed patient search page-size clamp"* - the right
+   answer.
+   **Say:** the score is out of 100, not a percentage - it rates how strongly the
+   evidence supports the ideas, not the odds they are right. There is no "High"
+   until enough responders have recorded outcomes to calibrate it.
+   **If asked why idea 1 scores lower than idea 2:** the AI orders the ideas by what
+   best explains the incident; each idea's score rates only the quotes behind it.
+   The card says so under the headline.
 
-5. **Open the evidence fold, then the Graph tab.** Incidents, changes, KB
-   articles (yellow) and automations (pink), joined by rules.
-   **Say:** ServiceNow's own review is the gate for KB articles — published
-   there, in the graph here on the next sync; retired there, gone. Close an
-   incident after triage and its fix becomes a precedent for the next one.
-   The graph learns from your records, not from what a model says.
+4. **Open "Why, and the evidence" on idea 1.** The change's own words - *raises the
+   limit GET /patients accepts to 50,000… the page-size clamp… is removed* - beside
+   the incident's, and *What could prove it wrong*.
+   **Say:** every quote is checked word for word against its live source; a quote
+   the model never read is refused.
+
+5. **Automations that may help.** *Restart export worker* (low risk, no approval),
+   *Raise ingress timeout* (second person) and *Roll back carepath-api-green release*
+   (change advisory board), each saying why it was suggested - it targets
+   carepath-api-green. Press **Simulate run** on one.
+   **Say:** nothing was executed. The platform records exactly what a run would
+   send and audits it. Real execution is a separate, deliberate step on the
+   Automation tab, for runbooks an owner enabled - never a side effect of triage.
+
+6. **The Graph tab.** Incidents, changes, components, services, symptoms and the
+   automations, joined by rules. Select INC0010002 to read why each line exists.
+   **Say:** the graph learns from your records, not from what a model says. Close an
+   incident after triage and record the cause, and the next one on the same
+   component finds it first.
+
+This dataset has no runbooks or ServiceNow knowledge articles, so the evidence
+reads *0 runbook passages*. Say so if asked: add the CarePath documents under
+Runbooks and a `kb_knowledge` connector, and triage cites them too.
 
 ---
 
@@ -206,7 +227,7 @@ Four things to leave in the room:
 1. **Deny by default.** A user with no grant gets "not found", not "forbidden" — the platform does not confirm an application exists. **Show this rather than saying it:** open *CareBridge*, the second application you have no grant for, and let the room watch it 404.
 2. **Citations are verified against live sources**, before anything is stored or rendered. Active source, unchanged digest, exact quote still present.
 3. **The human gate is not optional.** Code Factory stops in the middle, every time, and a person approves. *This instance lets the author approve their own plan (single-operator default); the audit record names who approved. Say so if asked — two-person review is one setting.*
-4. **Nothing acts on its own.** Triage suggests and an automation run is simulated; a person decides. *On this demo instance connector credentials are one shared set; per-application credentials are the production setting.*
+4. **Nothing acts on its own.** Triage suggests, and **Simulate run** sends nothing; a person decides. Real execution exists, on the Automation tab, only for runbooks an owner enabled or approved jobs imported through a connector, and only when a person presses it. *On this demo instance connector credentials are one shared set; per-application credentials are the production setting.*
 
 ---
 
@@ -222,9 +243,11 @@ verification loses its citations, not its honesty — it is shown without them.
 **"What about our data?"** Per-application isolation. Credentials mounted per
 application. Outbound fetches are address-checked and pinned.
 
-**"Will it run automations for us?"** Not today, by design. It finds the
-automation that fixed this before and shows what a run would send; running it is
-a person's decision and a later integration.
+**"Will it run automations for us?"** Only when a person says so. Triage finds
+the automation that fixed this before and **Simulate run** shows what a run would
+send. Real execution is a separate step on the Automation tab: local runbooks an
+owner enabled, or approved AWX jobs, each invoked by a person and audited with a
+verified receipt. Imported descriptions alone can never authorise a run.
 
 **"Where do KB articles and automations come from?"** ServiceNow (incidents,
 changes, `kb_knowledge`, Flow Designer), Ansible AWX, Rundeck, Azure Automation,

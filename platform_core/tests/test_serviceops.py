@@ -1125,6 +1125,29 @@ class ServiceOpsViewTests(TestCase):
         self.assertContains(page, "Component (CI)")
         self.assertNotContains(page, "Signature")
 
+    def test_the_page_says_what_triage_costs_when_it_reads_with_tools(self):
+        current = self.incident("Queue timeout", number="INC0010009")
+        with self.settings(SERVICEOPS_TRIAGE_AGENT_TOOLS=True):
+            page = self.client.get(self.url, {"incident": str(current.pk)})
+            guide = self.client.get(reverse("serviceops-guide", args=[self.app.pk]))
+        self.assertContains(page, "may read further records with read-only tools")
+        self.assertNotContains(page, "makes one AI call")
+        self.assertContains(guide, "may look further with read-only tools")
+        self.assertNotContains(guide, "The AI may only use what step 2 found")
+
+    def test_a_later_idea_scoring_higher_is_explained_not_reordered(self):
+        from types import SimpleNamespace
+
+        from platform_core.serviceops import triage_outcome
+
+        run = SimpleNamespace(score_components={"raw_score": 0.8}, band="medium")
+        first = SimpleNamespace(confidence=41, citations=[{"id": "a"}])
+        second = SimpleNamespace(confidence=67, citations=[{"id": "b"}])
+        outcome = triage_outcome(run, [first, second])
+        self.assertIs(outcome["top"], first)
+        self.assertTrue(outcome["order_note"])
+        self.assertFalse(triage_outcome(run, [second, first])["order_note"])
+
     def test_notes_are_translated_and_ideas_have_headlines(self):
         from platform_core.serviceops_triage import _parsed_hypotheses, plain_limitations
 

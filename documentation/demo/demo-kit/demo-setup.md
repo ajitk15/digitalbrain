@@ -270,11 +270,18 @@ Its onboarding is ServiceOps' own:
 4. **Knowledge:** the same `carepathdocs/tree/main` link, then generate and
    publish. Triage reaches the deployment runbook through the component an
    incident is on.
+5. **Automations:** Settings → Features → tick **Automation list connector**, then
+   **Connectors → New connector → Automation list**, name `carepath-automations`,
+   and paste `automations.csv` from this folder. Import: four automations, three of
+   them on carepath-api-green.
+6. **CareBridge**, for the closing's *deny by default*: a third application under
+   the same product, owned by someone else, with **no grant for the presenter**.
+   Opening it as the presenter must show *Page not found*.
 
-**ServiceOps → INC0010009 → Triage this incident.** The run walks the operations
-graph through `carepath-api-green`, cites `CHG0030001` (2.2 hours before) and the
-resolved clinic A and B timeouts, and reaches the runbook passages that name the
-component, each with the path that found it.
+**ServiceOps → INC0010002 → Triage this incident.** The run walks the operations
+graph through `carepath-api-green`, cites `CHG0030001` (1.6 hours before, the change
+that removed the page-size clamp) and the resolved `INC0010001`, and suggests the
+three automations on that component, each with **Simulate run**.
 
 ---
 

@@ -875,6 +875,7 @@ def serviceops(request, pk):
             "map_legend": map_legend(drawn_map),
             "origin": origin_link(selected),
             "typical_cost": typical_cost(app),
+            "agent_tools": triage_uses_agent(),
             **run_context(app, run),
             "run_count": TriageRun.objects.filter(application=app, incident=selected).count(),
         },
@@ -910,6 +911,14 @@ def origin_link(entry):
     if not url.startswith(("https://", "http://")):
         return None
     return ("Open in ServiceNow" if "service-now.com" in url else "Open original", url)
+
+
+def triage_uses_agent():
+    """Whether triage may read past its evidence with tools (`serviceops_triage_agent_tools`):
+    then it takes several model turns, and the page says so instead of "one call"."""
+    from .serviceops_triage import uses_agent
+
+    return uses_agent()
 
 
 def typical_cost(app):
@@ -1001,6 +1010,13 @@ def triage_outcome(run, hypotheses):
         "dash": round(RING * value / 100, 1),
         "gap": round(RING, 1),
         "top": hypotheses[0] if hypotheses else None,
+        # The AI orders the ideas by what explains the incident best; each idea's
+        # score rates only the evidence behind it. When a later idea scores above
+        # the first, the page says why, rather than leave the two to contradict.
+        "order_note": any(
+            getattr(item, "confidence", 0) > getattr(hypotheses[0], "confidence", 0)
+            for item in hypotheses[1:]
+        ),
         "quotes": quotes,
         "sources": sources,
     }
@@ -1118,6 +1134,7 @@ def serviceops_guide(request, pk):
             "application": app,
             "grant": grant,
             "typical_cost": typical_cost(app),
+            "agent_tools": triage_uses_agent(),
             "model_label": step_model_label(app, None),
             "insufficient_below": INSUFFICIENT_BELOW,
             "low_below": LOW_BELOW,

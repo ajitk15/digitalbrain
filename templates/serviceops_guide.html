@@ -8,7 +8,7 @@
 <ol class="guide-steps">
   <li><strong>Profile symptoms</strong><span>Picks out the words that describe the fault, ignoring ids, dates and filler, and recognises common phrasings of the same fault — "504", "gateway timeout" and "timed out" all count as a timeout.</span><em>No AI</em></li>
   <li><strong>Walk the graph</strong><span>Starts at the incident in the operations graph and follows what it is joined to: the component and service it is on, changes there in the 48 hours before, similar resolved incidents, other open incidents that may be the same event, runbook passages that name the component, and causes people confirmed for incidents like it. Each piece of evidence says the path that found it. Words that are rare in your incidents count for more than common ones, so "FHIR" matters more than "export".</span><em>No AI</em></li>
-  <li><strong>Ask the AI</strong><span>Only if there is evidence. Personal details are removed first. The AI may only use what step 2 found.</span><em class="guide-ai">AI{% if model_label and model_label != 'AI off' %} · {{ model_label }}{% endif %}</em></li>
+  <li><strong>Ask the AI</strong><span>Only if there is evidence. Personal details are removed first. {% if agent_tools %}The AI starts from what step 2 found and may look further with read-only tools - another incident's neighbourhood, the published knowledge, a source - and may cite what it read; nothing it reads can change anything.{% else %}The AI may only use what step 2 found.{% endif %}</span><em class="guide-ai">AI{% if model_label and model_label != 'AI off' %} · {{ model_label }}{% endif %}</em></li>
   <li><strong>Verify citations</strong><span>Every quote must appear word for word in a live record, and every suggested check must be read-only. Anything else is dropped.</span><em>No AI</em></li>
   <li><strong>Rate the evidence</strong><span>Scores the evidence from 0 to 1 using fixed rules — the AI does not grade itself.</span><em>No AI</em></li>
   <li><strong>Save</strong><span>Keeps the run, numbered, so you can come back to it and compare it with later runs.</span><em>No AI</em></li>
@@ -24,7 +24,7 @@
 
 <h2 class="panel-label">Cost and safety</h2>
 <ul class="guide-list">
-  <li>About 30 seconds per run and one AI call{% if typical_cost %}, typically {{ typical_cost }} here{% endif %}. Running it again on unchanged evidence reuses the earlier answer and costs nothing.</li>
+  <li>{% if agent_tools %}About a minute per run, over several AI turns while it reads with tools{% else %}About 30 seconds per run and one AI call{% endif %}{% if typical_cost %}, typically {{ typical_cost }} here{% endif %}. Running it again on unchanged evidence reuses the earlier answer and costs nothing.</li>
   <li>Triage only reads. It never changes ServiceNow, Jira or any system.</li>
   <li>If a record it quoted changes later, the old result hides itself and asks you to triage again.</li>
 </ul>

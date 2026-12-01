@@ -82,22 +82,23 @@ match the ticket to the requirement, the test plan and the code.
 - [ ] **Code Graph:** open `security/phi.py` and check that "used by" and
       "could reach" are filled in.
 
-### Fix before the demo: CarePathOps is answering from an old graph
+### CarePathOps: triage INC0010002 before the room fills
 
-Live check on 2026-10-01: CarePathOps is answering from **v3**, but **28 of its
-41 sources have changed since**. Drafts v4 and v5 exist and are not published.
-Runbook passages are only cited when their source is unchanged, so most of
-Part 6's runbook evidence would be silently skipped.
+CarePathOps holds six labelled incidents, eight changes and four automations; its
+knowledge tab is called **Runbooks**, because it is an Operations application.
 
-- [ ] **CarePathOps › Knowledge › Graph › Versions:** open the latest draft (v5),
-      check its Quality tab, then **Publish** it. The banner should no longer say
-      sources have changed.
-- [ ] **Re-run triage on INC0010010** (*Clinic C export timing out with 504*):
-      30 to 50 seconds, one AI call. Past runs are hidden when a source they
-      quoted has changed, so don't rely on the old one.
-- [ ] Open **Evidence → Around this incident** and check the map shows similar
-      incidents, a recent change and at least one runbook passage, and that
-      each row has its path line (e.g. `INC0010010 → carepath-api-green → …`).
+- [ ] **CarePathOps › Runbooks › Versions:** the latest version is published and the
+      banner does not say sources have changed. If it does, check the draft's
+      Quality tab and **Check and publish** it.
+- [ ] **CarePathOps › ServiceOps › INC0010002** (*Patient records failing to open,
+      5xx rising*) › **Triage this incident.** About a minute and about USD 0.08 with
+      the triage agent's tools on. A run is hidden once a source it quoted changes,
+      so run it on the day.
+- [ ] Check the result reads *Most likely: Recent change removed patient search
+      page-size clamp*, idea 1 cites **CHG0030001**, and *Automations that may help*
+      lists three, each with **Simulate run**.
+- [ ] Check **CareBridge** returns *Page not found* for acmeadmin: it is the
+      application the closing opens to show deny by default.
 
 ### 30 minutes before
 
@@ -111,7 +112,8 @@ Part 6's runbook evidence would be silently skipped.
   4. CarePathDev › Code Factory › the CARE-450 run
   5. Jira › the CARE-450 ticket
   6. CarePathDev › Connectors
-  7. CarePathOps › ServiceOps › INC0010010
+  7. CarePathOps › ServiceOps › INC0010002
+  8. CareBridge (its address, for the 404 in the closing)
 - [ ] Zoom the browser to about 125% so the room can read it.
 - [ ] Close notifications, chat apps and anything else that might pop up.
 
