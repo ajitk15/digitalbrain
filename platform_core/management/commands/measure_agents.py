@@ -99,7 +99,8 @@ class Command(BaseCommand):
         from platform_core.models import AgentMeasurement
 
         since = timezone.now()
-        arguments = [pack, str(app.pk), "--as", user.username, "--record"]
+        command, *extra = measure_agents.COMMANDS.get(pack, (pack,))
+        arguments = [command, str(app.pk), "--as", user.username, *extra, "--record"]
         if pack == "chat_pack" and self.routed(app):
             arguments.append("--routed")
         if pack == "triage_pack" and measure_agents.triage_labelled(app):

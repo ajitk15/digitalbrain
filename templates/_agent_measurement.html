@@ -28,6 +28,12 @@
 <figcaption><span class="measure-key measure-base"></span>{{ m.trend.base.label }} <span class="measure-key measure-agent"></span>{{ m.trend.agent.label }} <span class="muted">· {{ m.trend.main_label|lower }} as a share, 1.00 the best{% if m.trend.references %}; a dashed line is a new model, pack or runtime, and runs either side of it are not comparable{% endif %}</span></figcaption>
 </figure>{% endif %}
 {% endif %}
+{% if m.replays %}<h2 class="panel-label">Ground-truth replays</h2>
+<p class="muted"><small>Asked what history already answered: a ticket and the change that closed it, labelled from that change. Shown beside the pack above, never in its place.</small></p>
+{% for replay in m.replays %}{% if replay.latest %}<p class="measure-verdict measure-{{ replay.latest.verdict }}">{% if replay.latest.verdict == 'clears' %}{% icon "check" 14 %}{% elif replay.latest.verdict == 'fails' %}{% icon "warning" 14 %}{% else %}{% icon "info" 14 %}{% endif %}<span><strong>{{ replay.pack.main_label }}: {{ replay.latest.get_verdict_display|lower }}.</strong> {{ replay.latest.verdict_text }}</span></p>
+<p class="muted measure-meta"><small>{{ replay.latest.generated_at|date:"M j, Y H:i" }}{% if replay.latest.model %} · {{ replay.latest.model }}{% endif %} · {{ replay.count }} recorded run{{ replay.count|pluralize }}{% if replay.latest.file %} · <code>{{ replay.latest.file }}</code>{% endif %}</small></p>
+<div class="agent-activity"><table><thead><tr><th>Figure</th><th class="num">One call</th><th class="num">With tools</th></tr></thead><tbody>{% for row in replay.table %}<tr><td>{{ row.label }}</td>{% for cell in row.cells %}<td class="num">{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="measure-verdict measure-none">{% icon "info" 14 %}<span>{{ replay.pack.main_label }}: not replayed here yet. <code>{{ replay.pack.command }}</code> replays it - charges apply.</span></p>{% endif %}{% endfor %}{% endif %}
 <h2 class="panel-label">Here in the last {{ activity.days }} days</h2>
 {% if activity.steps %}<dl class="measure-use">
 <div><dt>Runs with tools</dt><dd>{{ m.use.runs }}</dd></div>
