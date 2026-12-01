@@ -96,7 +96,7 @@ knowledge tab is called **Runbooks**, because it is an Operations application.
       so run it on the day.
 - [ ] Check the result reads *Most likely: Recent change removed patient search
       page-size clamp*, idea 1 cites **CHG0030001**, and *Automations that may help*
-      lists three, each with **Simulate run**.
+      lists four, each with **Simulate run**.
 - [ ] Check **CareBridge** returns *Page not found* for acmeadmin: it is the
       application the closing opens to show deny by default.
 

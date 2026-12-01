@@ -174,8 +174,9 @@ minute - several model turns while it reads with read-only tools - and costs abo
 USD 0.08. Do this *before* the audience is watching; reopening the incident shows
 the finished run.
 
-1. **The list opens on what needs doing.** *Needs triage* is the default - five
-   open incidents - and the resolved one is not in it (choose **All** to see it).
+1. **The list opens on what needs doing.** *Needs triage* is the default - four
+   open incidents, since INC0010002 was triaged in prep and now waits under *Needs
+   your assessment* - and the resolved one is in neither (choose **All** to see it).
    **Say:** a resolved incident is not a task. It is the precedent for the next one.
 
 2. **Open INC0010002 and its evidence before the result.** *Around this incident*
@@ -200,10 +201,12 @@ the finished run.
    **Say:** every quote is checked word for word against its live source; a quote
    the model never read is refused.
 
-5. **Automations that may help.** *Restart export worker* (low risk, no approval),
-   *Raise ingress timeout* (second person) and *Roll back carepath-api-green release*
-   (change advisory board), each saying why it was suggested - it targets
-   carepath-api-green. Press **Simulate run** on one.
+5. **Automations that may help.** Four, each saying why it was suggested:
+   *Restart export worker* (low risk, no approval), *Raise ingress timeout* (a second
+   person) and *Roll back carepath-api-green release* (change advisory board) target
+   carepath-api-green; *Flush consent cache* only shares the service. Press
+   **Simulate run** on *Restart export worker* and open *Simulated runs*: "nothing was
+   sent to Rundeck. A real run would RUN Rundeck · rd-restart-export."
    **Say:** nothing was executed. The platform records exactly what a run would
    send and audits it. Real execution is a separate, deliberate step on the
    Automation tab, for runbooks an owner enabled - never a side effect of triage.

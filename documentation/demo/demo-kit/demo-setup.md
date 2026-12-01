@@ -281,7 +281,7 @@ Its onboarding is ServiceOps' own:
 **ServiceOps → INC0010002 → Triage this incident.** The run walks the operations
 graph through `carepath-api-green`, cites `CHG0030001` (1.6 hours before, the change
 that removed the page-size clamp) and the resolved `INC0010001`, and suggests the
-three automations on that component, each with **Simulate run**.
+three automations on that component and one on its service, each with **Simulate run**.
 
 ---
 
