@@ -69,8 +69,11 @@ class PerSourceTests(TestCase):
             self.add(f"Requirement {number}", TABLE.format(name=f"BR-{number}", owner="Ops"))
         build_graph(list(sources_for(self.app.pk)))
         entries = list(sources_for(self.app.pk))
-        entries[2].content = TABLE.format(name="BR-2", owner="Platform")
-        entries[2].digest = "0" * 64
+        # By title, not place: five sources made in one clock tick tie on their
+        # creation time (Windows' clock is coarse) and come back in id order.
+        changed = next(entry for entry in entries if entry.title == "Requirement 2")
+        changed.content = TABLE.format(name="BR-2", owner="Platform")
+        changed.digest = "0" * 64
         with patch.object(graphs, "structure", wraps=graphs.structure) as read:
             first, _ = build_graph(entries)
         self.assertEqual([call.args[1].title for call in read.call_args_list], ["Requirement 2"])
