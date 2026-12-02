@@ -64,7 +64,7 @@ def references(revision):
         entry = entries.get(edge.get("knowledge_id"))
         quote = edge.get("evidence", "")
         line = edge.get("line")
-        if not entry or not quote or not isinstance(line, int) or line < 1:
+        if edge.get("reference") or not entry or not quote or not isinstance(line, int) or line < 1:
             continue
         if entry.pk not in checked:
             checked[entry.pk] = hashlib.sha256(entry.content.encode()).hexdigest() == entry.digest

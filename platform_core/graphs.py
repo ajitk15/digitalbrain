@@ -22,6 +22,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
+from . import references as reference_rules
 from .graph_ai import MAX_EXTRACTION_SOURCES, rubric
 from .hierarchy import is_live
 from .model_catalog import MODEL_CHOICES
@@ -69,7 +70,7 @@ def fingerprint(app_id, domain=None):
     ).first()
     ai_settings = [config.provider, config.model, str(config.configured_by_id)] if config else None
     settings = {
-        "generator": "structural-v2",
+        "generator": "structural-v3",
         "ai": ai_settings,
         "limits": ["per-source", MAX_NODES_PER_SOURCE, MAX_RECORDS_PER_SOURCE],
         "sources": [(str(pk), digest) for pk, digest in records],
@@ -160,6 +161,8 @@ class Fragment:
     empty_cells: int = 0
     duplicate_rows: int = 0
     capped: bool = False
+    defined: int = 0
+    cited: int = 0
 
 
 _fragments = OrderedDict()
@@ -200,7 +203,7 @@ def structure(namespace, entry):
             nodes[key] = {"id": key, "kind": kind, "label": label[:120], **extra}
         return key
 
-    def edge(start, end, relation, line, evidence):
+    def edge(start, end, relation, line, evidence, **extra):
         if start and end:
             edges.append(
                 {
@@ -211,10 +214,36 @@ def structure(namespace, entry):
                     "line": line,
                     "evidence": evidence[:1000],
                     "digest": entry.digest,
+                    **extra,
                 }
             )
 
+    definitions = reference_rules.definitions(entry.content)
+    own = reference_rules.own_keys(entry.title, entry.content)
+
+    def refer(start, index, line):
+        """Line `index` of this source names references: link each to its shared node."""
+        for name in dict.fromkeys(reference_rules.references(line)):
+            if name in own:
+                continue
+            target = node("reference", name, name, prefix=reference_rules.prefix(name))
+            defines = index in definitions.get(name, ())
+            if target:
+                found.defined += defines
+                found.cited += not defines
+            edge(start, target, "defines" if defines else "cites", index + 1, line,
+                 reference=True)
+
     document = node("document", str(entry.pk), entry.title, knowledge_id=str(entry.pk))
+    lines = entry.content.splitlines()
+    for name, index in own.items():
+        # A ticket is its own key: "CARE-431" elsewhere is a reference to it.
+        target = node("reference", name, name, prefix=reference_rules.prefix(name))
+        found.defined += bool(target)
+        # Quoted from the line that says so; a title alone is not in the text,
+        # so it is no quote.
+        edge(document, target, "defines", index + 1 if index is not None else None,
+             lines[index] if index is not None else "", reference=True)
     row_seen = set()
     local_included = 0
     for item in walk(entry.content):
@@ -255,6 +284,7 @@ def structure(namespace, entry):
                     value=value[:1000],
                 )
                 edge(record, value_node, name, index + 1, line)
+            refer(record, index, line)
             found.included_rows += 1
             local_included += 1
         elif item.kind == "section":
@@ -271,9 +301,29 @@ def structure(namespace, entry):
                 line=index + 1,
             )
             edge(document, section, "contains section", index + 1, line)
+            refer(section, index, line)
             found.included_sections += 1
             local_included += 1
     return found
+
+
+def is_reference(edge):
+    """An edge from a line to a reference it names (`structure`).
+
+    It repeats a line its section or record edge already quotes, so it is a way
+    of drawing the sources' links, never a citation of its own: retrieval, the
+    walk, the expansion and code links all leave it out.
+    """
+    return bool(edge.get("reference"))
+
+
+def linking_references(nodes, edges):
+    """Reference nodes named by two or more sources: the links between documents."""
+    sources = {}
+    for edge in edges:
+        if is_reference(edge) and nodes.get(edge["target"], {}).get("kind") == "reference":
+            sources.setdefault(edge["target"], set()).add(edge.get("knowledge_id"))
+    return sum(1 for found in sources.values() if len(found) > 1)
 
 
 def build_graph(entries, source_count=None):
@@ -289,7 +339,7 @@ def build_graph(entries, source_count=None):
         raise ValueError("Graph sources must belong to one application.")
     nodes, edges, source_refs = {}, [], []
     total_rows = included_rows = missing_values = duplicate_rows = capped_sources = 0
-    total_sections = included_sections = 0
+    total_sections = included_sections = defined = cited = 0
     for entry in entries:
         source_refs.append({"id": str(entry.pk), "title": entry.title, "digest": entry.digest})
         found = fragment(namespace, entry)
@@ -306,6 +356,8 @@ def build_graph(entries, source_count=None):
         missing_values += found.empty_cells
         duplicate_rows += found.duplicate_rows
         capped_sources += found.capped
+        defined += found.defined
+        cited += found.cited
     source_count = len(source_refs) if source_count is None else source_count
 
     connected = {endpoint for e in edges for endpoint in [e["source"], e["target"]]}
@@ -338,12 +390,171 @@ def build_graph(entries, source_count=None):
         "empty_cells": missing_values,
         "duplicate_rows": duplicate_rows,
         "isolated_nodes": isolated,
+        "references": {
+            "nodes": sum(1 for n in nodes.values() if n["kind"] == "reference"),
+            "defined": defined,
+            "cited": cited,
+            "linking": linking_references(nodes, edges),
+        },
         "warnings": warnings,
         "provenance_percent": 100 if edges else None,
-        "method": "Deterministic Markdown structure v2",
+        "method": "Deterministic Markdown structure v3",
         "semantic_accuracy": "Not measured; no inferred semantic relationships.",
     }
     return {"nodes": list(nodes.values()), "edges": edges, "sources": source_refs}, quality
+
+
+#: A table value shared by more sources than this is a label ("Status: Done"),
+#: not a link worth drawing between documents on the Map.
+MAX_VALUE_FANOUT = 6
+#: Quoted lines an aggregated Map edge keeps for the inspector, and how much of
+#: each: the whole line is one click away on its source's page.
+MAP_EXAMPLES = 3
+MAP_QUOTE = 240
+
+
+def graph_map(app_id, data):
+    """The Map view: one node per source, joined through what they share.
+
+    Drawn from a version's own nodes and edges - nothing is read again and
+    nothing here is evidence. A source links to a reference it defines or
+    cites (`structure`), to an AI entity it shares with another source, and,
+    when the page asks, to a table value two to `MAX_VALUE_FANOUT` sources
+    hold. Each source-to-node pair is one edge, `defines` above `cites`, with
+    how many lines say so and the first few of them.
+    """
+    from .document_types import BY_KEY, STAGE_LABELS, STAGES
+
+    nodes = {node["id"]: node for node in data.get("nodes", [])}
+    sources = data.get("sources", [])
+    ids = [str(source["id"]) for source in sources]
+    meta = {
+        str(pk): (document_id, person, (quality or {}).get("type") or {})
+        for pk, document_id, person, quality in KnowledgeEntry.objects.filter(
+            application_id=app_id, pk__in=ids
+        ).values_list("pk", "document_id", "document_type", "quality")
+    }
+    document_of = {
+        node["knowledge_id"]: node["id"]
+        for node in nodes.values()
+        if node.get("kind") == "document" and node.get("knowledge_id")
+    }
+    shown, edges = {}, {}
+    for source in sources:
+        key = str(source["id"])
+        node_id = document_of.get(key)
+        if not node_id:
+            continue
+        document_id, person, typed = meta.get(key, (True, "", {}))
+        type_key = person or typed.get("key") or ""
+        title = source.get("title") or nodes[node_id]["label"]
+        # An imported record named by its key (CARE-431 - ...); a record typed
+        # in by hand is a document like any other.
+        ticket = document_id is None and bool(reference_rules.REFERENCE.match(title.strip()))
+        stage = "ticket" if ticket else STAGES.get(type_key, "other")
+        shown[node_id] = {
+            "id": node_id,
+            "kind": "ticket" if ticket else "document",
+            # A ticket by its key, a document by its file name: the folder and
+            # the extension are what every CarePath title shares.
+            "label": (title.split(" - ", 1)[0] if ticket
+                      else title.rsplit("/", 1)[-1].rsplit(".", 1)[0] or title),
+            "title": title,
+            "knowledge_id": key,
+            "stage": stage,
+            "stage_label": "Ticket" if ticket else STAGE_LABELS.get(stage, "Other"),
+            "doc_type": BY_KEY[type_key].label if type_key in BY_KEY else "",
+        }
+
+    def link(document, target, relation, edge):
+        pair = (document, target)
+        found = edges.get(pair)
+        if found is None:
+            found = edges[pair] = {
+                "source": document,
+                "target": target,
+                "relation": relation,
+                "knowledge_id": edge.get("knowledge_id"),
+                "line": edge.get("line"),
+                "count": 0,
+                "examples": [],
+            }
+        elif relation == "defines" and found["relation"] != "defines":
+            found["relation"] = "defines"
+        found["count"] += 1
+        if edge.get("evidence") and len(found["examples"]) < MAP_EXAMPLES:
+            found["examples"].append(
+                {"line": edge.get("line"), "evidence": edge["evidence"][:MAP_QUOTE]}
+            )
+
+    # A source's own key (a ticket's CARE-431) is the source itself on the Map:
+    # a document citing CARE-431 points at the ticket, not at a twin beside it.
+    own = {
+        edge["target"]: edge["source"]
+        for edge in data.get("edges", [])
+        if is_reference(edge) and edge["source"] in shown and edge["relation"] == "defines"
+    }
+    holders = {}
+    for edge in data.get("edges", []):
+        document = document_of.get(edge.get("knowledge_id"))
+        target = nodes.get(edge.get("target"), {})
+        if not document or document not in shown:
+            continue
+        if is_reference(edge) and target.get("kind") == "reference":
+            if target["id"] in own:
+                if own[target["id"]] != document:
+                    link(document, own[target["id"]], "cites", edge)
+                continue
+            link(document, target["id"], edge["relation"], edge)
+            holders.setdefault(target["id"], set()).add(document)
+        elif target.get("kind") == "value":
+            holders.setdefault(target["id"], set()).add(document)
+        elif edge.get("relation") == "mentions entity" and target.get("kind") == "entity":
+            holders.setdefault(target["id"], set()).add(document)
+    for node_id, documents in holders.items():
+        node = nodes[node_id]
+        kind = node["kind"]
+        if kind == "value" and not 1 < len(documents) <= MAX_VALUE_FANOUT:
+            continue
+        if kind == "entity" and len(documents) < 2:
+            continue
+        entry = {"id": node_id, "kind": kind, "label": node["label"], "sources": len(documents)}
+        if kind == "reference":
+            entry["prefix"] = node.get("prefix", "")
+            entry["defined_by"] = sum(
+                1 for document in documents if edges[(document, node_id)]["relation"] == "defines"
+            )
+        if kind == "entity":
+            entry["type"] = node.get("type", "")
+        shown[node_id] = entry
+    for edge in data.get("edges", []):
+        document = document_of.get(edge.get("knowledge_id"))
+        target = edge.get("target")
+        if document not in shown or target not in shown or is_reference(edge):
+            continue
+        kind = shown[target]["kind"]
+        if kind == "value":
+            link(document, target, "shares", edge)
+        elif kind == "entity" and edge.get("relation") == "mentions entity":
+            link(document, target, "mentions", edge)
+    # What the model said between two shared entities, as quoted.
+    typed = [
+        {
+            "source": edge["source"],
+            "target": edge["target"],
+            "relation": edge["relation"],
+            "knowledge_id": edge.get("knowledge_id"),
+            "line": edge.get("line"),
+            "inferred": True,
+            "count": 1,
+            "examples": [{"line": edge.get("line"),
+                          "evidence": edge.get("evidence", "")[:MAP_QUOTE]}],
+        }
+        for edge in data.get("edges", [])
+        if edge.get("inferred") and edge.get("source") in shown and edge.get("target") in shown
+        and shown[edge["source"]]["kind"] == shown[edge["target"]]["kind"] == "entity"
+    ]
+    return {"layer": "map", "nodes": list(shown.values()), "edges": list(edges.values()) + typed}
 
 
 def set_stage(app_id, stage):
@@ -1538,7 +1749,7 @@ def graph_view(request, pk):
     if tab not in {"graph", "quality", "versions"}:
         tab = "graph"
     health = None
-    graph_themes = None
+    graph_themes = graph_overview = None
     if graph and current:
         from .graph_quality import health_report, node_themes
 
@@ -1551,6 +1762,7 @@ def graph_view(request, pk):
                 graph_themes = node_themes(graph.data)
             except Exception:
                 logger.warning("graph_themes_failed", extra={"event": "graph_themes_failed"})
+            graph_overview = graph_map(pk, graph.data)
     versions = Paginator(GraphRevision.objects.filter(application=app).defer("data"), 20).get_page(
         request.GET.get("page")
     )
@@ -1628,6 +1840,7 @@ def graph_view(request, pk):
             "quality_notes": quality_notes,
             "quality_summary": quality_summary,
             "graph_themes": graph_themes,
+            "graph_map": graph_overview,
             "can_upload": can_upload,
             "recent_documents": recent_documents,
             "link_form": LinkForm(),

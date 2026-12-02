@@ -89,7 +89,9 @@ def derive(data):
                 start, end = nodes.get(body.get("source")), nodes.get(body.get("target"))
                 columns.update(start_node=str(body.get("source", ""))[:64],
                                end_node=str(body.get("target", ""))[:64])
-                if start and end:
+                # A reference edge keeps no text, so no ranking reads it
+                # (`RowsGraph.edges`, `statistics`), exactly as `graph_ai.prepare`.
+                if start and end and not body.get("reference"):
                     text = f"{start['label']} {body['relation']} {end['label']}"
                     split = terms(text)
                     names = frozenset(

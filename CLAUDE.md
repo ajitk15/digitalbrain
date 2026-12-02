@@ -1584,6 +1584,38 @@ structural graph rebuilds once, as a draft. On CarePath it named 400 values that
 questions ranked higher and none lower. A `**Label** | value` front-matter table is not
 promoted and not flagged.
 
+**A reference is a node, drawn and never cited** (`references.py`, `graphs.structure`,
+`structural-v3`). A structural graph used to join two documents only through a table value
+under the same column with the same text, so CarePath - whose documents name BR-05 in
+sixteen places - drew as 28 separate pieces. Now each line naming a reference (BR-05,
+NFR-03, ADR-0002, CARE-431: `references.REFERENCE`, standards and severities excluded)
+links to one shared `reference` node, `defines` where `references.definitions` finds it
+defined (a row whose first cell it is, a heading it starts, a numbered list of it) and
+`cites` otherwise; a ticket defines its own keys (`own_keys`: the title's and its `Key:`
+line's). CarePath became one piece of 38 documents and four quality-sample islands. The
+source map reads the same module, so its "connected" and the graph agree. **Reference edges
+(`"reference": true`, `graphs.is_reference`) repeat a line its section or record edge
+already quotes, so nothing that ranks reads them**: `graph_ai.prepare` and the in-memory
+expansion skip them, `graph_store.derive` gives them no text (so `RowsGraph` and `statistics`
+never see them), and `code_knowledge.references` and `ops_graph`'s runbook passages skip
+them. The scorecard holds every rank and citation to what it was. A generator bump moves
+every fingerprint, which arms automatic AI where an owner has it on - a run that reads only
+cached windows costs nothing, but a library with `unread_windows` pays for them.
+
+**The graph opens on a Map** (`graphs.graph_map`, `knowledge-graph-map`, `static/graph.js`
+Map | Detail). One node a source - coloured by `document_types.STAGES`, a ticket by its key -
+joined through the reference nodes they define and cite, laid out around a ring by stage.
+AI entities two sources share, table values shared by two to `MAX_VALUE_FANOUT` sources
+(never "Status: Done") and references only one source names are in the payload and wait
+for a filter tick: the Map opens on the links the sources state themselves.
+A source's own key is folded into it, so a document citing CARE-431 points at the ticket.
+Each source-to-node pair is one edge with its count and `MAP_EXAMPLES` quoted lines. Built
+from the version's own data, read nothing again, is nothing more than a drawing. A selected
+node lights two steps out ("Dim the rest", on in Map, off in Detail), "Path to" draws the
+shortest chain to another node, and "Open in Detail"/"Open in Map" keep the node: a document
+and a reference are one id in both. The view is the browser's choice, kept in storage;
+`KnowledgeMapTests` covers it and `KnowledgeGraphCanvasTests` pins itself to Detail.
+
 **Retrieval changes are measured, not asserted.** `benchmark.py` scores every saved graph
 version against an owner's questions (a version's score in Knowledge → Versions or Quality opens it, `manage.py benchmark`): is the
 expected source among the citations, in the top three, and at what rank. It calls

@@ -66,9 +66,10 @@ def components(nodes, edges):
 def cross_document_links(nodes, edges):
     """Nodes that genuinely join two or more documents.
 
-    Value nodes are keyed on the field/value pair and carry no `knowledge_id`, so
-    the same value appearing in two documents collapses into one node. Those
-    shared nodes are the only real cross-document join the structural graph makes.
+    A node with no `knowledge_id` belongs to no one source: a value node, keyed on
+    its field/value pair, a reference node (BR-05, keyed on the reference, made
+    wherever a line names one), and an AI entity merged across sources. One
+    reached from two documents' edges is a join between them.
     """
     owner = {node["id"]: node.get("knowledge_id") for node in nodes}
     reach = {}

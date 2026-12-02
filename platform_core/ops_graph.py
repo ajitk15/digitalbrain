@@ -202,7 +202,9 @@ def passages(app, names):
     for edge in edges:
         quote = edge.get("evidence") or ""
         entry = live.get(edge.get("knowledge_id"))
-        if not quote or entry is None or entry.digest != edge.get("digest"):
+        if edge.get("reference") or not quote or entry is None:
+            continue
+        if entry.digest != edge.get("digest"):
             continue
         if quote not in entry.content:
             continue

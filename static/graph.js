@@ -18,8 +18,22 @@
   if (!raw || !canvas || !canvas.getContext) return;
   const ctx = canvas.getContext("2d");
 
-  const graph = JSON.parse(raw.textContent);
-  const nodes = new Map(graph.nodes.map((n) => [n.id, n]));
+  // Two views of one version. Detail is every section, row and value the
+  // version holds; Map is one node per source, joined through the references
+  // it defines and cites (`graphs.graph_map`). Both are drawn by everything
+  // below - only which data it reads changes.
+  const detailData = JSON.parse(raw.textContent);
+  const mapRaw = document.getElementById("knowledge-graph-map");
+  const mapData = mapRaw ? JSON.parse(mapRaw.textContent) : null;
+  const MODE_KEY = "digital-brain.knowledge.view";
+  let mode = mapData ? "map" : "detail";
+  try {
+    if (mapData && localStorage.getItem(MODE_KEY) === "detail") mode = "detail";
+  } catch (failure) {
+    /* no stored preference is the normal case */
+  }
+  let graph = mode === "map" ? mapData : detailData;
+  let nodes = new Map(graph.nodes.map((n) => [n.id, n]));
   const select = document.getElementById("graph-node");
   const search = document.getElementById("graph-search");
   const inspector = document.getElementById("graph-inspector");
@@ -43,6 +57,8 @@
   const colourSelect = document.getElementById("graph-colour");
   const legendNodes = document.getElementById("graph-legend-nodes");
   const legendEdges = document.getElementById("graph-legend-edges");
+  const modeButtons = [...document.querySelectorAll(".graph-mode [data-mode]")];
+  const dimBox = document.getElementById("graph-dim");
 
   const reducedMotion =
     !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -67,6 +83,9 @@
       kb: "#f2c94c",
       automation: "#f2789f",
       code: "#55b9ff",
+      reference: "#dfe5f5",
+      ticket: "#ef7a7a",
+      defines: "#f2c94c",
       confirmed: "#4cc38a",
       inferred: "#e0a92e",
       edge: "#8a96b8",
@@ -95,6 +114,9 @@
       kb: "#a16207",
       automation: "#be185d",
       code: "#0064a8",
+      reference: "#3f475b",
+      ticket: "#b23b3b",
+      defines: "#a16207",
       confirmed: "#1d6b45",
       inferred: "#b45309",
       edge: "#6b7591",
@@ -130,26 +152,71 @@
   // Theme colouring is the default only where the coloured themes cover most of
   // the graph. A graph of hundreds of small themes would otherwise draw almost
   // every node in the grey of "Other", and kind says more than that.
-  const themed = graph.nodes.filter((n) => themeOf(n.id) !== OTHER).length;
-  let colourBy = themeCount && themed * 2 >= graph.nodes.length ? "theme" : "kind";
+  const themed = detailData.nodes.filter((n) => themeOf(n.id) !== OTHER).length;
+  let colourBy = themeCount && themed * 2 >= detailData.nodes.length ? "theme" : "kind";
   try {
     const stored = localStorage.getItem("digital-brain.knowledge.colour");
     if (themeCount && (stored === "kind" || stored === "theme")) colourBy = stored;
   } catch (failure) {
     /* no stored preference is the normal case */
   }
+  // Where in a delivery each document belongs (`document_types.STAGES`), and
+  // what an AI entity is (`ontology.TYPES`): one hue each, darkened on paper.
+  const STAGES = {
+    plan: ["Requirements", "#6d7cff"],
+    design: ["Design", "#b07cff"],
+    build: ["Build", "#4fb3d9"],
+    test: ["Test", "#35c8a0"],
+    release: ["Release", "#8fcf5a"],
+    operate: ["Operate", "#f2789f"],
+    govern: ["Govern", "#e8963d"],
+    other: ["Other", "#7f8db0"],
+  };
+  const ENTITY_TYPES = {
+    Ticket: "#ef7a7a",
+    Requirement: "#6d7cff",
+    Control: "#e8963d",
+    Component: "#35c8a0",
+    Code: "#55b9ff",
+    Runbook: "#b07cff",
+    Incident: "#f2789f",
+    Change: "#d4b13c",
+  };
+  const STAGE_ORDER = [...Object.keys(STAGES).filter((stage) => stage !== "other"), "ticket", "other"];
+  const onPaper = (hex) => (theme === "light" ? mixHex(hex, "#101418", 0.3) : hex);
+  const stageColour = (stage) => onPaper((STAGES[stage] || STAGES.other)[1]);
+  const entityColour = (node) =>
+    ENTITY_TYPES[node.type] ? onPaper(ENTITY_TYPES[node.type]) : COLORS.entity;
   const colourOf = (id) => {
-    if (nodes.get(id).kind === "code") return COLORS.code;
+    const node = nodes.get(id);
+    if (node.kind === "code") return COLORS.code;
+    if (mode === "map") {
+      if (node.kind === "document") return stageColour(node.stage);
+      if (node.kind === "entity") return entityColour(node);
+      return COLORS[node.kind] || COLORS.other;
+    }
     if (colourBy === "theme") {
       const index = themeOf(id);
       return index === OTHER ? COLORS.other : THEME_PALETTES[theme][index];
     }
-    return COLORS[nodes.get(id).kind] || COLORS.other;
+    if (node.kind === "entity") return entityColour(node);
+    return COLORS[node.kind] || COLORS.other;
+  };
+  // What a filter hides: a document by its stage on the Map, a reference only
+  // one source names as "unshared" - it links nothing - else its kind.
+  const groupOf = (id) => {
+    const node = nodes.get(id);
+    if (mode !== "map") return node.kind;
+    if (node.kind === "document") return `stage:${node.stage || "other"}`;
+    if (node.kind === "reference" && (node.sources || 0) < 2) return "unshared";
+    return node.kind;
   };
   // The operations layer's kinds follow the knowledge graph's; a filter is
   // offered only for kinds the graph on screen actually has.
   const KINDS = [
     "document",
+    "ticket",
+    "reference",
     "record",
     "value",
     "section",
@@ -174,22 +241,48 @@
   //: How many of the busiest nodes keep a label at every zoom.
   const HUB_LABELS = 14;
 
-  // Adjacency once, rather than scanning every edge on each interaction.
-  const neighbours = new Map();
-  graph.nodes.forEach((n) => neighbours.set(n.id, new Set()));
-  const edges = graph.edges.filter((e) => nodes.has(e.source) && nodes.has(e.target));
-  edges.forEach((e) => {
-    neighbours.get(e.source).add(e.target);
-    neighbours.get(e.target).add(e.source);
-  });
-  const degree = new Map();
-  graph.nodes.forEach((n) => degree.set(n.id, neighbours.get(n.id).size));
+  // Adjacency once per view, rather than scanning every edge on each interaction.
+  let neighbours;
+  let edges;
+  let degree;
+  let isolates;
+  function index() {
+    nodes = new Map(graph.nodes.map((n) => [n.id, n]));
+    neighbours = new Map();
+    graph.nodes.forEach((n) => neighbours.set(n.id, new Set()));
+    edges = graph.edges.filter((e) => nodes.has(e.source) && nodes.has(e.target));
+    edges.forEach((e) => {
+      neighbours.get(e.source).add(e.target);
+      neighbours.get(e.target).add(e.source);
+    });
+    degree = new Map();
+    graph.nodes.forEach((n) => degree.set(n.id, neighbours.get(n.id).size));
+    // On the Map, a source that shares nothing waits on a ring of its own
+    // rather than drifting among the connected ones as if it were.
+    // Linked only through what the Map hides at first (a reference no other
+    // source names, a table value) is not linked.
+    const links = (n) =>
+      [...neighbours.get(n.id)].some((id) => {
+        const other = nodes.get(id);
+        return other.kind !== "value" && !(other.kind === "reference" && (other.sources || 0) < 2);
+      });
+    isolates = new Map(
+      graph.nodes
+        .filter((n) => mode === "map" && ["document", "ticket"].includes(n.kind) && !links(n))
+        .map((n, i) => [n.id, i])
+    );
+  }
+  index();
 
   const hidden = new Set();
   const hiddenThemes = new Set();
   let visible = new Set();
   let focus = null;
   let hover = null;
+  // A path between two nodes, when one was asked for: its nodes and its links.
+  let pathNodes = null;
+  let pathLinks = new Set();
+  const linkKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
   const toRgb = (hex) => {
     const value = parseInt(hex.slice(1), 16);
@@ -205,8 +298,24 @@
 
   const shown = () =>
     [...visible].filter(
-      (id) => !hidden.has(nodes.get(id).kind) && !hiddenThemes.has(themeOf(id))
+      (id) =>
+        nodes.has(id) &&
+        !hidden.has(groupOf(id)) &&
+        (mode === "map" || !hiddenThemes.has(themeOf(id)))
     );
+  // What a view hides until asked: on the Map, table values - a link worth
+  // seeing only when someone looks for it.
+  function defaults() {
+    hidden.clear();
+    hiddenThemes.clear();
+    if (mode === "map") {
+      // The Map is the links the sources state themselves; what a model read
+      // into them is one tick away.
+      hidden.add("value");
+      hidden.add("unshared");
+      hidden.add("entity");
+    }
+  }
 
   /* ---- which nodes start on screen ---- */
 
@@ -238,14 +347,29 @@
       }
       got.forEach((id) => picked.add(id));
     });
+    // Each theme grown on its own would leave no link between themes: the
+    // references two picked nodes share are what join them.
+    graph.nodes.forEach((n) => {
+      if (n.kind !== "reference" || picked.size >= MAX_NODES) return;
+      let near = 0;
+      for (const next of neighbours.get(n.id)) if (picked.has(next) && ++near > 1) break;
+      if (near > 1) picked.add(n.id);
+    });
     return picked;
   }
 
   function overview() {
     if (graph.nodes.length <= MAX_NODES) return new Set(graph.nodes.map((n) => n.id));
     const limit = Math.floor(MAX_NODES / 2);
-    if (colourBy === "theme" && COLOURED) return themeOverview(limit);
-    const picked = new Set(graph.nodes.filter((n) => n.kind === "document").map((n) => n.id));
+    if (mode === "detail" && colourBy === "theme" && COLOURED) return themeOverview(limit);
+    // Documents and the references between them first, so a large library
+    // opens connected rather than as its first documents' stars and dots.
+    const picked = new Set(
+      graph.nodes
+        .filter((n) => n.kind === "document" || n.kind === "ticket" || n.kind === "reference")
+        .slice(0, limit)
+        .map((n) => n.id)
+    );
     const queue = [...picked];
     while (queue.length && picked.size < limit) {
       for (const next of neighbours.get(queue.shift())) {
@@ -285,7 +409,23 @@
   // Each theme gets a region on a circle, so the themes bloom apart as
   // separate galaxies instead of untangling from one knot.
   function home(id) {
-    const index = colourBy === "theme" ? themeOf(id) : OTHER;
+    if (isolates.has(id)) {
+      const ring = 30 * Math.sqrt(Math.max(1, visible.size));
+      const angle = (isolates.get(id) / Math.max(1, isolates.size)) * Math.PI * 2;
+      return { x: Math.cos(angle) * ring, y: Math.sin(angle) * ring };
+    }
+    // The Map lays a delivery out around a ring, in the order it meets its
+    // documents: each stage its own sector, tickets their own, and the shared
+    // references settling between the sources that name them.
+    const node = nodes.get(id);
+    if (mode === "map" && (node.kind === "document" || node.kind === "ticket")) {
+      const stage = node.kind === "ticket" ? "ticket" : node.stage || "other";
+      const at = Math.max(0, STAGE_ORDER.indexOf(stage));
+      const radius = 22 * Math.sqrt(Math.max(1, visible.size));
+      const angle = (at / STAGE_ORDER.length) * Math.PI * 2 - Math.PI / 2;
+      return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+    }
+    const index = mode === "detail" && colourBy === "theme" ? themeOf(id) : OTHER;
     if (index === OTHER || !COLOURED) return { x: 0, y: 0 };
     const spread = 7 * Math.sqrt(Math.max(1, visible.size));
     const angle = (index / COLOURED) * Math.PI * 2 - Math.PI / 2;
@@ -340,10 +480,24 @@
       const centre = home(body.id);
       body.tx = centre.x;
       body.ty = centre.y;
-      body.pull = colourBy === "theme" && themeOf(body.id) !== OTHER ? 0.05 : 0.02;
+      const anchored = mode === "map" && ["document", "ticket"].includes(nodes.get(body.id).kind);
+      body.pull = isolates.has(body.id)
+        ? 0.08
+        : anchored
+          ? 0.14
+          : mode === "detail" && colourBy === "theme" && themeOf(body.id) !== OTHER
+            ? 0.05
+            : 0.02;
     });
+    const busiest = [...ids].sort((a, b) => count.get(b) - count.get(a));
+    // On the Map every source keeps its name, and so do the references most
+    // sources share: that is what the view is for.
     hubs = new Set(
-      [...ids].sort((a, b) => count.get(b) - count.get(a)).slice(0, HUB_LABELS)
+      mode === "map"
+        ? busiest
+            .filter((id) => ["document", "ticket"].includes(nodes.get(id).kind))
+            .concat(busiest.filter((id) => nodes.get(id).kind === "reference").slice(0, 12))
+        : busiest.slice(0, HUB_LABELS)
     );
     pulses = links
       .filter((link) => !link.e.inferred)
@@ -352,8 +506,11 @@
       .slice(0, SIGNALS)
       .map(([link], i) => ({ link, phase: (i * 0.618) % 1, speed: 0.25 + ((i * 7) % 5) * 0.06 }));
     const spread = clamp(Math.sqrt(500 / Math.max(1, bodies.length)), 1, 2.6);
-    LINK_DISTANCE = 30 * spread;
-    CHARGE = -38 * spread * spread;
+    // The Map's nodes all carry names: they need the room a label takes.
+    const room = mode === "map" ? 1.7 : 1;
+    LINK_DISTANCE = 30 * spread * room;
+    CHARGE = -38 * spread * spread * room * room;
+    canvas.dataset.mode = mode;
     canvas.dataset.nodes = String(bodies.length);
     canvas.dataset.edges = String(links.length);
     canvas.dataset.codeNodes = String(bodies.filter((b) => nodes.get(b.id).kind === "code").length);
@@ -522,15 +679,18 @@
   let cam = { x: 450, y: 270, k: 1 };
   let goal = null;
   let autoFit = true;
+  // What the camera frames when it frames a neighbourhood rather than all.
+  let framed = null;
   let follow = null;
 
-  function fitGoal() {
-    if (!bodies.length) return null;
+  function fitGoal(only) {
+    const within = only ? bodies.filter((b) => only.has(b.id)) : bodies;
+    if (!within.length) return null;
     let x0 = Infinity;
     let y0 = Infinity;
     let x1 = -Infinity;
     let y1 = -Infinity;
-    bodies.forEach((b) => {
+    within.forEach((b) => {
       x0 = Math.min(x0, b.x - b.r);
       y0 = Math.min(y0, b.y - b.r);
       x1 = Math.max(x1, b.x + b.r);
@@ -567,7 +727,7 @@
   }
 
   function moveCamera() {
-    if (autoFit) goal = fitGoal();
+    if (autoFit) goal = fitGoal(autoFit === "lit" ? framed : null);
     else if (follow && sim.has(follow)) goal = centreGoal(sim.get(follow), goal ? goal.k : cam.k);
     if (!goal) return false;
     const step = reducedMotion ? 1 : 0.14;
@@ -618,11 +778,18 @@
   // rest of the graph fades rather than snapping out.
   let highlight = 0;
 
+  // What stays bright: a path asked for; else what is hovered and its
+  // neighbours; else the selected node and, when dimming is on, everything two
+  // steps from it - a ticket, the requirements it cites, and who defines them.
   function litSet() {
+    if (pathNodes) return pathNodes;
     const centre = hover || focus;
     if (!centre || !sim.has(centre)) return null;
     const set = new Set([centre]);
     (neighbours.get(centre) || new Set()).forEach((id) => set.add(id));
+    if (!hover && dimBox && dimBox.checked) {
+      [...set].forEach((near) => (neighbours.get(near) || new Set()).forEach((id) => set.add(id)));
+    }
     return set;
   }
 
@@ -693,12 +860,25 @@
     const confirmed = new Path2D();
     const lighted = new Path2D();
     const codeReferences = new Path2D();
+    const defines = new Path2D();
+    const tickets = new Path2D();
+    const within = new Path2D();
+    const onPath = new Path2D();
     links.forEach(({ s, t, e }) => {
       let path;
+      if (lit && lit.has(s.id) && lit.has(t.id) && s.id !== centre && t.id !== centre) {
+        within.moveTo(s.x, s.y);
+        within.lineTo(t.x, t.y);
+      }
       if (e.codeReference) path = codeReferences;
+      else if (pathLinks.has(linkKey(s.id, t.id))) path = onPath;
       else if (lit && (s.id === centre || t.id === centre)) path = lighted;
       else if (e.confirmed) path = confirmed;
-      else if (e.inferred) path = inferred;
+      // A document mentioning an AI entity is the model's reading too.
+      else if (e.inferred || e.relation === "mentions entity" || e.relation === "mentions") {
+        path = inferred;
+      } else if (mode === "map" && nodes.get(s.id).kind === "ticket") path = tickets;
+      else if (e.relation === "defines" && (mode === "map" || e.reference)) path = defines;
       else if (s.colour === t.colour) {
         if (!groups.has(s.colour)) groups.set(s.colour, new Path2D());
         path = groups.get(s.colour);
@@ -713,9 +893,22 @@
       paint.strokeStyle = mixHex(colour, COLORS.edge, 0.35);
       paint.stroke(path);
     });
-    paint.globalAlpha = COLORS.edgeAlpha * fade;
+    // The Map has a few hundred links where Detail has thousands: drawn the
+    // same faintness, they would barely show.
+    const strength = mode === "map" ? 2.2 : 1;
+    paint.globalAlpha = Math.min(1, COLORS.edgeAlpha * strength) * fade;
     paint.strokeStyle = COLORS.edge;
     paint.stroke(mixed);
+    paint.globalAlpha = 0.6 * fade;
+    paint.strokeStyle = COLORS.defines;
+    paint.lineWidth = (mode === "map" ? 1.4 : 1.1) * px;
+    paint.stroke(defines);
+    paint.strokeStyle = COLORS.ticket;
+    paint.lineWidth = 1.2 * px;
+    paint.setLineDash([5 * px, 3 * px]);
+    paint.stroke(tickets);
+    paint.setLineDash([]);
+    paint.lineWidth = px;
     // A guessed relation keeps a flat amber dash: it must not look like the
     // same thing as a structural fact.
     paint.globalAlpha = 0.8 * fade;
@@ -728,11 +921,19 @@
     paint.lineWidth = 2.4 * px;
     paint.stroke(confirmed);
     if (lit) {
+      paint.globalAlpha = 0.6 * highlight;
+      paint.strokeStyle = COLORS.edge;
+      paint.lineWidth = 1.1 * px;
+      paint.stroke(within);
       paint.globalAlpha = 0.35 + 0.6 * highlight;
       paint.strokeStyle = COLORS.accent;
       paint.lineWidth = 1.6 * px;
       paint.stroke(lighted);
     }
+    paint.globalAlpha = 1;
+    paint.strokeStyle = COLORS.accent;
+    paint.lineWidth = 3 * px;
+    paint.stroke(onPath);
     paint.globalAlpha = 0.9;
     paint.strokeStyle = COLORS.code;
     paint.lineWidth = 2 * px;
@@ -869,7 +1070,7 @@
       while (reducedMotion && alpha >= ALPHA_MIN && performance.now() - started < 14);
     }
     const panning = moveCamera();
-    const target = hover || focus ? 1 : 0;
+    const target = hover || focus || pathNodes ? 1 : 0;
     highlight += (target - highlight) * (reducedMotion ? 1 : 0.18);
     const easing = Math.abs(target - highlight) > 0.01;
     const signalling = !reducedMotion && pulses.length > 0;
@@ -944,6 +1145,7 @@
   function start() {
     codeControl("Related code appears with the node you find.");
     clearCodeOverlay();
+    clearPath();
     buildFilters();
     options();
     sim = new Map();
@@ -968,11 +1170,25 @@
       bodyFor(id, null);
     }
     expand(id);
-    hidden.delete(nodes.get(id).kind);
+    if (pathNodes && !pathNodes.has(id)) clearPath();
+    hidden.delete(groupOf(id));
     hiddenThemes.delete(themeOf(id));
     syncFilters();
     inspect(id);
     refresh(0.25);
+    if (mode === "map") {
+      // On the Map what matters is the whole neighbourhood: framed, not zoomed past.
+      framed = new Set([id]);
+      (neighbours.get(id) || new Set()).forEach((near) => {
+        framed.add(near);
+        if (dimBox && dimBox.checked) {
+          (neighbours.get(near) || new Set()).forEach((far) => framed.add(far));
+        }
+      });
+      autoFit = "lit";
+      follow = null;
+      return;
+    }
     autoFit = false;
     follow = id;
     goal = centreGoal(sim.get(id), Math.max(cam.k, 1.6));
@@ -988,8 +1204,22 @@
 
     const kind = document.createElement("p");
     kind.className = "inspector-kind";
-    kind.textContent = node.kind;
+    kind.textContent =
+      node.kind === "document" && node.stage_label
+        ? `${node.stage_label}${node.doc_type ? ` · ${node.doc_type}` : ""}`
+        : node.kind === "entity" && node.type
+          ? `AI entity · ${node.type}`
+          : node.kind;
     inspector.append(kind);
+    if (node.title && node.title !== node.label) {
+      const full = document.createElement("p");
+      full.className = "inspector-theme";
+      full.textContent = node.title;
+      inspector.append(full);
+    }
+    if (node.kind === "reference") describeReference(id);
+    pathControl(id);
+    modeSwitch(id);
     if (node.kind === "code") {
       const open = document.createElement("a");
       open.href = node.code.url;
@@ -1005,7 +1235,7 @@
       inspector.append(back);
     }
 
-    if (clusters && clusters.membership[id] !== undefined) {
+    if (mode === "detail" && clusters && clusters.membership[id] !== undefined) {
       const inTheme = document.createElement("p");
       inTheme.className = "inspector-theme";
       inTheme.textContent = `Theme: ${clusters.themes[clusters.membership[id]].label}`;
@@ -1058,9 +1288,10 @@
         relation.append(" ", tag);
       }
       block.append(relation);
-      if (e.knowledge_id) {
+      if (e.count > 1) relation.append(` · ${e.count} lines`);
+      if (e.knowledge_id && !e.examples) {
         const link = document.createElement("a");
-        link.textContent = `View source · line ${e.line}`;
+        link.textContent = e.line ? `View source · line ${e.line}` : "View source";
         link.href = `../knowledge/${e.knowledge_id}/`;
         block.append(link);
       }
@@ -1069,6 +1300,19 @@
         quote.textContent = e.evidence;
         block.append(quote);
       }
+      (e.examples || []).forEach((example) => {
+        if (e.knowledge_id) {
+          const link = document.createElement("a");
+          link.textContent = example.line ? `View source · line ${example.line}` : "View source";
+          link.href = `../knowledge/${e.knowledge_id}/`;
+          block.append(link);
+        }
+        if (example.evidence) {
+          const quote = document.createElement("pre");
+          quote.textContent = example.evidence;
+          block.append(quote);
+        }
+      });
       if (e.codeReference) {
         const explanation = document.createElement("p");
         explanation.textContent = "Explicit reference; this does not prove the requirement is satisfied.";
@@ -1082,6 +1326,156 @@
       }
       inspector.append(block);
     });
+  }
+
+  // A reference on the Map: which sources define it and which cite it, each
+  // one click from its own neighbourhood.
+  function describeReference(id) {
+    if (mode !== "map") return;
+    const near = edges.filter((e) => e.target === id);
+    [
+      ["Defined in", near.filter((e) => e.relation === "defines")],
+      ["Cited by", near.filter((e) => e.relation !== "defines")],
+    ].forEach(([heading, found]) => {
+      if (!found.length) return;
+      const title = document.createElement("h3");
+      title.textContent = `${heading} (${found.length})`;
+      const list = document.createElement("p");
+      list.className = "graph-chips";
+      found.forEach((e, i) => {
+        const go = document.createElement("button");
+        go.type = "button";
+        go.className = "link-button";
+        go.textContent = nodes.get(e.source).label;
+        go.addEventListener("click", () => focusOn(e.source));
+        if (i) list.append(" · ");
+        list.append(go);
+      });
+      inspector.append(title, list);
+    });
+    if (!near.some((e) => e.relation === "defines")) {
+      const missing = document.createElement("p");
+      missing.className = "inspector-theme";
+      missing.textContent =
+        "No source defines it as a table row, heading or numbered list - it is only cited.";
+      inspector.append(missing);
+    }
+  }
+
+  // "How does this connect to that?": the shortest chain of links between the
+  // selected node and the best match for what is typed, over the whole view.
+  function pathControl(id) {
+    const form = document.createElement("form");
+    form.className = "graph-path";
+    const label = document.createElement("label");
+    label.className = "sr-only";
+    label.htmlFor = "graph-path-to";
+    label.textContent = "Path to";
+    const input = document.createElement("input");
+    input.type = "search";
+    input.id = "graph-path-to";
+    input.placeholder = "Path to… (e.g. F-03)";
+    const go = document.createElement("button");
+    go.type = "submit";
+    go.className = "button secondary";
+    go.id = "graph-path-go";
+    go.textContent = "Show path";
+    const result = document.createElement("div");
+    result.id = "graph-path-result";
+    result.setAttribute("role", "status");
+    form.append(label, input, go);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const term = input.value.trim().toLowerCase();
+      const target = term ? matches(term).find((n) => n.id !== id) : null;
+      result.replaceChildren();
+      if (!target) {
+        result.textContent = term ? "No node matches." : "Type a node to find the path to.";
+        return;
+      }
+      const steps = route(id, target.id);
+      if (!steps) {
+        result.textContent = `${target.label} is not connected to ${nodes.get(id).label} in this view.`;
+        clearPath();
+        refresh(0.1);
+        return;
+      }
+      showPath(steps, result);
+    });
+    inspector.append(form, result);
+  }
+
+  function route(from, to) {
+    const previous = new Map([[from, null]]);
+    const queue = [from];
+    while (queue.length) {
+      const at = queue.shift();
+      if (at === to) break;
+      for (const next of neighbours.get(at) || []) {
+        if (!previous.has(next)) {
+          previous.set(next, at);
+          queue.push(next);
+        }
+      }
+    }
+    if (!previous.has(to)) return null;
+    const steps = [];
+    for (let at = to; at !== null; at = previous.get(at)) steps.unshift(at);
+    return steps;
+  }
+
+  function showPath(steps, result) {
+    pathNodes = new Set(steps);
+    pathLinks = new Set();
+    const list = document.createElement("ol");
+    list.className = "graph-path-steps";
+    steps.forEach((id, i) => {
+      if (!visible.has(id)) {
+        visible.add(id);
+        bodyFor(id, sim.get(steps[Math.max(0, i - 1)]) || null);
+      }
+      hidden.delete(groupOf(id));
+      hiddenThemes.delete(themeOf(id));
+      const item = document.createElement("li");
+      item.textContent = nodes.get(id).label;
+      if (i) {
+        const before = steps[i - 1];
+        pathLinks.add(linkKey(before, id));
+        const e = edges.find(
+          (edge) =>
+            (edge.source === before && edge.target === id) ||
+            (edge.source === id && edge.target === before)
+        );
+        // Which way the link reads: "cites" onward, "← cites" back from a citer.
+        if (e) item.prepend(e.source === before ? `${e.relation} → ` : `← ${e.relation} · `);
+      }
+      list.append(item);
+    });
+    result.append(`${steps.length - 1} step${steps.length === 2 ? "" : "s"}`, list);
+    canvas.dataset.path = String(steps.length);
+    syncFilters();
+    refresh(0.2);
+    autoFit = true;
+    follow = null;
+  }
+
+  function clearPath() {
+    pathNodes = null;
+    pathLinks = new Set();
+    canvas.dataset.path = "";
+  }
+
+  // The same node in the other view: a document and a reference are one id in both.
+  function modeSwitch(id) {
+    if (!mapData) return;
+    const other = mode === "map" ? detailData : mapData;
+    if (!other.nodes.some((n) => n.id === id)) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button secondary graph-mode-switch";
+    button.textContent = mode === "map" ? "Open in Detail" : "Open in Map";
+    button.addEventListener("click", () => setMode(mode === "map" ? "detail" : "map", id));
+    inspector.append(button);
   }
 
   async function showRelatedCode(id) {
@@ -1209,9 +1603,16 @@
     hidden.delete("code");
     hover = null;
     focus = origin;
-    follow = origin;
-    autoFit = false;
-    goal = centreGoal(sim.get(origin), Math.max(cam.k, 1.2));
+    if (mode === "map" && framed) {
+      // The code joins the neighbourhood the camera already frames.
+      grouped.forEach((_, id) => framed.add(id));
+      autoFit = "lit";
+      follow = null;
+    } else {
+      follow = origin;
+      autoFit = false;
+      goal = centreGoal(sim.get(origin), Math.max(cam.k, 1.2));
+    }
     buildFilters();
     options();
     refresh(0.6);
@@ -1256,7 +1657,18 @@
       legendItem(legendEdges, "Confirmed cause", COLORS.confirmed, "solid");
       return;
     }
-    legendItem(legendEdges, "Structure", COLORS.edge, "solid");
+    if (mode === "map") {
+      legendItem(legendEdges, "Defines", COLORS.defines, "solid");
+      legendItem(legendEdges, "Cites", COLORS.edge, "solid");
+      if (graph.nodes.some((n) => n.kind === "ticket")) {
+        legendItem(legendEdges, "Ticket cites", COLORS.ticket, "dashed");
+      }
+    } else {
+      legendItem(legendEdges, "Structure", COLORS.edge, "solid");
+      if (edges.some((e) => e.reference)) {
+        legendItem(legendEdges, "Defines a reference", COLORS.defines, "solid");
+      }
+    }
     if (edges.some((e) => e.codeReference)) {
       legendItem(legendEdges, "Code reference", COLORS.code, "solid");
     }
@@ -1290,20 +1702,42 @@
   const toggle = (set, key) => (checked) => (checked ? set.delete(key) : set.add(key));
 
   function buildFilters() {
+    const byTheme = mode === "detail" && colourBy === "theme";
     filterBox.replaceChildren();
-    filterBox.classList.toggle("by-theme", colourBy === "theme");
+    filterBox.classList.toggle("by-theme", byTheme);
     if (legendNodes) {
       legendNodes.replaceChildren();
-      legendNodes.classList.toggle("by-theme", colourBy === "theme");
-      legendHeading(legendNodes, colourBy === "theme" ? "Themes" : "Kinds");
+      legendNodes.classList.toggle("by-theme", byTheme);
+      legendHeading(legendNodes, byTheme ? "Themes" : mode === "map" ? "Sources and links" : "Kinds");
     }
     buildEdgeLegend();
-    if (colourBy === "theme") {
+    if (byTheme) {
       if (graph.nodes.some((n) => n.kind === "code")) {
         filterItem("Code file", COLORS.code, !hidden.has("code"), toggle(hidden, "code"), {
           kind: "code",
         });
       }
+      // Coloured by theme, the kinds that crowd a large graph can still be hidden.
+      ["section", "value", "reference"]
+        .filter((kind) => graph.nodes.some((n) => n.kind === kind))
+        .forEach((kind) => {
+          // Not a `graph-filter`: those are the coloured key the legend repeats,
+          // and a kind has no colour of its own while nodes wear their theme's.
+          const box = document.createElement("label");
+          box.className = "graph-toggle";
+          const input = document.createElement("input");
+          input.type = "checkbox";
+          input.checked = !hidden.has(kind);
+          input.dataset.kind = kind;
+          input.addEventListener("change", () => {
+            toggle(hidden, kind)(input.checked);
+            refresh(0.3);
+          });
+          const name = document.createElement("span");
+          name.textContent = `Show ${kind}s`;
+          box.append(input, name);
+          filterBox.append(box);
+        });
       for (let index = 0; index < COLOURED; index += 1) {
         filterItem(
           clusters.themes[index].label,
@@ -1320,15 +1754,43 @@
       }
       return;
     }
-    KINDS.filter((kind) => graph.nodes.some((n) => n.kind === kind)).forEach((kind) => {
-      filterItem(
-        ({ entity: "AI entity", kb: "KB article", code: "Code file" })[kind] || kind,
-        COLORS[kind],
-        !hidden.has(kind),
-        toggle(hidden, kind),
-        { kind }
-      );
-    });
+    if (mode === "map") {
+      Object.entries(STAGES)
+        .filter(([stage]) => graph.nodes.some((n) => n.kind === "document" && n.stage === stage))
+        .forEach(([stage, [name]]) => {
+          const key = `stage:${stage}`;
+          filterItem(name, stageColour(stage), !hidden.has(key), toggle(hidden, key), { kind: key });
+        });
+    }
+    KINDS.filter((kind) => kind !== "document" || mode !== "map")
+      .filter((kind) => graph.nodes.some((n) => n.kind === kind))
+      .forEach((kind) => {
+        filterItem(
+          ({
+            entity: "AI entity",
+            kb: "KB article",
+            code: "Code file",
+            reference: "Reference",
+            ticket: "Ticket",
+            value: mode === "map" ? "Shared table value" : "value",
+          })[kind] || kind,
+          COLORS[kind],
+          !hidden.has(kind),
+          toggle(hidden, kind),
+          { kind }
+        );
+      });
+    if (mode === "map" && graph.nodes.some((n) => n.kind === "reference" && (n.sources || 0) < 2)) {
+      filterItem("Named by one source", COLORS.reference, !hidden.has("unshared"),
+        toggle(hidden, "unshared"), { kind: "unshared" });
+    }
+    const types = Object.keys(ENTITY_TYPES).filter((type) =>
+      graph.nodes.some((n) => n.kind === "entity" && n.type === type)
+    );
+    if (types.length && legendNodes) {
+      legendHeading(legendNodes, "AI entity types");
+      types.forEach((type) => legendItem(legendNodes, type, onPaper(ENTITY_TYPES[type])));
+    }
   }
 
   function syncFilters() {
@@ -1354,12 +1816,17 @@
   // Best first, so the list and the canvas agree on what "the" match is. A
   // value node ("Status: Done") joins hundreds of records and is rarely what
   // a search means, so among equals the better-connected record or document wins.
+  // In Detail a reference node joins every line naming it, so the line itself
+  // - what holds the quote and its related code - is what a search means; on
+  // the Map the reference is the point.
+  const demoted = (n) => (mode === "detail" && n.kind === "reference" ? 1 : 0);
   function matches(term) {
     if (!term) return graph.nodes;
     return graph.nodes
       .map((n) => ({ n, rank: closeness(n.label, term) }))
       .filter((m) => m.rank >= 0)
       .sort((a, b) =>
+        demoted(a.n) - demoted(b.n) ||
         a.rank - b.rank ||
         (a.n.kind === "value") - (b.n.kind === "value") ||
         (degree.get(b.n.id) || 0) - (degree.get(a.n.id) || 0) ||
@@ -1526,6 +1993,7 @@
     } else if (event.key === "Escape") {
       focus = null;
       follow = null;
+      clearPath();
       canvas.dataset.focus = "";
     } else return;
     event.preventDefault();
@@ -1599,8 +2067,7 @@
   });
   resetButton.addEventListener("click", () => {
     search.value = "";
-    hidden.clear();
-    hiddenThemes.clear();
+    defaults();
     syncFilters();
     options();
     start();
@@ -1624,10 +2091,49 @@
       }
       // A hidden theme would stay hidden with no checkbox left to show it, and
       // the regions depend on the colouring, so this starts over.
-      hidden.clear();
-      hiddenThemes.clear();
+      defaults();
       buildFilters();
       start();
+    });
+  }
+
+  // Map and Detail are the same page: the camera starts over, the choice is kept.
+  function setMode(next, focusId) {
+    if (!mapData || next === mode) return;
+    clearCodeOverlay();
+    mode = next;
+    try {
+      localStorage.setItem(MODE_KEY, mode);
+    } catch (failure) {
+      /* a private window refusing storage is not a reason to fail the click */
+    }
+    graph = mode === "map" ? mapData : detailData;
+    index();
+    defaults();
+    syncMode();
+    search.value = "";
+    start();
+    if (focusId && nodes.has(focusId)) focusOn(focusId);
+  }
+
+  // Dimming two steps out suits the Map's few hundred nodes; in Detail a
+  // document's two steps are most of the graph, so there it starts off.
+  const dimmed = { map: true, detail: false };
+  function syncMode() {
+    modeButtons.forEach((button) =>
+      button.setAttribute("aria-pressed", button.dataset.mode === mode ? "true" : "false")
+    );
+    const colourLabel = colourSelect ? colourSelect.closest("label") : null;
+    if (colourLabel) colourLabel.hidden = mode === "map";
+    if (dimBox) dimBox.checked = dimmed[mode];
+  }
+  modeButtons.forEach((button) =>
+    button.addEventListener("click", () => setMode(button.dataset.mode, focus))
+  );
+  if (dimBox) {
+    dimBox.addEventListener("change", () => {
+      dimmed[mode] = dimBox.checked;
+      wake();
     });
   }
 
@@ -1655,9 +2161,14 @@
   });
 
   resize();
+  defaults();
+  syncMode();
   buildFilters();
   options();
   start();
   const requestedNode = new URLSearchParams(window.location.search).get("node");
-  if (requestedNode && nodes.has(requestedNode)) focusOn(requestedNode);
+  if (requestedNode && !nodes.has(requestedNode) && mapData) {
+    // A link to a section or a row opens the view that has it.
+    setMode(mode === "map" ? "detail" : "map", requestedNode);
+  } else if (requestedNode && nodes.has(requestedNode)) focusOn(requestedNode);
 })();

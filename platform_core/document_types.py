@@ -1332,4 +1332,43 @@ TYPES = [
 ]
 
 BY_KEY = {kind.key: kind for kind in TYPES}
+
+#: Where in a delivery's life each type belongs, for the graph's Map view to
+#: colour documents by. A way of drawing, never of judging: typing, the checks
+#: and `REGISTRY_VERSION` do not read it. `test_document_types` holds every key
+#: to a stage.
+STAGES = {
+    "business_requirements": "plan",
+    "user_stories": "plan",
+    "non_functional_requirements": "plan",
+    "regulatory_requirements": "plan",
+    "adr": "design",
+    "design": "design",
+    "data_model": "design",
+    "api_specification": "build",
+    "standards": "build",
+    "test_plan": "test",
+    "traceability_matrix": "test",
+    "release_plan": "release",
+    "release_notes": "release",
+    "review": "release",
+    "runbook": "operate",
+    "postmortem": "operate",
+    "service_levels": "operate",
+    "policy": "govern",
+    "risk_register": "govern",
+    "control_matrix": "govern",
+    OTHER: "other",
+}
+#: The stages in the order a delivery meets them, with what the Map calls them.
+STAGE_LABELS = {
+    "plan": "Requirements",
+    "design": "Design",
+    "build": "Build",
+    "test": "Test",
+    "release": "Release",
+    "operate": "Operate",
+    "govern": "Govern",
+    "other": "Other",
+}
 CHOICES = [(kind.key, kind.label) for kind in TYPES]

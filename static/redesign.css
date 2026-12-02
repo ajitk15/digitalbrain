@@ -2284,6 +2284,18 @@
   .graph-filters.by-theme .graph-filter { text-transform: none; max-width: 22ch; }
   .graph-filters.by-theme .graph-filter span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .inspector-theme { margin: 0 0 var(--s-2); color: var(--c-ink-2, #48546c); font-size: var(--t-12); }
+  /* Map | Detail: one segmented pair, the pressed one filled. */
+  .graph-mode { display: inline-flex; flex-shrink: 0; }
+  .graph-mode .button { border-radius: 0; margin: 0; }
+  .graph-mode .button:first-child { border-radius: var(--r-md) 0 0 var(--r-md); }
+  .graph-mode .button:last-child { border-radius: 0 var(--r-md) var(--r-md) 0; margin-left: -1px; }
+  .graph-mode .button[aria-pressed="true"] { background: var(--c-brand-tint); color: var(--c-brand, inherit); border-color: var(--c-brand, currentColor); position: relative; }
+  .graph-dim { display: flex; align-items: center; gap: var(--s-1); margin: 0 0 var(--s-2); font-weight: 400; }
+  .graph-path { display: flex; gap: var(--s-1); margin: var(--s-2) 0; }
+  .graph-path input { flex: 1 1 auto; min-width: 0; width: auto; }
+  .graph-path-steps { margin: 0 0 var(--s-2); padding-left: var(--s-4); font-size: var(--t-12); }
+  .graph-path-steps li { margin: 2px 0; }
+  .graph-mode-switch { margin: 0 0 var(--s-2); }
   /* Rebuilding is not exploring: it keeps the far end of the row to itself. */
   .graph-regenerate { margin-left: auto; }
   /*
@@ -2374,6 +2386,8 @@
   #graph-zoom-out, #graph-zoom-in { font-size: var(--t-14); line-height: 1; }
   .graph-filter { font-size: var(--t-12); min-height: 32px; }
   .graph-filter input { width: auto; }
+  .graph-toggle { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; font-size: var(--t-12); font-weight: 400; }
+  .graph-toggle input { width: auto; margin: 0; }
   .kb-graph .actions { flex-wrap: wrap; }
   #graph-search { flex: 1 1 180px; width: auto; min-width: 0; }
   #graph-node { flex: 1 1 180px; width: auto; min-width: 0; max-width: 300px; }

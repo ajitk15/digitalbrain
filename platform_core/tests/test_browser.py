@@ -638,11 +638,18 @@ class SettingsTabsTests(BrowserTestCase):
 
 class KnowledgeGraphCanvasTests(BrowserTestCase):
     """The knowledge graph is one live canvas: every node drawn, a node reachable
-    from the keyboard list, and no script or CSP errors along the way."""
+    from the keyboard list, and no script or CSP errors along the way.
+
+    These read the Detail view, every section, row and value; the Map is
+    `KnowledgeMapTests`. The choice is the browser's own, kept in storage."""
 
     def setUp(self):
         super().setUp()
         from platform_core.graphs import rebuild
+
+        self.page.add_init_script(
+            "try { localStorage.setItem('digital-brain.knowledge.view', 'detail'); } catch (e) {}"
+        )
 
         add_knowledge(
             self.owner,
@@ -818,6 +825,97 @@ class KnowledgeGraphCanvasTests(BrowserTestCase):
         light = self.page.evaluate(read)
         self.assertEqual(light["legend"], light["filters"])
         self.assertNotEqual(light["legend"], dark["legend"])
+        self.assertNoScriptErrors()
+
+
+class KnowledgeMapTests(BrowserTestCase):
+    """The Map: one node a source, joined through the references they define and
+    cite, a selected node lit two steps out, and the path between two nodes."""
+
+    def setUp(self):
+        super().setUp()
+        from platform_core.graphs import rebuild
+
+        add_knowledge(
+            self.owner, self.app.pk, "Business requirements",
+            "# Business requirements\n\n| ID | Requirement |\n| --- | --- |\n"
+            "| BR-05 | Every disclosure is checked against consent |\n",
+        )
+        add_knowledge(
+            self.owner, self.app.pk, "Security design",
+            "# Security design\n\nThe consent check enforces BR-05 before any export.\n",
+        )
+        add_knowledge(
+            self.owner, self.app.pk, "CARE-431 - An auditor receives the full record",
+            "CARE-431 - An auditor receives the full record\n\nKey: KAN-8\n\n"
+            "BR-05 requires the consent check.\n",
+        )
+        rebuild(self.app.pk)
+
+    def map_nodes(self):
+        return self.page.evaluate(
+            "() => JSON.parse(document.getElementById('knowledge-graph-map').textContent).nodes"
+        )
+
+    def test_the_map_opens_by_default_and_switches_to_detail_and_back(self):
+        self.open("graph", self.app.pk)
+        self.page.wait_for_selector("#graph-canvas[data-mode='map'][data-state='settled']")
+        nodes = self.map_nodes()
+        drawn = int(self.page.get_attribute("#graph-canvas", "data-nodes"))
+        # Table values, AI entities and references one source alone names wait
+        # to be asked for.
+        self.assertEqual(drawn, len([
+            n for n in nodes
+            if n["kind"] not in {"value", "entity"}
+            and not (n["kind"] == "reference" and n["sources"] < 2)
+        ]))
+        self.assertEqual(self.page.get_attribute("#graph-mode-map", "aria-pressed"), "true")
+        self.assertIn("Defines", self.page.inner_text("#graph-legend-edges"))
+        self.page.click("#graph-mode-detail")
+        self.page.wait_for_selector("#graph-canvas[data-mode='detail']")
+        self.assertEqual(self.page.get_attribute("#graph-mode-detail", "aria-pressed"), "true")
+        self.assertGreater(int(self.page.get_attribute("#graph-canvas", "data-nodes")), drawn)
+        self.page.click("#graph-mode-map")
+        self.page.wait_for_selector("#graph-canvas[data-mode='map']")
+        self.assertNoScriptErrors()
+
+    def test_a_reference_says_who_defines_and_who_cites_it(self):
+        self.open("graph", self.app.pk)
+        self.page.wait_for_selector("#graph-canvas[data-mode='map']")
+        br05 = next(n["id"] for n in self.map_nodes() if n["label"] == "BR-05")
+        self.page.select_option("#graph-node", br05)
+        self.page.wait_for_selector(f"#graph-canvas[data-focus='{br05}']")
+        text = self.page.inner_text("#graph-inspector")
+        self.assertIn("Defined in (1)", text)
+        self.assertIn("Cited by (2)", text)
+        self.page.get_by_role("button", name="Business requirements", exact=True).click()
+        self.page.wait_for_selector("#graph-canvas[data-focus]:not([data-focus=''])")
+        self.assertNotEqual(self.page.get_attribute("#graph-canvas", "data-focus"), br05)
+        self.assertNoScriptErrors()
+
+    def test_the_path_between_a_ticket_and_the_requirement_it_breaks(self):
+        self.open("graph", self.app.pk)
+        self.page.wait_for_selector("#graph-canvas[data-mode='map']")
+        ticket = next(n["id"] for n in self.map_nodes() if n["kind"] == "ticket")
+        self.page.select_option("#graph-node", ticket)
+        self.page.wait_for_selector(f"#graph-canvas[data-focus='{ticket}']")
+        self.page.fill("#graph-path-to", "Business requirements")
+        self.page.click("#graph-path-go")
+        self.page.wait_for_selector("#graph-canvas[data-path='3']")
+        steps = self.page.inner_text("#graph-path-result")
+        self.assertIn("BR-05", steps)
+        self.assertIn("2 steps", steps)
+        self.page.locator("#graph-canvas").press("Escape")
+        self.page.wait_for_selector("#graph-canvas[data-path='']")
+        self.assertNoScriptErrors()
+
+    def test_open_in_detail_keeps_the_selected_node(self):
+        self.open("graph", self.app.pk)
+        self.page.wait_for_selector("#graph-canvas[data-mode='map']")
+        br05 = next(n["id"] for n in self.map_nodes() if n["label"] == "BR-05")
+        self.page.select_option("#graph-node", br05)
+        self.page.get_by_role("button", name="Open in Detail", exact=True).click()
+        self.page.wait_for_selector(f"#graph-canvas[data-mode='detail'][data-focus='{br05}']")
         self.assertNoScriptErrors()
 
 

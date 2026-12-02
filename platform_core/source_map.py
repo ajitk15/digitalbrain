@@ -22,7 +22,6 @@ depends only on the sources' ids and digests, which the fingerprint covers.
 
 import json
 import math
-import re
 import threading
 from collections import Counter, OrderedDict, defaultdict
 
@@ -32,16 +31,9 @@ from django.views.decorators.http import require_GET
 
 from . import ranking
 from .graphs import fingerprint, sources_for, walk
+from .references import defined_in, prefix, references
 from .source_quality import for_entries
 
-#: A reference as documents write them: BR-05, C-09, NFR-06, ADR-0002,
-#: INC-2026-0814. Upper case, one to six letters, up to four digits a group.
-REFERENCE = re.compile(r"(?<![\w-])([A-Z]{1,6})((?:-\d{1,4})+)(?![\w-])")
-#: Standards, encodings and severities name a kind of thing, not one thing.
-#: `ticket_quality.NOT_REQUIREMENTS`, plus SEV.
-NOT_REFERENCES = {"ISO", "UTF", "SHA", "TLS", "HTTP", "UTC", "SEV", "RFC"}
-#: Lines of one source starting with a prefix before that prefix is its list.
-LIST_LINES = 3
 #: A source whose closest neighbour shares less vocabulary than this is
 #: probably about something else. CarePath's lowest is 0.15; a recipe pasted
 #: among them scores 0.04.
@@ -56,43 +48,6 @@ MAX_MAPPED = 100
 CACHE_SIZE = 16
 _cache = OrderedDict()
 _lock = threading.Lock()
-
-
-def references(text):
-    for match in REFERENCE.finditer(text):
-        if match.group(1) not in NOT_REFERENCES:
-            yield match.group(0)
-
-
-def prefix(reference):
-    return reference.split("-", 1)[0]
-
-
-def defined_in(content):
-    """The references this source defines, by where they stand.
-
-    A table row whose first filled cell is the reference, a heading that starts
-    with it, or a line starting with a prefix that starts three or more lines
-    here - a numbered list of them.
-    """
-    defined = set()
-    for item in walk(content):
-        if item.kind == "row":
-            first = next((value for value in item.values if value), "")
-            match = REFERENCE.match(first.strip().strip("*").strip())
-            if match and match.group(1) not in NOT_REFERENCES:
-                defined.add(match.group(0))
-    leading = []
-    for line in content.splitlines():
-        match = re.match(r"^\s*(#+\s*)?[*_]*" + REFERENCE.pattern, line)
-        if match and match.group(2) not in NOT_REFERENCES:
-            reference = match.group(2) + match.group(3)
-            if match.group(1):
-                defined.add(reference)
-            leading.append(reference)
-    starts = Counter(prefix(reference) for reference in leading)
-    defined |= {reference for reference in leading if starts[prefix(reference)] >= LIST_LINES}
-    return defined
 
 
 def table_values(content):

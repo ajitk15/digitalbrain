@@ -830,7 +830,9 @@ def prepare(data):
     candidates = []
     for edge in data.get("edges", []):
         start, end = nodes.get(edge["source"]), nodes.get(edge["target"])
-        if start and end:
+        # A line's link to a reference it names repeats a quote its section or
+        # record already carries: drawn, never cited (`graphs.is_reference`).
+        if start and end and not edge.get("reference"):
             candidates.append((edge, f"{start['label']} {edge['relation']} {end['label']}"))
     index = BM25([terms(text) for _, text in candidates])
     # References are read from the whole passage, not only its label: a table
@@ -1103,6 +1105,8 @@ class InMemory:
     def touching(self, seeds):
         nodes, found = self.ready.nodes, []
         for edge in self.data.get("edges", []):
+            if edge.get("reference"):
+                continue
             if seeds.intersection((edge["source"], edge["target"])):
                 start, end = nodes.get(edge["source"]), nodes.get(edge["target"])
                 if start and end:
