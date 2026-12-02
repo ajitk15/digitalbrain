@@ -65,7 +65,8 @@ tested.
 | `FR-nn` | Functional requirement | User stories |
 | `NFR-nn` | Non-functional requirement | Non-functional requirements |
 | `REG-nn` | Regulatory obligation | Regulatory requirements |
-| `C-nn` | Constraint (requirements) / Control (governance) | Business requirements / control matrix |
+| `CON-nn` | Constraint | Business requirements |
+| `C-nn` | HIPAA control | Control matrix |
 | `A-nn` | Assumption (requirements) / Action (postmortem) | Business requirements / postmortem |
 | `G-nn` | Known regulatory gap | Regulatory requirements |
 | `T-nn` | Test finding | Traceability matrix |

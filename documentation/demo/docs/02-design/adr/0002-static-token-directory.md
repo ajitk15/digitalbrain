@@ -8,7 +8,7 @@
 
 The network's identity programme — single sign-on across clinical systems — is
 scheduled to complete after the CarePath pilot. Waiting for it would put the
-1.0 delivery date (C-04) behind the audit remediation commitment that motivated
+1.0 delivery date (CON-04) behind the audit remediation commitment that motivated
 BR-04 in the first place.
 
 REG-02 requires a unique identifier per user. It does **not** require a
@@ -43,7 +43,7 @@ nothing else.
 
 | Option | Rejected because |
 | --- | --- |
-| Wait for the identity programme | Misses C-04 and the audit commitment |
+| Wait for the identity programme | Misses CON-04 and the audit commitment |
 | Build a local user store with passwords | Inherits password reset, lockout and complexity policy — a project in itself, thrown away in release 2.0 |
 | mTLS for all callers | Right for the partner boundary, unworkable for clinical staff on shared workstations |
 

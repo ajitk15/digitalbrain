@@ -17,14 +17,14 @@
 SERVICE AT A GLANCE
 -------------------
 
-              |                                   
-  ------------+-----------------------------------
-  Deployments | carepath-api-blue (serving), carep
-  Ingress     | carepath.riverside.example, TLS te
-  Database    | SQLite on the carepath-data volume
-  Secrets     | File-mounted, owner-only, at /run/
-  Logs        | JSON, one object per line, shipped
-  Health      | /health/live (process), /health/re
+              |                                                              
+  ------------+--------------------------------------------------------------
+  Deployments | carepath-api-blue (serving), carepath-api-green (standby)    
+  Ingress     | carepath.riverside.example, TLS terminated at the ingress    
+  Database    | SQLite on the carepath-data volume, snapshot nightly         
+  Secrets     | File-mounted, owner-only, at /run/secrets/                   
+  Logs        | JSON, one object per line, shipped to the platform aggregator
+  Health      | /health/live (process), /health/ready (process plus database)
 
 
 FINDING ONE REQUEST
@@ -109,19 +109,23 @@ ROUTINE TASKS
   Snapshot restore rehearsal         | Quarterly                          | Platform              
   Token rotation                     | 90 days                            | Platform              
   Audit reconciliation               | Quarterly                          | Information Governance
-  Log sampling review for PHI (NFR-0 | Each sprint                        | Engineering           
-  Archive audit events past six year | Annually, after the retention date | Platform              
-  Runbook review against the deploye | Each release                       | Platform              
+  Log sampling review for PHI        | Each sprint                        | Engineering           
+  (NFR-04)                           |                                    |                       
+  Archive audit events past six      | Annually, after the retention date | Platform              
+  years                              |                                    |                       
+  Runbook review against the         | Each release                       | Platform              
+  deployed shape                     |                                    |                       
 
 
 ESCALATION
 ----------
 
-  Severity | Route                              | Response time   
-  ---------+------------------------------------+-----------------
-  Sev-1    | Page the on-call platform engineer | 15 minutes      
-  Sev-2    | Page during working hours, ticket  | 1 hour          
-  Sev-3    | Ticket                             | Next working day
+  Severity | Route                                          | Response time   
+  ---------+------------------------------------------------+-----------------
+  Sev-1    | Page the on-call platform engineer; inform the | 15 minutes      
+           | Clinical Systems Board within 1 hour           |                 
+  Sev-2    | Page during working hours, ticket outside      | 1 hour          
+  Sev-3    | Ticket                                         | Next working day
 
 Anything touching the audit trail or a disclosure also goes to Information
 Governance, regardless of severity.

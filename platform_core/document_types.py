@@ -498,7 +498,7 @@ def defined_ids(parsed):
 
 def items(parsed):
     """The document's own numbered items: the defined references under the prefix
-    it uses most. A BRD defines BR-01 to BR-06 and also constraints C-01 and
+    it uses most. A BRD defines BR-01 to BR-06 and also constraints CON-01 and
     assumptions A-01; its requirements are the BRs."""
     found = defined_ids(parsed)
     prefixes = Counter(name.split("-")[0] for name, _, _ in found)

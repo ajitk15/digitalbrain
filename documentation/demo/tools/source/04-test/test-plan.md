@@ -16,7 +16,7 @@
 | Local | Developer loop | Seed cohort | SQLite `:memory:` |
 | CI | Every push and pull request | Seed cohort | SQLite `:memory:` |
 | Staging | Soak, fault injection, load | Synthetic, 400 patients | SQLite on disk |
-| Production | Pilot | Real (C-02: never copied downward) | SQLite on disk |
+| Production | Pilot | Real (CON-02: never copied downward) | SQLite on disk |
 
 ## Running the suite
 

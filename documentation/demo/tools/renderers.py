@@ -404,16 +404,43 @@ def _wrap(text: str, width: int) -> list[str]:
     return out
 
 
+#: A column narrower than its text wraps at this width, unless the line has room.
+TXT_COLUMN = 34
+#: The page a table should fit, indent included, when its columns allow it.
+TXT_PAGE = 78
+
+
 def _txt_table(block: Block) -> list[str]:
+    """A table whose long cells wrap onto continuation lines.
+
+    Cells used to be cut at the column width, which turned "NFR-04" into a false
+    "NFR-0" and dropped the second deployment's name. Nothing is cut now: a
+    column takes the room the line has, never less than `TXT_COLUMN` or its
+    longest word, and a longer cell wraps by words.
+    """
     rows = [[plain(cell) for cell in row] for row in block.rows]
-    width = max(len(row) for row in rows)
-    rows = [row + [""] * (width - len(row)) for row in rows]
-    widths = [
-        min(34, max(len(row[column]) for row in rows)) for column in range(width)
+    count = max(len(row) for row in rows)
+    rows = [row + [""] * (count - len(row)) for row in rows]
+    natural = [max(len(row[column]) for row in rows) for column in range(count)]
+    longest_word = [
+        max((len(word) for row in rows for word in row[column].split()), default=0)
+        for column in range(count)
     ]
+    capped = [min(TXT_COLUMN, width) for width in natural]
+    budget = TXT_PAGE - 2 - 3 * (count - 1)
+    widths = []
+    for column in range(count):
+        room = budget - sum(capped) + capped[column]
+        widths.append(max(capped[column], min(natural[column], room), longest_word[column]))
     out = []
     for index, row in enumerate(rows):
-        out.append("  " + " | ".join(cell[: widths[i]].ljust(widths[i]) for i, cell in enumerate(row)))
+        cells = [_wrap(cell, widths[i]) if cell else [""] for i, cell in enumerate(row)]
+        for line in range(max(len(cell) for cell in cells)):
+            parts = [
+                (cell[line] if line < len(cell) else "").ljust(widths[i])
+                for i, cell in enumerate(cells)
+            ]
+            out.append("  " + " | ".join(parts))
         if index == 0:
             out.append("  " + "-+-".join("-" * w for w in widths))
     return out

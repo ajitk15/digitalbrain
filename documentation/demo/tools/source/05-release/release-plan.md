@@ -11,7 +11,7 @@
 ## Scope
 
 FR-01 to FR-12 as described in `01-requirements/user-stories.docx`. Pilot cohort
-of 400 patients across two clinics (C-03), behind an IP allow-list.
+of 400 patients across two clinics (CON-03), behind an IP allow-list.
 
 ## Release criteria
 
@@ -29,7 +29,7 @@ of 400 patients across two clinics (C-03), behind an IP allow-list.
 
 | Waiver | Finding | Rationale | Granted by | Expires |
 | --- | --- | --- | --- | --- |
-| **W-01** | T-01, T-02, T-03 open at high severity | Pilot cohort is 400 patients behind an IP allow-list; the exposure is bounded and the audit remediation date (C-04) is not | Clinical Systems Board, 2026-06-02 | General availability |
+| **W-01** | T-01, T-02, T-03 open at high severity | Pilot cohort is 400 patients behind an IP allow-list; the exposure is bounded and the audit remediation date (CON-04) is not | Clinical Systems Board, 2026-06-02 | General availability |
 
 W-01 covers three findings with one rationale. Whether that rationale holds
 equally for all three was not examined at the board, and the minute does not
