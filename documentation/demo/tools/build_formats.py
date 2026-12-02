@@ -81,7 +81,7 @@ READINESS_REVIEW = [
         "bullets": [
             "Decide whether CarePath 1.0.0 releases to the pilot on 4 June",
             "Pilot scope: 400 patients, two clinics, behind an IP allow-list",
-            "Audit remediation commitment (C-04) falls due 30 June",
+            "Audit remediation commitment (CON-04) falls due 30 June",
         ],
         "notes": (
             "The remediation date is the pressure in the room. Everyone knows it and "

@@ -18,7 +18,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ARTIFACTS = HERE.parent
-DEFAULT_ROOT = ARTIFACTS.parent
+DEFAULT_ROOT = ARTIFACTS.parent.parent  # documentation/demo -> the repository
 
 #: Extensions the platform lists as convertible in `fetching.CONTENT_SUFFIXES`.
 CONVERTIBLE = {

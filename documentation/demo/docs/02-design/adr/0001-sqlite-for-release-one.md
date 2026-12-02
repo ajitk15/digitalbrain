@@ -7,9 +7,9 @@
 
 ## Context
 
-The pilot is 400 patients across two clinics (C-04). The schema is still moving:
+The pilot is 400 patients across two clinics (CON-04). The schema is still moving:
 three of the six tables changed shape during the design phase. The platform team
-charges a standing cost per managed PostgreSQL instance, and C-01 forbids new
+charges a standing cost per managed PostgreSQL instance, and CON-01 forbids new
 infrastructure procurement inside the 1.0 budget.
 
 ## Decision
@@ -40,7 +40,7 @@ migration note in `02-design/data-model.md`.
 
 | Option | Rejected because |
 | --- | --- |
-| Managed PostgreSQL now | Violates C-01. The standing cost is real and the pilot may not proceed |
+| Managed PostgreSQL now | Violates CON-01. The standing cost is real and the pilot may not proceed |
 | PostgreSQL in a container the team runs | Moves the operational burden onto a team of three and gives up the managed backup that was the point |
 | Document store | The data is relational, the queries are relational, and the audit report is a join |
 

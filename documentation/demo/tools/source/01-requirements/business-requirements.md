@@ -48,10 +48,10 @@ capture, readmission risk, audit trail, FHIR R4 export.
 
 ## 5. Constraints
 
-- **C-01** Pilot must run on the network's existing container platform. No new infrastructure procurement in the 1.0 budget.
-- **C-02** No production data leaves the network boundary, including for support or diagnostics.
-- **C-03** The pilot cohort is 400 patients across two clinics.
-- **C-04** Delivery by 2026-06-30, set by the audit remediation commitment behind BR-04.
+- **CON-01** Pilot must run on the network's existing container platform. No new infrastructure procurement in the 1.0 budget.
+- **CON-02** No production data leaves the network boundary, including for support or diagnostics.
+- **CON-03** The pilot cohort is 400 patients across two clinics.
+- **CON-04** Delivery by 2026-06-30, set by the audit remediation commitment behind BR-04.
 
 ## 6. Assumptions
 

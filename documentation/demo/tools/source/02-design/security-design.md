@@ -18,7 +18,7 @@
 | Service → logs | Every emitted line | Redaction at the formatter (NFR-04) |
 
 Patient data never crosses out of the network boundary except through the FHIR
-export, which is the one path deliberately designed for it (C-02).
+export, which is the one path deliberately designed for it (CON-02).
 
 ## 2. Threat model (STRIDE)
 

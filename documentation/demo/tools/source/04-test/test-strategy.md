@@ -80,7 +80,7 @@ was never written.
 Synthetic only. The seed cohort in `carepath.seed` is deliberately shaped: one
 patient above the outreach threshold, one below, one who has withdrawn consent
 to data exchange. Production data is never copied into any lower environment
-(C-02).
+(CON-02).
 
 ## Regression policy
 

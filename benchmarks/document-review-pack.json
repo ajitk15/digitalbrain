@@ -12,8 +12,8 @@
     "sev1-paged-late": {
       "path": "06-operate/operations-runbook.txt",
       "document": "operations-runbook.txt",
-      "find": "Page the on-call platform engineer | 15 minutes",
-      "replace": "Page the on-call platform engineer | 4 hours",
+      "find": "Page the on-call platform engineer; inform the | 15 minutes",
+      "replace": "Page the on-call platform engineer; inform the | 4 hours",
       "planted": "4 hours",
       "others": ["escalation-policy", "service-level-objectives"]
     },

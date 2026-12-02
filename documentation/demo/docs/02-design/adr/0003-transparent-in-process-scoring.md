@@ -50,7 +50,7 @@ process (NFR-10). The contract is already the one a remote engine needs.
 | Option | Rejected because |
 | --- | --- |
 | Trained model behind a service | Explainability gap defeats A-03; puts the REG-05 determination in question; adds an availability dependency |
-| Buy a vendor risk product | Procurement exceeds C-01, and the explanation problem is the vendor's, not ours |
+| Buy a vendor risk product | Procurement exceeds CON-01, and the explanation problem is the vendor's, not ours |
 | No score; coordinators work alphabetically | This is the status quo BR-03 exists to change |
 
 ## Revisit when

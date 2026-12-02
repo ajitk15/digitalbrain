@@ -20,6 +20,8 @@ AMBER = (0xC9, 0xA2, 0x27)
 
 #: A slide holds this many bullets before the rest moves to the notes.
 MAX_BULLETS = 6
+#: A table slide holds this many rows under its header; a longer table continues.
+MAX_TABLE_ROWS = 10
 
 
 def _rgb(triple):
@@ -99,6 +101,22 @@ def _content_slide(presentation, heading: str, bullets: list[str], notes: str = 
 
 
 def _table_slide(presentation, heading: str, rows: list[list[str]], notes: str = "") -> None:
+    """One slide per `MAX_TABLE_ROWS` rows, the header repeated on each.
+
+    A longer table used to show its first ten rows and say so in the notes, which
+    left the artifact index without ADR-0004, the tests, the postmortem and
+    governance. Now every row is on a slide, the rows shared out evenly.
+    """
+    body = rows[1:]
+    parts = max(1, -(-len(body) // MAX_TABLE_ROWS))
+    size = -(-len(body) // parts) if body else 0
+    for part in range(parts):
+        title = heading if parts == 1 else f"{heading} ({part + 1} of {parts})"
+        chunk = [rows[0]] + body[part * size:(part + 1) * size]
+        _one_table_slide(presentation, title, chunk, notes if part == 0 else "")
+
+
+def _one_table_slide(presentation, heading: str, shown: list[list[str]], notes: str) -> None:
     from pptx.util import Inches, Pt
 
     slide = presentation.slides.add_slide(presentation.slide_layouts[6])
@@ -110,7 +128,6 @@ def _table_slide(presentation, heading: str, rows: list[list[str]], notes: str =
     run.font.bold = True
     run.font.color.rgb = _rgb(NAVY)
 
-    shown = rows[:11]
     width = max(len(row) for row in shown)
     shape = slide.shapes.add_table(
         len(shown), width, Inches(0.75), Inches(1.5), Inches(11.8), Inches(0.4 * len(shown))
@@ -124,9 +141,8 @@ def _table_slide(presentation, heading: str, rows: list[list[str]], notes: str =
                 for run in paragraph.runs:
                     run.font.size = Pt(11)
                     run.font.bold = r == 0
-    if notes or len(rows) > 11:
-        extra = f"Full table has {len(rows) - 1} rows; {len(shown) - 1} shown."
-        slide.notes_slide.notes_text_frame.text = (notes + "\n" + extra).strip()
+    if notes:
+        slide.notes_slide.notes_text_frame.text = notes
 
 
 def write_deck(blocks: list[Block], target: Path, fallback: str) -> None:
