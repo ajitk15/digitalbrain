@@ -16,6 +16,11 @@ REFERENCE = re.compile(r"(?<![\w-])([A-Z]{1,6})((?:-\d{1,4})+)(?![\w-])")
 NOT_REFERENCES = {"ISO", "UTF", "SHA", "TLS", "HTTP", "UTC", "SEV", "RFC"}
 #: Lines of one source starting with a prefix before that prefix is its list.
 LIST_LINES = 3
+#: A ServiceNow record's number: INC0010001, CHG0030001, KB0010001. No hyphen,
+#: so `REFERENCE` never reads one; the Map links records through them.
+RECORD_NUMBER = re.compile(
+    r"(?<![\w-])(?:INC|CHG|PRB|KB|RITM|REQ|SCTASK|CTASK|TASK)\d{5,10}(?![\w-])"
+)
 #: An imported record's header names its own key (`connector_kinds.header`).
 KEY_LINE = re.compile(r"^Key: (\S+)\s*$")
 #: How far into a source its header can be.

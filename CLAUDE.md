@@ -1613,7 +1613,13 @@ Each source-to-node pair is one edge with its count and `MAP_EXAMPLES` quoted li
 from the version's own data, is nothing more than a drawing; a version saved before
 `structural-v3` has its references read from its own quoted lines (`drawn_references`, the
 same ids and relations - `test_graph_references` holds the two Maps equal), so every version
-and the published one draw connected. A selected
+and the published one draw connected. An imported record is what its `Type:` line says
+(`RECORD_KINDS`: incident, change, automation, knowledge article, else a ticket), labelled by
+its `Number:` or key; records meet on the configuration item their `CI:` line names (a
+`component` hub) and the `Service:` they share (drawn, hidden until asked), and a ServiceNow
+number another record names (`references.RECORD_NUMBER`, INC0010001 - no hyphen, so never a
+`REFERENCE`) points at that record. Read from the version's own header lines, on the Map
+only: the graph and retrieval do not change. A selected
 node lights two steps out ("Dim the rest", on in Map, off in Detail), "Path to" draws the
 shortest chain to another node, and "Open in Detail"/"Open in Map" keep the node: a document
 and a reference are one id in both. The view is the browser's choice, kept in storage;

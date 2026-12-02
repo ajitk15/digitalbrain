@@ -410,6 +410,28 @@ def build_graph(entries, source_count=None):
     return {"nodes": list(nodes.values()), "edges": edges, "sources": source_refs}, quality
 
 
+#: What an imported record's `Type:` line makes it on the Map. Any other type
+#: (a Jira Bug, Story or Task) is a ticket.
+RECORD_KINDS = {
+    "incident": "incident",
+    "change": "change",
+    "change request": "change",
+    "automation": "automation",
+    "knowledge": "kb",
+    "knowledge article": "kb",
+    "kb": "kb",
+}
+RECORD_LABELS = {
+    "ticket": "Ticket",
+    "incident": "Incident",
+    "change": "Change",
+    "automation": "Automation",
+    "kb": "Knowledge article",
+}
+#: Header lines of an imported record the Map reads (`connector_kinds.header`).
+HEADER_FIELD = re.compile(r"^(Type|Number|CI|Service): (.+)$")
+#: The header fields that place a record: (field, node kind, how it reads).
+PLACES = (("CI", "component", "is on"), ("Service", "service", "part of"))
 #: A table value shared by more sources than this is a label ("Status: Done"),
 #: not a link worth drawing between documents on the Map.
 MAX_VALUE_FANOUT = 6
@@ -507,6 +529,19 @@ def graph_map(app_id, data):
         for node in nodes.values()
         if node.get("kind") == "document" and node.get("knowledge_id")
     }
+    # An imported record's header, as its own quoted lines hold it: what it is
+    # (Type), its number, and the configuration item and service it is on.
+    header = {}
+    for edge in all_edges:
+        line = edge.get("line")
+        if edge.get("relation") != "contains section" or not isinstance(line, int):
+            continue
+        if line > reference_rules.HEADER_LINES:
+            continue
+        found = HEADER_FIELD.match((edge.get("evidence") or "").strip())
+        if found:
+            fields = header.setdefault(edge.get("knowledge_id"), {})
+            fields.setdefault(found.group(1), (found.group(2).strip(), edge))
     shown, edges = {}, {}
     for source in sources:
         key = str(source["id"])
@@ -516,22 +551,38 @@ def graph_map(app_id, data):
         document_id, person, typed = meta.get(key, (True, "", {}))
         type_key = person or typed.get("key") or ""
         title = source.get("title") or nodes[node_id]["label"]
-        # An imported record named by its key (CARE-431 - ...); a record typed
-        # in by hand is a document like any other.
-        ticket = document_id is None and bool(reference_rules.REFERENCE.match(title.strip()))
-        stage = "ticket" if ticket else STAGES.get(type_key, "other")
+        fields = header.get(key, {}) if document_id is None else {}
+        record_type = fields.get("Type", ("", None))[0]
+        number = fields.get("Number", ("", None))[0]
+        # An imported record is what its Type line says - an incident, a change,
+        # an automation - or a ticket; one named only by its key (CARE-431 - ...)
+        # is a ticket too. A record typed in by hand is a document like any other.
+        if record_type:
+            kind = RECORD_KINDS.get(record_type.casefold(), "ticket")
+        elif document_id is None and reference_rules.REFERENCE.match(title.strip()):
+            kind = "ticket"
+        else:
+            kind = "document"
+        if kind == "document":
+            # By its file name: the folder and the extension are what every
+            # CarePath title shares.
+            label = title.rsplit("/", 1)[-1].rsplit(".", 1)[0] or title
+        elif reference_rules.RECORD_NUMBER.fullmatch(number):
+            label = number
+        else:
+            key_match = reference_rules.REFERENCE.match(title.strip())
+            label = key_match.group(0) if key_match else title
+        stage = STAGES.get(type_key, "other") if kind == "document" else kind
         shown[node_id] = {
             "id": node_id,
-            "kind": "ticket" if ticket else "document",
-            # A ticket by its key, a document by its file name: the folder and
-            # the extension are what every CarePath title shares.
-            "label": (title.split(" - ", 1)[0] if ticket
-                      else title.rsplit("/", 1)[-1].rsplit(".", 1)[0] or title),
+            "kind": kind,
+            "label": label,
             "title": title,
             "knowledge_id": key,
             "stage": stage,
-            "stage_label": "Ticket" if ticket else STAGE_LABELS.get(stage, "Other"),
-            "doc_type": BY_KEY[type_key].label if type_key in BY_KEY else "",
+            "stage_label": STAGE_LABELS.get(stage, "Other") if kind == "document"
+            else RECORD_LABELS[kind],
+            "doc_type": BY_KEY[type_key].label if type_key in BY_KEY else record_type,
         }
 
     def link(document, target, relation, edge):
@@ -562,12 +613,31 @@ def graph_map(app_id, data):
         for edge in all_edges
         if is_reference(edge) and edge["source"] in shown and edge["relation"] == "defines"
     }
+    # A record's number is the record too, so another that names CHG0030001
+    # points at that change.
+    for key, fields in header.items():
+        number = fields.get("Number", ("", None))[0]
+        if document_of.get(key) in shown and reference_rules.RECORD_NUMBER.fullmatch(number):
+            own[node_key(str(app_id), "reference", number)] = document_of[key]
     holders = {}
     for edge in all_edges:
         document = document_of.get(edge.get("knowledge_id"))
-        target = nodes.get(edge.get("target"), {})
         if not document or document not in shown:
             continue
+        if edge.get("relation") in {"contains section", "contains record"}:
+            for number in dict.fromkeys(
+                reference_rules.RECORD_NUMBER.findall(edge.get("evidence") or "")
+            ):
+                number_id = node_key(str(app_id), "reference", number)
+                if number_id in own:
+                    if own[number_id] != document:
+                        link(document, own[number_id], "cites", edge)
+                    continue
+                nodes.setdefault(number_id, {"id": number_id, "kind": "reference",
+                                             "label": number, "prefix": number[:3]})
+                link(document, number_id, "cites", edge)
+                holders.setdefault(number_id, set()).add(document)
+        target = nodes.get(edge.get("target"), {})
         if is_reference(edge) and target.get("kind") == "reference":
             if target["id"] in own:
                 if own[target["id"]] != document:
@@ -605,6 +675,23 @@ def graph_map(app_id, data):
             link(document, target, "shares", edge)
         elif kind == "entity" and edge.get("relation") == "mentions entity":
             link(document, target, "mentions", edge)
+    # The configuration item a record is on is the operational link between an
+    # incident and the changes made to the same thing; the service every record
+    # names is drawn too, and the page leaves it off until asked.
+    places = {}
+    for key, fields in header.items():
+        document = document_of.get(key)
+        if document not in shown:
+            continue
+        for name, kind, relation in PLACES:
+            if name not in fields:
+                continue
+            value, edge = fields[name]
+            place = node_key(str(app_id), kind, value.casefold())
+            places.setdefault(place, (kind, value, set()))[2].add(document)
+            link(document, place, relation, edge)
+    for place, (kind, value, documents) in places.items():
+        shown[place] = {"id": place, "kind": kind, "label": value, "sources": len(documents)}
     # What the model said between two shared entities, as quoted.
     typed = [
         {

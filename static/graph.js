@@ -182,7 +182,13 @@
     Incident: "#f2789f",
     Change: "#d4b13c",
   };
-  const STAGE_ORDER = [...Object.keys(STAGES).filter((stage) => stage !== "other"), "ticket", "other"];
+  // What a source can be on the Map: a document, or an imported record.
+  const SOURCE_KINDS = ["document", "ticket", "incident", "change", "automation", "kb"];
+  const STAGE_ORDER = [
+    ...Object.keys(STAGES).filter((stage) => stage !== "other"),
+    ...SOURCE_KINDS.slice(1),
+    "other",
+  ];
   const onPaper = (hex) => (theme === "light" ? mixHex(hex, "#101418", 0.3) : hex);
   const stageColour = (stage) => onPaper((STAGES[stage] || STAGES.other)[1]);
   const entityColour = (node) =>
@@ -264,11 +270,15 @@
     const links = (n) =>
       [...neighbours.get(n.id)].some((id) => {
         const other = nodes.get(id);
-        return other.kind !== "value" && !(other.kind === "reference" && (other.sources || 0) < 2);
+        return (
+          other.kind !== "value" &&
+          other.kind !== "service" &&
+          !(other.kind === "reference" && (other.sources || 0) < 2)
+        );
       });
     isolates = new Map(
       graph.nodes
-        .filter((n) => mode === "map" && ["document", "ticket"].includes(n.kind) && !links(n))
+        .filter((n) => mode === "map" && SOURCE_KINDS.includes(n.kind) && !links(n))
         .map((n, i) => [n.id, i])
     );
   }
@@ -314,6 +324,8 @@
       hidden.add("value");
       hidden.add("unshared");
       hidden.add("entity");
+      // Every record names the same service: a label, like "Status: Done".
+      hidden.add("service");
     }
   }
 
@@ -418,8 +430,8 @@
     // documents: each stage its own sector, tickets their own, and the shared
     // references settling between the sources that name them.
     const node = nodes.get(id);
-    if (mode === "map" && (node.kind === "document" || node.kind === "ticket")) {
-      const stage = node.kind === "ticket" ? "ticket" : node.stage || "other";
+    if (mode === "map" && SOURCE_KINDS.includes(node.kind)) {
+      const stage = node.kind === "document" ? node.stage || "other" : node.kind;
       const at = Math.max(0, STAGE_ORDER.indexOf(stage));
       const radius = 22 * Math.sqrt(Math.max(1, visible.size));
       const angle = (at / STAGE_ORDER.length) * Math.PI * 2 - Math.PI / 2;
@@ -480,7 +492,7 @@
       const centre = home(body.id);
       body.tx = centre.x;
       body.ty = centre.y;
-      const anchored = mode === "map" && ["document", "ticket"].includes(nodes.get(body.id).kind);
+      const anchored = mode === "map" && SOURCE_KINDS.includes(nodes.get(body.id).kind);
       body.pull = isolates.has(body.id)
         ? 0.08
         : anchored
@@ -495,7 +507,7 @@
     hubs = new Set(
       mode === "map"
         ? busiest
-            .filter((id) => ["document", "ticket"].includes(nodes.get(id).kind))
+            .filter((id) => [...SOURCE_KINDS, "component"].includes(nodes.get(id).kind))
             .concat(busiest.filter((id) => nodes.get(id).kind === "reference").slice(0, 12))
         : busiest.slice(0, HUB_LABELS)
     );
@@ -1209,7 +1221,11 @@
         ? `${node.stage_label}${node.doc_type ? ` · ${node.doc_type}` : ""}`
         : node.kind === "entity" && node.type
           ? `AI entity · ${node.type}`
-          : node.kind;
+          : mode === "map" && node.stage_label
+            ? `${node.stage_label}${node.doc_type ? ` · ${node.doc_type}` : ""}`
+            : node.kind === "component" && mode === "map"
+              ? `Configuration item · ${node.sources} record${node.sources === 1 ? "" : "s"}`
+              : node.kind;
     inspector.append(kind);
     if (node.title && node.title !== node.label) {
       const full = document.createElement("p");
@@ -1772,6 +1788,11 @@
             code: "Code file",
             reference: "Reference",
             ticket: "Ticket",
+            incident: "Incident",
+            change: "Change",
+            automation: "Automation",
+            component: "Configuration item",
+            service: "Service",
             value: mode === "map" ? "Shared table value" : "value",
           })[kind] || kind,
           COLORS[kind],

@@ -213,3 +213,48 @@ class ReferenceGraphTests(TestCase):
             )
 
         self.assertEqual(drawn(older), drawn(data))
+
+
+RECORD = "{title}\n\nType: {kind}\nNumber: {number}\nService: CAREPATH_OPS\nCI: {ci}\n\n{body}\n"
+
+
+@override_settings(DOCUMENT_AUTO_CONVERT=False)
+class OperationsRecordMapTests(TestCase):
+    """ServiceNow records are joined by the configuration item they are on and
+    by their numbers, which have no hyphen for `REFERENCE` to read."""
+
+    def setUp(self):
+        test_documents.DocumentTests.setUp(self)
+        graphs._fragments.clear()
+        self.addCleanup(graphs._fragments.clear)
+
+        def record(title, kind, number, ci, body):
+            return add_knowledge(self.owner, self.app.pk, title, RECORD.format(
+                title=title, kind=kind, number=number, ci=ci, body=body))
+
+        self.records = [
+            record("Raise the page size", "Change", "CHG0030001", "carepath-api-green",
+                   "Raises the limit GET /patients accepts."),
+            record("Patient search exhausted connections", "Incident", "INC0010001",
+                   "carepath-api-green", "Began after CHG0030001 was deployed."),
+            record("Renew the certificate", "Change", "CHG0030002", "carepath-ingress",
+                   "Replaces the certificate."),
+        ]
+
+    def test_records_are_what_their_type_says_and_meet_on_their_ci(self):
+        data, _ = build_graph(self.records)
+        drawn = graph_map(self.app.pk, data)
+        nodes = {n["label"]: n for n in drawn["nodes"]}
+        self.assertEqual(nodes["CHG0030001"]["kind"], "change")
+        self.assertEqual(nodes["INC0010001"]["kind"], "incident")
+        self.assertEqual(nodes["INC0010001"]["title"], "Patient search exhausted connections")
+        self.assertEqual(nodes["carepath-api-green"]["kind"], "component")
+        self.assertEqual(nodes["carepath-api-green"]["sources"], 2)
+        self.assertEqual(nodes["CAREPATH_OPS"]["kind"], "service")
+        labels = {n["id"]: n["label"] for n in drawn["nodes"]}
+        links = {(labels[e["source"]], e["relation"], labels[e["target"]]) for e in drawn["edges"]}
+        self.assertIn(("INC0010001", "is on", "carepath-api-green"), links)
+        self.assertIn(("CHG0030001", "is on", "carepath-api-green"), links)
+        # A record naming another's number points at that record, never a twin.
+        self.assertIn(("INC0010001", "cites", "CHG0030001"), links)
+        self.assertEqual(sum(1 for n in drawn["nodes"] if n["label"] == "CHG0030001"), 1)
