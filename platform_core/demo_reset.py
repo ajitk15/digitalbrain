@@ -68,6 +68,7 @@ from .graph_ai import EXTRACTION_TASK
 from .graphs import fingerprint
 from .models import (
     Application,
+    AutomationRun,
     BenchmarkRun,
     ChangePlan,
     ChatConversation,
@@ -124,6 +125,9 @@ ORDER = (
     (TriageVerdict, "hypothesis__run__application_id__in"),
     (TriageHypothesis, "run__application_id__in"),
     (TriageRun, "application_id__in"),
+    # "Simulate run" on an automation: it PROTECTs the imported automation and
+    # incident it names, and a reset with one recorded refused whole.
+    (AutomationRun, "application_id__in"),
     # The operations graph, confirmed causes included: they name records the
     # reset is about to remove.
     (OpsEdge, "application_id__in"),

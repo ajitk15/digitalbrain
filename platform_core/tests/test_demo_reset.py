@@ -154,6 +154,20 @@ class DemoResetTests(TestCase):
         graph = KnowledgeGraph.objects.get(application=self.app)
         self.assertEqual((graph.status, graph.data), ("idle", {}))
 
+    def test_a_simulated_automation_run_does_not_block_the_reset(self):
+        """A run PROTECTs the imported automation and incident it names: one
+        "Simulate run" made the whole reset refuse, and nothing was removed."""
+        from platform_core.models import AutomationRun
+
+        imported = KnowledgeEntry.objects.filter(title="ACME-1", active=True).first()
+        AutomationRun.objects.create(
+            application=self.app, automation=imported, incident=imported,
+            requested_by=self.member,
+        )
+        removed = demo_reset.reset(self.admin, self.org, "ACME")
+        self.assertEqual(removed["AutomationRun"], 1)
+        self.assertFalse(KnowledgeEntry.objects.filter(title="ACME-1").exists())
+
     def test_cached_extraction_goes_so_a_rebuild_cannot_bring_ai_back(self):
         """Every rebuild carries cached answers forward; kept, they would restore
         the AI relationships on the first source change, which nobody asked for."""
