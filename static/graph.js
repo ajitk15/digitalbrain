@@ -1471,7 +1471,9 @@
     canvas.dataset.path = String(steps.length);
     syncFilters();
     refresh(0.2);
-    autoFit = true;
+    // The chain is what was asked for: framed whole, not the graph around it.
+    framed = new Set(steps);
+    autoFit = "lit";
     follow = null;
   }
 
