@@ -1610,7 +1610,10 @@ AI entities two sources share, table values shared by two to `MAX_VALUE_FANOUT` 
 for a filter tick: the Map opens on the links the sources state themselves.
 A source's own key is folded into it, so a document citing CARE-431 points at the ticket.
 Each source-to-node pair is one edge with its count and `MAP_EXAMPLES` quoted lines. Built
-from the version's own data, read nothing again, is nothing more than a drawing. A selected
+from the version's own data, is nothing more than a drawing; a version saved before
+`structural-v3` has its references read from its own quoted lines (`drawn_references`, the
+same ids and relations - `test_graph_references` holds the two Maps equal), so every version
+and the published one draw connected. A selected
 node lights two steps out ("Dim the rest", on in Map, off in Detail), "Path to" draws the
 shortest chain to another node, and "Open in Detail"/"Open in Map" keep the node: a document
 and a reference are one id in both. The view is the browser's choice, kept in storage;

@@ -191,12 +191,18 @@ def fragment(namespace, entry):
     return made
 
 
+def node_key(namespace, kind, identity):
+    """A node's id: what it is, in which application - so a value or a reference
+    two sources share is one node."""
+    return hashlib.sha256(f"{namespace}:{kind}:{identity}".encode()).hexdigest()[:24]
+
+
 def structure(namespace, entry):
     found = Fragment()
     nodes, edges = found.nodes, found.edges
 
     def node(kind, identity, label, **extra):
-        key = hashlib.sha256(f"{namespace}:{kind}:{identity}".encode()).hexdigest()[:24]
+        key = node_key(namespace, kind, identity)
         if key not in nodes:
             if len(nodes) >= MAX_NODES_PER_SOURCE:
                 return None
@@ -413,6 +419,61 @@ MAP_EXAMPLES = 3
 MAP_QUOTE = 240
 
 
+def drawn_references(app_id, data):
+    """Reference nodes and edges for a version saved before `structure` made them.
+
+    Read from the version itself - each section's and row's quoted line - with
+    the ids and relations `structure` gives them, so a version built since
+    draws the same. Which lines define a reference is read from the source's
+    text only while it is the text the version was built from; otherwise every
+    line cites, never a guess.
+    """
+    namespace = str(app_id)
+    digests = {str(source["id"]): source.get("digest") for source in data.get("sources", [])}
+    titles = {str(source["id"]): source.get("title") or "" for source in data.get("sources", [])}
+    texts = {
+        str(pk): content
+        for pk, content, digest in KnowledgeEntry.objects.filter(
+            application_id=app_id, pk__in=list(digests)
+        ).values_list("pk", "content", "digest")
+        if digest == digests.get(str(pk))
+    }
+    definitions = {key: reference_rules.definitions(text) for key, text in texts.items()}
+    owns = {key: reference_rules.own_keys(titles[key], texts.get(key, "")) for key in digests}
+    documents = {
+        node["knowledge_id"]: node["id"]
+        for node in data.get("nodes", [])
+        if node.get("kind") == "document" and node.get("knowledge_id")
+    }
+    nodes, edges = {}, []
+
+    def refer(name, start, key, line, evidence, relation):
+        node_id = node_key(namespace, "reference", name)
+        nodes.setdefault(node_id, {"id": node_id, "kind": "reference", "label": name,
+                                   "prefix": reference_rules.prefix(name)})
+        edges.append({"source": start, "target": node_id, "relation": relation,
+                      "knowledge_id": key, "line": line, "evidence": evidence,
+                      "digest": digests.get(key), "reference": True})
+
+    for key, own in owns.items():
+        lines = texts.get(key, "").splitlines()
+        for name, index in own.items():
+            if key in documents:
+                refer(name, documents[key], key, index + 1 if index is not None else None,
+                      lines[index] if index is not None and index < len(lines) else "", "defines")
+    for edge in data.get("edges", []):
+        if edge.get("relation") not in {"contains section", "contains record"}:
+            continue
+        key, line = edge.get("knowledge_id"), edge.get("line")
+        for name in dict.fromkeys(reference_rules.references(edge.get("evidence") or "")):
+            if name in owns.get(key, {}):
+                continue
+            defines = isinstance(line, int) and line - 1 in definitions.get(key, {}).get(name, ())
+            refer(name, edge["target"], key, line, edge.get("evidence", ""),
+                  "defines" if defines else "cites")
+    return nodes, edges
+
+
 def graph_map(app_id, data):
     """The Map view: one node per source, joined through what they share.
 
@@ -426,8 +487,15 @@ def graph_map(app_id, data):
     from .document_types import BY_KEY, STAGE_LABELS, STAGES
 
     nodes = {node["id"]: node for node in data.get("nodes", [])}
+    all_edges = data.get("edges", [])
     sources = data.get("sources", [])
     ids = [str(source["id"]) for source in sources]
+    if not any(is_reference(edge) for edge in all_edges):
+        # Built before references were nodes (`structural-v3`): read them from
+        # the version's own quoted lines, so every version draws its links.
+        drawn, linked = drawn_references(app_id, data)
+        nodes = {**nodes, **drawn}
+        all_edges = all_edges + linked
     meta = {
         str(pk): (document_id, person, (quality or {}).get("type") or {})
         for pk, document_id, person, quality in KnowledgeEntry.objects.filter(
@@ -491,11 +559,11 @@ def graph_map(app_id, data):
     # a document citing CARE-431 points at the ticket, not at a twin beside it.
     own = {
         edge["target"]: edge["source"]
-        for edge in data.get("edges", [])
+        for edge in all_edges
         if is_reference(edge) and edge["source"] in shown and edge["relation"] == "defines"
     }
     holders = {}
-    for edge in data.get("edges", []):
+    for edge in all_edges:
         document = document_of.get(edge.get("knowledge_id"))
         target = nodes.get(edge.get("target"), {})
         if not document or document not in shown:
@@ -527,7 +595,7 @@ def graph_map(app_id, data):
         if kind == "entity":
             entry["type"] = node.get("type", "")
         shown[node_id] = entry
-    for edge in data.get("edges", []):
+    for edge in all_edges:
         document = document_of.get(edge.get("knowledge_id"))
         target = edge.get("target")
         if document not in shown or target not in shown or is_reference(edge):
@@ -550,7 +618,7 @@ def graph_map(app_id, data):
             "examples": [{"line": edge.get("line"),
                           "evidence": edge.get("evidence", "")[:MAP_QUOTE]}],
         }
-        for edge in data.get("edges", [])
+        for edge in all_edges
         if edge.get("inferred") and edge.get("source") in shown and edge.get("target") in shown
         and shown[edge["source"]]["kind"] == shown[edge["target"]]["kind"] == "entity"
     ]

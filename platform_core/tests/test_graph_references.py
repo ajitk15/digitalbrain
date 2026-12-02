@@ -192,3 +192,24 @@ class ReferenceGraphTests(TestCase):
         start = response.content.decode().index('id="knowledge-graph-map"')
         payload = response.content.decode()[start:].split(">", 1)[1].split("</script>", 1)[0]
         self.assertEqual(json.loads(payload)["layer"], "map")
+
+    def test_a_version_built_before_references_draws_the_same_map(self):
+        """v2 versions stay in history and may be published: the Map reads their
+        references from the quoted lines they already hold."""
+        data, _ = self.build()
+        older = {
+            "sources": data["sources"],
+            "nodes": [n for n in data["nodes"] if n["kind"] != "reference"],
+            "edges": [e for e in data["edges"] if not is_reference(e)],
+        }
+
+        def drawn(version):
+            found = graph_map(self.app.pk, version)
+            labels = {n["id"]: n["label"] for n in found["nodes"]}
+            return (
+                sorted((n["id"], n["label"], n["kind"]) for n in found["nodes"]),
+                sorted((labels[e["source"]], labels[e["target"]], e["relation"], e["count"])
+                       for e in found["edges"]),
+            )
+
+        self.assertEqual(drawn(older), drawn(data))
