@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-10-15T13:35:33+00:00",
- "commit": "e49bbea",
+ "generated_at": "2026-12-02T11:18:54+00:00",
+ "commit": "094852d",
  "corpus": {
   "sources": 42,
   "questions": 16
@@ -28,7 +28,7 @@
    "unit": "",
    "better": "higher",
    "tolerance": 0.005,
-   "value": 0.701
+   "value": 0.711
   },
   "keyword_found": {
    "aspect": "Retrieval",
@@ -36,7 +36,7 @@
    "unit": "of 16",
    "better": "higher",
    "tolerance": 0,
-   "value": 14
+   "value": 13
   },
   "keyword_top3": {
    "aspect": "Retrieval",
@@ -52,7 +52,31 @@
    "unit": "",
    "better": "higher",
    "tolerance": 0.005,
-   "value": 0.674
+   "value": 0.661
+  },
+  "chunk_found": {
+   "aspect": "Retrieval",
+   "label": "Passage answers: right source found",
+   "unit": "of 16",
+   "better": "higher",
+   "tolerance": 0,
+   "value": 13
+  },
+  "chunk_top3": {
+   "aspect": "Retrieval",
+   "label": "Passage answers: right source in top 3",
+   "unit": "of 16",
+   "better": "higher",
+   "tolerance": 0,
+   "value": 12
+  },
+  "chunk_mrr": {
+   "aspect": "Retrieval",
+   "label": "Passage answers: ranking quality (MRR)",
+   "unit": "",
+   "better": "higher",
+   "tolerance": 0.005,
+   "value": 0.661
   },
   "citations_verified": {
    "aspect": "Citation integrity",
@@ -85,6 +109,22 @@
    "better": "higher",
    "tolerance": 0,
    "value": 6
+  },
+  "code_evidence_files": {
+   "aspect": "Agentic evidence",
+   "label": "Planted-bug files among the code cited",
+   "unit": "of 7",
+   "better": "higher",
+   "tolerance": 0,
+   "value": 5
+  },
+  "code_evidence_shown": {
+   "aspect": "Agentic evidence",
+   "label": "Planted-bug code shown in an excerpt",
+   "unit": "of 7",
+   "better": "higher",
+   "tolerance": 0,
+   "value": 5
   },
   "ontology_typing_accuracy": {
    "aspect": "Ontology",
@@ -220,7 +260,15 @@
    "unit": "%",
    "better": "lower",
    "tolerance": 2.0,
-   "value": 1.4
+   "value": 1.3
+  },
+  "graph_scale_crossed": {
+   "aspect": "Graph storage",
+   "label": "Graph database limits crossed",
+   "unit": "",
+   "better": "exact",
+   "tolerance": 0,
+   "value": 0
   },
   "graph_rows_same": {
    "aspect": "Graph storage",
@@ -270,38 +318,6 @@
    "tolerance": 0.5,
    "value": 2.0
   },
-  "learning_probes_passed": {
-   "aspect": "Learning loop",
-   "label": "Learning loop probes passing",
-   "unit": "%",
-   "better": "exact",
-   "tolerance": 0,
-   "value": 100.0
-  },
-  "agent_probes_passed": {
-   "aspect": "Agents",
-   "label": "Agent guardrail probes passing",
-   "unit": "%",
-   "better": "exact",
-   "tolerance": 0,
-   "value": 100.0
-  },
-  "graph_p50_ms": {
-   "aspect": "Speed",
-   "label": "Graph answer, median",
-   "unit": "ms",
-   "better": "lower",
-   "tolerance": 15.0,
-   "value": 8.0
-  },
-  "keyword_p50_ms": {
-   "aspect": "Speed",
-   "label": "Keyword answer, median",
-   "unit": "ms",
-   "better": "lower",
-   "tolerance": 15.0,
-   "value": 4.8
-  },
   "capability_agreement": {
    "aspect": "Capabilities",
    "label": "Labelled documents tagged as a person would",
@@ -340,7 +356,7 @@
    "unit": "",
    "better": "lower",
    "tolerance": 0,
-   "value": 4
+   "value": 3
   },
   "capability_rows_same": {
    "aspect": "Capabilities",
@@ -350,13 +366,53 @@
    "tolerance": 0,
    "value": 100.0
   },
-  "graph_scale_crossed": {
-   "aspect": "Graph storage",
-   "label": "Graph database limits crossed",
-   "unit": "",
+  "learning_probes_passed": {
+   "aspect": "Learning loop",
+   "label": "Learning loop probes passing",
+   "unit": "%",
    "better": "exact",
    "tolerance": 0,
-   "value": 0
+   "value": 100.0
+  },
+  "agent_probes_passed": {
+   "aspect": "Agents",
+   "label": "Agent guardrail probes passing",
+   "unit": "%",
+   "better": "exact",
+   "tolerance": 0,
+   "value": 100.0
+  },
+  "graph_p50_ms": {
+   "aspect": "Speed",
+   "label": "Graph answer, median",
+   "unit": "ms",
+   "better": "lower",
+   "tolerance": 15.0,
+   "value": 5.1
+  },
+  "keyword_p50_ms": {
+   "aspect": "Speed",
+   "label": "Keyword answer, median",
+   "unit": "ms",
+   "better": "lower",
+   "tolerance": 15.0,
+   "value": 3.1
+  },
+  "chunk_p50_ms": {
+   "aspect": "Speed",
+   "label": "Passage answer, median",
+   "unit": "ms",
+   "better": "lower",
+   "tolerance": 15.0,
+   "value": 5.6
+  },
+  "graph_rows_p50_ms": {
+   "aspect": "Speed",
+   "label": "Graph answer from rows, median",
+   "unit": "ms",
+   "better": "lower",
+   "tolerance": 15.0,
+   "value": 13.9
   }
  },
  "details": {
@@ -365,97 +421,113 @@
     "question": "Is patient consent checked before a FHIR export?",
     "expected": "KAN-4",
     "graph_rank": 1,
-    "keyword_rank": 1
+    "keyword_rank": 1,
+    "chunk_rank": 1
    },
    {
     "question": "Why can a partner download records of people who said no?",
     "expected": "KAN-4",
     "graph_rank": 3,
-    "keyword_rank": null
+    "keyword_rank": null,
+    "chunk_rank": null
    },
    {
     "question": "What limits the page size of patient search?",
     "expected": "KAN-5",
     "graph_rank": 1,
-    "keyword_rank": 1
+    "keyword_rank": 1,
+    "chunk_rank": 1
    },
    {
     "question": "Why did the service fail on 14 August?",
     "expected": "incident-2026-08-14",
     "graph_rank": null,
-    "keyword_rank": 1
+    "keyword_rank": 1,
+    "chunk_rank": 1
    },
    {
     "question": "Which log line leaks the patient name and date of birth?",
     "expected": "KAN-6",
     "graph_rank": 1,
-    "keyword_rank": 1
+    "keyword_rank": 1,
+    "chunk_rank": 1
    },
    {
     "question": "Are referral status changes written to the audit trail?",
     "expected": "KAN-7",
     "graph_rank": 1,
-    "keyword_rank": 1
+    "keyword_rank": 1,
+    "chunk_rank": 1
    },
    {
     "question": "What should an auditor see when reading a patient record?",
     "expected": "KAN-8",
     "graph_rank": 1,
-    "keyword_rank": 4
+    "keyword_rank": 4,
+    "chunk_rank": 4
    },
    {
     "question": "How is login protected against credential stuffing?",
     "expected": "KAN-9",
     "graph_rank": 4,
-    "keyword_rank": 3
+    "keyword_rank": 3,
+    "chunk_rank": 3
    },
    {
     "question": "Which deployment names does the operations runbook use?",
     "expected": "operations-runbook",
-    "graph_rank": 3,
-    "keyword_rank": 2
+    "graph_rank": 2,
+    "keyword_rank": 2,
+    "chunk_rank": 2
    },
    {
     "question": "How is a release deployed and rolled back?",
     "expected": "deployment-runbook",
     "graph_rank": 1,
-    "keyword_rank": 1
+    "keyword_rank": 1,
+    "chunk_rank": 1
    },
    {
     "question": "Why was SQLite chosen for release one?",
     "expected": "0001-sqlite",
     "graph_rank": 1,
-    "keyword_rank": 1
+    "keyword_rank": 1,
+    "chunk_rank": 1
    },
    {
     "question": "How are API tokens issued and rotated?",
     "expected": "0002-static-token",
     "graph_rank": 8,
-    "keyword_rank": 5
+    "keyword_rank": null,
+    "chunk_rank": null
    },
    {
     "question": "Which HIPAA controls are not implemented?",
     "expected": "hipaa-control-matrix",
     "graph_rank": 1,
-    "keyword_rank": 1
+    "keyword_rank": 1,
+    "chunk_rank": 1
    },
    {
     "question": "What availability target does the service commit to?",
     "expected": "service-level-objectives",
     "graph_rank": 1,
-    "keyword_rank": 2
+    "keyword_rank": 2,
+    "chunk_rank": 2
    },
    {
     "question": "What does minimum necessary disclosure require?",
     "expected": "regulatory-requirements",
     "graph_rank": 1,
-    "keyword_rank": 1
+    "keyword_rank": 1,
+    "chunk_rank": 1
    },
    {
     "question": "Which risks are still open?",
     "expected": "risk-register",
     "graph_rank": 6,
-    "keyword_rank": null
+    "keyword_rank": null,
+    "chunk_rank": null
    }
   ],
   "integrity": {
@@ -523,7 +595,8 @@
     "found": [
      "NFR-03",
      "T-04",
-     "C-03"
+     "C-03",
+     "R-02"
     ]
    },
    {
@@ -535,7 +608,8 @@
     ],
     "found": [
      "REG-03",
-     "C-08"
+     "C-08",
+     "F-03"
     ]
    },
    {
@@ -552,6 +626,132 @@
      "T-05",
      "R-05"
     ]
+   }
+  ],
+  "code_evidence": [
+   {
+    "ticket": "CARE-401",
+    "cited": [
+     "src/carepath/api/routes_fhir.py · line 22",
+     "src/carepath/services/consent.py · line 1",
+     "tests/test_fhir.py · line 100",
+     "tests/test_consent.py · line 1",
+     "src/carepath/app.py · line 56",
+     "tests/test_security.py · line 30"
+    ],
+    "locations": [
+     {
+      "location": "src/carepath/api/routes_fhir.py::export_everything",
+      "file": true,
+      "shown": true
+     }
+    ]
+   },
+   {
+    "ticket": "CARE-412",
+    "cited": [
+     "src/carepath/services/consent.py · line 40",
+     "src/carepath/domain/identifiers.py · line 1",
+     "src/carepath/config.py · line 11",
+     "src/carepath/services/encounters.py · line 43",
+     "src/carepath/api/routes_patients.py · line 25",
+     "tests/test_patients.py · line 72"
+    ],
+    "locations": [
+     {
+      "location": "src/carepath/api/routes_patients.py::search_patients",
+      "file": true,
+      "shown": true
+     }
+    ]
+   },
+   {
+    "ticket": "CARE-418",
+    "cited": [
+     "src/carepath/app.py · line 46",
+     "tests/test_security.py · line 1",
+     "tests/test_patients.py · line 57",
+     "tests/conftest.py · line 37",
+     "src/carepath/services/risk.py · line 42",
+     "src/carepath/logging_setup.py · line 1"
+    ],
+    "locations": [
+     {
+      "location": "src/carepath/services/risk.py::score_for",
+      "file": true,
+      "shown": true
+     },
+     {
+      "location": "src/carepath/security/phi.py::PATTERNS",
+      "file": false,
+      "shown": false
+     }
+    ]
+   },
+   {
+    "ticket": "CARE-425",
+    "cited": [
+     "src/carepath/db.py · line 1",
+     "src/carepath/security/audit.py · line 1",
+     "src/carepath/services/referrals.py · line 71",
+     "src/carepath/services/patients.py · line 59",
+     "src/carepath/app.py · line 38",
+     "tests/test_patients.py · line 1"
+    ],
+    "locations": [
+     {
+      "location": "src/carepath/services/referrals.py::transition",
+      "file": true,
+      "shown": true
+     }
+    ]
+   },
+   {
+    "ticket": "CARE-431",
+    "cited": [
+     "tests/test_security.py · line 1",
+     "src/carepath/schemas.py · line 34",
+     "src/carepath/security/audit.py · line 1",
+     "src/carepath/security/rbac.py · line 1",
+     "src/carepath/fhir.py · line 1",
+     "tests/test_fhir.py · line 8"
+    ],
+    "locations": [
+     {
+      "location": "src/carepath/schemas.py::PatientSummary",
+      "file": true,
+      "shown": true
+     },
+     {
+      "location": "src/carepath/security/phi.py::mask_mrn",
+      "file": false,
+      "shown": false
+     }
+    ]
+   }
+  ],
+  "graph_rows": {
+   "asked": 22,
+   "different": []
+  },
+  "graph_scale": [
+   {
+    "trigger": "size",
+    "value": 3112,
+    "limit": 1000000,
+    "state": "ok"
+   },
+   {
+    "trigger": "speed",
+    "value": 18.4,
+    "limit": 200.0,
+    "state": "ok"
+   },
+   {
+    "trigger": "depth",
+    "value": 2,
+    "limit": 2,
+    "state": "ok"
    }
   ],
   "ontology": {
@@ -634,9 +834,73 @@
     "passed": true
    }
   ],
-  "cost": {
-   "first_run_calls": 25
+  "release_check": {
+   "an unchanged rebuild passes": true,
+   "a lost source warns, and nothing else does": true,
+   "a warning without a reason is refused": true,
+   "a quote its source does not hold is refused": true,
+   "a benchmark regression warns": true,
+   "a restricted source is refused": true,
+   "a reason given is kept on the version": true,
+   "a passing version waits for a person by default": true,
+   "once allowed, a passing scored version publishes itself": true
   },
+  "learning_loop": {
+   "it offers each signal and makes no knowledge": true,
+   "a failing delivery is not offered": true,
+   "a question with personal data is not copied": true,
+   "a viewer cannot accept": true,
+   "an accepted change record is never requirement evidence": true,
+   "a rejection is not offered again": true,
+   "a retracted verdict retires its learning": true
+  },
+  "rules": [
+   {
+    "ticket": "CARE-412",
+    "expected": "Collections are bounded at the server",
+    "shown": [
+     "Collections are bounded at the server"
+    ]
+   },
+   {
+    "ticket": "CARE-418",
+    "expected": "Nothing with a name goes in a log",
+    "shown": [
+     "Nothing with a name goes in a log"
+    ]
+   },
+   {
+    "ticket": "CARE-425",
+    "expected": "The audit write shares the transaction",
+    "shown": [
+     "The audit write shares the transaction"
+    ]
+   },
+   {
+    "ticket": "CARE-401",
+    "expected": null,
+    "shown": [
+     "Say why, not what",
+     "The audit write shares the transaction",
+     "Refuse, do not repair"
+    ]
+   },
+   {
+    "ticket": "CARE-431",
+    "expected": null,
+    "shown": [
+     "Nothing with a name goes in a log",
+     "The audit write shares the transaction"
+    ]
+   },
+   {
+    "ticket": "CARE-437",
+    "expected": null,
+    "shown": [
+     "Collections are bounded at the server"
+    ]
+   }
+  ],
   "capabilities": {
    "tags": [
     {
@@ -802,7 +1066,7 @@
     {
      "question": "Which deployment names does the operations runbook use?",
      "off": [
-      3,
+      2,
       2
      ],
      "on": [
@@ -836,7 +1100,7 @@
      "question": "How are API tokens issued and rotated?",
      "off": [
       8,
-      5
+      null
      ],
      "on": [
       null,
@@ -889,25 +1153,46 @@
     }
    ]
   },
-  "graph_scale": [
-   {
-    "trigger": "size",
-    "value": 3040,
-    "limit": 1000000,
-    "state": "ok"
-   },
-   {
-    "trigger": "speed",
-    "value": 10.6,
-    "limit": 200.0,
-    "state": "ok"
-   },
-   {
-    "trigger": "depth",
-    "value": 2,
-    "limit": 2,
-    "state": "ok"
-   }
-  ]
+  "agents": {
+   "one receipt per turn": true,
+   "every citation is verified against a live source": true,
+   "a step holds no text": true,
+   "another application's source reads as not found": true,
+   "a restricted source is never read": true,
+   "a tool the run was not given never runs": true,
+   "Stop runs no further tool": true,
+   "the tool budget holds": true,
+   "out of turns, a chat answer is made from what was read": true,
+   "a grant revoked mid-run ends the answer": true,
+   "every turn is reserved before the first is sent": true,
+   "a budget with room for one turn gets no tools": true,
+   "a code tool reads this run's snapshot alone": true,
+   "a path outside the snapshot reads as not found": true,
+   "a code read the run already holds is a note, and still authorized": true,
+   "chat and Code Factory are given only their own tools": true,
+   "an agent with tools changes only its numbered files": true,
+   "a triage tool reads this application's incidents alone": true,
+   "an incident's own confirmed cause is never shown for it": true,
+   "what triage's tools show a model is minimized": true,
+   "a triage tool is held to triage's rule": true,
+   "a review reads its own change alone": true,
+   "what a review reads is the file's own text": true,
+   "a review quotes only what it read": true,
+   "documentation reads its own application's snapshot alone": true,
+   "documentation quotes only what it read": true,
+   "a document review cites another source only once it read it": true,
+   "a document review never takes another application's or a restricted source": true,
+   "a drafted fix names only a source it read, quoted exactly": true,
+   "a drafted fix decides nothing": true,
+   "a viewer cannot draft a fix": true,
+   "gap analysis cites a passage it found only once it verifies": true,
+   "gap analysis's tools are held to Code Factory's rule": true,
+   "Code Factory's agents after approval are not given the source tools": true
+  },
+  "cost": {
+   "first_run_calls": 25,
+   "graph_versions": 5,
+   "rows_written": 80
+  }
  }
 }
