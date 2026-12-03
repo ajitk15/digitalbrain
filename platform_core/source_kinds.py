@@ -46,6 +46,10 @@ class Kind:
     #: Only for the people who decide what the application knows - owners and
     #: contributors - because its page is where they decide it.
     writers: bool = False
+    #: Drawn after Versions rather than before Graph: the tabs follow the cycle -
+    #: feed, build, check, publish - and what using the knowledge taught comes
+    #: back once it has run.
+    last: bool = False
 
     def visible(self, app):
         from .services import feature_enabled
@@ -94,7 +98,7 @@ def _has_tickets(app):
     return _tickets(app) is not None
 
 
-#: In the order the tabs show them, before Graph, Quality and Versions.
+#: In the order the tabs show them, before Graph, Quality and Versions (`last` after).
 KINDS = {
     "documents": Kind(
         "documents",
@@ -140,6 +144,7 @@ KINDS = {
         ("learned",),
         count=_learned,
         writers=True,
+        last=True,
     ),
 }
 

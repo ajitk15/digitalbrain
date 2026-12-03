@@ -59,6 +59,15 @@ class SourceKindTests(TestCase):
         self.assertIn("Notes</a>", tabs)
         self.assertLess(tabs.index("Code Repos"), tabs.index("Notes"))
 
+    def test_learned_follows_the_cycle_after_versions(self):
+        """Feed, build, check, publish - then what using the knowledge taught."""
+        body = self.client.get(reverse("learned", args=[self.app.pk])).content.decode()
+        tabs = body.split('aria-label="Knowledge views"')[1].split("</nav>")[0]
+        labels = ["Documents", "Code Repos", "Graph", "Quality", "Versions", "Learned"]
+        self.assertEqual(sorted(labels, key=tabs.index), labels)
+        current = tabs.split('aria-current="page"')[1].split("</a>")[0]
+        self.assertTrue(current.endswith("Learned"), current)
+
     def test_a_tab_is_current_on_every_page_its_kind_names(self):
         documents = replace(KINDS["documents"], views=("sources", "documents", "graph"))
         with patch.dict(source_kinds.KINDS, {"documents": documents}):
