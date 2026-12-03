@@ -962,6 +962,29 @@ class OperationsOnTheMapTests(BrowserTestCase):
         self.page.wait_for_selector(f"#graph-canvas[data-nodes='{drawn}']")
         self.assertNoScriptErrors()
 
+    def test_the_filter_panel_opens_inside_the_pane_where_the_toolbar_wraps(self):
+        # The pane clips (rounded corners, its own scrolling). At 1100px the
+        # toolbar wraps, "Filter and colour" starts a line, and a panel opened
+        # leftward was cut off under the sidebar - checkboxes included - while
+        # on a wider screen it fits. CI's fonts wrap it at the default size.
+        inside = """() => {
+          const panel = document.querySelector('.graph-more-panel').getBoundingClientRect();
+          const pane = document.querySelector('.kb-pane.kb-graph').getBoundingClientRect();
+          return panel.left >= pane.left && panel.right <= pane.right;
+        }"""
+        for width in (1100, 1440):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 800})
+                self.open("graph", self.app.pk, query="?view=map")
+                self.page.wait_for_selector("#graph-canvas[data-mode='map'][data-state='settled']")
+                self.page.click(".graph-more summary")
+                self.page.wait_for_selector(".graph-more[open][data-placed]")
+                self.assertTrue(self.page.evaluate(inside), "the filter panel is cut off")
+                self.page.uncheck("input[data-kind='operations']", timeout=5000)
+                self.page.click(".graph-more summary")
+                self.page.wait_for_selector(".graph-more:not([open]):not([data-placed])")
+        self.assertNoScriptErrors()
+
     def test_an_incident_lands_on_its_own_node(self):
         incident = self.incidents[0]
         self.open("graph", self.app.pk, query=f"?record={incident.pk}")

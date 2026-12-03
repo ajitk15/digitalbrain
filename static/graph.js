@@ -39,6 +39,27 @@
   const inspector = document.getElementById("graph-inspector");
   const counter = document.getElementById("graph-count");
   const filterBox = document.getElementById("graph-filters");
+  // "Filter and colour" opens leftward from its summary, which fits while the
+  // summary ends the toolbar. Where the toolbar wraps, the summary starts a line
+  // and the panel ran past the pane's left edge - the pane clips, so its
+  // checkboxes were cut off under the sidebar. Measured on each open, it opens
+  // rightward instead; only a class changes (style-src forbids writing style).
+  const filterMenu = filterBox && filterBox.closest(".graph-more");
+  if (filterMenu) {
+    filterMenu.addEventListener("toggle", () => {
+      filterMenu.classList.remove("opens-right");
+      if (!filterMenu.open) {
+        delete filterMenu.dataset.placed;
+        return;
+      }
+      const pane = filterMenu.closest(".kb-pane") || document.body;
+      const panel = filterMenu.querySelector(".graph-more-panel");
+      if (panel && panel.getBoundingClientRect().left < pane.getBoundingClientRect().left) {
+        filterMenu.classList.add("opens-right");
+      }
+      filterMenu.dataset.placed = filterMenu.classList.contains("opens-right") ? "right" : "left";
+    });
+  }
   const expandButton = document.getElementById("graph-expand");
   const resetButton = document.getElementById("graph-reset");
   // Related code used to wait behind its own button, after a search and a pick

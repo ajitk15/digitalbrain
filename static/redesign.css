@@ -3601,6 +3601,8 @@
   .graph-more-panel { position: absolute; z-index: 20; top: calc(100% + var(--s-2)); right: 0; width: min(360px, 80vw); padding: var(--s-3); border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); box-shadow: 0 8px 24px rgb(0 0 0 / 12%); white-space: normal; }
   .graph-more > summary { display: inline-flex; align-items: center; gap: var(--s-1); cursor: pointer; color: var(--c-ink-3); font-size: var(--t-13); font-weight: 600; }
   .graph-more[open] > summary { margin-bottom: var(--s-2); }
+  /* Set by graph.js when opening leftward would run past the pane, which clips. */
+  .graph-more.opens-right .graph-more-panel { right: auto; left: 0; }
   .graph-more .graph-filters { margin-top: var(--s-1); }
 
   /* Settings: one sidebar holding every screen, grouped by what somebody came
