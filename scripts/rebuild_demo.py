@@ -44,6 +44,7 @@ import json
 import os
 import sys
 import time
+from decimal import Decimal
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -298,7 +299,10 @@ def wants_ai(choice, apps):
         print("note    building without AI: nobody is at a console to agree to the charges.")
         print("        Run with --ai to build with the model.")
         return False
-    print("This build calls claude-sonnet-5 to type documents after conversion and to")
+    from platform_core.ai import DEFAULT_MODELS
+
+    model = DEFAULT_MODELS["claude"]
+    print(f"This build calls {model} to type documents after conversion and to")
     print("enrich and generate each application's knowledge graph. It is charged to:")
     for payer in payers:
         print(f"  - {payer}")
@@ -326,7 +330,8 @@ def without_ai(app):
 
 def application(owner, product, name, purpose, ai_purpose):
     """One application, as the create form writes it."""
-    from platform_core.ai import seed_application_ai
+    from platform_core.ai import DEFAULT_MODELS, seed_application_ai
+    from platform_core.model_catalog import list_price
     from platform_core.models import AIConfiguration
 
     app, made = Application.objects.get_or_create(name=name, product=product)
@@ -348,15 +353,17 @@ def application(owner, product, name, purpose, ai_purpose):
             key=connector_feature(kind),
             defaults={"enabled": kind in DEFAULT_CONNECTORS[purpose]},
         )
+    model = DEFAULT_MODELS["claude"]
+    input_rate, output_rate = list_price("claude", model) or ("0", "0")
     AIConfiguration.objects.get_or_create(
         application=app,
         purpose=ai_purpose,
         defaults={
             "provider": "claude",
-            "model": "claude-sonnet-5",
+            "model": model,
             "enabled": True,
-            "input_rate": 3,
-            "output_rate": 15,
+            "input_rate": Decimal(input_rate),
+            "output_rate": Decimal(output_rate),
             "configured_by": owner,
         },
     )

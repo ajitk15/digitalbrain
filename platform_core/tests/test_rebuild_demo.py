@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from django.test import TestCase, override_settings
 
+from platform_core import ai
 from platform_core.models import (
     Application,
     ApplicationGrant,
@@ -187,7 +188,7 @@ class RebuildDemoTests(TestCase):
         graph = KnowledgeGraph.objects.get(application=built["CarePathDev"])
         self.assertEqual(
             (graph.status, graph.requested_provider, graph.requested_model, graph.requested_by),
-            ("queued", "claude", "claude-sonnet-5", owner),
+            ("queued", "claude", ai.DEFAULT_MODELS["claude"], owner),
         )
 
     def test_an_enriched_graph_is_never_paid_for_twice(self):

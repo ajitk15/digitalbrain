@@ -363,7 +363,7 @@ DEFAULT_CREDENTIAL_NAMES = {"openai": "openai_default", "claude": "claude_defaul
 #: Starting points so a new application can answer straight away, instead of
 #: meeting "An application owner must configure Chat conversation first." Every
 #: value stays editable in AI settings.
-DEFAULT_MODELS = {"openai": "gpt-5.6-sol", "claude": "claude-sonnet-5"}
+DEFAULT_MODELS = {"openai": "gpt-5.6-sol", "claude": "claude-sonnet-5-5"}
 
 #: Purposes seeded switched off. Empty, deliberately, and kept as the mechanism
 #: (like `services.OPT_IN_FEATURES`): every task starts on, in development and
