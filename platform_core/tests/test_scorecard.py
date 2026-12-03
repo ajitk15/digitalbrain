@@ -8,7 +8,7 @@ from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, TestCase
 
 from platform_core import drift, scorecard
-from platform_core.graph_ai import judge
+from platform_core.graph_ai import judge, own_names
 
 
 def card(**values):
@@ -281,6 +281,37 @@ class JudgeTests(SimpleTestCase):
         for reason, items in refused.items():
             for refused_item in items:
                 self.assertEqual(judge(refused_item, ticket), (None, reason), refused_item)
+
+    def test_a_servicenow_record_is_named_by_its_number(self):
+        # A ServiceNow import's title carries no key and its number has no hyphen:
+        # only its `Number:` header line says what it is called.
+        incident = {
+            "i": {
+                "title": "Patient search exhausted the database connection",
+                "excerpt": "Patient search exhausted the database connection\n\n"
+                "Type: Incident\nNumber: INC0010001\nState: Closed\n"
+                "CI: carepath-api-green\n\nGET /patients passed its limit unbounded.",
+            }
+        }
+        item = {
+            "subject": "INC0010001",
+            "subject_type": "Incident",
+            "relation": "affects",
+            "object": "GET /patients",
+            "object_type": "Component",
+            "source_id": "i",
+            "quote": "GET /patients passed its limit unbounded.",
+        }
+        self.assertIsNone(judge(item, incident)[1])
+        self.assertIn("inc0010001", own_names(incident["i"]))
+        # Another record's number is still a name the quote must hold.
+        self.assertEqual(
+            judge({**item, "subject": "INC0010002"}, incident), (None, "subject not in quote")
+        )
+        # A number in the body, past the header, names nothing.
+        body = {"i": {**incident["i"], "excerpt": incident["i"]["excerpt"] + "\n" * 600
+                      + "Number: INC0019999"}}
+        self.assertNotIn("inc0019999", own_names(body["i"]))
 
     def test_offline_rescoring_uses_the_same_judge(self):
         pack = drift.load_pack()["extraction"][0]

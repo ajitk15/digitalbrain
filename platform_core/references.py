@@ -77,7 +77,9 @@ def own_keys(title, content):
     """{reference: 0-based line or None} that a source is itself, as
     `graph_ai.own_names` reads it: the reference its title starts with (CARE-431)
     and the key its imported header states (`Key: KAN-8`). The line is where the
-    text says so, None when only the title does."""
+    text says so, None when only the title does. A ServiceNow `Number:` is not a
+    reference (no hyphen), so it is `own_names`' alone; the Map reads it as a
+    `RECORD_NUMBER`."""
     head = content.splitlines()[:HEADER_LINES]
     found = {}
     match = REFERENCE.match((title or "").strip())

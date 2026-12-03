@@ -171,16 +171,21 @@ REJECTIONS = (
 #: the core registry; a pack adds its own (`Ontology.self_types`).
 SELF_TYPES = frozenset(CORE.self_types)
 _KEY = re.compile(r"[A-Z][A-Z0-9]+-\d+")
-_KEY_LINE = re.compile(r"^Key: (\S+)$", re.M)
+#: An imported record's own name in its header: a Jira key (`Key: KAN-8`), or
+#: a ServiceNow number (`Number: INC0010001`), whose title never carries it.
+_KEY_LINE = re.compile(r"^(?:Key|Number): (\S+)$", re.M)
 
 
 def own_names(source):
     """What a source is called by its own record, case-folded: its title, the key
-    the title starts with, and the key an imported record's header states.
+    the title starts with, and the key or number an imported record's header
+    states.
 
     A ticket's body never repeats its own key, so "CARE-401 violates BR-05" can
-    never have both names in one quote. The record says which source the quote
-    came from; the model's naming of it is checked against that, never trusted.
+    never have both names in one quote; nor does an incident's repeat its number,
+    so "INC0010001 is on carepath-api-green" could not either. The record says
+    which source the quote came from; the model's naming of it is checked
+    against that, never trusted.
     """
     names = set()
     title = (source.get("title") or "").strip()

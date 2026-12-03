@@ -1723,12 +1723,17 @@ ticket's body never repeats its own key, so under the exact-quote rule "CARE-401
 BR-05" could never verify: the drift check found 11 of 16 proposals were exactly that,
 refused, while the prompt asked for "what a ticket affects". The subject may now be the
 source itself - named by its title, the key its title starts with, or its imported `Key:`
-line, all read from the record, never from the model - when typed as something a source
+or `Number:` line, all read from the record, never from the model - when typed as something a source
 can be (Ticket, Runbook, Incident, Change). The object must still be in the quote and the
 quote must still be exact; every other subject still has to be quoted. On the frozen pack
 this took verified proposals from 25% (0% on a rerun) to 91%, and the two still refused
 were correctly refused. Re-score a `judge` change against a record's `proposals` with
-`drift.rescore` before paying for a run.
+`drift.rescore` before paying for a run. **A ServiceNow record is named by its number**:
+its title carries no key and `INC0010001` has no hyphen, so only its `Number:` header line
+says it. Without it every "INC0010001 is on carepath-api-green" was refused; re-judging
+CarePathOps' cached answers took kept proposals from 18 of 59 to 34, with no model call.
+A postmortem naming its incident (INC-2026-0814) that is not its title or key is still
+refused - that name is the document's claim, not its record's.
 
 **Retrieval walks two hops, typed edges only.** `graph_ai.walk` goes breadth-first from the
 best-ranked AI relationships along other AI relationships (`MAX_HOPS`), stops at hubs
