@@ -22,7 +22,20 @@ from platform_core.models import (
 )
 
 ROOT = Path(__file__).resolve().parents[2]
-DOCUMENTS = sum(1 for path in (ROOT / "documentation/demo/docs").rglob("*") if path.is_file())
+DOCS = ROOT / "documentation/demo/docs"
+RUNBOOKS = ROOT / "documentation/demo/carepathops-runbooks"
+#: Where each copy in the runbooks folder comes from, in the lifecycle documents.
+RUNBOOK_ORIGINALS = {
+    "deployment-runbook.md": "05-release/deployment-runbook.md",
+    "operations-runbook.txt": "06-operate/operations-runbook.txt",
+    "incident-2026-08-14-postmortem.docx": "06-operate/incident-2026-08-14-postmortem.docx",
+    "service-level-objectives.xlsx": "06-operate/service-level-objectives.xlsx",
+}
+#: (folder name, files) each application's knowledge is loaded from.
+KNOWLEDGE = {
+    "CarePathDev": ("docs", sum(1 for path in DOCS.rglob("*") if path.is_file())),
+    "CarePathOps": ("carepathops-runbooks", len(RUNBOOK_ORIGINALS)),
+}
 
 
 def builder():
@@ -84,10 +97,11 @@ class RebuildDemoTests(TestCase):
             grant = ApplicationGrant.objects.get(application__name=name, user=owner)
             self.assertEqual((grant.role, grant.can_approve), ("owner", True))
             source = KnowledgeSource.objects.get(application__name=name)
-            self.assertEqual((source.provider, source.name), ("folder", "docs"))
+            folder, files = KNOWLEDGE[name]
+            self.assertEqual((source.provider, source.name), ("folder", folder))
             # Every file in the folder, the quality samples' scans included: a scan
             # OCR cannot read yet is a failed document, still listed.
-            self.assertEqual(source.documents.exclude(status="deleted").count(), DOCUMENTS)
+            self.assertEqual(source.documents.exclude(status="deleted").count(), files)
         repository = CodeRepository.objects.get(application__name="CarePathDev")
         self.assertEqual((repository.provider, repository.name), ("local", "carepath"))
         self.assertEqual(
@@ -267,3 +281,14 @@ class RebuildDemoTests(TestCase):
                 self.demo.main()
         self.assertFalse(Organization.objects.exists())
         self.assertFalse(User.objects.filter(username="acmeadmin").exists())
+
+
+class RunbookFolderTests(TestCase):
+    """CarePathOps loads its own folder; the scorecard and packs read docs/."""
+
+    def test_each_runbook_is_a_byte_for_byte_copy_of_its_lifecycle_document(self):
+        names = sorted(path.name for path in RUNBOOKS.iterdir())
+        self.assertEqual(names, sorted(RUNBOOK_ORIGINALS))
+        for name, original in RUNBOOK_ORIGINALS.items():
+            with self.subTest(name):
+                self.assertEqual((RUNBOOKS / name).read_bytes(), (DOCS / original).read_bytes())

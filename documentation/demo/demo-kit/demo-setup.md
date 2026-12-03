@@ -56,7 +56,8 @@ ACME                          organization
 
 | Thing | Where it lives | Used by |
 | --- | --- | --- |
-| Lifecycle documents | https://github.com/ajitk15/carepathdocs/tree/main | both |
+| Lifecycle documents | https://github.com/ajitk15/carepathdocs/tree/main | CarePathDev |
+| Runbooks, postmortem, service levels | `documentation/demo/carepathops-runbooks` | CarePathOps |
 | The service itself | https://github.com/ajitk15/carepath | CarePathDev |
 | Tickets | https://ajitk15.atlassian.net · project KAN | CarePathDev |
 | Incidents and changes | https://dev401026.service-now.com · service CAREPATH_OPS | CarePathOps |
@@ -267,9 +268,13 @@ Its onboarding is ServiceOps' own:
    records> --password-file <file> --knowledge-base <title> --dry-run`, then again
    without `--dry-run`, and sync. A third connector on table `kb_knowledge` imports
    the articles.
-4. **Knowledge:** the same `carepathdocs/tree/main` link, then generate and
-   publish. Triage reaches the deployment runbook through the component an
-   incident is on.
+4. **Knowledge → Add sources → Upload a folder:** `documentation/demo/carepathops-runbooks`
+   - the deployment and operations runbooks, the August postmortem and the service
+   levels, and nothing else: an operations application does not need the
+   requirements, designs and tests. Then generate and publish. Triage reaches the
+   deployment runbook through the component an incident is on. The four files are
+   copies of those in `docs/`, which the scorecard reads; `test_rebuild_demo` holds
+   them byte for byte equal, so change the one in `docs/` and copy it across.
 5. **Automations:** Settings → Features → tick **Automation list connector**, then
    **Connectors → New connector → Automation list**, name `carepath-automations`,
    and paste `automations.csv` from this folder. Import: four automations, three of

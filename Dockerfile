@@ -141,6 +141,7 @@ FROM demo-browser AS demo
 COPY --from=static --chown=root:root /app/staticfiles /app/staticfiles
 COPY --chown=root:root . /app
 COPY documentation/demo/docs /opt/digitalbrain/demo-seed/docs
+COPY documentation/demo/carepathops-runbooks /opt/digitalbrain/demo-seed/carepathops-runbooks
 COPY documentation/demo/carepath /opt/digitalbrain/demo-seed/carepath
 RUN chmod +x /app/deploy/entrypoint.sh \
     && mkdir -p /var/lib/digitalbrain/demo /var/lib/digitalbrain/connectors \

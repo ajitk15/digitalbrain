@@ -40,6 +40,8 @@ documentation/*
 documentation/demo/*
 !documentation/demo/docs/
 !documentation/demo/docs/**
+!documentation/demo/carepathops-runbooks/
+!documentation/demo/carepathops-runbooks/**
 !documentation/demo/carepath/
 !documentation/demo/carepath/**
 # Frozen offline scorecard inputs, without local Jira issue ids or tooling.

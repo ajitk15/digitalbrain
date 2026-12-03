@@ -12,8 +12,10 @@
     administrator siteadmin@db.com, both with password demo123456789
  7. The connectors and their configuration
  8. Where the Jira and ServiceNow credential files go, and their names
- 9. Knowledge from the local folder documentation/demo/docs, built into a graph -
-    with the model set for Graph generation in AI settings, then published
+ 9. Knowledge built into a graph - with the model set for Graph generation in
+    AI settings, then published: CarePathDev from the local folder
+    documentation/demo/docs, CarePathOps from documentation/demo/carepathops-runbooks
+    (its runbooks, the postmortem and the service levels, copies of those in docs)
 10. Code from the local folder documentation/demo/carepath, built into a code graph
 11. Jira tickets imported into CarePathDev
 12. ServiceNow tickets imported into CarePathOps
@@ -79,6 +81,13 @@ DOCS_FOLDER = (
     Path("/opt/digitalbrain/demo-seed/docs") if settings.PRODUCTION
     else ROOT / "documentation" / "demo" / "docs"
 )
+#: An operations application reads only what operations uses, not the lifecycle.
+RUNBOOKS_FOLDER = (
+    Path("/opt/digitalbrain/demo-seed/carepathops-runbooks") if settings.PRODUCTION
+    else ROOT / "documentation" / "demo" / "carepathops-runbooks"
+)
+#: Which folder each application's knowledge is loaded from.
+KNOWLEDGE_FOLDERS = {"CarePathDev": DOCS_FOLDER, "CarePathOps": RUNBOOKS_FOLDER}
 CODE_FOLDER = (
     Path("/var/lib/digitalbrain/demo/carepath") if settings.PRODUCTION
     else ROOT / "documentation" / "demo" / "carepath"
@@ -222,7 +231,7 @@ def demo_settings():
                     "CODE_FACTORY_LOCAL_TESTS", "SERVICEOPS_TEST_AUTOMATION")
         if not all(getattr(settings, name, False) for name in required):
             raise ValueError("Deploy with DIGITAL_BRAIN_DEMONSTRATION=1 before building the demo.")
-        if not CODE_FOLDER.is_dir() or not DOCS_FOLDER.is_dir():
+        if not CODE_FOLDER.is_dir() or not all(f.is_dir() for f in KNOWLEDGE_FOLDERS.values()):
             raise ValueError("The demo image and persistent CarePath workspace are required.")
         print("found   deployed demonstration configuration (left unchanged)")
         return
@@ -463,14 +472,15 @@ def load_docs(owner, built):
 
     from platform_core.documents import store_folder
 
-    files = sorted(path for path in DOCS_FOLDER.rglob("*") if path.is_file())
-    paths = [path.relative_to(DOCS_FOLDER.parent).as_posix() for path in files]
     for app in built.values():
+        folder = KNOWLEDGE_FOLDERS[app.name]
+        files = sorted(path for path in folder.rglob("*") if path.is_file())
+        paths = [path.relative_to(folder.parent).as_posix() for path in files]
         uploads = [SimpleUploadedFile(path.name, path.read_bytes()) for path in files]
         try:
             _, added, _, unchanged = store_folder(owner, app.pk, uploads, json.dumps(paths))
         except Exception as error:  # noqa: BLE001 - reported, and the rest still run
-            print(f"FAILED  {app.name}: {DOCS_FOLDER}: {error}")
+            print(f"FAILED  {app.name}: {folder}: {error}")
             continue
         print(f"loaded  {app.name}: {added} new document(s), {unchanged} unchanged")
 
@@ -687,7 +697,7 @@ def main(argv=None):
     load_connectors(owner, built)
     step(8, "Credential files")
     missing = credential_files(built)
-    step(9, "Knowledge from documentation/demo/docs")
+    step(9, "Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps")
     load_docs(owner, built)
     step(10, "Code from documentation/demo/carepath")
     load_code(owner, built["CarePathDev"])
