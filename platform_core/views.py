@@ -548,8 +548,8 @@ def organization(request, pk):
     accessible = list(
         applications_for(request.user).filter(product__portfolio__organization=org)
     )
-    # Each card names where it opens: Runbooks for an Operations-only
-    # application, as its own menu does. Worked out for the whole list at once.
+    # Each card names where it opens (`services.knowledge_label`), as its own
+    # menu does. Worked out for the whole list at once.
     labels = knowledge_labels(accessible)
     for app in accessible:
         app.knowledge_label = labels[app.pk]

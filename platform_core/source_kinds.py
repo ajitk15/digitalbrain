@@ -86,6 +86,18 @@ def _tickets(app):
     return tab_count(app)
 
 
+def _automations(app):
+    from .automation_library import tab_count
+
+    return tab_count(app)
+
+
+def _has_automations(app):
+    # Shown only where something was imported as one, so an application with no
+    # automation connector - every Engineering one - never sees an empty tab.
+    return bool(_automations(app))
+
+
 def _learned(app):
     from .learning import learned_entries
 
@@ -131,6 +143,19 @@ KINDS = {
         ("tickets",),
         count=_tickets,
         shown=_has_tickets,
+    ),
+    # Records whose header says `Type: Automation`, from any automation
+    # connector (`automation_library`). Running one is ServiceOps', not this.
+    "automations": Kind(
+        "automations",
+        "Automations",
+        ("automation", "automations"),
+        "knowledge",
+        "play",
+        "knowledge-automations",
+        ("automations",),
+        count=_automations,
+        shown=_has_automations,
     ),
     # What using the knowledge taught, waiting for a person (`learning.py`). Its
     # count is the sources accepted from it, which feed the graph like any other.

@@ -528,7 +528,7 @@ def grouped(number):
 
 @register.filter
 def knowledge_name(application):
-    """Knowledge, or Runbooks in an Operations-only application."""
+    """What the Knowledge screens are called (`services.knowledge_label`)."""
     return knowledge_label(application)
 
 

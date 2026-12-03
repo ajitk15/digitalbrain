@@ -104,8 +104,8 @@ class Step:
     #: page that renders and submits on its own. Every one of these does, and
     #: with JavaScript off the link simply navigates.
     modal: bool = False
-    #: The screen's name when it depends on the application: Knowledge is
-    #: called Runbooks in an Operations-only one. Empty means `PLACES`.
+    #: The screen's name when it depends on the application
+    #: (`services.knowledge_label`). Empty means `PLACES`.
     place: str = ""
 
     @property

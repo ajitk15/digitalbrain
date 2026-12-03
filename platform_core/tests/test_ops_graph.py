@@ -334,17 +334,17 @@ class GraphUseTests(Fixtures, TestCase):
         # The same answer every other ServiceOps screen gives with it off.
         self.assertEqual(response.status_code, 403)
 
-    def test_knowledge_is_called_runbooks_only_in_an_operations_application(self):
-        response = self.client.get(reverse("serviceops", args=[self.app.pk]))
-        self.assertContains(response, "Knowledge</a>")
-        self.assertNotContains(response, "Runbooks</a>")
+    def test_knowledge_is_called_knowledge_in_an_operations_application_too(self):
+        """It was "Runbooks" there, which read as a second copy of ServiceOps."""
         for key in ("code_graph", "code_factory"):
             ApplicationFeature.objects.create(application=self.app, key=key, enabled=False)
         response = self.client.get(reverse("serviceops", args=[self.app.pk]))
-        self.assertContains(response, "Runbooks</a>")
-        self.assertNotContains(response, "Knowledge</a>")
+        self.assertContains(response, "Knowledge</a>")
+        self.assertNotContains(response, "Runbooks</a>")
+        self.assertContains(response, "Operations map</a>")
+        self.assertContains(response, "Run automation</a>")
         documents = self.client.get(reverse("documents", args=[self.app.pk]))
-        self.assertContains(documents, '<h1 class="sr-only">Runbooks</h1>')
+        self.assertContains(documents, '<h1 class="sr-only">Knowledge</h1>')
 
     def test_operations_layer_of_another_application_is_not_found(self):
         self.incident("INC77", "Export times out", "504.", app=self.other)

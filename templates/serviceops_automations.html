@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% load icons workspace %}
-{% block title %}Real automation · ServiceOps · {{ application.name }}{% endblock %}
+{% block title %}Run automation · ServiceOps · {{ application.name }}{% endblock %}
 {% block content %}{% application_nav %}{% include '_serviceops_nav.html' %}
 <section class="section">
 <div class="page-heading"><div><p class="eyebrow">SERVICEOPS / EXECUTION</p><h2>Invoke automation</h2><p class="muted">Run application-scoped local runbooks or approved jobs on your AWX controller.</p></div><a class="button secondary" href="{% url 'serviceops-automations' application.pk %}">{% icon 'refresh' %}Refresh</a></div>

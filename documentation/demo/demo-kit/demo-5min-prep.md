@@ -85,9 +85,10 @@ match the ticket to the requirement, the test plan and the code.
 ### CarePathOps: triage INC0010002 before the room fills
 
 CarePathOps holds six labelled incidents, eight changes and four automations; its
-knowledge tab is called **Runbooks**, because it is an Operations application.
+runbooks, postmortem and service levels are under **Knowledge**, and its automations
+under Knowledge › **Automations**.
 
-- [ ] **CarePathOps › Runbooks › Versions:** the latest version is published and the
+- [ ] **CarePathOps › Knowledge › Versions:** the latest version is published and the
       banner does not say sources have changed. If it does, check the draft's
       Quality tab and **Check and publish** it.
 - [ ] **CarePathOps › ServiceOps › INC0010002** (*Patient records failing to open,

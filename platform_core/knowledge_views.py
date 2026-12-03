@@ -200,6 +200,7 @@ def knowledge_detail(request, pk, entry_id):
             audit(request.user, "knowledge.archived", entry.pk, app.product.portfolio.organization)
         messages.success(request, "Source archived. New answers will exclude it.")
         return redirect("knowledge", pk=pk)
+    from .automation_library import automation_entries
     from .capability_views import panel as capability_panel
     from .document_ai import panel as document_ai_panel
     from .document_types import CHOICES as TYPE_CHOICES
@@ -214,6 +215,11 @@ def knowledge_detail(request, pk, entry_id):
     quality = ticket_quality(entry, origin) if origin else None
     # Where "Back to" leads: a ticket came from the Tickets tab.
     is_ticket = bool(origin) and ticket_entries(app).filter(pk=entry.pk).exists()
+    # And an automation from the Automations tab.
+    is_automation = (
+        not entry.document_id and not is_ticket
+        and automation_entries(app).filter(pk=entry.pk).exists()
+    )
     source_check = for_entries([entry])[entry.pk] if entry.document_id else None
     # A scored ticket is shown as a ticket: its Jira fields as chips and its
     # description as text, rather than the raw stored record.
@@ -241,6 +247,7 @@ def knowledge_detail(request, pk, entry_id):
             ],
             "ticket_key": fields.get("key", ""),
             "is_ticket": is_ticket,
+            "is_automation": is_automation,
             "ticket_description": description,
             "source_link": entry.source if entry.source.startswith(("https://", "http://")) else "",
             "versions": graph_usage(app, [entry]).get(str(entry.pk), []),

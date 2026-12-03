@@ -331,6 +331,26 @@ def tickets(request, pk):
 
 
 @login_required
+@require_http_methods(["GET"])
+def automations(request, pk):
+    """Knowledge → Automations: imported automations, listed as automations.
+
+    Read-only and for anyone who may open the documents list, like Tickets:
+    running one is ServiceOps' owner-only Automation page, not this.
+    """
+    from .automation_library import library
+
+    app, grant = application_for(request.user, pk)
+    if not feature_enabled("knowledge", app):
+        raise PermissionDenied("This feature is disabled.")
+    return render(
+        request,
+        "automations.html",
+        {"application": app, "grant": grant, **library(app, request)},
+    )
+
+
+@login_required
 @require_http_methods(["GET", "POST"])
 def documents(request, pk):
     app, grant = application_for(request.user, pk)

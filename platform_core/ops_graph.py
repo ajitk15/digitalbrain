@@ -65,16 +65,18 @@ def change_queryset(app):
     )
 
 
+def typed(kind):
+    """The condition for an imported record whose header says "Type: <kind>".
+
+    One definition, so the operations graph and the Knowledge tabs that list
+    such records (`automation_library`) cannot disagree about what one is.
+    """
+    return Q(content__contains=f"\nType: {kind}\n") | Q(content__contains=f"\nType: {kind}\r\n")
+
+
 def typed_queryset(app, kind):
     """Imported records whose header says what they are: "Type: <kind>"."""
-    return (
-        KnowledgeEntry.objects.filter(application=app)
-        .answerable()
-        .filter(
-            Q(content__contains=f"\nType: {kind}\n")
-            | Q(content__contains=f"\nType: {kind}\r\n")
-        )
-    )
+    return KnowledgeEntry.objects.filter(application=app).answerable().filter(typed(kind))
 
 
 def article_queryset(app):

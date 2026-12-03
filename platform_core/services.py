@@ -147,15 +147,15 @@ def purposes(application):
 
 
 def knowledge_label(application):
-    """What the Knowledge screens are called in this application.
+    """What the Knowledge screens are called in this application: Knowledge.
 
-    An Operations-only application reads its documents for one reason: triage
-    cites the runbook passages that name an incident's component. Calling that
-    "Knowledge" beside ServiceOps made it look like a second product rather than
-    the runbook library ServiceOps is built on. The screens and the data are the
-    same either way; only the name follows the purpose.
+    An Operations-only application used to call them "Runbooks", so they would
+    not read as a second product beside ServiceOps. Once they held incidents,
+    changes, automations and what triage taught as well as runbooks, the name
+    undersold them, and the narrative calls them the knowledge graph. Kept as
+    the one place a screen asks, should the name ever follow the purpose again.
     """
-    return "Runbooks" if purposes(application) == ["operations"] else "Knowledge"
+    return "Knowledge"
 
 
 def purposes_for(applications):
@@ -196,10 +196,7 @@ def purposes_for(applications):
 
 def knowledge_labels(applications):
     """{application id: knowledge_label} for a list, without a query per row."""
-    return {
-        app_id: "Runbooks" if serving == ["operations"] else "Knowledge"
-        for app_id, serving in purposes_for(applications).items()
-    }
+    return {app.pk: knowledge_label(app) for app in applications}
 
 
 def features_for_purpose(purpose):

@@ -843,7 +843,11 @@ permission check and audit event - nothing here writes. The strip costs four que
 every Knowledge page whatever the library's size (`test_feature_cache` holds the budget).
 
 **The kinds of source are a registry** (`source_kinds.KINDS`: Documents, Code Repos,
-Tickets, like `services.FEATURES`). Each `Kind` names its feature, page, icon, the
+Tickets, Automations, Learned, like `services.FEATURES`). Automations (`automation_library`)
+lists records whose header says `Type: Automation` - `ops_graph.typed`, the operations
+graph's own test - shown only where some were imported, read-only for anyone who may open
+Knowledge; running one stays ServiceOps → Run automation, owner only. Learned is `last`: drawn
+after Versions, since what use taught comes back once the cycle has run. Each `Kind` names its feature, page, icon, the
 `knowledge_view`s its tab is current on, how to count it and when its tab shows; the
 Knowledge tabs (`workspace.source_tabs` in `knowledge_nav.html`) and the cycle's Feed stage
 are drawn from it, so a new kind is one entry and its own page - no navigation code. It
@@ -1302,10 +1306,13 @@ connector question, then each purpose's gates on one page; `readiness.steps` sta
 the Code Factory list because `prevalidate` narrates it.
 
 Knowledge stays a shared feature - triage cites runbook passages from the published
-knowledge graph - but an **Operations-only application calls it "Runbooks"**
-(`services.knowledge_label`), and the operations graph is ServiceOps' own **Graph** tab
-(`serviceops-graph`), not a tab inside Knowledge. It used to be both, which made an
-Operations application read as two products. `graph?tab=operations` redirects there.
+knowledge graph - and is called **Knowledge** in every application
+(`services.knowledge_label`). An Operations-only application used to call it "Runbooks",
+which beside ServiceOps' own tabs read as the same product twice; it holds documents,
+tickets and automations, not only runbooks. The operations graph is ServiceOps' own
+**Operations map** tab (`serviceops-graph`), not a tab inside Knowledge, and its
+execution page is **Run automation**, so neither repeats a Knowledge tab's name.
+`graph?tab=operations` redirects there.
 
 **Connector kinds are features too** (`connector_github`, `connector_jira`,
 `connector_servicenow`). Onboarding's connector question writes a row for every kind, so

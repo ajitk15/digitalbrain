@@ -10,9 +10,10 @@ issues also pushed every uploaded document off the first pages.
 What counts as a ticket is decided by the connector that imported it, with the
 namespace test `connectors.prune` and `source_library.connector_index` use: a
 connector of a work-item kind claims every record under its prefix. ServiceNow
-knowledge articles and automation flows read like documents and runbooks, so
-they stay on Documents; so does a record whose connector was removed, which no
-connector claims.
+knowledge articles read like documents and runbooks, so they stay on Documents;
+so does a record whose connector was removed, which no connector claims.
+Automations, ServiceNow flows among them, have a tab of their own
+(`automation_library`).
 """
 
 from collections import Counter

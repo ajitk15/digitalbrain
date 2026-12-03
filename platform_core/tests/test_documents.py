@@ -291,7 +291,7 @@ class DocumentTests(TestCase):
         self.assertContains(response, "Open knowledge")
         self.assertNotContains(response, f'href="{reverse("application", args=[self.other.pk])}"')
 
-    def test_an_operations_card_opens_runbooks_without_a_query_per_card(self):
+    def test_an_operations_card_opens_knowledge_without_a_query_per_card(self):
         from django.db import connection
         from django.test.utils import CaptureQueriesContext
 
@@ -307,8 +307,8 @@ class DocumentTests(TestCase):
         ApplicationFeature.objects.create(application=ops, key="service_ops", enabled=False)
         with CaptureQueriesContext(connection) as two_cards:
             response = self.client.get(url)
-        self.assertContains(response, "Open runbooks")
-        self.assertContains(response, "Open knowledge")
+        self.assertNotContains(response, "Open runbooks")
+        self.assertContains(response, "Open knowledge", count=2)
         self.assertEqual(len(two_cards), len(one_card))
 
     def test_shared_navigation_on_application_pages(self):

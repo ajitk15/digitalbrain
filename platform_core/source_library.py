@@ -179,6 +179,7 @@ LIBRARY_COLUMNS = {
 
 
 def library_context(app, request):
+    from .ops_graph import typed
     from .ticket_library import ticket_filter
 
     enabled = feature_enabled("knowledge", app)
@@ -190,6 +191,9 @@ def library_context(app, request):
     tickets = ticket_filter(app)
     if tickets is not None:
         standalone = standalone.exclude(tickets)
+    # So are automations (`automation_library`), whichever connector brought them.
+    automations = typed("Automation")
+    standalone = standalone.exclude(automations)
     search = request.GET.get("q", "").strip()[:200]
     # A search here still says when tickets match, so nothing that used to be
     # found on this page disappears without a word.
@@ -198,6 +202,13 @@ def library_context(app, request):
             Q(title__icontains=search) | Q(content__icontains=search)
         ).count()
         if search and enabled and tickets is not None
+        else 0
+    )
+    automation_matches = (
+        entries.filter(document__isnull=True).filter(automations).filter(
+            Q(title__icontains=search) | Q(content__icontains=search)
+        ).count()
+        if search and enabled
         else 0
     )
     count = documents.count() + (standalone.count() if enabled else 0)
@@ -371,6 +382,7 @@ def library_context(app, request):
         "columns": sorting.headers(request, LIBRARY_COLUMNS, sort, direction),
         "extra_query": urlencode(sorting.carried(sort, direction, LIBRARY_COLUMNS, "added")),
         "ticket_matches": ticket_matches,
+        "automation_matches": automation_matches,
         # The grouped view answers "what came from where"; the table answers
         # "find me this file". Only one of them is the right shape at a time.
         "grouped": not search,

@@ -219,7 +219,7 @@ the finished run.
 
 This dataset has no runbooks or ServiceNow knowledge articles, so the evidence
 reads *0 runbook passages*. Say so if asked: add the CarePath documents under
-Runbooks and a `kb_knowledge` connector, and triage cites them too.
+Knowledge and a `kb_knowledge` connector, and triage cites them too.
 
 ---
 

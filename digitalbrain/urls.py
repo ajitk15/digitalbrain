@@ -428,6 +428,8 @@ urlpatterns = [
     path("applications/<uuid:pk>/documents/", documents.documents, name="documents"),
     path("applications/<uuid:pk>/documents/add/", documents.source_add, name="source-add"),
     path("applications/<uuid:pk>/tickets/", documents.tickets, name="tickets"),
+    path("applications/<uuid:pk>/automations/", documents.automations,
+         name="knowledge-automations"),
     path("applications/<uuid:pk>/learned/", learning.learned_view, name="learned"),
     path(
         "applications/<uuid:pk>/documents/<uuid:document_id>/",
