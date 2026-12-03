@@ -919,6 +919,59 @@ class KnowledgeMapTests(BrowserTestCase):
         self.assertNoScriptErrors()
 
 
+class OperationsOnTheMapTests(BrowserTestCase):
+    """One graph screen: the live operations graph drawn on the Map, dotted, one
+    filter to hide it, and an incident's "Show on the graph" landing on it."""
+
+    def setUp(self):
+        super().setUp()
+        from platform_core.graphs import rebuild
+
+        def incident(number, title):
+            header = (
+                f"Type: Incident\nNumber: {number}\nState: New\nService: CarePath\n"
+                f"CI: api-green\nOpened: 2026-09-20T10:00:00Z"
+            )
+            return add_knowledge(
+                self.owner, self.app.pk, title,
+                f"{title}\n\n{header}\n\nBulk export 504 gateway timeout.",
+                source=f"https://example.service-now.com/incident.do?sys_id={number}",
+            )
+
+        self.incidents = [
+            incident("INC9", "Export times out"), incident("INC2", "Export timed out")
+        ]
+        rebuild(self.app.pk)
+
+    def map_nodes(self):
+        return self.page.evaluate(
+            "() => JSON.parse(document.getElementById('knowledge-graph-map').textContent).nodes"
+        )
+
+    def test_the_live_layer_is_drawn_and_hides_as_one(self):
+        self.open("graph", self.app.pk, query="?view=map")
+        self.page.wait_for_selector("#graph-canvas[data-mode='map'][data-state='settled']")
+        self.assertIn("Live operations link", self.page.inner_text("#graph-legend-edges"))
+        drawn = int(self.page.get_attribute("#graph-canvas", "data-nodes"))
+        live_only = [n for n in self.map_nodes() if n.get("operations") and n["kind"] != "service"]
+        self.assertTrue(live_only, "the operations graph added nothing to the Map")
+        self.page.click(".graph-more summary")
+        self.page.uncheck("input[data-kind='operations']")
+        self.page.wait_for_selector(f"#graph-canvas[data-nodes='{drawn - len(live_only)}']")
+        self.page.check("input[data-kind='operations']")
+        self.page.wait_for_selector(f"#graph-canvas[data-nodes='{drawn}']")
+        self.assertNoScriptErrors()
+
+    def test_an_incident_lands_on_its_own_node(self):
+        incident = self.incidents[0]
+        self.open("graph", self.app.pk, query=f"?record={incident.pk}")
+        self.page.wait_for_selector("#graph-canvas[data-mode='map']")
+        node = next(n["id"] for n in self.map_nodes() if n.get("knowledge_id") == str(incident.pk))
+        self.page.wait_for_selector(f"#graph-canvas[data-focus='{node}']")
+        self.assertIn("live operations link", self.page.inner_text("#graph-inspector"))
+        self.assertNoScriptErrors()
+
+
 class KnowledgeQualityTests(BrowserTestCase):
     """Quality opens on four plain answers, and the benchmark is a popup over
     it rather than a fifth tab that repeated the versions table."""

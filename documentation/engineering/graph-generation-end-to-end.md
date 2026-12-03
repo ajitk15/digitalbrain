@@ -1282,7 +1282,9 @@ passages join it only from the **latest published** knowledge graph, by exact
 component or service name. A ServiceNow knowledge article joins when ServiceNow
 itself says it is published and in date. Nothing a model says is ever written to
 it, and an automation is never executed - "Simulate run" records what would be
-sent and sends nothing.
+sent and sends nothing. It is drawn on the knowledge graph's **Map** as live,
+dotted links (`ops_graph.map_layer`), on the published and newest versions, rather
+than on a screen of its own: one graph screen for people, two stores underneath.
 
 **Code graph (Code Graph).** A repository read by cloning (or from an allowed
 server folder) and parsed for files, symbols, routes, imports and cross-file calls,

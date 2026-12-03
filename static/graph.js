@@ -87,6 +87,7 @@
       ticket: "#ef7a7a",
       defines: "#f2c94c",
       confirmed: "#4cc38a",
+      operations: "#5fb8e8",
       inferred: "#e0a92e",
       edge: "#8a96b8",
       edgeAlpha: 0.2,
@@ -118,6 +119,7 @@
       ticket: "#b23b3b",
       defines: "#a16207",
       confirmed: "#1d6b45",
+      operations: "#1f6f9c",
       inferred: "#b45309",
       edge: "#6b7591",
       edgeAlpha: 0.26,
@@ -306,11 +308,15 @@
   };
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
+  // The live operations layer (`ops_graph.map_layer`) hides as one: the nodes
+  // only it added, and every link it drew.
+  const hideOperations = () => hidden.has("operations");
   const shown = () =>
     [...visible].filter(
       (id) =>
         nodes.has(id) &&
         !hidden.has(groupOf(id)) &&
+        !(nodes.get(id).operations && hideOperations()) &&
         (mode === "map" || !hiddenThemes.has(themeOf(id)))
     );
   // What a view hides until asked: on the Map, table values - a link worth
@@ -475,6 +481,7 @@
     links = [];
     edges.forEach((e) => {
       if (!set.has(e.source) || !set.has(e.target) || e.source === e.target) return;
+      if (e.operations && hideOperations()) return;
       count.set(e.source, count.get(e.source) + 1);
       count.set(e.target, count.get(e.target) + 1);
       links.push({ s: sim.get(e.source), t: sim.get(e.target), e });
@@ -870,6 +877,7 @@
     const mixed = new Path2D();
     const inferred = new Path2D();
     const confirmed = new Path2D();
+    const operations = new Path2D();
     const lighted = new Path2D();
     const codeReferences = new Path2D();
     const defines = new Path2D();
@@ -886,6 +894,9 @@
       else if (pathLinks.has(linkKey(s.id, t.id))) path = onPath;
       else if (lit && (s.id === centre || t.id === centre)) path = lighted;
       else if (e.confirmed) path = confirmed;
+      // Live, by rule, and in no version: dotted, so it never reads as what a
+      // source states.
+      else if (e.operations) path = operations;
       // A document mentioning an AI entity is the model's reading too.
       else if (e.inferred || e.relation === "mentions entity" || e.relation === "mentions") {
         path = inferred;
@@ -928,6 +939,11 @@
     paint.setLineDash([4 * px, 3 * px]);
     paint.lineWidth = 1.3 * px;
     paint.stroke(inferred);
+    paint.setLineDash([]);
+    paint.strokeStyle = COLORS.operations;
+    paint.lineWidth = 1.3 * px;
+    paint.setLineDash([1.5 * px, 3 * px]);
+    paint.stroke(operations);
     paint.setLineDash([]);
     paint.strokeStyle = COLORS.confirmed;
     paint.lineWidth = 2.4 * px;
@@ -1267,14 +1283,15 @@
 
     const related = edges.filter((e) => e.source === id || e.target === id);
     const inferred = related.filter((e) => e.inferred).length;
-    const confirmed = related.filter((e) => e.confirmed).length;
+    const live = related.filter((e) => e.operations);
+    const confirmed = live.filter((e) => e.confirmed).length;
 
     const summary = document.createElement("p");
     summary.textContent =
-      `${related.length} relationship(s), ` +
-      (graph.layer === "operations"
-        ? `${related.length - confirmed} derived by rules, ${confirmed} confirmed by a person. `
-        : `${inferred} AI-inferred. `) +
+      `${related.length} relationship(s), ${inferred} AI-inferred` +
+      (live.length
+        ? `, ${live.length} live operations link(s), ${confirmed} confirmed by a person. `
+        : ". ") +
       "Showing up to 30 evidence entries.";
     inspector.append(summary);
 
@@ -1648,7 +1665,7 @@
     item.className = "legend-item";
     item.title = text;
     const swatch = document.createElement("i");
-    swatch.className = line ? `legend-line${line === "dashed" ? " dashed" : ""}` : "legend-swatch";
+    swatch.className = line ? `legend-line${line === "solid" ? "" : ` ${line}`}` : "legend-swatch";
     if (line) swatch.style.borderTopColor = colour;
     else swatch.style.background = colour;
     const name = document.createElement("span");
@@ -1664,17 +1681,12 @@
     group.append(heading);
   }
 
-  // What a line means differs by layer: in the knowledge graph a dash is an
-  // AI-inferred relation, in the operations layer green is a person's verdict.
+  // A dash is an AI-inferred relation; on the Map, a dotted line is a live
+  // operations link and green a cause a person confirmed.
   function buildEdgeLegend() {
     if (!legendEdges) return;
     legendEdges.replaceChildren();
     legendHeading(legendEdges, "Connections");
-    if (graph.layer === "operations") {
-      legendItem(legendEdges, "Derived by a rule", COLORS.edge, "solid");
-      legendItem(legendEdges, "Confirmed cause", COLORS.confirmed, "solid");
-      return;
-    }
     if (mode === "map") {
       legendItem(legendEdges, "Defines", COLORS.defines, "solid");
       legendItem(legendEdges, "Cites", COLORS.edge, "solid");
@@ -1692,6 +1704,12 @@
     }
     if (edges.some((e) => e.inferred)) {
       legendItem(legendEdges, "AI-inferred", COLORS.inferred, "dashed");
+    }
+    if (edges.some((e) => e.operations)) {
+      legendItem(legendEdges, "Live operations link", COLORS.operations, "dotted");
+    }
+    if (edges.some((e) => e.confirmed)) {
+      legendItem(legendEdges, "Confirmed cause", COLORS.confirmed, "solid");
     }
   }
 
@@ -1795,6 +1813,9 @@
             automation: "Automation",
             component: "Configuration item",
             service: "Service",
+            symptom: "Symptom",
+            group: "Assignment group",
+            passage: "Runbook passage",
             value: mode === "map" ? "Shared table value" : "value",
           })[kind] || kind,
           COLORS[kind],
@@ -1803,6 +1824,10 @@
           { kind }
         );
       });
+    if (mode === "map" && graph.edges.some((e) => e.operations)) {
+      filterItem("Live operations links", COLORS.operations, !hideOperations(),
+        toggle(hidden, "operations"), { kind: "operations" });
+    }
     if (mode === "map" && graph.nodes.some((n) => n.kind === "reference" && (n.sources || 0) < 2)) {
       filterItem("Named by one source", COLORS.reference, !hidden.has("unshared"),
         toggle(hidden, "unshared"), { kind: "unshared" });
@@ -2189,8 +2214,21 @@
   buildFilters();
   options();
   start();
-  const requestedNode = new URLSearchParams(window.location.search).get("node");
-  if (requestedNode && !nodes.has(requestedNode) && mapData) {
+  const params = new URLSearchParams(window.location.search);
+  const requestedNode = params.get("node");
+  // A record by its knowledge id (an incident's "Show on the graph"): its source
+  // on the Map, where the live operations links are drawn.
+  const requestedRecord = params.get("record");
+  const recordNode =
+    requestedRecord && mapData
+      ? mapData.nodes.find((n) => n.knowledge_id === requestedRecord && SOURCE_KINDS.includes(n.kind))
+      : null;
+  if (recordNode) {
+    if (mode === "map") focusOn(recordNode.id);
+    else setMode("map", recordNode.id);
+  } else if (params.get("view") === "map" && mapData && mode !== "map") {
+    setMode("map");
+  } else if (requestedNode && !nodes.has(requestedNode) && mapData) {
     // A link to a section or a row opens the view that has it.
     setMode(mode === "map" ? "detail" : "map", requestedNode);
   } else if (requestedNode && nodes.has(requestedNode)) focusOn(requestedNode);

@@ -307,32 +307,101 @@ class GraphUseTests(Fixtures, TestCase):
             {(line["a"], line["b"]) for line in response.context["map"]["lines"]},
         )
 
-    def test_operations_graph_is_a_serviceops_tab(self):
-        self.scenario()
-        response = self.client.get(reverse("serviceops-graph", args=[self.app.pk]))
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'id="knowledge-graph-data"')
-        kinds = {node["kind"] for node in response.context["data"]["nodes"]}
-        self.assertTrue({"incident", "change", "component", "service", "symptom"} <= kinds)
-        self.assertContains(response, reverse("serviceops-graph", args=[self.app.pk]))
-        self.assertContains(response, 'aria-label="ServiceOps views"')
-        # Knowledge no longer carries a second, operations tab of its own.
-        knowledge = self.client.get(reverse("graph", args=[self.app.pk]))
-        self.assertNotContains(knowledge, "?tab=operations")
+    def knowledge_map(self, **query):
+        from platform_core.graphs import rebuild as rebuild_graph
 
-    def test_the_old_knowledge_address_arrives_at_serviceops(self):
-        response = self.client.get(reverse("graph", args=[self.app.pk]), {"tab": "operations"})
-        self.assertRedirects(
-            response,
-            reverse("serviceops-graph", args=[self.app.pk]),
-            fetch_redirect_response=False,
+        rebuild_graph(self.app.pk)
+        return self.client.get(reverse("graph", args=[self.app.pk]), query)
+
+    def test_the_map_draws_the_live_operations_layer_once(self):
+        """One graph screen: the Map lays the operations graph over its version."""
+        current = self.scenario()
+        response = self.knowledge_map()
+        drawn = response.context["graph_map"]
+        self.assertTrue(drawn["operations"]["links"])
+        # Each record is its source's node, and the CI its header names is one node.
+        self.assertEqual(
+            len([n for n in drawn["nodes"] if n.get("knowledge_id") == str(current.pk)]), 1
+        )
+        components = [n for n in drawn["nodes"] if n["kind"] == "component"]
+        self.assertEqual([n["label"].casefold() for n in components], ["api-green"])
+        self.assertFalse(components[0].get("operations"))
+        # What only the operations graph knows is added and marked as live.
+        symptoms = [n for n in drawn["nodes"] if n["kind"] == "symptom"]
+        self.assertTrue(symptoms)
+        self.assertTrue(all(n["operations"] for n in symptoms))
+        live = [e for e in drawn["edges"] if e.get("operations")]
+        self.assertIn("is similar to", " ".join(e["relation"] for e in live))
+        ids = {n["id"] for n in drawn["nodes"]}
+        self.assertTrue(all(e["source"] in ids and e["target"] in ids for e in live))
+        # A link the Map already draws (a record on its CI) is not drawn twice.
+        # Two rules joining one pair of incidents are one line naming both.
+        pairs = [frozenset((e["source"], e["target"])) for e in drawn["edges"]]
+        self.assertEqual(len(pairs), len(set(pairs)))
+        self.assertTrue(any(
+            "is similar to" in e["relation"] and "may be the same event as" in e["relation"]
+            for e in live
+        ))
+        self.assertContains(response, "live operations links")
+
+    def test_the_layer_is_on_the_published_and_newest_versions_only(self):
+        from django.utils import timezone
+
+        from platform_core.graphs import rebuild as rebuild_graph
+        from platform_core.models import GraphRevision
+
+        self.scenario()
+        rebuild_graph(self.app.pk)
+        self.incident("INC11", "Login page slow", "Login takes ten seconds.")
+        newest = self.knowledge_map()
+        self.assertIn("operations", newest.context["graph_map"])
+        older = self.client.get(reverse("graph", args=[self.app.pk]), {"version": 1})
+        self.assertNotIn("operations", older.context["graph_map"])
+        self.assertContains(older, "Live operations links are drawn on the published")
+        GraphRevision.objects.filter(application=self.app, number=1).update(
+            published_at=timezone.now()
+        )
+        published = self.client.get(reverse("graph", args=[self.app.pk]), {"version": 1})
+        self.assertIn("operations", published.context["graph_map"])
+
+    def test_without_serviceops_the_map_is_the_version_alone(self):
+        self.scenario()
+        ApplicationFeature.objects.create(application=self.app, key="service_ops", enabled=False)
+        response = self.knowledge_map()
+        self.assertNotIn("operations", response.context["graph_map"])
+        self.assertFalse(any(e.get("operations") for e in response.context["graph_map"]["edges"]))
+        self.assertNotContains(response, "live operations links")
+        self.assertEqual(
+            self.client.get(reverse("serviceops-graph", args=[self.app.pk])).status_code, 403
         )
 
-    def test_operations_graph_needs_serviceops(self):
-        ApplicationFeature.objects.create(application=self.app, key="service_ops", enabled=False)
+    def test_another_applications_operations_are_never_drawn(self):
+        self.scenario()
+        self.incident("INC77", "Other export times out", "504.", app=self.other)
+        drawn = self.knowledge_map().context["graph_map"]
+        self.assertNotIn("INC77", " ".join(n["label"] for n in drawn["nodes"]))
+
+    def test_the_operations_map_address_arrives_at_the_map(self):
         response = self.client.get(reverse("serviceops-graph", args=[self.app.pk]))
-        # The same answer every other ServiceOps screen gives with it off.
-        self.assertEqual(response.status_code, 403)
+        self.assertRedirects(
+            response, reverse("graph", args=[self.app.pk]) + "?view=map",
+            fetch_redirect_response=False,
+        )
+        # The older Knowledge address is the Graph tab itself again.
+        old = self.client.get(reverse("graph", args=[self.app.pk]), {"tab": "operations"})
+        self.assertEqual(old.status_code, 200)
+        serviceops = self.client.get(reverse("serviceops", args=[self.app.pk]))
+        self.assertNotContains(serviceops, reverse("serviceops-graph", args=[self.app.pk]))
+        self.assertNotContains(serviceops, "Operations map")
+
+    def test_an_incident_opens_itself_on_the_map(self):
+        current = self.scenario()
+        response = self.client.get(
+            reverse("serviceops", args=[self.app.pk]), {"incident": current.pk}
+        )
+        self.assertContains(
+            response, reverse("graph", args=[self.app.pk]) + f"?record={current.pk}"
+        )
 
     def test_knowledge_is_called_knowledge_in_an_operations_application_too(self):
         """It was "Runbooks" there, which read as a second copy of ServiceOps."""
@@ -341,7 +410,6 @@ class GraphUseTests(Fixtures, TestCase):
         response = self.client.get(reverse("serviceops", args=[self.app.pk]))
         self.assertContains(response, "Knowledge</a>")
         self.assertNotContains(response, "Runbooks</a>")
-        self.assertContains(response, "Operations map</a>")
         self.assertContains(response, "Run automation</a>")
         documents = self.client.get(reverse("documents", args=[self.app.pk]))
         self.assertContains(documents, '<h1 class="sr-only">Knowledge</h1>')

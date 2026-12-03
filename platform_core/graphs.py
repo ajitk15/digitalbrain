@@ -20,6 +20,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_http_methods
 
 from . import references as reference_rules
@@ -1531,6 +1532,21 @@ def revision_drift(revision, app_id):
     return changed, len(recorded)
 
 
+def operations_shown(app, selected, active_graph):
+    """Whether the Map of this version carries the live operations layer.
+
+    Where ServiceOps is on, on the version that answers (published) and the
+    newest one (the working graph): today's incidents beside a snapshot from
+    months ago would read as what that version knew. An older version's page
+    says where the layer is instead.
+    """
+    if not feature_enabled("service_ops", app):
+        return False
+    if selected is None or selected.published_at:
+        return True
+    return bool(active_graph and selected.pk == active_graph.version)
+
+
 def revision_readable(revision, app_id):
     return revision_drift(revision, app_id)[0] == 0
 
@@ -1811,10 +1827,6 @@ def graph_view(request, pk):
             else "There is no failed or interrupted generation to retry.",
         )
         return redirect("graph", pk=pk)
-    if request.GET.get("tab") == "operations":
-        # The operations layer lives under ServiceOps now, which is what reads
-        # it; the old address still arrives there.
-        return redirect("serviceops-graph", pk=pk)
     active_graph = KnowledgeGraph.objects.filter(application=app).first()
     graph = active_graph
     current = bool(graph and graph.status == "ready" and graph.fingerprint == fingerprint(pk))
@@ -1905,6 +1917,7 @@ def graph_view(request, pk):
         tab = "graph"
     health = None
     graph_themes = graph_overview = None
+    operations_layer = False
     if graph and current:
         from .graph_quality import health_report, node_themes
 
@@ -1918,6 +1931,19 @@ def graph_view(request, pk):
             except Exception:
                 logger.warning("graph_themes_failed", extra={"event": "graph_themes_failed"})
             graph_overview = graph_map(pk, graph.data)
+            operations_layer = operations_shown(app, selected, active_graph)
+            if operations_layer:
+                # One graph screen: the live operations layer is laid onto the
+                # Map (`ops_graph.map_layer`). Like the themes, a failure there
+                # is logged and the Map is drawn without it.
+                from .ops_graph import map_layer
+
+                try:
+                    graph_overview = map_layer(app, graph_overview)
+                except Exception:
+                    logger.warning(
+                        "operations_layer_failed", extra={"event": "operations_layer_failed"}
+                    )
     versions = Paginator(GraphRevision.objects.filter(application=app).defer("data"), 20).get_page(
         request.GET.get("page")
     )
@@ -1957,6 +1983,11 @@ def graph_view(request, pk):
             "selected_revision": selected,
             "code_links_enabled": feature_enabled("code_graph", app),
             "knowledge_view": tab,
+            "operations_built_at": parse_datetime(
+                ((graph_overview or {}).get("operations") or {}).get("built_at") or ""
+            ),
+            "operations_held_back": tab == "graph" and bool(graph_overview)
+            and feature_enabled("service_ops", app) and not operations_layer,
             "trend": trend,
             "capability_coverage": capability_coverage,
             "active_version": active_graph.version if active_graph else None,

@@ -2549,6 +2549,7 @@
   .legend-note { display: block; margin-top: 7px; font-size: 9.5px; color: #5c6780; max-width: 34ch; }
   .legend-line { width: 16px; height: 0; display: inline-block; border-top: 2px solid #8a96b8; }
   .legend-line.dashed { border-top-style: dashed; }
+  .legend-line.dotted { border-top-style: dotted; }
   /* The knowledge graph's legend: built by graph.js from the same colours the
      canvas draws, so it changes with "Colour by" and with the canvas theme. */
   .kb-legend { top: 10px; right: 10px; max-width: min(260px, 45%); }

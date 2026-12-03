@@ -1098,27 +1098,16 @@ def serviceops_run(request, pk, run_id):
 
 @login_required
 def serviceops_graph(request, pk):
-    """The operations graph: incidents, changes and what connects them.
+    """Where the Operations map was: the Knowledge graph's Map, which draws it.
 
-    It used to be a tab inside Knowledge, which made an Operations application
-    look like two products. It is ServiceOps' own evidence - live, built by
-    rules, nothing to publish - so it sits beside the incidents it explains.
+    It was a screen of its own beside the Map, and people read the two as two
+    knowledge graphs. The operations graph is still its own live store; the Map
+    lays it over the version shown (`ops_graph.map_layer`). Same checks as the
+    page it replaced, so an application someone cannot open is still not found.
     """
-    app, grant = access(request.user, pk, "service_ops")
+    access(request.user, pk, "service_ops")
     access(request.user, pk, "knowledge")
-    from .ops_graph import explorer_data
-
-    return render(
-        request,
-        "graph_operations.html",
-        {
-            "application": app,
-            "grant": grant,
-            "view": "graph",
-            "data": explorer_data(app),
-            "built_at": getattr(getattr(app, "operations_graph", None), "built_at", None),
-        },
-    )
+    return redirect(reverse("graph", args=[pk]) + "?view=map")
 
 
 @login_required

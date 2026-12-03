@@ -1126,6 +1126,108 @@ def explorer_data(app):
     return {"layer": "operations", "nodes": list(nodes.values()), "edges": edges}
 
 
+#: What an operations node is on the Map when its record is not in the version
+#: shown: the Map's own source kinds, labelled as the Map labels them.
+MAP_RECORDS = {"incident": "Incident", "change": "Change", "automation": "Automation",
+               "kb": "Knowledge article"}
+
+
+def map_layer(app, payload):
+    """The live operations graph laid onto a version's Map, drawn and never cited.
+
+    One screen for both graphs, two stores underneath: the Map is a version of
+    the knowledge graph, publish-gated, and this layer is today's operations
+    graph, rebuilt by rules as records arrive (`explorer_data`, which leaves out
+    a record that no longer verifies). They meet on what both hold:
+
+    - a record (incident, change, automation, article) and a runbook passage's
+      document are the Map's node for the same knowledge entry, so each source
+      is drawn once;
+    - a component or service is the Map's node of that kind and name, so a CI
+      the record headers already put on the Map is not drawn twice;
+    - anything else - symptoms, assignment groups, a passage of a document the
+      version does not hold, a record imported since - is added, marked
+      `operations`.
+
+    Every operations link is marked `operations` (a person's verdict also
+    `confirmed`) and carries its reason as the operations page did. A link
+    between two nodes the Map already joins is left to the Map's own, and two
+    rules joining the same pair (similar, and maybe the same event) are one
+    line naming both, as the Map draws one line a pair. Nothing
+    is written and nothing here is evidence: chat and triage never read the Map.
+    """
+    data = explorer_data(app)
+    nodes = list(payload.get("nodes", []))
+    edges = list(payload.get("edges", []))
+    by_entry = {
+        node["knowledge_id"]: node["id"] for node in nodes if node.get("knowledge_id")
+    }
+    by_place = {
+        (node["kind"], node["label"].casefold()): node["id"]
+        for node in nodes
+        if node.get("kind") in {"component", "service"}
+    }
+    alias, added = {}, 0
+    for node in data["nodes"]:
+        kind = node["kind"]
+        drawn = by_entry.get(node.get("knowledge_id"))
+        if drawn is None and kind in {"component", "service"}:
+            drawn = by_place.get((kind, node["label"].casefold()))
+        if drawn is not None:
+            alias[node["id"]] = drawn
+            continue
+        item = {**node, "id": f"ops:{node['id']}", "operations": True}
+        if kind in MAP_RECORDS:
+            item.update(stage=kind, stage_label=MAP_RECORDS[kind])
+        alias[node["id"]] = item["id"]
+        nodes.append(item)
+        added += 1
+    joined = {frozenset((edge["source"], edge["target"])) for edge in edges}
+    drawn_links = {}
+    for edge in data["edges"]:
+        source, target = alias.get(edge["source"]), alias.get(edge["target"])
+        if source is None or target is None or source == target:
+            continue
+        pair = frozenset((source, target))
+        # A person's verdict is always its own line: it is drawn as a verdict.
+        if not edge["confirmed"] and pair in joined:
+            continue
+        key = (pair, edge["confirmed"])
+        reason = edge["evidence"]
+        example = {"evidence": f"{edge['relation']}: {reason}"} if reason else None
+        found = drawn_links.get(key)
+        if found is None:
+            drawn_links[key] = found = {
+                "source": source,
+                "target": target,
+                "relation": edge["relation"],
+                "operations": True,
+                "confirmed": edge["confirmed"],
+                "count": 0,
+                "examples": [],
+            }
+        elif edge["relation"] not in found["relation"].split(" · "):
+            found["relation"] += f" · {edge['relation']}"
+        found["count"] += 1
+        if example and example not in found["examples"]:
+            found["examples"].append(example)
+    edges.extend(drawn_links.values())
+    links = len(drawn_links)
+    built = (
+        OperationsGraph.objects.filter(application=app).values_list("built_at", flat=True).first()
+    )
+    return {
+        **payload,
+        "nodes": nodes,
+        "edges": edges,
+        "operations": {
+            "built_at": built.isoformat() if built else None,
+            "nodes": added,
+            "links": links,
+        },
+    }
+
+
 def confirm_cause(app, incident, cause, verdict, quote):
     """A person's verdict, written into the graph: `incident` was caused by `cause`.
 

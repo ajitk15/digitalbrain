@@ -1309,10 +1309,28 @@ Knowledge stays a shared feature - triage cites runbook passages from the publis
 knowledge graph - and is called **Knowledge** in every application
 (`services.knowledge_label`). An Operations-only application used to call it "Runbooks",
 which beside ServiceOps' own tabs read as the same product twice; it holds documents,
-tickets and automations, not only runbooks. The operations graph is ServiceOps' own
-**Operations map** tab (`serviceops-graph`), not a tab inside Knowledge, and its
-execution page is **Run automation**, so neither repeats a Knowledge tab's name.
-`graph?tab=operations` redirects there.
+tickets and automations, not only runbooks. ServiceOps' execution page is **Run
+automation**, so it does not repeat a Knowledge tab's name.
+
+**One graph screen, two stores** (`ops_graph.map_layer`, `graphs.operations_shown`).
+The operations graph had a screen of its own - ServiceOps' Graph, then "Operations map" -
+and beside Knowledge → Graph people read the two as two knowledge graphs. **That was
+traded, deliberately, for one screen**: where ServiceOps is on, Knowledge → Graph's Map
+lays the live operations graph (`explorer_data`, which leaves out a record that no longer
+verifies) over the version shown. It is a drawing; the stores do not merge - the knowledge
+graph stays versioned and publish-gated, the operations graph live and built by rules, and
+neither reads the other's rows. They meet on what both hold: a record or a runbook
+passage's document is the Map's node for that knowledge entry, and a component or service
+the Map's node of that kind and name, so each is drawn once; symptoms, assignment groups
+and records imported since are added, marked `operations`. Its links are marked
+`operations` (a verdict also `confirmed`), drawn dotted (a verdict green), one line a pair
+naming every rule that joined it, and a pair the Map already joins is left to the Map. The
+layer is on the published and the newest version only - today's incidents beside an old
+snapshot would read as what it knew - and the page says so on an older one; one filter
+hides it whole. `serviceops-graph` checks the same grants and redirects to the Map
+(`?view=map`), and an incident's "Show on the graph" opens it on its node (`?record=`).
+The incident page's "Around this incident" stays, drawn on the server, for script off.
+A failure in the layer is logged (`operations_layer_failed`) and the Map drawn without it.
 
 **Connector kinds are features too** (`connector_github`, `connector_jira`,
 `connector_servicenow`). Onboarding's connector question writes a row for every kind, so
@@ -1630,7 +1648,9 @@ only: the graph and retrieval do not change. A selected
 node lights two steps out ("Dim the rest", on in Map, off in Detail), "Path to" draws the
 shortest chain to another node, and "Open in Detail"/"Open in Map" keep the node: a document
 and a reference are one id in both. The view is the browser's choice, kept in storage;
-`KnowledgeMapTests` covers it and `KnowledgeGraphCanvasTests` pins itself to Detail.
+`KnowledgeMapTests` covers it and `KnowledgeGraphCanvasTests` pins itself to Detail. The
+live operations layer is drawn on it too (see "One graph screen, two stores");
+`OperationsOnTheMapTests` covers that.
 
 **Retrieval changes are measured, not asserted.** `benchmark.py` scores every saved graph
 version against an owner's questions (a version's score in Knowledge → Versions or Quality opens it, `manage.py benchmark`): is the
