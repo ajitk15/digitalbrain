@@ -1,0 +1,82 @@
+{
+ "generated_at": "2026-11-23T17:34:53+00:00",
+ "provider": "claude",
+ "model": "claude-sonnet-5-5",
+ "pack": "515fe2decd98d93880e4aa65484558defd28e34a99016fb2161f20e1236e542c",
+ "snapshot": {
+  "repository": "carepath",
+  "number": 1
+ },
+ "metrics": {
+  "one_shot": {
+   "asked": 6,
+   "components": 6,
+   "paragraphs": 13,
+   "quotes": 31,
+   "files_quoted": 18,
+   "dropped": 0,
+   "kept_share": 100.0,
+   "turns": 1,
+   "tool_calls": 0,
+   "cost": "0.0230389000000000",
+   "seconds": 18.4,
+   "failed": 0
+  },
+  "tools": {
+   "asked": 6,
+   "components": 6,
+   "paragraphs": 12,
+   "quotes": 25,
+   "files_quoted": 18,
+   "dropped": 0,
+   "kept_share": 100.0,
+   "turns": 1,
+   "tool_calls": 0,
+   "cost": "0.0214741000000000",
+   "seconds": 11.7,
+   "failed": 0
+  }
+ },
+ "details": [
+  {
+   "mode": "one_shot",
+   "asked": 6,
+   "components": 6,
+   "paragraphs": 13,
+   "quotes": 31,
+   "files_quoted": 18,
+   "dropped": 0,
+   "kept_share": 100.0,
+   "unreadable": false,
+   "dropped_reasons": {},
+   "failure": "",
+   "prompt_tokens": 13650,
+   "completion_tokens": 2027,
+   "turns": 1,
+   "tool_calls": 0,
+   "read": 0,
+   "cost": "0.0230389000000000",
+   "seconds": 18.4
+  },
+  {
+   "mode": "tools",
+   "asked": 6,
+   "components": 6,
+   "paragraphs": 12,
+   "quotes": 25,
+   "files_quoted": 18,
+   "dropped": 0,
+   "kept_share": 100.0,
+   "unreadable": false,
+   "dropped_reasons": {},
+   "failure": "",
+   "prompt_tokens": 15663,
+   "completion_tokens": 1850,
+   "turns": 1,
+   "tool_calls": 0,
+   "read": 0,
+   "cost": "0.0214741000000000",
+   "seconds": 11.7
+  }
+ ]
+}

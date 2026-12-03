@@ -1,0 +1,301 @@
+{
+ "generated_at": "2026-11-24T03:31:04+00:00",
+ "provider": "claude",
+ "model": "claude-sonnet-5-5",
+ "pack": "990f523598d51d1e6a1408887471f6c568cc7fdd830f6045501be241ec9a3352",
+ "snapshot": {
+  "repository": "carepath",
+  "number": 1
+ },
+ "metrics": {
+  "one_shot": {
+   "tickets": 4,
+   "fixed": 2,
+   "answered": 2,
+   "failed": 0,
+   "checks_met": 60.0,
+   "needs_seen": 44.4,
+   "cost": "0.18276400",
+   "turns": 4,
+   "tool_calls": 0,
+   "seconds": 46.5
+  },
+  "tools": {
+   "tickets": 4,
+   "fixed": 3,
+   "answered": 3,
+   "failed": 1,
+   "checks_met": 100.0,
+   "needs_seen": 22.2,
+   "cost": "0.35537800",
+   "turns": 8,
+   "tool_calls": 4,
+   "seconds": 49.0
+  }
+ },
+ "details": [
+  {
+   "ticket": "CARE-412",
+   "mode": "one_shot",
+   "answered": false,
+   "changed": [],
+   "expect": [
+    {
+     "path": "src/carepath/api/routes_patients.py",
+     "symbol": "search_patients",
+     "text": "max_page_size",
+     "met": false
+    }
+   ],
+   "forbid": [],
+   "fixed": false,
+   "failure": "",
+   "needs_seen": [],
+   "needs": [
+    "src/carepath/api/routes_consent.py",
+    "src/carepath/config.py"
+   ],
+   "read": [],
+   "prompt_tokens": 18547,
+   "completion_tokens": 668,
+   "turns": 1,
+   "tool_calls": 0,
+   "cost": "0.04377400",
+   "seconds": 15.7
+  },
+  {
+   "ticket": "CARE-412",
+   "mode": "tools",
+   "answered": true,
+   "changed": [
+    "src/carepath/api/routes_patients.py"
+   ],
+   "expect": [
+    {
+     "path": "src/carepath/api/routes_patients.py",
+     "symbol": "search_patients",
+     "text": "max_page_size",
+     "met": true
+    }
+   ],
+   "forbid": [],
+   "fixed": true,
+   "failure": "",
+   "needs_seen": [],
+   "needs": [
+    "src/carepath/api/routes_consent.py",
+    "src/carepath/config.py"
+   ],
+   "read": [
+    "src/carepath/api/routes_patients.py"
+   ],
+   "prompt_tokens": 124208,
+   "completion_tokens": 1285,
+   "turns": 6,
+   "tool_calls": 4,
+   "cost": "0.26126600",
+   "seconds": 15.5
+  },
+  {
+   "ticket": "CARE-425",
+   "mode": "one_shot",
+   "answered": true,
+   "changed": [
+    "src/carepath/services/referrals.py"
+   ],
+   "expect": [
+    {
+     "path": "src/carepath/services/referrals.py",
+     "symbol": "transition",
+     "text": "record(",
+     "met": true
+    }
+   ],
+   "forbid": [],
+   "fixed": true,
+   "failure": "",
+   "needs_seen": [
+    "src/carepath/security/audit.py"
+   ],
+   "needs": [
+    "src/carepath/security/audit.py",
+    "src/carepath/services/consent.py"
+   ],
+   "read": [],
+   "prompt_tokens": 14517,
+   "completion_tokens": 1731,
+   "turns": 1,
+   "tool_calls": 0,
+   "cost": "0.04634400",
+   "seconds": 11.3
+  },
+  {
+   "ticket": "CARE-425",
+   "mode": "tools",
+   "answered": true,
+   "changed": [
+    "src/carepath/services/referrals.py"
+   ],
+   "expect": [
+    {
+     "path": "src/carepath/services/referrals.py",
+     "symbol": "transition",
+     "text": "record(",
+     "met": true
+    }
+   ],
+   "forbid": [],
+   "fixed": true,
+   "failure": "",
+   "needs_seen": [
+    "src/carepath/security/audit.py"
+   ],
+   "needs": [
+    "src/carepath/security/audit.py",
+    "src/carepath/services/consent.py"
+   ],
+   "read": [],
+   "prompt_tokens": 15944,
+   "completion_tokens": 1376,
+   "turns": 1,
+   "tool_calls": 0,
+   "cost": "0.04564800",
+   "seconds": 8.4
+  },
+  {
+   "ticket": "CARE-418",
+   "mode": "one_shot",
+   "answered": true,
+   "changed": [
+    "src/carepath/services/risk.py"
+   ],
+   "expect": [],
+   "forbid": [
+    {
+     "path": "src/carepath/services/risk.py",
+     "symbol": "score_for",
+     "text": "given_name",
+     "met": true
+    },
+    {
+     "path": "src/carepath/services/risk.py",
+     "symbol": "score_for",
+     "text": "born %s",
+     "met": true
+    }
+   ],
+   "fixed": true,
+   "failure": "",
+   "needs_seen": [
+    "src/carepath/logging_setup.py"
+   ],
+   "needs": [
+    "src/carepath/logging_setup.py",
+    "src/carepath/security/phi.py"
+   ],
+   "read": [],
+   "prompt_tokens": 16568,
+   "completion_tokens": 1283,
+   "turns": 1,
+   "tool_calls": 0,
+   "cost": "0.04596600",
+   "seconds": 8.9
+  },
+  {
+   "ticket": "CARE-418",
+   "mode": "tools",
+   "answered": true,
+   "changed": [
+    "src/carepath/services/risk.py"
+   ],
+   "expect": [],
+   "forbid": [
+    {
+     "path": "src/carepath/services/risk.py",
+     "symbol": "score_for",
+     "text": "given_name",
+     "met": true
+    },
+    {
+     "path": "src/carepath/services/risk.py",
+     "symbol": "score_for",
+     "text": "born %s",
+     "met": true
+    }
+   ],
+   "fixed": true,
+   "failure": "",
+   "needs_seen": [
+    "src/carepath/logging_setup.py"
+   ],
+   "needs": [
+    "src/carepath/logging_setup.py",
+    "src/carepath/security/phi.py"
+   ],
+   "read": [],
+   "prompt_tokens": 17992,
+   "completion_tokens": 1248,
+   "turns": 1,
+   "tool_calls": 0,
+   "cost": "0.04846400",
+   "seconds": 8.5
+  },
+  {
+   "ticket": "CARE-431",
+   "mode": "one_shot",
+   "answered": false,
+   "changed": [],
+   "expect": [
+    {
+     "path": "src/carepath/api/routes_patients.py",
+     "symbol": "read_patient",
+     "text": "PatientSummary",
+     "met": false
+    }
+   ],
+   "forbid": [],
+   "fixed": false,
+   "failure": "",
+   "needs_seen": [
+    "src/carepath/schemas.py",
+    "src/carepath/security/rbac.py"
+   ],
+   "needs": [
+    "src/carepath/schemas.py",
+    "src/carepath/security/phi.py",
+    "src/carepath/security/rbac.py"
+   ],
+   "read": [],
+   "prompt_tokens": 18570,
+   "completion_tokens": 954,
+   "turns": 1,
+   "tool_calls": 0,
+   "cost": "0.04668000",
+   "seconds": 10.6
+  },
+  {
+   "ticket": "CARE-431",
+   "mode": "tools",
+   "answered": false,
+   "changed": [],
+   "expect": [],
+   "forbid": [],
+   "fixed": false,
+   "failure": "Implementation: the model call failed (ResultError). It may have been billed by the provider; it is not retried automatically.",
+   "needs_seen": [],
+   "needs": [
+    "src/carepath/schemas.py",
+    "src/carepath/security/phi.py",
+    "src/carepath/security/rbac.py"
+   ],
+   "read": [],
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "turns": 0,
+   "tool_calls": 0,
+   "cost": "0",
+   "seconds": 16.6
+  }
+ ],
+ "runtime": "cli"
+}
