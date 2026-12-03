@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CarePathOps end-to-end test report · 3 December 2026</title>
+<style>
+  body { font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2430; max-width: 1080px; margin: 2rem auto; padding: 0 1.25rem; }
+  h1 { font-size: 1.6rem; margin-bottom: .2rem; }
+  h2 { font-size: 1.2rem; margin-top: 2.2rem; border-bottom: 1px solid #d9dee7; padding-bottom: .3rem; }
+  h3 { font-size: 1rem; margin-top: 1.4rem; }
+  .sub { color: #5b6576; margin-top: 0; }
+  table { border-collapse: collapse; width: 100%; margin: .6rem 0 1rem; }
+  th, td { text-align: left; vertical-align: top; padding: .45rem .6rem; border-bottom: 1px solid #e6e9ef; }
+  th { background: #f4f6f9; font-weight: 600; }
+  td.num { text-align: right; white-space: nowrap; }
+  .pass { color: #19734a; font-weight: 600; }
+  .warn { color: #9a5b00; font-weight: 600; }
+  .muted { color: #5b6576; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; margin: 1rem 0; }
+  .card { border: 1px solid #e0e4ec; border-radius: 8px; padding: .8rem; }
+  .card b { display: block; font-size: 1.35rem; }
+  .side { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .run { border: 1px solid #e0e4ec; border-radius: 8px; padding: .4rem 1rem 1rem; }
+  .run h3 { margin-top: .6rem; }
+  .idea { border-left: 3px solid #c7d0de; padding-left: .7rem; margin: .8rem 0; }
+  .idea.top { border-color: #19734a; }
+  code { background: #f4f6f9; padding: 0 .25rem; border-radius: 3px; font-size: .92em; }
+  li { margin: .3rem 0; }
+</style>
+</head>
+<body>
+
+<h1>CarePathOps end-to-end test report</h1>
+<p class="sub">3 December 2026 · local development server (port 8055) · branch <code>feature/graph-reference-map</code> at <code>c90772e</code> · run by acmeadmin (owner)</p>
+
+<div class="cards">
+  <div class="card"><span class="muted">Verification gates</span><b class="pass">5 of 5 pass</b></div>
+  <div class="card"><span class="muted">Release check, version 3</span><b class="pass">8 of 8 pass</b></div>
+  <div class="card"><span class="muted">Triage top cause</span><b>Same, both runs</b></div>
+  <div class="card"><span class="muted">Model spend for the run</span><b>USD 0.55</b></div>
+</div>
+
+<p>Every step worked. The flow ran from a demonstration reset through import, graph build, release check, publish and triage. Then it ran again with AI enrichment on. Both triage runs found the same likely cause, CHG0030001 reopening the INC0010001 failure, and cited both records. A few things need attention; they are listed under <a href="#findings">Findings</a>. The most useful one: 68% of the graph's AI proposals were refused, partly because a ServiceNow record's own number is not recognised as its name.</p>
+
+<h2>1. Verification gates</h2>
+<table>
+  <tr><th>Gate</th><th>Result</th><th>Detail</th></tr>
+  <tr><td><code>ruff check</code></td><td class="pass">Pass</td><td>All checks passed.</td></tr>
+  <tr><td><code>makemigrations --check</code></td><td class="pass">Pass</td><td>No changes detected.</td></tr>
+  <tr><td><code>manage.py test --parallel</code></td><td class="pass">Pass</td><td>3,501 tests found, exit 0 (browser tests included).</td></tr>
+  <tr><td><code>production_preflight.py</code></td><td class="pass">Pass</td><td>Production defaults passed Django checks.</td></tr>
+  <tr><td><code>scorecard --check</code></td><td class="pass">Pass</td><td>No regressions against the baseline. Graph MRR 0.711, citations re-verify 100%, every safeguard, guardrail and release probe 100%, leaks 0. Speed medians 3.4–13.6 ms, on battery power this time.</td></tr>
+</table>
+
+<h2>2. The flow, step by step</h2>
+<table>
+  <tr><th>#</th><th>Step</th><th>Result</th><th>Evidence</th></tr>
+  <tr><td>1</td><td>Reset the ACME organization</td><td class="pass">Done</td><td>Graph versions, runs, imports and folder uploads removed; applications, connectors, credentials and people kept.</td></tr>
+  <tr><td>2</td><td>Reload runbooks and sync connectors</td><td class="pass">Done</td><td>4 runbook documents, all Ready; incidents, changes and automations imported: 22 sources.</td></tr>
+  <tr><td>3</td><td>Build, check and publish version 2 (structure only)</td><td class="pass">Published</td><td>584 nodes, 603 relationships, release check passed.</td></tr>
+  <tr><td>4</td><td>Triage INC0010002 (run 1, on v2)</td><td class="pass">Done</td><td>Medium, 80/100; cites CHG0030001 and INC0010001.</td></tr>
+  <tr><td>5</td><td>Map: "Show on the graph"</td><td class="pass">Works</td><td>Lands on INC0010002 with 4 live operations links: component, service, CHG0030001 (1.6 h before), INC0010001.</td></tr>
+  <tr><td>6</td><td>Switch on graph generation (AI settings)</td><td class="pass">Done</td><td>"Graph generation switched on." That queued the automatic AI run itself; the Regenerate press then said one was already running, so only one paid build ran.</td></tr>
+  <tr><td>7</td><td>Build version 3 with Claude Sonnet 5</td><td class="pass">Ready</td><td>22 calls, 3 min 37 s, USD 0.36; 608 nodes, 653 relationships.</td></tr>
+  <tr><td>8</td><td>Release check and publish version 3</td><td class="pass">Published</td><td>All 8 checks passed against v2; published with no override reason.</td></tr>
+  <tr><td>9</td><td>Triage INC0010002 again (run 2, on v3)</td><td class="pass">Done</td><td>Medium, 80/100; same top cause, half the cost.</td></tr>
+</table>
+
+<h2>3. Graph: version 2 against version 3</h2>
+<table>
+  <tr><th>Measure</th><th class="num">v2 (structure)</th><th class="num">v3 (with AI)</th></tr>
+  <tr><td>Nodes</td><td class="num">584</td><td class="num">608</td></tr>
+  <tr><td>Relationships</td><td class="num">603</td><td class="num">653</td></tr>
+  <tr><td>Cross-document links</td><td class="num">10</td><td class="num">16</td></tr>
+  <tr><td>Connected pieces</td><td class="num">16</td><td class="num">12</td></tr>
+  <tr><td>Largest piece</td><td class="num">69.9%</td><td class="num">69.7%</td></tr>
+  <tr><td>Relationships with a verified quote</td><td class="num">100%</td><td class="num">100%</td></tr>
+  <tr><td>AI relationships kept</td><td class="num">–</td><td class="num">18</td></tr>
+  <tr><td>AI proposals refused</td><td class="num">–</td><td class="num">41 of 59 (69%)</td></tr>
+</table>
+<p class="muted">Kept AI relations: required by 6, affects 6, covers 4, fixes 1, is on 1; 8 entities merged. Refusal reasons: subject not in quote 38, object not in quote 1, quote not in source 1, outside the ontology 1.</p>
+
+<h3>Release check, version 3 against version 2</h3>
+<table>
+  <tr><th>Check</th><th>Kind</th><th>Result</th><th>What it found</th></tr>
+  <tr><td>Every source it read is unchanged</td><td>Refuses</td><td class="pass">Passed</td><td>All 22 sources read as when built.</td></tr>
+  <tr><td>Every quoted relationship verifies</td><td>Refuses</td><td class="pass">Passed</td><td>All 653, word for word.</td></tr>
+  <tr><td>No restricted source</td><td>Refuses</td><td class="pass">Passed</td><td>None.</td></tr>
+  <tr><td>Answers the benchmark as well</td><td>Warns</td><td class="pass">Passed</td><td class="warn">Nothing compared: no benchmark questions.</td></tr>
+  <tr><td>AI does not make retrieval worse</td><td>Warns</td><td class="pass">Passed</td><td class="warn">Nothing compared: not scored.</td></tr>
+  <tr><td>Keeps every source the published version read</td><td>Warns</td><td class="pass">Passed</td><td>All kept.</td></tr>
+  <tr><td>No more documents below Ready</td><td>Warns</td><td class="pass">Passed</td><td>1 below Ready, same as v2.</td></tr>
+  <tr><td>No larger share of AI proposals refused</td><td>Warns</td><td class="pass">Passed</td><td class="warn">Nothing compared: v2 had no AI.</td></tr>
+</table>
+
+<h2>4. Triage of INC0010002, side by side</h2>
+<p class="muted">Patient records failing to open, 5xx rising · 2 - High · CI carepath-api-green · service CAREPATH_OPS</p>
+<table>
+  <tr><th></th><th>Run 1 · on version 2</th><th>Run 2 · on version 3</th></tr>
+  <tr><td>Started (IST)</td><td>15:16</td><td>15:54</td></tr>
+  <tr><td>Model</td><td>Claude Sonnet 5, with tools</td><td>Claude Sonnet 5, with tools</td></tr>
+  <tr><td>Outcome</td><td><b>Medium · 80/100</b></td><td><b>Medium · 80/100</b></td></tr>
+  <tr><td>Evidence handed over</td><td>1 similar incident, 1 change (1.6 h before), 5 runbook passages, 4 automations</td><td>Identical</td></tr>
+  <tr><td>Turns · tool calls</td><td>6 · 5</td><td>3 · 2</td></tr>
+  <tr><td>Tool calls</td><td>incident_context ×2 (nothing), search_published_knowledge (found), fetch_source ×2 (found)</td><td>incident_context (nothing), search_published_knowledge (found)</td></tr>
+  <tr><td>Sources the agent read</td><td>9</td><td>7</td></tr>
+  <tr><td>Verified quotes · sources</td><td>5 · 5</td><td>3 · 3</td></tr>
+  <tr><td>Time to answer</td><td class="num">≈ 61 s</td><td class="num">≈ 38 s</td></tr>
+  <tr><td>Cost (receipt)</td><td class="num">USD 0.126</td><td class="num">USD 0.057</td></tr>
+  <tr><td>Tokens in / out (cache read / write)</td><td class="num">21,480 / 4,781 (13,068 / 8,404)</td><td class="num">8,819 / 2,197 (5,149 / 3,666)</td></tr>
+</table>
+
+<div class="side">
+  <div class="run">
+    <h3>Run 1 · ideas</h3>
+    <div class="idea top"><b>1. Cohort job's enlarged page size may have reopened SQLite writer block</b> · 80/100 Medium<br>
+      <span class="muted">Cites:</span> CHG0030001, INC0010001, INC0010002 (its own ingress line)<br>
+      <span class="muted">Check first:</span> slow-query log and ingress traces for open transactions past the 2 s ceiling, against the change's deployment time.<br>
+      <span class="muted">Could prove it wrong:</span> time correlation only; not shown that today's calls use the larger limit.</div>
+    <div class="idea"><b>2. Documentation conflict on which deployment is serving</b> · 33/100 Too weak<br>
+      <span class="muted">Cites:</span> deployment-runbook.md, operations-runbook.txt<br>
+      <span class="muted">Check first:</span> the ingress backend against both runbook tables.<br>
+      <span class="muted">Could prove it wrong:</span> the operations runbook is probably just stale after the blue/green rename.</div>
+  </div>
+  <div class="run">
+    <h3>Run 2 · ideas</h3>
+    <div class="idea top"><b>1. Cohort report re-triggered unbounded GET /patients query overload</b> · 80/100 Medium<br>
+      <span class="muted">Cites:</span> CHG0030001, INC0010001<br>
+      <span class="muted">Check first:</span> the limit value the cohort job passes, and query duration against the 2 s ceiling.<br>
+      <span class="muted">Could prove it wrong:</span> the clamp was lifted for one path only; current volume may not lock the same way.</div>
+    <div class="idea"><b>2. Ingress timeout too short for now-larger patient queries</b> · 27/100 Too weak<br>
+      <span class="muted">Cites:</span> the "Raise ingress timeout" automation<br>
+      <span class="muted">Check first:</span> long request durations against the ingress timeout, to see if timeouts produce the 5xx.<br>
+      <span class="muted">Could prove it wrong:</span> raising the timeout would mask the unbounded query, not fix it.</div>
+  </div>
+</div>
+<p>Both runs suggested the same four automations, as simulated runs only: Restart export worker (Rundeck, low risk), Raise ingress timeout (AWX, medium, second approver), Roll back carepath-api-green release (ServiceNow Flow, high, CAB), and Flush consent cache (Azure Automation, low).</p>
+
+<h3>What the comparison shows</h3>
+<ul>
+  <li><b>The new graph version did not change what triage was given.</b> Triage's runbook passages come from the published version by exact component and service name. Those are structural sections, identical in v2 and v3, so the evidence pack listed the same records both times. The pack's digest changed only because the version number did.</li>
+  <li><b>The differences are the model's own choices.</b> Run 2 searched less (2 tool calls against 5), so it cost half as much and was faster. Its second idea also differs: an ingress timeout instead of the runbook disagreement. Both second ideas were correctly scored Too weak.</li>
+  <li><b>The top cause is stable.</b> Both runs named the cohort report's lifted page-size limit (CHG0030001) reopening the INC0010001 failure, at the same score. The scoring parts were identical (match 0.75, change correlation 0.83, reliability 0.8).</li>
+  <li>Two runs are not a measurement. <code>manage.py triage_pack</code> is how a difference is measured.</li>
+</ul>
+
+<h2 id="findings">5. Findings</h2>
+<ol>
+  <li><b>69% of the AI graph proposals were refused; 18 of them name a ServiceNow record by its own number.</b> A record like INC0010001 stores its number on a <code>Number:</code> header line, and its title carries no key. <code>graph_ai.own_names</code> reads only the title, a hyphenated key at its start (<code>_KEY</code>) and a <code>Key:</code> line (<code>_KEY_LINE</code>). So "INC0010001 affects carepath-api-green" can never verify against that record. About 20 more refusals name INC-2026-0814 from the postmortem, where the quote does not contain it; those are correctly refused. The likely fix: let <code>own_names</code> read a <code>Number:</code> line too. Before paying for a run, rescore the cached answers with <code>drift.rescore</code>.</li>
+  <li><b>Three of the five soft release checks compared nothing.</b> CarePathOps has no benchmark questions and v2 had no AI, so "passed" means "nothing to compare". One message also reads oddly: it says the version "has no AI relationships, or was not scored", but v3 has 18; the second half is the reason. Adding benchmark questions to CarePathOps would give those checks something to measure.</li>
+  <li><b>The triage cost note under-states run 1.</b> The page says "typically USD 0.06"; run 1 cost USD 0.126 (6 turns), run 2 USD 0.057.</li>
+  <li><b>Switching graph generation on starts an AI build at once.</b> With automatic AI refresh on, the switch armed a run, and the Regenerate button then reported one already running. That is the intended behaviour, but the Generate page did not say a run had just been queued.</li>
+</ol>
+
+<h2>6. Spend</h2>
+<table>
+  <tr><th>What</th><th class="num">Calls</th><th class="num">Cost (USD)</th></tr>
+  <tr><td>Graph build, version 3</td><td class="num">22</td><td class="num">0.365</td></tr>
+  <tr><td>Triage run 1</td><td class="num">1 receipt, 6 turns</td><td class="num">0.126</td></tr>
+  <tr><td>Triage run 2</td><td class="num">1 receipt, 3 turns</td><td class="num">0.057</td></tr>
+  <tr><th>Total</th><th></th><th class="num">0.548</th></tr>
+</table>
+<p class="muted">Amounts are the AIUsage receipts at CarePathOps' entered rates for Claude Sonnet 5 ($2.00 / $10.00 per million tokens), cache reads and writes priced as the platform prices them.</p>
+
+</body>
+</html>
