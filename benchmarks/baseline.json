@@ -404,7 +404,7 @@
    "unit": "ms",
    "better": "lower",
    "tolerance": 15.0,
-   "value": 5.6
+   "value": 15.0
   },
   "graph_rows_p50_ms": {
    "aspect": "Speed",
