@@ -318,6 +318,20 @@ class KnowledgeGraphTests(KnowledgeGraphFixtures, TestCase):
         self.assertIn("resolved INC1 before", walk["automations"][0]["reasons"])
         self.assertIn("KB0010023", [row["fields"]["Number"] for row in walk["articles"]])
 
+    def test_an_automation_on_the_same_ci_alone_is_not_suggested(self):
+        """Every record of CarePathOps names one service and most one CI, so a
+        target alone put every automation on every incident. Only a reason about
+        this incident - here its timeout - suggests one; the target is listed
+        beside it."""
+        current = self.incident("INC2", "Export 504 gateway timeout again")
+        self.automation("Restart export worker", "rew")
+        self.automation("Flush consent cache", "fcc", "carepath-api-green,403 forbidden,low,")
+        walk = neighbourhood(self.app, current)
+        self.assertEqual(
+            [row["entry"].title for row in walk["automations"]], ["Restart export worker"]
+        )
+        self.assertIn("targets carepath-api-green", walk["automations"][0]["reasons"])
+
     def test_triage_evidence_includes_articles_and_automations(self):
         from platform_core.serviceops_triage import evidence_pack
 

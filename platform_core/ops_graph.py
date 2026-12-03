@@ -846,12 +846,18 @@ def automation_rows(app, center, entities, similar_nodes, articles, me):
     the same component; each reason it has is listed, so a responder sees why.
     Suggestions only: running one is a person's decision, and here only ever
     simulated.
+
+    An automation is suggested only for a reason about this incident: it resolved
+    a similar one, it remediates a symptom this one shows, or an article that
+    applies names it. Targeting the incident's CI or service is listed beside such
+    a reason and never suggests one alone: a service every record shares - all of
+    CarePathOps is `CAREPATH_OPS` - put every automation on every incident.
     """
     from .serviceops import fields_and_description
 
     found = {}
 
-    def add(node, points, why, path):
+    def add(node, points, why, path, specific=True):
         if node.kind != "automation" or not _live(node.entry):
             return
         row = found.get(node.pk)
@@ -866,7 +872,11 @@ def automation_rows(app, center, entities, similar_nodes, articles, me):
                 "reasons": [],
                 "path": path,
                 "points": 0,
+                "specific": False,
             }
+        if specific and not row["specific"]:
+            row["specific"] = True
+            row["path"] = path
         if why not in row["reasons"]:
             row["reasons"].append(why)
             row["points"] += points
@@ -893,6 +903,7 @@ def automation_rows(app, center, entities, similar_nodes, articles, me):
             2 if edge.relation == "targets" else 1,
             why,
             [me, edge.source.label, edge.target.label],
+            specific=edge.relation == "remediates",
         )
     article_nodes = OpsNode.objects.filter(
         application=app, kind="kb", entry__in=[row["entry"] for row in articles]
@@ -907,7 +918,9 @@ def automation_rows(app, center, entities, similar_nodes, articles, me):
             [me, _name(edge.source), edge.target.label],
         )
     rows = sorted(found.values(), key=lambda row: (-row["points"], row["entry"].title))
-    return [row for row in rows if row["excerpt"] in row["entry"].content]
+    return [
+        row for row in rows if row["specific"] and row["excerpt"] in row["entry"].content
+    ]
 
 
 def passage_rows(app, entities, searched, me):

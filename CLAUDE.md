@@ -2099,7 +2099,11 @@ changing. Automations come from AWX, Rundeck, Azure Automation, ServiceNow
 `sys_hub_flow` or a team's CSV list, all reduced to one `Type: Automation` header
 (`connector_kinds.automation_record`). Rules join them - covers, cites (a KB number
 in an incident), targets, remediates, references, resolved by (a resolved
-incident's notes name it) - and nothing a model says is written. **An automation
+incident's notes name it) - and nothing a model says is written. An incident is
+offered an automation only for a reason about it - resolved a similar incident, remediates
+a symptom it shows, named in an article that applies (`automation_rows`); targeting its CI
+or service is listed beside such a reason and never suggests one alone, since one service
+shared by every record put every automation on every incident. **An automation
 is never executed.** "Simulate run" (`serviceops.simulate_automation`) records an
 `AutomationRun` with exactly what a launcher would send and sends nothing; a real
 launcher would replace that function's body and keep its checks and audit row.
