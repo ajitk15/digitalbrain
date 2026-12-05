@@ -1,5 +1,6 @@
 """ServiceOps evidence and triage stay verified and application-scoped."""
 
+import hashlib
 import json
 import uuid
 from unittest.mock import patch
@@ -27,6 +28,87 @@ from platform_core.serviceops_triage import _parsed_hypotheses, _score, redact
 from platform_core.workbench import add_knowledge
 
 from . import test_documents
+
+
+class AutomationFitTests(SimpleTestCase):
+    def test_fit_adds_each_kind_of_reason_once_and_caps_at_100(self):
+        from platform_core.triage_record import automation_fit
+
+        self.assertEqual(automation_fit(["targets api-1"]), (15, "insufficient", "Too weak"))
+        self.assertEqual(
+            automation_fit(["remediates slowness", "targets api-1"]), (50, "low", "Low")
+        )
+        self.assertEqual(
+            automation_fit(["resolved INC1 before", "targets api-1"]), (65, "medium", "Medium")
+        )
+        self.assertEqual(
+            automation_fit(["resolved INC1 before", "resolved INC2 before",
+                            "remediates slowness", "named in KB1"])[0],
+            100,
+        )
+
+    def test_each_reason_reads_as_a_sentence(self):
+        from platform_core.triage_record import automation_reason
+
+        self.assertEqual(automation_reason("resolved INC1 before"),
+                         "It resolved INC1, a similar incident, before.")
+        self.assertEqual(automation_reason("remediates slowness"),
+                         "It remediates slowness, a symptom this incident shows.")
+        self.assertEqual(automation_reason("named in KB0001"),
+                         "KB0001, an article that applies here, names it.")
+        self.assertEqual(
+            automation_reason("targets api-1"), "It targets api-1, which this incident is on."
+        )
+
+
+    def test_a_change_that_removes_a_similar_incidents_fix_is_found(self):
+        from platform_core.triage_record import undone_fixes
+
+        precedent = {
+            "id": "p1", "number": "INC1", "title": "Search exhausted the database",
+            "note": "Restarted api-1. Follow-up A-1: clamp limit on GET /patients.",
+        }
+
+        def change(text, number="CHG1"):
+            return {"id": "c1", "number": number, "title": "Larger pages", "text": text}
+
+        found = undone_fixes(
+            [change("Raises the limit. The clamp added for action A-1 is removed for it.")],
+            [precedent],
+        )
+        self.assertEqual(found["c1"]["name"], "A-1")
+        # Both sides are quoted from the records as they stand.
+        self.assertEqual(
+            found["c1"]["removes"], "The clamp added for action A-1 is removed for it."
+        )
+        self.assertEqual(found["c1"]["fix"], "Follow-up A-1: clamp limit on GET /patients.")
+        self.assertEqual(found["c1"]["precedent"]["number"], "INC1")
+        # Naming the incident itself counts, a reverted title included.
+        self.assertIn("c1", undone_fixes([change("Revert the INC1 workaround.")], [precedent]))
+
+        for text in (
+            "Implements A-1: clamp the limit.",  # names the fix and keeps it: the fix itself
+            "The clamp is removed.",  # removes something, names nothing of the fix
+            "The A-1 clamp is not removed.",  # denies it
+            "Removes A-10 from the list.",  # another reference
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(undone_fixes([change(text)], [precedent]), {})
+        # A change never undoes a fix by naming itself.
+        own = {**precedent, "note": "Rolled back CHG0030001."}
+        self.assertEqual(
+            undone_fixes([change("CHG0030001 is rolled back.", number="CHG0030001")], [own]), {}
+        )
+        self.assertIn("c1", undone_fixes([change("CHG0030001 is rolled back.")], [own]))
+
+    def test_the_places_it_targets_are_one_sentence(self):
+        from platform_core.triage_record import automation_reasons
+
+        self.assertEqual(
+            automation_reasons(["resolved INC1 before", "targets api-1", "targets Records"]),
+            ["It resolved INC1, a similar incident, before.",
+             "It targets api-1 and Records, which this incident is on."],
+        )
 
 
 class FingerprintTests(SimpleTestCase):
@@ -369,7 +451,7 @@ class ServiceOpsViewTests(TestCase):
         self.assertContains(response, "Restarted the worker.")
         self.assertContains(response, reverse("knowledge-detail", args=[self.app.pk, prior.pk]))
         self.assertEqual([row["entry"].pk for row in response.context["precedents"]], [prior.pk])
-        self.assertContains(response, "a match is a lead, not a cause")
+        self.assertContains(response, "A match is a lead, not a cause")
 
     def test_only_an_owner_is_sent_to_the_owner_only_connectors_screen(self):
         connectors = reverse("connectors", args=[self.app.pk])
@@ -498,7 +580,7 @@ class ServiceOpsViewTests(TestCase):
         run = TriageRun.objects.get(incident=current)
         self.assertEqual(run.status, "evidence")
         self.assertEqual(run.band, "insufficient")
-        self.assertContains(self.client.get(response["Location"]), "No supported idea")
+        self.assertContains(self.client.get(response["Location"]), "No likely cause found")
         # The failure is the model step's own row in Run details, in the
         # provider's words, and the run still ends as an evidence-only brief.
         details = self.client.get(reverse("serviceops-run", args=[self.app.pk, run.pk]))
@@ -576,7 +658,7 @@ class ServiceOpsViewTests(TestCase):
         )
         with patch("platform_core.graph_ai.graph_citations", return_value=[]):
             response = self.client.get(self.url, {"incident": str(incident.pk)})
-        self.assertContains(response, "2.0 hours before the incident opened")
+        self.assertContains(response, "Same component · started 2 h before")
         self.assertContains(response, reverse("knowledge-detail", args=[self.app.pk, change.pk]))
 
     def test_api_requires_bearer_and_application_scoped_access(self):
@@ -849,7 +931,8 @@ class ServiceOpsViewTests(TestCase):
             citations=[{"id": str(prior.pk), "quote": "Queue workers time out."}],
         )
         page = self.client.get(self.url, {"incident": str(current.pk), "run": str(run.pk)})
-        self.assertContains(page, "<strong>INC0010002</strong> · Queue timeout earlier", html=True)
+        # The source's logo comes first inside the link, then its number and title.
+        self.assertContains(page, "<strong>INC0010002</strong> · Queue timeout earlier</a>")
         self.assertNotContains(page, f">{prior.pk}</a>")
 
     # ---- a run in numbered, visible steps ----
@@ -894,7 +977,7 @@ class ServiceOpsViewTests(TestCase):
         self.assertIn("Nothing charged", model["detail"])
         page = self.client.get(response["Location"])
         self.assertNotContains(page, "data-live-pending")
-        self.assertContains(page, "No supported idea")
+        self.assertContains(page, "No likely cause found")
 
     def test_a_second_run_on_the_same_evidence_reuses_the_answer(self):
         current = self.incident("Queue timeout")
@@ -913,7 +996,9 @@ class ServiceOpsViewTests(TestCase):
         self.assertIn("Same evidence as run #1", model["detail"])
         self.assertEqual(second.hypotheses.count(), 1)
         page = self.client.get(response["Location"])
-        self.assertContains(page, "All runs (2)")
+        self.assertContains(page, 'id="run-2" open')
+        self.assertContains(page, 'id="run-1"')
+        self.assertNotContains(page, 'id="run-1" open')
         details = self.client.get(reverse("serviceops-run", args=[self.app.pk, second.pk]))
         self.assertContains(details, "How the confidence score was reached")
         self.assertContains(details, "Same evidence as run #1")
@@ -1252,14 +1337,368 @@ class ServiceOpsViewTests(TestCase):
         self.assertContains(page, 'aria-label="Confidence 62 out of 100, Medium"')
         self.assertContains(page, "Most likely: Worker stalled")
         self.assertContains(page, 'class="idea-confidence')
-        # Simple first: once there is a result, the evidence it drew on is folded.
-        self.assertContains(page, '<details class="section evidence-fold">')
+        # The run opens on its root cause analysis, in the order the design set.
+        body = page.content.decode()
+        order = [body.index(text) for text in (
+            "Problem statement", ">Root cause<", "Historical events", "Workaround",
+            "Permanent fix", "Suggested automations",
+        )]
+        self.assertEqual(order, sorted(order))
+        # Around the incident holds every piece of evidence itself; nothing is
+        # drawn a second time in a fold below it.
+        self.assertNotContains(page, "evidence-fold")
+        self.assertContains(page, '<li class="around-group around-change">')
+        self.assertContains(page, "No other open incident looks like the same event.")
 
-    def test_before_any_run_the_evidence_is_open(self):
+    def test_the_analysis_is_read_by_rules_from_what_the_run_stored(self):
+        """Problem statement, history, workaround and permanent fix come from the
+        run's evidence and people's verdicts; the figures are the scorer's own."""
+        from platform_core import triage_record
+        from platform_core.serviceops import labelled_hypotheses
+
+        current = add_knowledge(
+            self.owner, self.app.pk, "Exports fail",
+            "Exports fail\n\nType: Incident\nNumber: INC9\nCI: api-1\n"
+            "Opened: 2026-11-02T10:00:00Z\n\nExports return 504.",
+        )
+        earlier = add_knowledge(
+            self.owner, self.app.pk, "Exports failed before",
+            "Exports failed before\n\nType: Incident\nNumber: INC1\nCI: api-1\n"
+            "Resolved: 2026-08-14T09:00:00Z\nClose code: Solved\n"
+            "Close notes: Paused the cohort job and cleared held transactions.\n\nSlow.",
+        )
+        change = add_knowledge(
+            self.owner, self.app.pk, "Larger pages",
+            "Larger pages\n\nType: Change\nNumber: CHG1\nCI: api-1\n\nLimit removed.",
+        )
+        now = timezone.now().isoformat()
+        pack = [
+            {"id": str(earlier.pk), "kind": "precedent", "reasons": ["same CI", "same service"],
+             "close_code": "Solved", "excerpt": "Paused the cohort job", "as_of": now},
+            {"id": str(change.pk), "kind": "change", "hours_before": 6, "excerpt": "Limit",
+             "reasons": [], "as_of": now},
+        ]
+        run = self.completed_run(
+            current, pack, [("Larger pages blocked writes", [{"id": str(change.pk), "quote": "x"}])]
+        )
+        hypothesis = run.hypotheses.get()
+        TriageVerdict.objects.create(
+            hypothesis=hypothesis, user=self.owner, verdict="accepted", actual_cause=change,
+            note="Restored the page limit",
+        )
+        fields = {"Opened": "2026-11-02T10:00:00Z", "CI": "api-1"}
+        record = triage_record.record(self.app, run, labelled_hypotheses(self.app, run), fields)
+        leads = [lead for lead, *_ in record["problem"]]
+        self.assertEqual(leads[:3], [
+            "It has happened before.", "Something changed just before.",
+            "It is one incident, not a wave.",
+        ])
+        self.assertIn("INC1 failed in a similar way", record["problem"][0][1])
+        self.assertIn("CHG1 started on the same component 6 hours", record["problem"][1][1])
+        # Oldest first, this incident last; the change placed six hours before it.
+        self.assertEqual([event["number"] or event["title"] for event in record["history"]],
+                         ["INC1", "CHG1", "This incident"])
+        # Why each matched, and the figure, are in Around the incident; the timeline
+        # only says what kind of record it is.
+        self.assertEqual(
+            [event["what"] for event in record["history"]],
+            ["A similar incident, resolved.", "A change on this component.", "Opened."],
+        )
+        self.assertNotIn("chip", record["history"][0])
+        self.assertEqual(record["history"][1]["at"].hour, 4)
+        self.assertEqual(record["workaround"]["number"], "INC1")
+        self.assertIn("cleared held transactions", record["workaround"]["text"])
+        self.assertEqual(record["fix"]["number"], "CHG1")
+        self.assertEqual(record["fix"]["note"], "Restored the page limit")
+        self.assertEqual(record["root_cause"].headline, "Larger pages blocked writes")
+
+    def test_a_rejected_verdict_is_not_a_permanent_fix(self):
+        from platform_core import triage_record
+        from platform_core.serviceops import labelled_hypotheses
+
+        current = self.incident("Queue timeout")
+        other = self.incident("Queue timeout before", state="Resolved")
+        run = self.completed_run(current, [], [("Worker stalled", [])])
+        TriageVerdict.objects.create(
+            hypothesis=run.hypotheses.get(), user=self.owner, verdict="rejected",
+            actual_cause=other,
+        )
+        record = triage_record.record(self.app, run, labelled_hypotheses(self.app, run), {})
+        self.assertIsNone(record["fix"])
+        self.assertIsNone(record["workaround"])
+
+    def test_an_outcome_with_no_cause_named_is_still_shown(self):
+        """"Useful" with a note and no actual cause is what someone recorded, so the
+        latest triage and the permanent fix say so rather than "not yet confirmed"."""
+        from platform_core import triage_record
+        from platform_core.serviceops import labelled_hypotheses
+
+        current = self.incident("Queue timeout")
+        run = self.completed_run(current, [], [("Worker stalled", [])], raw=0.62)
+        TriageVerdict.objects.create(
+            hypothesis=run.hypotheses.get(), user=self.owner, verdict="partial",
+            note="Restarting the worker cleared it",
+        )
+        record = triage_record.record(self.app, run, labelled_hypotheses(self.app, run), {})
+        self.assertEqual(record["fix"]["label"], "Partly useful")
+        self.assertEqual(record["fix"]["id"], "")
+        self.assertEqual(record["fix"]["note"], "Restarting the worker cleared it")
+        page = self.client.get(self.url, {"incident": str(current.pk)})
+        self.assertContains(page, f"marked partly useful by {self.owner}")
+        self.assertContains(page, "<strong>Marked partly useful.</strong>")
+        # The note says what they found, so the page does not also say "not named":
+        # it says why it is not linked, and what that costs the next incident.
+        self.assertContains(page, "<strong>Not linked to a record.</strong>")
+        self.assertNotContains(page, "Cause not named yet.")
+        self.assertNotContains(page, "not yet confirmed by a person")
+        # With no note either, the cause is simply not named yet.
+        TriageVerdict.objects.filter(hypothesis__run=run).update(note="")
+        page = self.client.get(self.url, {"incident": str(current.pk)})
+        self.assertContains(page, "<strong>Cause not named yet.</strong>")
+
+    def test_a_named_cause_wins_over_a_later_outcome_without_one(self):
+        from platform_core import triage_record
+        from platform_core.serviceops import labelled_hypotheses
+
+        current = self.incident("Queue timeout")
+        other = self.incident("Queue timeout before", state="Resolved")
+        run = self.completed_run(current, [], [("Worker stalled", [])])
+        hypothesis = run.hypotheses.get()
+        TriageVerdict.objects.create(
+            hypothesis=hypothesis, user=self.owner, verdict="accepted", actual_cause=other,
+        )
+        TriageVerdict.objects.create(hypothesis=hypothesis, user=self.owner, verdict="partial")
+        record = triage_record.record(self.app, run, labelled_hypotheses(self.app, run), {})
+        self.assertEqual(record["fix"]["id"], str(other.pk))
+
+    def test_the_opened_time_is_drawn_in_the_readers_zone(self):
+        current = add_knowledge(
+            self.owner, self.app.pk, "Exports fail",
+            "Exports fail\n\nType: Incident\nNumber: INC9\nCI: api-1\n"
+            "Opened: 2026-11-02T10:00:00Z\n\nExports return 504.",
+        )
+        page = self.client.get(self.url, {"incident": str(current.pk)})
+        self.assertContains(
+            page, '<time datetime="2026-11-02T10:00:00+00:00" data-local>Nov 02, 10:00 UTC</time>'
+        )
+
+    def test_each_record_says_which_system_it_came_from(self):
+        from platform_core import triage_record
+
+        current = self.incident("Queue timeout")
+        page = self.client.get(self.url, {"incident": str(current.pk)}).content.decode()
+        card = page[page.index('class="incident-tags"'):page.index("</h2>")]
+        self.assertIn('class="incident-source"', card)
+        self.assertIn('aria-label="From ServiceNow"', card)
+        # Around the incident gives each record's system, read in one query.
+        change = add_knowledge(
+            self.owner, self.app.pk, "Raise limit",
+            "Raise limit\n\nType: Change\nNumber: CHG1\nCI: api-1\n\nLimit raised.",
+            source="https://acme.atlassian.net/browse/OPS-1",
+        )
+        walk = {"confirmed": [], "precedents": [], "related": [], "articles": [],
+                "automations": [], "passages": [], "graph_available": True,
+                "changes": [{"entry": change, "fields": {"Number": "CHG1"}, "hours_before": 2,
+                             "excerpt": "", "path": ["INC9", "api-1", "CHG1"]}]}
+        with self.assertNumQueries(1):
+            groups = triage_record.around(self.app, walk)
+        self.assertEqual(groups[0]["shown"][0]["system"].key, "jira")
+
+    def test_the_workaround_leaves_out_what_is_quoted_as_evidence(self):
+        from platform_core import triage_record
+        from platform_core.serviceops import labelled_hypotheses
+
+        current = self.incident("Exports fail")
+        earlier = add_knowledge(
+            self.owner, self.app.pk, "Exports failed before",
+            "Exports failed before\n\nType: Incident\nNumber: INC1\nCI: api-1\n"
+            "Close notes: A long read held a transaction open. Restarted the export worker.\n\n"
+            "Slow.",
+        )
+        pack = [{"id": str(earlier.pk), "kind": "precedent", "reasons": ["same CI"],
+                 "excerpt": "", "as_of": timezone.now().isoformat()}]
+        run = self.completed_run(current, pack, [
+            ("A long read blocked writes",
+             [{"id": str(earlier.pk), "quote": "A long read held a transaction open."}]),
+        ])
+        record = triage_record.record(self.app, run, labelled_hypotheses(self.app, run), {})
+        self.assertEqual(record["workaround"]["text"], "Restarted the export worker.")
+        self.assertTrue(record["workaround"]["quoted"])
+
+    def test_a_sentence_already_quoted_is_said_once(self):
+        from platform_core.triage_record import unquoted
+
+        note = "Solution provided. A long read held a transaction open. Restarted it."
+        self.assertEqual(
+            unquoted(note, ["a long read", "A long read held a transaction open."]),
+            "Solution provided. Restarted it.",
+        )
+        self.assertEqual(unquoted(note, []), note)
+
+    def test_the_latest_run_says_its_outcome_once(self):
+        """Latest triage carries the headline and confidence, so the run's own header
+        does not; the recorded outcome is drawn under Permanent fix, withdrawable
+        there, and not again under the idea."""
+        current = self.incident("Queue timeout")
+        run = self.completed_run(current, [], [("Worker stalled", [])], raw=0.62)
+        TriageVerdict.objects.create(
+            hypothesis=run.hypotheses.get(), user=self.owner, verdict="accepted",
+            note="Restarting the worker cleared it",
+        )
+        page = self.client.get(self.url, {"incident": str(current.pk)}).content.decode()
+        header = page[page.index('class="run-summary"'):page.index("</summary>",
+                                                                  page.index('class="run-summary"'))]
+        self.assertIn("The latest triage", header)
+        self.assertNotIn("Worker stalled", header)
+        self.assertNotIn("run-confidence", header)
+        self.assertEqual(page.count("Restarting the worker cleared it"), 1)
+        self.assertEqual(page.count('class="verdict verdict-accepted"'), 0)
+        self.assertIn("recorded the root cause above as useful", page)
+        self.assertIn('class="inline-form fix-withdraw"', page)
+
+    def test_around_the_incident_lists_every_item_folding_past_the_first(self):
+        from platform_core import triage_record
+
+        def passage(number):
+            return {"id": f"p{number}", "title": f"runbook.md · line {number}",
+                    "excerpt": "**Restart** `api-1` |", "graph_version": "3",
+                    "path": ["INC9", "api-1", f"runbook.md · line {number}"]}
+
+        walk = {"confirmed": [], "changes": [], "precedents": [], "related": [],
+                "articles": [], "automations": [], "graph_available": True,
+                "passages": [passage(number) for number in range(1, 6)]}
+        groups = {group["kind"]: group for group in triage_record.around(self.app, walk)}
+        # The three kinds triage relies on say "none found"; the rest show only when found.
+        self.assertEqual(list(groups), ["change", "precedent", "related", "passage"])
+        self.assertIn("A missing match is not evidence", groups["precedent"]["empty"])
+        passages = groups["passage"]
+        self.assertEqual((passages["label"], passages["count"]), ("Runbook passages", 5))
+        self.assertEqual(len(passages["shown"]), triage_record.AROUND_SHOWN)
+        self.assertEqual(len(passages["more"]), 5 - triage_record.AROUND_SHOWN)
+        self.assertEqual(passages["shown"][0]["via"], "api-1")
+        self.assertEqual(passages["shown"][0]["excerpt"], "Restart api-1")
+
+    def undo_case(self):
+        """An incident, a similar one closed with action A-1, and a change two
+        hours before that says it removes A-1 - which the one idea never cites."""
+        snow = "https://acme.service-now.com/nav_to.do?uri="
+        current = add_knowledge(
+            self.owner, self.app.pk, "Records fail to open",
+            "Records fail to open\n\nType: Incident\nNumber: INC9\nState: New\nCI: api-1\n"
+            "Opened: 2026-11-02T10:00:00Z\n\nRecords return 5xx.",
+            source=f"{snow}incident.do%3Fsys_id%3D9",
+        )
+        earlier = add_knowledge(
+            self.owner, self.app.pk, "Search exhausted the database",
+            "Search exhausted the database\n\nType: Incident\nNumber: INC1\nState: Closed\n"
+            "CI: api-1\nResolved: 2026-08-14T09:00:00Z\nClose code: Solved\n"
+            "Close notes: Restarted api-1. Follow-up A-1: clamp limit on GET /patients.\n\nSlow.",
+            source=f"{snow}incident.do%3Fsys_id%3D1",
+        )
+        change = add_knowledge(
+            self.owner, self.app.pk, "Larger pages",
+            "Larger pages\n\nType: Change\nNumber: CHG1\nCI: api-1\n"
+            "Start: 2026-11-02T08:00:00Z\n\nRaises the limit for the cohort report. "
+            "The clamp added for action A-1 is removed for this endpoint only.",
+            source=f"{snow}change_request.do%3Fsys_id%3D2",
+        )
+        now = timezone.now().isoformat()
+        pack = [
+            {"id": str(earlier.pk), "digest": earlier.digest, "kind": "precedent",
+             "reasons": ["same CI"], "close_code": "Solved", "excerpt": "Restarted api-1",
+             "as_of": now},
+            {"id": str(change.pk), "digest": change.digest, "kind": "change",
+             "hours_before": 2, "excerpt": "Raises", "reasons": [], "as_of": now},
+        ]
+        run = self.completed_run(current, pack, [("Long reads block writes", [])])
+        return current, earlier, change, run
+
+    def test_a_change_that_may_undo_the_last_fix_is_said_first(self):
+        """Rules, not the model, read the change's words against the similar
+        incident's close note; the page says so in the problem statement and on
+        the change in Around the incident, quoting each record once."""
+        current, *_ = self.undo_case()
+        page = self.client.get(self.url, {"incident": str(current.pk)})
+        self.assertContains(page, "<strong>A change may undo the last fix.</strong>")
+        self.assertContains(
+            page,
+            "It removes A-1, from how INC1 was closed: "
+            "<q>Follow-up A-1: clamp limit on GET /patients.</q>",
+        )
+        changes = next(group for group in page.context["around"] if group["kind"] == "change")
+        self.assertEqual([item["number"] for item in changes["shown"]], ["CHG1"])
+        self.assertContains(page, "May undo the fix of INC1.")
+        self.assertContains(
+            page, "<q>The clamp added for action A-1 is removed for this endpoint only.</q>"
+        )
+
+    def test_a_change_that_may_undo_a_fix_can_be_named_as_the_cause(self):
+        """The one cause an idea need not cite: the picker offers the flagged
+        change, and the verdict confirms it - into the graph, and as the
+        permanent fix - with the change's own sentence as its quote."""
+        from platform_core.models import OpsEdge, TriageVerdict
+
+        current, earlier, change, run = self.undo_case()
+        hypothesis = run.hypotheses.get()
+        page = self.client.get(self.url, {"incident": str(current.pk)})
+        self.assertContains(
+            page, f'<option value="{change.pk}">CHG1 · Larger pages — may undo the fix of INC1'
+        )
+        verdict_url = reverse("serviceops-verdict", args=[self.app.pk, hypothesis.pk])
+        response = self.client.post(verdict_url, {"verdict": "accepted", "cause": str(change.pk)})
+        self.assertEqual(response.status_code, 302)
+        verdict = TriageVerdict.objects.get(hypothesis=hypothesis)
+        self.assertEqual(verdict.actual_cause, change)
+        self.assertIsNotNone(verdict.confirmed_at)
+        self.assertTrue(
+            OpsEdge.objects.filter(
+                relation="confirmed", target__entry=change, verdict=verdict
+            ).exists()
+        )
+        page = self.client.get(self.url, {"incident": str(current.pk), "run": str(run.pk)})
+        self.assertContains(page, "<strong>Confirmed cause.</strong>")
+        self.assertNotContains(page, "Not linked to a record.")
+
+    def test_only_a_change_the_rules_flag_is_offered_beyond_the_citations(self):
+        """Anything else the evidence holds - the similar incident, or the change
+        once its words no longer remove the fix - is still refused as a cause."""
+        from platform_core.models import TriageVerdict
+
+        current, earlier, change, run = self.undo_case()
+        hypothesis = run.hypotheses.get()
+        verdict_url = reverse("serviceops-verdict", args=[self.app.pk, hypothesis.pk])
+        for refused in (earlier.pk, current.pk):
+            response = self.client.post(verdict_url, {"verdict": "accepted", "cause": str(refused)})
+            self.assertEqual(response.status_code, 404)
+        # The change edited so it keeps the clamp: no longer flagged, no longer offered.
+        change.content = change.content.replace("is removed for", "is kept for")
+        change.digest = hashlib.sha256(change.content.encode()).hexdigest()
+        change.save()
+        run.evidence = [
+            {**row, "digest": change.digest} if row["id"] == str(change.pk) else row
+            for row in run.evidence
+        ]
+        run.save(update_fields=["evidence"])
+        page = self.client.get(self.url, {"incident": str(current.pk)})
+        self.assertNotContains(page, f'<option value="{change.pk}"')
+        response = self.client.post(verdict_url, {"verdict": "accepted", "cause": str(change.pk)})
+        self.assertEqual(response.status_code, 404)
+        self.assertFalse(TriageVerdict.objects.filter(hypothesis=hypothesis).exists())
+
+    def test_before_any_run_the_page_says_how_to_start(self):
         current = self.incident("Queue timeout")
         page = self.client.get(self.url, {"incident": str(current.pk)})
-        self.assertContains(page, '<details class="section evidence-fold" open>')
+        self.assertContains(page, "Not triaged yet")
         self.assertNotContains(page, 'class="confidence-ring"')
+        self.assertNotContains(page, "Root cause analysis")
+
+    def test_the_analysis_does_not_repeat_the_incident_card(self):
+        current = self.incident("Queue timeout", number="INC0010009")
+        self.completed_run(current, [], [("Worker stalled", [])], raw=0.62)
+        page = self.client.get(self.url, {"incident": str(current.pk)}).content.decode()
+        analysis = page[page.index("Root cause analysis"):page.index('class="run-links"')]
+        self.assertNotIn("Queue timeout", analysis)
+        self.assertNotIn("Impact", analysis)
 
     def test_the_cost_note_uses_what_triage_has_really_cost(self):
         from decimal import Decimal

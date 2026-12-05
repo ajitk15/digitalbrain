@@ -293,7 +293,7 @@ class GraphUseTests(Fixtures, TestCase):
         response = self.client.get(
             reverse("serviceops", args=[self.app.pk]), {"incident": current.pk}
         )
-        self.assertContains(response, "Around this incident")
+        self.assertContains(response, "Around the incident")
         self.assertContains(response, 'class="ops-map"')
         kinds = {item["kind"] for item in response.context["map"]["items"]}
         self.assertTrue({"incident", "component", "change", "precedent", "related"} <= kinds)

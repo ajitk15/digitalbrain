@@ -412,18 +412,37 @@ INSUFFICIENT_BELOW = 0.35
 LOW_BELOW = 0.55
 
 
+def precedent_match(reasons):
+    """How closely one precedent matches, 0 to 1: the scorer's own "match".
+
+    The incident page shows it beside each similar incident, so the figure a
+    reader sees there is the one the confidence score is built from.
+    """
+    return min(1.0, len(reasons) / 4)
+
+
+def change_timing(hours_before):
+    """How much a change's timing counts, 0 to 1: halved for every six hours
+    between it and the incident - the scorer's own "change timing"."""
+    return 2 ** (-hours_before / 6)
+
+
 def _score(pack, hypotheses):
     """Provisional bands; no calibrated probabilities or unsupported High band."""
     kinds = {row["kind"] for row in pack}
     cited = {citation["id"] for item in hypotheses for citation in item["citations"]}
     supporting = [row for row in pack if row["id"] in cited]
     precedents = [row for row in supporting if row["kind"] == "precedent"]
-    match = min(1.0, max((len(row["reasons"]) for row in precedents), default=0) / 4)
+    match = max((precedent_match(row["reasons"]) for row in precedents), default=0)
     codes = [row.get("close_code") for row in precedents if row.get("close_code")]
     agreement = max((codes.count(code) / len(codes) for code in codes), default=0)
     coverage = min(1.0, len(cited) / max(1, len(hypotheses)))
     change = max(
-        (2 ** (-row.get("hours_before", 48) / 6) for row in supporting if row["kind"] == "change"),
+        (
+            change_timing(row.get("hours_before", 48))
+            for row in supporting
+            if row["kind"] == "change"
+        ),
         default=0.0,
     )
     # A cause confirmed on this incident counts fully; one confirmed on a

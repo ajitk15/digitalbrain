@@ -1482,6 +1482,25 @@ class LiveProgressTests(BrowserTestCase):
         self.assertIn("Run #1", self.section.inner_text())
         self.assertNoScriptErrors()
 
+    def test_the_finished_run_opens_on_its_analysis_and_the_summary_follows(self):
+        """Both live parts are swapped: the run card, open on its root cause
+        analysis, and the latest-triage panel beside the incident. The card is a
+        native fold, so it closes with no script of its own."""
+        self.open_run()
+        latest = self.page.locator('[data-live="triage-latest"]')
+        self.assertIn("Working", latest.inner_text())
+        self.finish_run()
+        self.finished()
+        self.page.locator('[data-live="triage-latest"] .confidence-ring').wait_for()
+        self.assertSamePage()
+        card = self.page.locator("details.run-card#run-1")
+        self.assertIsNotNone(card.get_attribute("open"))
+        self.assertIn("Root cause analysis", card.inner_text())
+        self.assertIn("Historical events", card.inner_text())
+        card.locator("summary.run-summary").click()
+        self.page.locator("details.run-card#run-1:not([open])").wait_for()
+        self.assertNoScriptErrors()
+
     def test_a_dropped_connection_is_said_and_then_recovered_from(self):
         page_url = f"{self.live_server_url}{reverse('serviceops', args=[self.app.pk])}**"
         failures = []

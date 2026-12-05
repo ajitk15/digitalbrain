@@ -1,0 +1,18 @@
+{% load icons %}{% load agent_badges %}{% comment %}One triage run on the incident page, as a fold. `item` is `serviceops.incident_runs`' row; `first` marks the newest, the only one whose automations offer a simulated run, so the page has one such button per automation. The run Latest triage summarises does not repeat its headline and confidence in its own header.{% endcomment %}{% with r=item.run outcome=item.outcome %}
+<details class="run-card{% if outcome %} outcome-{{ outcome.band }}{% endif %}" id="run-{{ r.number }}"{% if item.open %} open{% endif %}>
+  <summary class="run-summary">
+    <span class="run-number">Run #{{ r.number }}</span>
+    {% if outcome and latest.run.pk == r.pk %}<span class="run-headline run-headline-latest">The latest triage</span>{% else %}<span class="run-headline">{% if outcome.top %}{{ outcome.top.headline }}{% elif outcome %}No likely cause found{% elif item.run_live %}Working through the steps…{% elif r.status == 'failed' %}Stopped before an answer{% elif item.withheld %}Analysis withheld{% else %}No analysis{% endif %}</span>{% endif %}
+    <span class="run-meta">{{ item.model_label }}{% if item.agent_calls %} · Agent, {{ item.agent_calls }} step{{ item.agent_calls|pluralize }}{% endif %} · {{ r.requested_by.username }} · <time datetime="{{ r.created_at|date:'c' }}" data-local>{{ r.created_at|date:"M d, H:i" }} UTC</time></span>
+    {% if outcome and latest.run.pk == r.pk %}{% elif outcome %}<span class="run-confidence confidence-{{ outcome.band }}" title="How strongly the evidence supports the run's ideas, out of 100">Confidence <strong>{{ outcome.value }}</strong> · {{ outcome.label }}</span>{% else %}{% include "_run_state.html" with r=r count=item.hypotheses|length %}{% endif %}
+  </summary>
+  <div class="run-body">
+    {% if item.run_live or r.status == 'failed' %}{% include "_triage_steps.html" with run=r compact=True %}{% endif %}
+    {% if item.run_live %}<p class="muted triage-live"><span class="spinner" aria-hidden="true"></span>Working through the steps — this updates on its own. <a href="?incident={{ selected.pk }}&amp;run={{ r.pk }}">Refresh</a></p>{% endif %}
+    {% if r.status == 'failed' %}<p class="notice notice-error">{{ r.error }}</p>{% endif %}
+    {% if item.withheld %}<p class="notice">{{ item.withheld }} Its analysis is withheld rather than shown with a quote that no longer holds. Triage again for a current one.</p>{% endif %}
+    {% if item.record %}{% include "_triage_record.html" with record=item.record outcome=outcome run=r notes=item.notes %}{% endif %}
+    <p class="run-links"><a href="{% url 'serviceops-run' application.pk r.pk %}" data-modal>{% icon "info" 13 %}Run details</a>{% agent_tag application "triage" item.agent_calls %}</p>
+  </div>
+</details>
+{% endwith %}

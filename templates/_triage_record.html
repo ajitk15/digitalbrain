@@ -1,0 +1,62 @@
+{% load icons source_logos %}{% comment %}One finished run's root cause analysis (`triage_record.record`): the problem statement, then the root cause - the AI's first idea, verified quote by quote - with the historical events, workaround and permanent fix under it, then the automations that fit, each scored. Everything but the ideas is read by rules from records already kept; nothing repeats the incident card.{% endcomment %}
+<div class="rca">
+  <h3 class="rca-title">Root cause analysis</h3>
+
+  <section class="rca-part">
+    <h4 class="rca-heading">Problem statement</h4>
+    <ul class="rca-points">{% for lead, text, quote in record.problem %}<li><strong>{{ lead }}</strong> {{ text }}{% if quote %} <q>{{ quote }}</q>{% endif %}</li>{% endfor %}</ul>
+  </section>
+
+  <section class="rca-part rca-cause outcome-{{ outcome.band }}">
+    <div class="rca-cause-head"><h4 class="rca-heading">Root cause</h4>
+      {% with hypothesis=record.root_cause %}{% if hypothesis %}<span class="idea-confidence confidence-{{ hypothesis.confidence_band }}" title="How strongly the evidence this idea quotes supports it, out of 100. It rates the evidence, not the chance the idea is right."><progress value="{{ hypothesis.confidence }}" max="100" aria-label="Confidence {{ hypothesis.confidence }} of 100"></progress><span class="idea-score"><strong>{{ hypothesis.confidence }}</strong>/100</span><span class="idea-band">{{ hypothesis.confidence_label }}</span></span>{% endif %}{% endwith %}
+    </div>
+    {% with hypothesis=record.root_cause %}{% if hypothesis %}
+    {% if latest.run.pk == run.pk %}<p class="rca-cause-title">{{ hypothesis.headline }}</p>{% endif %}
+    <ul class="rca-points">
+      <li><strong>What happened.</strong> {{ hypothesis.statement }}</li>
+      <li><strong>Check first.</strong> {{ hypothesis.next_step }}</li>
+      {% if hypothesis.counter_evidence %}<li><strong>What would prove it wrong.</strong> {{ hypothesis.counter_evidence }}</li>{% endif %}
+    </ul>
+    <h5 class="rca-subheading">Evidence · {{ hypothesis.labelled_citations|length }} verified quote{{ hypothesis.labelled_citations|length|pluralize }}</h5>
+    <ul class="citations">{% for citation in hypothesis.labelled_citations %}<li><a href="{% url 'knowledge-detail' application.pk citation.id %}" data-modal>{% source_logo citation.system %}{% if citation.number %}<strong>{{ citation.number }}</strong> · {% endif %}{{ citation.title }}</a><q>{{ citation.quote }}</q></li>{% endfor %}</ul>
+    {% include "_triage_verdicts.html" with skip=record.fix.verdict_id %}{% include "_triage_assess.html" %}
+    {% endif %}{% endwith %}
+    {% if not record.root_cause %}<ul class="rca-points"><li><strong>No likely cause found.</strong> The evidence was not strong enough for the AI to suggest one.</li><li><strong>What to do.</strong> Read the historical events below and the evidence around the incident, and investigate by hand.</li></ul>{% endif %}
+    {% if record.others %}<h5 class="rca-subheading">Other causes considered</h5>
+    {% if outcome.order_note %}<p class="muted rca-note">The AI orders causes by what best explains the incident; each score rates only the evidence behind it, so a later cause can score higher.</p>{% endif %}
+    <div class="rca-others">{% for hypothesis in record.others %}<details class="rca-other"><summary><span class="hypothesis-rank">{{ hypothesis.rank }}</span><span class="rca-other-title">{{ hypothesis.headline }}</span><span class="idea-confidence confidence-{{ hypothesis.confidence_band }}"><span class="idea-score"><strong>{{ hypothesis.confidence }}</strong>/100</span><span class="idea-band">{{ hypothesis.confidence_label }}</span></span></summary>
+      <ul class="rca-points"><li><strong>What happened.</strong> {{ hypothesis.statement }}</li><li><strong>Check first.</strong> {{ hypothesis.next_step }}</li>{% if hypothesis.counter_evidence %}<li><strong>What would prove it wrong.</strong> {{ hypothesis.counter_evidence }}</li>{% endif %}</ul>
+      <ul class="citations">{% for citation in hypothesis.labelled_citations %}<li><a href="{% url 'knowledge-detail' application.pk citation.id %}" data-modal>{% source_logo citation.system %}{% if citation.number %}<strong>{{ citation.number }}</strong> · {% endif %}{{ citation.title }}</a><q>{{ citation.quote }}</q></li>{% endfor %}</ul>
+      {% include "_triage_verdicts.html" with skip=record.fix.verdict_id %}{% include "_triage_assess.html" %}
+    </details>{% endfor %}</div>{% endif %}
+
+    <div class="rca-grid">
+      <section class="rca-box">
+        <h4 class="rca-heading">Historical events</h4>
+        <ul class="rca-points">{% for event in record.history %}<li><strong>{% if event.at %}<time datetime="{{ event.at|date:'c' }}" data-local>{{ event.at|date:"M d, H:i" }} UTC</time>{% elif event.raw %}{{ event.raw }}{% endif %}{% if event.at or event.raw %} · {% endif %}{% if event.id %}<a href="{% url 'knowledge-detail' application.pk event.id %}" data-modal>{% source_logo event.system %}{{ event.number|default:event.title }}</a>{% else %}{{ event.title }}{% endif %}.</strong> {{ event.what }}{% if event.chip %} <span class="around-chip tone-{{ event.tone }}">{{ event.chip }}</span>{% endif %}</li>{% endfor %}</ul>
+      </section>
+      <section class="rca-box">
+        <h4 class="rca-heading">Workaround</h4>
+        <ul class="rca-points">{% if record.workaround %}<li><strong>What worked last time.</strong> <a href="{% url 'knowledge-detail' application.pk record.workaround.id %}" data-modal>{% source_logo record.workaround.system %}{{ record.workaround.number|default:record.workaround.title }}</a>, a similar incident, {% if record.workaround.text %}was closed with this note{% if record.workaround.quoted %}, less what is quoted as evidence above{% endif %}: <q>{{ record.workaround.text }}</q>{% else %}was closed with the note quoted as evidence above.{% endif %}</li><li><strong>Before using it.</strong> Check it applies here: it is a similar incident's resolution, not a diagnosis of this one.</li>{% else %}<li><strong>None known.</strong> No similar resolved incident records how it was restored.</li>{% endif %}</ul>
+      </section>
+      <section class="rca-box">
+        <h4 class="rca-heading">Permanent fix</h4>
+        <ul class="rca-points">{% if record.fix.id %}<li><strong>Confirmed cause.</strong> <a href="{% url 'knowledge-detail' application.pk record.fix.id %}" data-modal>{% source_logo record.fix.system %}{% if record.fix.number %}{{ record.fix.number }} · {% endif %}{{ record.fix.title }}</a>, recorded by {{ record.fix.by }} on <time datetime="{{ record.fix.at|date:'c' }}" data-local>{{ record.fix.at|date:"M d" }}</time>{% if not record.fix.on_root %} on “{{ record.fix.idea }}”, another cause considered{% endif %}.{% include "_triage_fix_withdraw.html" %}</li>{% if record.fix.note %}<li><strong>What they found.</strong> {{ record.fix.note }}</li>{% endif %}<li><strong>Next time.</strong> The next incident like this one sees this cause first.</li>{% elif record.fix %}<li><strong>Marked {{ record.fix.label|lower }}.</strong> {{ record.fix.by }} recorded {% if record.fix.on_root %}the root cause above{% else %}“{{ record.fix.idea }}”, another cause considered,{% endif %} as {{ record.fix.label|lower }} on <time datetime="{{ record.fix.at|date:'c' }}" data-local>{{ record.fix.at|date:"M d" }}</time>.{% include "_triage_fix_withdraw.html" %}</li>{% if record.fix.note %}<li><strong>What they found.</strong> {{ record.fix.note }}</li>{% endif %}{% if record.caused_by_change %}<li><strong>ServiceNow names a cause.</strong> It records this incident as caused by {{ record.caused_by_change }}.</li>{% endif %}{% if record.fix.note %}<li><strong>Not linked to a record.</strong> The note says what they found, but only a record chosen as the actual cause is shown first to the next incident like this one.</li>{% else %}<li><strong>Cause not named yet.</strong> Naming the actual cause on the idea shows it first to the next incident like this one.</li>{% endif %}{% elif record.caused_by_change %}<li><strong>ServiceNow names a cause.</strong> It records this incident as caused by {{ record.caused_by_change }}.</li><li><strong>Not confirmed here yet.</strong> Record the outcome on the cause that helped.</li>{% else %}<li><strong>Not recorded yet.</strong> The AI does not propose fixes: this is filled in when someone records the actual cause on the idea that helped.</li><li><strong>Why it matters.</strong> A recorded cause is shown first to the next incident like this one.</li>{% endif %}</ul>
+      </section>
+    </div>
+    {% if outcome %}<details class="info-note outcome-about"><summary>{% icon "info" 12 %}What the confidence means</summary><p>A score out of 100 for how strongly the evidence supports the ideas: how closely past incidents match, whether they were closed the same way, how recent a change was, and whether every idea is backed by a verified quote. Under 35 no ideas are shown; under 55 it is low; above that, medium. <a href="{% url 'serviceops-run' application.pk run.pk %}" data-modal>See how this score was reached</a>.</p>{% if notes %}<ul>{% for note in notes %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}</details>{% endif %}
+  </section>
+
+  <section class="rca-part rca-automations"{% if first %} id="automations"{% endif %}>
+    <div class="rca-cause-head"><h4 class="rca-heading">Suggested automations{% if record.automations %} · {{ record.automations|length }}{% endif %}</h4><span class="muted rca-note">Scored by how they fit this incident. Nothing runs without a person{% if first and grant.role != 'viewer' %}; a simulated run sends nothing{% endif %}.</span></div>
+    {% if record.automations %}<ul class="automation-list">{% for automation in record.automations %}<li class="automation-item">
+      <div class="automation-what"><a href="{% url 'knowledge-detail' application.pk automation.id %}" data-modal>{% source_logo automation.system %}{{ automation.title }}</a>
+        <ul class="rca-points">{% for reason in automation.reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>
+      <div class="automation-score"><span class="idea-confidence confidence-{{ automation.band }}" title="How well it fits this incident, out of 100: 50 for resolving a similar incident, 35 for remediating a symptom it shows, 25 for being named in an article that applies, 15 for targeting its component or service."><progress value="{{ automation.fit }}" max="100" aria-label="Fit {{ automation.fit }} of 100"></progress><span class="idea-score"><strong>{{ automation.fit }}</strong>/100</span><span class="idea-band">{{ automation.label }}</span></span>
+        {% if first and grant.role != 'viewer' %}<form method="post" action="{% url 'serviceops-automation-simulate' application.pk automation.id %}">{% csrf_token %}<input type="hidden" name="incident" value="{{ selected.pk }}"><button type="submit" class="link-button">{% icon "play" 12 %}Simulate run</button></form>{% endif %}</div>
+    </li>{% endfor %}</ul>
+    {% else %}<ul class="rca-points"><li><strong>None fits.</strong> No automation resolved a similar incident, treats a symptom this one shows or is named in an article that applies.</li></ul>{% endif %}
+    {% if first and automation_runs %}<details class="automation-history"><summary>Simulated automation runs for this incident ({{ automation_runs|length }})</summary><ul>{% for item in automation_runs %}<li><strong>{{ item.automation.title }}</strong> · {{ item.requested_by.username }} · <time datetime="{{ item.created_at|date:'c' }}" data-local>{{ item.created_at|date:"M d, H:i" }} UTC</time><small>{{ item.outcome }}</small></li>{% endfor %}</ul></details>{% endif %}
+  </section>
+</div>

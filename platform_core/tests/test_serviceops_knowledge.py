@@ -407,12 +407,33 @@ class SimulatedRunTests(KnowledgeGraphFixtures, TestCase):
         self.assertFalse(AutomationRun.objects.exists())
 
     def test_the_incident_page_offers_it_and_lists_what_was_simulated(self):
+        """Before a triage the automation is in Around the incident, scored by its
+        fit; a run lists it under Suggested automations, where the newest run
+        offers a simulated run."""
+        from django.utils import timezone
+
+        from platform_core.models import TriageRun
+
         page = self.client.get(reverse("serviceops", args=[self.app.pk]),
                                {"incident": str(self.current.pk)})
-        self.assertContains(page, "Automations that may help")
-        self.assertContains(page, "Simulated runs only")
+        self.assertContains(page, "Restart export worker")
+        self.assertContains(page, "Fit ")
+        self.assertNotContains(page, self.url)
+        TriageRun.objects.create(
+            application=self.app, incident=self.current, requested_by=self.owner,
+            status="evidence", number=1, incident_digest=self.current.digest, pack_digest="p",
+            evidence=[{"id": str(self.tool.pk), "kind": "automation", "title": self.tool.title,
+                       "excerpt": self.tool.content[:40], "digest": self.tool.digest,
+                       "reasons": ["remediates timeout", "targets carepath-api-green"],
+                       "path": "", "as_of": timezone.now().isoformat()}],
+        )
+        page = self.client.get(reverse("serviceops", args=[self.app.pk]),
+                               {"incident": str(self.current.pk)})
+        self.assertContains(page, "Suggested automations · 1")
+        self.assertContains(page, "It remediates timeout, a symptom this incident shows.")
+        self.assertContains(page, 'aria-label="Fit 50 of 100"')
         self.assertContains(page, self.url)
         self.client.post(self.url, {"incident": str(self.current.pk)})
         page = self.client.get(reverse("serviceops", args=[self.app.pk]),
                                {"incident": str(self.current.pk)})
-        self.assertContains(page, "Simulated runs for this incident (1)")
+        self.assertContains(page, "Simulated automation runs for this incident (1)")

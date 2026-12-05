@@ -17,7 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import agent_catalog, sorting, usage_surface
+from . import agent_catalog, sorting, source_systems, triage_record, usage_surface
 from .models import (
     AutomationRun,
     Connector,
@@ -643,7 +643,12 @@ def labelled_hypotheses(app, run):
         number = fields.get("Number", "")
         labels[str(entry.pk)] = (number, entry.title)
     from .serviceops_triage import BAND_LABELS, idea_confidence
+    from .triage_record import records, run_undone
 
+    found = records(app, [row["id"] for row in run.evidence or []])
+    undone = run_undone(app, run, found) if hypotheses else {}
+    numbers = {key: value[0] for key, value in found.items()}
+    finding_titles = {key: value[1] for key, value in found.items()}
     for item in hypotheses:
         item.confidence, item.confidence_band = idea_confidence(run, item.citations)
         item.confidence_label = BAND_LABELS.get(item.confidence_band, "")
@@ -662,13 +667,21 @@ def labelled_hypotheses(app, run):
             for citation in item.citations
         ]
         # What the verdict form offers as "the actual cause": the records this
-        # idea cited, once each, never the incident itself.
+        # idea cited, once each, never the incident itself - and a change the
+        # rules found removing a similar incident's fix, which an idea may not
+        # have cited (`triage_record.run_undone`, checked again on POST).
         seen = {str(run.incident_id)}
         item.cause_choices = []
         for citation in item.labelled_citations:
             if citation["id"] not in seen:
                 seen.add(citation["id"])
                 item.cause_choices.append(citation)
+        for change_id, finding in undone.items():
+            if change_id not in seen:
+                item.cause_choices.append(
+                    {"id": change_id, "number": numbers.get(change_id, ""),
+                     "title": finding_titles.get(change_id, "Change"), "undoes": finding}
+                )
     return hypotheses
 
 
@@ -841,11 +854,14 @@ def serviceops(request, pk):
         raise Http404
     fields, description = fields_and_description(selected)
     from .ops_graph import neighbourhood, neighbourhood_map
+    from .serviceops_triage import _date
 
     # The same walk triage makes, so the page shows exactly what a run would use.
     walk = neighbourhood(app, selected)
     drawn_map = neighbourhood_map(walk)
     run = pick_run(app, selected, request.GET.get("run", ""), request.user)
+    runs = incident_runs(app, selected, fields, request.user, opened=run)
+    around = triage_record.around(app, walk)
     return render(
         request,
         "serviceops_incident.html",
@@ -857,6 +873,9 @@ def serviceops(request, pk):
             "personal_row": {"personal": personal(selected), "entry": selected},
             "fields": fields,
             "priority_tone": priority_tone(fields.get("Priority")),
+            "assignment_group": fields.get("Assignment group", ""),
+            # ServiceNow's stored UTC time, drawn in the reader's own time zone.
+            "opened_at": _date(fields.get("Opened")),
             "number": fields.get("Number", ""),
             "state": fields.get("State") or fields.get("Status", ""),
             "description": description,
@@ -877,9 +896,57 @@ def serviceops(request, pk):
             "typical_cost": typical_cost(app),
             "agent_tools": triage_uses_agent(),
             **run_context(app, run),
+            "runs": runs,
+            "latest": next((item for item in runs if item["outcome"]), None),
+            "around": around,
+            # The systems this page's records came from, connectors first, for the
+            # logos beside Around the incident's heading.
+            "around_systems": source_systems.present(
+                item.get("system")
+                for group in around
+                for item in group["shown"] + group["more"]
+            ),
+            "source_system": source_systems.for_entries(app, [selected.pk]).get(str(selected.pk)),
             "run_count": TriageRun.objects.filter(application=app, incident=selected).count(),
         },
     )
+
+
+def incident_runs(app, incident, fields, viewer, opened=None):
+    """The incident's latest runs, newest first, each with its ITIL record.
+
+    Each is checked as `pick_run` checks one: a run made for an earlier version
+    of the incident, or whose evidence no longer holds for `viewer`, keeps its
+    header and steps and withholds its analysis, saying why. `opened` is the run
+    the page was asked for (or the newest), drawn open; the others are folded.
+    """
+    from .serviceops_triage import run_still_verified
+
+    runs = list(
+        TriageRun.objects.filter(application=app, incident=incident)
+        .select_related("requested_by")
+        .order_by("-number")[: triage_record.RUNS_SHOWN]
+    )
+    if opened is not None and all(item.pk != opened.pk for item in runs):
+        runs = [opened] + runs[: triage_record.RUNS_SHOWN - 1]
+    open_pk = opened.pk if opened is not None else (runs[0].pk if runs else None)
+    shown = []
+    for item in runs:
+        withheld = ""
+        if item.incident_digest != incident.digest:
+            withheld = "This run was made for an earlier version of the incident."
+        elif item.status in FINISHED and not run_still_verified(item, viewer):
+            withheld = "A source this run quoted has changed or is no longer available to you."
+        context = run_context(app, item, verified_brief=not withheld)
+        context["withheld"] = withheld
+        context["open"] = item.pk == open_pk
+        context["record"] = (
+            triage_record.record(app, item, context["hypotheses"], fields)
+            if context["outcome"]
+            else None
+        )
+        shown.append(context)
+    return shown
 
 
 #: The incident map's key, in the order a reader meets the rings.
@@ -1200,6 +1267,16 @@ def triage_verdict(request, pk, hypothesis_id):
         # still verifying. The id never widens scope - a foreign or retired one
         # reads as "not found".
         quotes = {citation["id"]: citation["quote"] for citation in hypothesis.citations}
+        if chosen not in quotes and chosen != str(run.incident_id):
+            # The one cause an idea need not have cited: a change of this run's
+            # evidence whose own words remove a similar incident's fix, found
+            # again now by the same rule the page used (`run_undone`). Its
+            # quote is that sentence of the change, as it stands.
+            from .triage_record import run_undone
+
+            finding = run_undone(app, run).get(chosen)
+            if finding:
+                quotes[chosen] = finding["removes"]
         if chosen not in quotes or chosen == str(run.incident_id):
             raise Http404
         cause = KnowledgeEntry.objects.filter(pk=chosen, application=app, active=True).first()

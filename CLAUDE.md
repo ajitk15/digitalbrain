@@ -2112,7 +2112,14 @@ launcher would replace that function's body and keep its checks and audit row.
 evidence pack both use it, so they cannot disagree, and `score_pair` / `same_event` are the one
 definition of "similar" and "same event" for the page, triage, replay and the graph. The only
 edge a person makes is `confirmed` (a verdict's actual cause, chosen from the idea's own
-citations); a rebuild never touches it, and withdrawing the verdict deletes it.
+citations); a rebuild never touches it, and withdrawing the verdict deletes it. **One cause
+an idea need not cite, deliberately**: a change of the run's own evidence whose words remove
+what a similar incident was closed with (`triage_record.undone_fixes`/`run_undone`, by rule -
+a sentence naming the precedent's number or a reference in its close note beside a removing
+word, none denying it). The page says it first ("A change may undo the last fix"), the cause
+picker offers it labelled so, and the verdict accepts it only when `run_undone` finds it again
+on the records as they stand, its quote that sentence of the change. A model that never cited
+the change used to leave the engineer only a note, which no later incident is shown.
 
 ## Chat shape
 
