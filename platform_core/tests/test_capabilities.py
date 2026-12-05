@@ -335,11 +335,11 @@ class TaggingTests(CapabilityFixture):
 
     def test_the_quality_tab_shows_coverage_only_for_a_mapped_application(self):
         url = reverse("graph", args=[self.app.pk]) + "?tab=quality"
-        self.assertNotContains(self.client.get(url), "Capability coverage")
+        self.assertNotContains(self.client.get(url), "Knowledge by business capability")
         self.map(self.care)
         self.entry("Consent management", "Text.")
         rebuild(self.app.pk)
-        self.assertContains(self.client.get(url), "Capability coverage")
+        self.assertContains(self.client.get(url), "Knowledge by business capability")
 
 
 class RankingTests(CapabilityFixture):

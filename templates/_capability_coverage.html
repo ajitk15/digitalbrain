@@ -1,0 +1,26 @@
+{% load icons %}{% comment %}capabilities.bars over capabilities.coverage: per capability this application serves, its sources by who tagged them, on one scale so rows compare, and how often AI named it in the published version. A capability with no source is flagged: questions about it have nothing to cite.{% endcomment %}
+<section class="quality-section quality-panel" id="capability-coverage" aria-labelledby="capability-coverage-title">
+  <div class="quality-section-head">
+    <div><h3 id="capability-coverage-title">Knowledge by business capability</h3><p>Sources behind each capability this application serves. A capability with none can't be answered from here.</p></div>
+    {% if grant.role == 'owner' %}<a href="{% url 'application-capabilities' application.pk %}">Business capabilities {% icon 'arrow-right' 14 %}</a>{% endif %}
+  </div>
+  <div class="table-wrap">
+    <table class="capability-bars">
+      <thead><tr><th scope="col">Capability</th><th scope="col">Sources, by who tagged them</th><th scope="col" class="num">Sources</th><th scope="col" class="num" title="Times AI named the capability as a thing in the published version">In the graph</th></tr></thead>
+      <tbody>
+        {% for bar in capability_coverage %}<tr>
+          <th scope="row"><span class="capability-level">L{{ bar.row.node.level }}</span>{{ bar.row.path }}</th>
+          <td>{% if bar.row.total %}<div class="band-bar capability-bar" role="img" aria-label="{{ bar.row.person }} set by a person, {{ bar.row.rule }} by rule, {{ bar.row.application }} as the application's only capability"><span class="band band-person pct-{{ bar.person }}"></span><span class="band band-rule pct-{{ bar.rule }}"></span><span class="band band-only pct-{{ bar.application }}"></span></div>{% else %}<span class="quality-status quality-status-poor">{% icon 'error' 14 %}No sources: nothing to cite</span>{% endif %}</td>
+          <td class="num">{{ bar.row.total }}</td>
+          <td class="num">{{ bar.row.entities }}</td>
+        </tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <ul class="band-legend">
+    <li><span class="swatch swatch-person"></span>Set by a person</li>
+    <li><span class="swatch swatch-rule"></span>By rule, from its title and headings</li>
+    <li><span class="swatch swatch-only"></span>The application's only capability</li>
+    <li>In the graph: times AI named it as a thing in the published version</li>
+  </ul>
+</section>

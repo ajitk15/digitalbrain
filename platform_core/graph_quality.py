@@ -182,7 +182,15 @@ def themes(nodes, edges):
         }
         for rank, (label, members) in enumerate(found, start=1)
     ]
-    return {"count": len(rows), "rows": rows[:THEMES_SHOWN]}
+    # A theme inside one source says what the source chart already says; one
+    # that spans sources is what joins them, so the Quality tab lists those.
+    joining = [row for row in rows if row["documents"] > 1]
+    return {
+        "count": len(rows),
+        "rows": rows[:THEMES_SHOWN],
+        "joining": joining[:THEMES_SHOWN],
+        "single": len(rows) - len(joining),
+    }
 
 
 def node_themes(data):
@@ -270,58 +278,123 @@ def health_report(data, quality):
 GOOD_AT = 90
 FAIR_AT = 60
 
+#: The word each tone is said with, beside its icon: never colour alone.
+STATUS = {
+    "good": "On track",
+    "fair": "Room to improve",
+    "poor": "Needs attention",
+    "none": "Not measured",
+}
+#: The verdict's own words, which weigh every check rather than one.
+VERDICT = {
+    "good": "In good shape",
+    "fair": "Room to improve",
+    "poor": "Needs attention",
+    "none": "Not enough to judge",
+}
+
 
 def _tone(percent):
     return "good" if percent >= GOOD_AT else "fair" if percent >= FAIR_AT else "poor"
 
 
-def at_a_glance(health, quality, source_count, benchmark=None):
-    """The four headline answers the Quality tab opens with, in plain words.
+def _plural(count, word, plural=None):
+    return f"{count} {word if count == 1 else plural or word + 's'}"
 
-    Each is a question a reader actually has, one number, a bar and one line
-    saying what it means - the detail stays in the tiles below. Nothing new is
-    measured: every figure is one the panel already reported, gathered here.
+
+def at_a_glance(health, quality, source_count, benchmark=None):
+    """The five checks the Quality tab opens with, each a figure, a bar and a line.
+
+    The line says what the check means, never the finding again: the figure
+    is the finding, and the next steps say what to do about it. Nothing new is
+    measured - every figure is one the stored graph or its run report holds.
     `benchmark` is this version's latest BenchmarkRun, or None if unscored.
     """
     processed = quality.get("processed_sources") or 0
     total = max(source_count or 0, processed)
     read = _percent(processed, total)
-    connected = round(100 - health["orphan_percent"], 1)
+    largest = health.get("largest_percent", 0)
+    pieces = health.get("components", 0)
+    shared = health.get("cross_document", 0)
+    orphans = health.get("orphan_percent", 0)
     cards = [
         {
             "key": "sources",
-            "question": "Sources in the graph",
-            "figure": f"{processed} of {total}",
+            "question": "Sources read",
+            "figure": f"{processed}",
+            "unit": f"of {total}",
             "percent": read,
             "tone": _tone(read),
-            "meaning": "Every source is read."
-            if processed >= total
-            else f"{total - processed} not read yet.",
+            "meaning": "A source left out can never be cited.",
         },
         {
             "key": "evidence",
-            "question": "Links backed by a quote",
+            "question": "Links that quote their source",
             "figure": f"{health['evidence_percent']:g}%",
+            "unit": f"{health.get('evidenced_edges', 0)} of {health.get('edges', 0)}",
             "percent": health["evidence_percent"],
             "tone": _tone(health["evidence_percent"]),
+            "meaning": "Only quoted links can be cited in an answer.",
+        }
+        if health.get("edges", 1)
+        # No link at all is nothing to judge, never "0% quoted".
+        else {
+            "key": "evidence", "question": "Links that quote their source",
+            "figure": "No links", "unit": "", "percent": None, "tone": "none",
             "meaning": "Only quoted links can be cited in an answer.",
         },
         {
             "key": "connected",
-            "question": "Nodes that connect",
-            "figure": f"{connected:g}%",
-            "percent": connected,
-            "tone": _tone(connected),
-            "meaning": "Isolated nodes never help an answer.",
+            "question": "Joined into one piece",
+            "figure": f"{largest:g}%",
+            "unit": "of nodes",
+            "percent": largest,
+            "tone": _tone(largest),
+            "meaning": " · ".join(
+                [
+                    _plural(pieces, "piece"),
+                    f"{_plural(shared, 'value')} shared between documents",
+                    "none unconnected" if not orphans else f"{orphans:g}% unconnected",
+                ]
+            ),
         },
     ]
+    kept = quality.get("semantic_relationships")
+    proposed = (kept or 0) + (quality.get("rejected_relationships") or 0)
+    if kept is None:
+        cards.append(
+            {
+                "key": "ai", "question": "AI proposals kept", "figure": "Not used",
+                "unit": "", "percent": None, "tone": "none",
+                "meaning": "Built from the sources' structure alone.",
+            }
+        )
+    elif not proposed:
+        cards.append(
+            {
+                "key": "ai", "question": "AI proposals kept", "figure": "None",
+                "unit": "proposed", "percent": None, "tone": "none",
+                "meaning": "AI read its sources and proposed no relationships.",
+            }
+        )
+    else:
+        kept_percent = _percent(kept, proposed)
+        cards.append(
+            {
+                "key": "ai", "question": "AI proposals kept", "figure": f"{kept}",
+                "unit": f"of {proposed}", "percent": kept_percent,
+                "tone": _tone(kept_percent),
+                "meaning": "Kept only when its quote is found in the source.",
+            }
+        )
     if benchmark and benchmark.questions:
         found = _percent(benchmark.found, benchmark.questions)
         cards.append(
             {
                 "key": "retrieval",
-                "question": "Finds the right source",
-                "figure": f"{benchmark.found} of {benchmark.questions}",
+                "question": "Answers find the right source",
+                "figure": f"{benchmark.found}",
+                "unit": f"of {benchmark.questions}",
                 "percent": found,
                 "tone": _tone(found),
                 "meaning": "Test questions that cite the source they should.",
@@ -332,121 +405,353 @@ def at_a_glance(health, quality, source_count, benchmark=None):
         cards.append(
             {
                 "key": "retrieval",
-                "question": "Finds the right source",
+                "question": "Answers find the right source",
                 "figure": "Not measured",
+                "unit": "",
                 "percent": None,
                 "tone": "none",
-                "meaning": "Add test questions to measure it.",
+                "meaning": "Scored on your test questions, free.",
             }
+        )
+    for card in cards:
+        card["status"] = STATUS[card["tone"]]
+        card["percent_class"] = (
+            min(100, max(0, round(card["percent"]))) if card["percent"] is not None else None
         )
     return cards
 
 
+def _sentence(clauses):
+    """Clauses joined into one sentence: "a", "a and b", "a, b and c"."""
+    if not clauses:
+        return ""
+    text = clauses[0] if len(clauses) == 1 else ", ".join(clauses[:-1]) + " and " + clauses[-1]
+    return text[0].upper() + text[1:] + "."
+
+
 def quality_overview(health, cards, quality=None):
-    """Prioritize existing signals without presenting structure as answer accuracy."""
+    """One verdict over every check, and what to do next in order of what helps answers most.
+
+    The headline weighs all five checks, so it can never say "healthy" above a
+    check that is not; its sentence carries no figure, since the checks show
+    them. Each step names the checks it moves and the screen that does it.
+    """
     if not health.get("nodes"):
         return {
             "title": "Start with your source material",
             "detail": "There is not enough graph data to assess quality yet.",
             "actions": [{
+                "key": "sources",
                 "title": "Add sources and generate a graph",
                 "detail": "Quality signals appear when the graph contains knowledge.",
                 "route": "documents", "label": "View sources", "tone": "none",
+                "affects": [],
             }],
-            "additional": 0, "tone": "none",
+            "more": [], "additional": 0, "tone": "none", "status": VERDICT["none"],
         }
     by_key = {card["key"]: card for card in cards}
     quality = quality or {}
-    actions = []
+
+    def tone(key):
+        return by_key.get(key, {}).get("tone", "none")
+
     unquoted = health.get("bands", {}).get("unquoted", 0)
-    if unquoted:
-        actions.append({
-            "title": f"{unquoted} links need source evidence",
-            "detail": "Unquoted links cannot support a cited answer.",
-            "route": "documents", "label": "Review sources", "tone": "poor",
-        })
     coverage = quality.get("coverage_percent")
-    incomplete = (
+    incomplete = bool(
         coverage is not None and coverage < 100
         and (quality.get("table_rows", 0) or quality.get("sections", 0))
     )
+    waiting = bool(quality.get("unread_windows") or quality.get("pending_sources"))
+    refused = quality.get("rejected_relationships") or 0
+    structure_sound = tone("sources") == "good" and tone("evidence") == "good"
+    question = {key: card["question"] for key, card in by_key.items()}
+
+    actions = []
+    if unquoted:
+        actions.append({
+            "key": "unquoted",
+            "title": "Fix the sources behind unquoted links",
+            "detail": "A link with no quote can't support a cited answer. Correct the "
+            "source, then generate the graph again.",
+            "route": "documents", "label": "Review sources", "tone": "poor",
+            "affects": [question.get("evidence")],
+        })
+    if tone("sources") in {"fair", "poor"}:
+        actions.append({
+            "key": "sources",
+            "title": "Bring the remaining sources into the graph",
+            "detail": "A source that failed to convert, or is still converting, is not read.",
+            "route": "documents", "label": "View sources", "tone": tone("sources"),
+            "affects": [question.get("sources")],
+        })
     if incomplete:
         actions.append({
-            "title": "Some source content was left out",
-            "detail": f"{coverage:g}% of source rows and sections are represented.",
-            "route": "documents", "label": "Review source coverage", "tone": "fair",
+            "key": "coverage",
+            "title": "Split very large sources",
+            "detail": "The limits on one source left some of its rows and sections out.",
+            "route": "documents", "label": "Review sources", "tone": "fair",
+            "affects": ["Detailed checks"],
         })
-    sources = by_key.get("sources", {})
-    if sources.get("percent") is not None and sources["percent"] < 100:
+    if refused and tone("ai") in {"fair", "poor"}:
         actions.append({
-            "title": "Bring the remaining sources into the graph",
-            "detail": sources["meaning"],
-            "route": "documents", "label": "View sources", "tone": "fair",
+            "key": "refused",
+            "title": "Find out why AI's proposals were refused",
+            "detail": "A proposal is dropped when its quote, or a name it joins, is not in "
+            "the source word for word. Another model may suit these sources better.",
+            "route": "ai-task", "route_arg": "graph_generation",
+            "label": "Graph generation settings", "tone": tone("ai"), "owner": True,
+            "affects": [question.get("ai")],
         })
-    retrieval = by_key.get("retrieval", {})
-    if retrieval.get("percent") is None:
+    if waiting:
         actions.append({
-            "title": "Measure how well answers find their sources",
-            "detail": "Retrieval has not been tested for this version.",
-            "route": "graph-benchmark", "label": "Add test questions", "tone": "none",
+            "key": "waiting",
+            "title": "Let AI read the sources it has not reached",
+            "detail": "The next AI run continues where this one stopped and reuses "
+            "everything already read, free.",
+            "route": "graph-generate", "modal": True, "paid": True, "writers": True,
+            "label": "Generate graph", "tone": "fair",
+            "affects": [question.get("connected"), question.get("ai")],
         })
-    elif retrieval["percent"] < GOOD_AT:
+    if tone("retrieval") == "none":
         actions.append({
+            "key": "questions",
+            "title": "Add test questions",
+            "detail": "A handful of questions, each with the source it should cite. "
+            "Every version is then scored on them.",
+            "route": "graph-benchmark", "modal": True,
+            "label": "Add test questions", "tone": "none",
+            "affects": [question.get("retrieval")],
+        })
+    elif tone("retrieval") in {"fair", "poor"}:
+        actions.append({
+            "key": "questions",
             "title": "Review the questions that missed their source",
-            "detail": f"{retrieval['figure']} test questions found the expected source.",
-            "route": "graph-benchmark", "label": "Review test results",
-            "tone": retrieval["tone"], "run": retrieval.get("run"),
+            "detail": "Each shows where the expected source ranked, if it was found at all.",
+            "route": "graph-benchmark", "modal": True, "run": by_key["retrieval"].get("run"),
+            "label": "See the questions", "tone": tone("retrieval"),
+            "affects": [question.get("retrieval")],
         })
-    if health.get("orphan_percent", 0) > ORPHAN_LIMIT:
+    if tone("connected") in {"fair", "poor"} or health.get("orphan_percent", 0) > ORPHAN_LIMIT:
         actions.append({
-            "title": f"Connect {health['orphans']} isolated nodes",
-            "detail": "These nodes have no relationships to other knowledge.",
-            "route": "graph", "label": "Explore graph", "tone": "fair",
+            "key": "pieces",
+            "title": "Join the separate pieces",
+            "detail": "Sources join where they share a reference or a value: spell shared "
+            "values the same way everywhere and reuse column headers.",
+            "route": "graph", "label": "Open the Map", "tone": tone("connected"),
+            "affects": [question.get("connected")],
         })
-    elif (
-        health.get("largest_percent", 100) < LARGEST_COMPONENT_FLOOR
-        or health.get("components", 0) > max(3, health["nodes"] // 20)
-    ):
-        actions.append({
-            "title": "Review disconnected clusters",
-            "detail": f"The largest cluster holds {health['largest_percent']:g}% of nodes.",
-            "route": "graph", "label": "Explore graph", "tone": "fair",
-        })
-    needs_review = any(action["tone"] in {"poor", "fair"} for action in actions)
-    if unquoted:
-        title = "Source evidence needs attention"
+
+    measured = [card["tone"] for card in cards if card["tone"] != "none"]
+    overall = "poor" if "poor" in measured else "fair" if "fair" in measured else "good"
+    if overall == "good" and (tone("retrieval") == "none" or incomplete):
+        overall = "fair"
+
+    if unquoted or tone("evidence") in {"fair", "poor"}:
+        title = "Some links can't be cited"
+    elif health.get("edges") == 0:
+        title = "Nothing is linked yet"
+    elif tone("sources") in {"fair", "poor"}:
+        title = "Some sources are not in the graph"
     elif incomplete:
-        title = "Source coverage is incomplete"
-    elif sources.get("percent") is not None and sources["percent"] < 100:
-        title = "Some sources are missing"
-    elif retrieval.get("percent") is not None and retrieval["percent"] < GOOD_AT:
-        title = "Retrieval needs attention"
-    elif needs_review:
-        title = "Connections need attention"
+        title = "Some source content was left out"
+    elif tone("retrieval") == "poor":
+        title = "Answers miss their sources"
+    elif tone("ai") == "poor" and structure_sound:
+        title = (
+            "Solid structure. AI has barely started."
+            if waiting
+            else "Solid structure. AI adds little."
+        )
+    elif tone("connected") == "poor":
+        title = "The knowledge is in separate pieces"
+    elif tone("retrieval") == "fair":
+        title = "Answers often miss their sources"
+    elif tone("ai") == "fair":
+        title = "AI adds less than it could"
+    elif tone("connected") == "fair":
+        title = "Some knowledge stands apart"
+    elif tone("retrieval") == "none":
+        title = "In good shape, but untested"
     else:
-        title = "Structure looks healthy"
+        title = "In good shape"
+
+    if unquoted:
+        first = "Some links carry no quote, so they can't be cited."
+    elif tone("sources") in {"fair", "poor"}:
+        first = "Some sources are not in the graph yet."
+    elif structure_sound:
+        first = "Everything in the graph can be cited."
+    else:
+        first = ""
+    clauses = []
+    if tone("ai") == "poor":
+        clauses.append("what AI adds on top is missing")
+    elif tone("ai") == "fair":
+        clauses.append("some of what AI proposed was refused")
+    retrieval_said = {
+        "none": "answers have not been tested yet",
+        "poor": "answers miss their expected source too often",
+        "fair": "answers sometimes miss their expected source",
+        "good": "answers find the source they should",
+    }
+    clauses.append(retrieval_said[tone("retrieval")])
+    detail = " ".join(part for part in (first, _sentence(clauses)) if part)
+
     return {
         "title": title,
-        "detail": "Measured signals, prioritized by impact."
-        if needs_review else "Source evidence and graph connections are in good shape.",
+        "detail": detail,
         "actions": actions[:3],
+        "more": actions[3:],
         "additional": max(len(actions) - 3, 0),
-        "tone": "fair" if needs_review else "good",
+        "tone": overall,
+        "status": VERDICT[overall],
     }
 
 
-#: Run notes the Quality tab already shows as a figure, so repeating them as a
-#: notice says the same thing twice. Older versions stored them, so they are
-#: recognised by their wording rather than stopped at the source.
+def ai_reading(quality):
+    """How far AI has read this version's sources, in windows: None when no AI ran.
+
+    A window is one stretch of one source read in one call; the next AI run
+    continues with the unread ones and reads nothing twice.
+    """
+    windows = quality.get("windows") or 0
+    if not windows or quality.get("semantic_relationships") is None:
+        return None
+    unread = min(quality.get("unread_windows") or 0, windows)
+    read = windows - unread
+    read_pct = round(100 * read / windows)
+    return {
+        "windows": windows,
+        "read": read,
+        "unread": unread,
+        "read_pct": read_pct,
+        "unread_pct": 100 - read_pct,
+    }
+
+
+#: The source chart's drawing box, in SVG user units; the SVG scales to its card.
+MAP_WIDTH, MAP_HEIGHT = 1000, 220
+#: Blocks drawn one by one; the rest are one block, so a large library stays legible.
+MAP_BLOCKS = 12
+#: Rough width of one character of a block's label, for cutting it to fit.
+MAP_CHARACTER = 7.2
+
+
+def _squarify(values, x, y, width, height):
+    """Rectangles for `values` (descending, summing to the box's area), squarified."""
+    rects = []
+    values = list(values)
+    while values:
+        short = min(width, height)
+        row = [values[0]]
+
+        def worst(items, short=short):
+            total = sum(items)
+            side = total / short
+            return max(max(side * side / v, v / (side * side)) for v in items if v)
+
+        index = 1
+        while index < len(values) and worst(row + [values[index]]) <= worst(row):
+            row.append(values[index])
+            index += 1
+        values = values[index:]
+        total = sum(row)
+        if width >= height:
+            column = total / height if height else 0
+            offset = y
+            for value in row:
+                step = value / column if column else 0
+                rects.append((x, offset, column, step))
+                offset += step
+            x, width = x + column, width - column
+        else:
+            band = total / width if width else 0
+            offset = x
+            for value in row:
+                step = value / band if band else 0
+                rects.append((offset, y, step, band))
+                offset += step
+            y, height = y + band, height - band
+    return rects
+
+
+def _fit(text, width):
+    room = max(int((width - 16) / MAP_CHARACTER), 0)
+    if len(text) <= room:
+        return text
+    return text[: max(room - 1, 0)].rstrip() + "…" if room > 3 else ""
+
+
+def source_map(documents):
+    """Each source as a block sized by its share of the graph's nodes, laid out as SVG.
+
+    The `MAP_BLOCKS` largest are drawn one by one and the rest as one block.
+    Shading follows rank in four steps of one hue (magnitude, not identity), and
+    each block keeps its full title for its tooltip and the list beside it.
+    """
+    shown = [row for row in documents if row.get("nodes")]
+    if not shown:
+        return None
+    blocks = [
+        {"title": row["title"], "percent": row["percent"], "nodes": row["nodes"],
+         "rest": False}
+        for row in shown[:MAP_BLOCKS]
+    ]
+    rest = shown[MAP_BLOCKS:]
+    if rest:
+        blocks.append({
+            "title": f"{len(rest)} more source{'s' if len(rest) != 1 else ''}",
+            "percent": round(sum(row["percent"] for row in rest), 1),
+            "nodes": sum(row["nodes"] for row in rest),
+            "rest": True,
+        })
+    nodes = sum(block["nodes"] for block in blocks)
+    area = MAP_WIDTH * MAP_HEIGHT
+    rects = _squarify(
+        [block["nodes"] * area / nodes for block in blocks], 0, 0, MAP_WIDTH, MAP_HEIGHT
+    )
+    drawn = []
+    for rank, (block, (x, y, width, height)) in enumerate(zip(blocks, rects, strict=True)):
+        shade = "rest" if block["rest"] else str(min(1 + rank * 4 // len(blocks), 4))
+        tall = height >= 46
+        drawn.append({
+            **block,
+            "x": round(x, 1), "y": round(y, 1),
+            "width": round(max(width - 3, 0), 1), "height": round(max(height - 3, 0), 1),
+            "shade": shade,
+            "label": _fit(block["title"], width) if height >= 24 else "",
+            "share": f"{block['percent']:g}%" if width >= 48 and height >= 24 else "",
+            "tall": tall,
+            "text_x": round(x + 9, 1),
+            "title_y": round(y + 19, 1),
+            "share_y": round(y + height - 12, 1) if tall else round(y + 19, 1),
+        })
+    for block in drawn:
+        if not block["tall"] and block["label"] and block["share"]:
+            # One line: the share takes the label's place when both cannot fit.
+            both = _fit(block["title"], block["width"] - 52)
+            block["label"] = both
+            block["share_x"] = round(block["x"] + block["width"] - 8, 1)
+        else:
+            block["share_x"] = block["text_x"]
+    return {"width": MAP_WIDTH, "height": MAP_HEIGHT, "blocks": drawn}
+
+
+#: Run notes the Quality tab already shows elsewhere, so repeating them says the
+#: same thing twice: as a figure, as AI's reading bar, or as a next step. Older
+#: versions stored them, so they are recognised by their wording rather than
+#: stopped at the source.
 _SHOWN_ELSEWHERE = (
     re.compile(r"^\d+ empty table cells were found\.?$"),
     re.compile(r"^\d+ repeated table rows were found\.?$"),
     re.compile(r"^\d+ unsupported or invalid AI relationship\(s\) were excluded\.?$"),
+    re.compile(r"^\d+ source\(s\) are not extracted yet\b"),
+    re.compile(r"^\d+ of \d+ passages are read under .+ so far\.?$"),
 )
 
 
 def notes(warnings):
-    """A version's run notes, without the ones a tile or line already states."""
+    """A version's run notes, without the ones a figure, bar or step already states."""
     return [
         warning
         for warning in warnings or []

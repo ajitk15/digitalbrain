@@ -1954,24 +1954,26 @@ def graph_view(request, pk):
         scores = latest_runs(app, list(versions.object_list))
         for revision in versions.object_list:
             revision.benchmark = scores.get(revision.pk)
-    glance = quality_notes = quality_summary = None
+    glance = quality_notes = quality_summary = reading = sources_drawn = None
     if tab == "quality" and health:
         # Benchmark is no longer a tab of its own: this version's score is one
         # of the Quality headlines, and its questions open as a popup.
         from .benchmark import latest_runs
-        from .graph_quality import at_a_glance, notes, quality_overview
+        from .graph_quality import ai_reading, at_a_glance, notes, quality_overview, source_map
 
         scored = latest_runs(app, [selected]).get(selected.pk) if selected else None
         glance = at_a_glance(health, graph.quality, sources_for(pk).count(), scored)
         quality_summary = quality_overview(health, glance, graph.quality)
         quality_notes = notes(graph.quality.get("warnings"))
+        reading = ai_reading(graph.quality)
+        sources_drawn = source_map(health["documents"])
     trend = capability_coverage = None
     if tab == "quality":
-        from .capabilities import coverage
+        from .capabilities import bars, coverage
         from .graph_trend import trend as version_trend
 
         trend = version_trend(app)
-        capability_coverage = coverage(app, published) if app.capability_names else None
+        capability_coverage = bars(coverage(app, published)) if app.capability_names else None
     return render(
         request,
         "graph.html",
@@ -2025,6 +2027,9 @@ def graph_view(request, pk):
             "glance": glance,
             "quality_notes": quality_notes,
             "quality_summary": quality_summary,
+            "ai_reading": reading,
+            "source_map": sources_drawn,
+            "can_write": grant.role in {"owner", "contributor"},
             "graph_themes": graph_themes,
             "graph_map": graph_overview,
             "can_upload": can_upload,

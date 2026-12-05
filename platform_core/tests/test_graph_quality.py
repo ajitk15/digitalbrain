@@ -208,7 +208,9 @@ class ThemeTests(SimpleTestCase):
         self.assertEqual(themes(*self.two_topics()), themes(*self.two_topics()))
 
     def test_stray_pairs_and_an_unlinked_graph_are_not_themes(self):
-        self.assertEqual(themes([node("a"), node("b")], []), {"count": 0, "rows": []})
+        self.assertEqual(
+            themes([node("a"), node("b")], []), {"count": 0, "rows": [], "joining": [], "single": 0}
+        )
         found = themes([node("a"), node("b")], [edge("a", "b")])
         self.assertEqual(found["count"], 0)
 
@@ -242,39 +244,88 @@ class ThemeTests(SimpleTestCase):
         self.assertEqual(report["nodes"], 1)
 
 
-    def test_the_quality_panel_lists_the_themes(self):
+    def render_quality(self, report):
+        import uuid
+
         from django.template.loader import render_to_string
 
+        cards = at_a_glance(report, {"processed_sources": 2}, 2)
+        return render_to_string(
+            "_kb_quality.html",
+            {
+                "health": report,
+                "glance": cards,
+                "quality_summary": quality_overview(report, cards),
+                "graph": {"quality": {}},
+                "application": SimpleNamespace(pk=uuid.uuid4()),
+                "grant": SimpleNamespace(role="owner"),
+                "can_write": True,
+            },
+        )
+
+    def test_the_quality_panel_lists_the_themes_that_join_sources(self):
         nodes, edges = self.two_topics()
+        # Billing spans two documents, auth stays inside one.
+        for item in nodes + edges:
+            if str(item.get("id", item.get("source", ""))).startswith("billing-3"):
+                item["knowledge_id"] = "doc-c"
         report = health_report({"nodes": nodes, "edges": edges}, {})
-        html = render_to_string("_kb_quality.html", {"health": report, "graph": {"quality": {}}})
-        self.assertIn("Themes", html)
-        self.assertIn("billing</td>", html)
-        self.assertIn('class="swatch theme-swatch theme-1"', html)
-        self.assertIn("2 themes", html)
-        # Nothing to cluster: no empty table, and the rest of the panel still renders.
+        html = self.render_quality(report)
+        self.assertIn("Themes that join sources", html)
+        joining = report["themes"]["joining"]
+        self.assertTrue(joining)
+        self.assertIn(f'{joining[0]["label"]}</td>', html)
+        # A theme keeps its rank's colour, the colour it has on the graph.
+        self.assertIn(f'class="swatch theme-swatch theme-{joining[0]["rank"]}"', html)
+        self.assertIn("1 more theme sits inside a single source", html)
+        # Nothing to cluster: no themes panel, and the rest of the page still renders.
         bare = health_report({"nodes": [node("a")], "edges": []}, {})
-        html = render_to_string("_kb_quality.html", {"health": bare, "graph": {"quality": {}}})
-        self.assertNotIn("Themes", html)
+        html = self.render_quality(bare)
+        self.assertNotIn("Themes that join sources", html)
         self.assertIn("Where the links come from", html)
+        self.assertIn("What it's built from", html)
+        # A graph with no links has nothing to judge, and is not "in good shape".
+        self.assertIn("<strong>No links</strong>", html)
+        self.assertIn("Nothing is linked yet", html)
 
 
 class GlanceTests(SimpleTestCase):
     health = {"orphan_percent": 5, "evidence_percent": 100}
 
-    def test_four_plain_answers_each_with_a_verdict(self):
+    def test_five_checks_each_a_figure_a_unit_and_a_tone(self):
         run = SimpleNamespace(found=2, questions=4)
-        cards = at_a_glance(self.health, {"processed_sources": 9}, 12, run)
+        health = {**self.health, "largest_percent": 95, "components": 2, "cross_document": 3,
+                  "evidenced_edges": 8, "edges": 8}
+        cards = at_a_glance(health, {"processed_sources": 9}, 12, run)
         self.assertEqual(
-            [card["key"] for card in cards], ["sources", "evidence", "connected", "retrieval"]
+            [card["key"] for card in cards],
+            ["sources", "evidence", "connected", "ai", "retrieval"],
         )
-        sources, evidence, connected, retrieval = cards
-        self.assertEqual((sources["figure"], sources["tone"]), ("9 of 12", "fair"))
-        self.assertEqual(sources["meaning"], "3 not read yet.")
-        self.assertEqual((evidence["figure"], evidence["tone"]), ("100%", "good"))
+        sources, evidence, connected, ai, retrieval = cards
+        def shown(card):
+            return card["figure"], card["unit"], card["tone"]
+
+        self.assertEqual(shown(sources), ("9", "of 12", "fair"))
+        self.assertEqual(shown(evidence), ("100%", "8 of 8", "good"))
         self.assertEqual((connected["figure"], connected["percent"]), ("95%", 95))
-        self.assertEqual((retrieval["figure"], retrieval["tone"]), ("2 of 4", "poor"))
+        self.assertEqual(
+            connected["meaning"], "2 pieces · 3 values shared between documents · 5% unconnected"
+        )
+        self.assertEqual((ai["figure"], ai["tone"]), ("Not used", "none"))
+        self.assertEqual(shown(retrieval), ("2", "of 4", "poor"))
         self.assertIs(retrieval["run"], run)
+        statuses = {"On track", "Room to improve", "Needs attention", "Not measured"}
+        for card in cards:
+            self.assertIn(card["status"], statuses)
+
+    def test_ai_proposals_kept_counts_what_its_quotes_kept(self):
+        def ai(quality):
+            return at_a_glance(self.health, quality, 1)[3]
+
+        none = ai({"semantic_relationships": 0, "rejected_relationships": 0})
+        self.assertEqual(none["figure"], "None")
+        kept = ai({"semantic_relationships": 3, "rejected_relationships": 1})
+        self.assertEqual((kept["figure"], kept["unit"], kept["percent"]), ("3", "of 4", 75))
 
     def test_an_unscored_version_says_so_rather_than_zero(self):
         retrieval = at_a_glance(self.health, {}, 0)[-1]
@@ -301,11 +352,17 @@ class QualityOverviewTests(SimpleTestCase):
         }
         cards = at_a_glance(health, {"processed_sources": 3}, 4)
         summary = quality_overview(health, cards)
-        self.assertEqual(summary["actions"][0]["title"], "10 links need source evidence")
-        self.assertEqual(summary["actions"][1]["route"], "documents")
+        self.assertEqual(summary["title"], "Some links can't be cited")
+        self.assertEqual(
+            [action["key"] for action in summary["actions"]], ["unquoted", "sources", "questions"]
+        )
         self.assertEqual(summary["actions"][2]["route"], "graph-benchmark")
+        self.assertEqual([action["key"] for action in summary["more"]], ["pieces"])
         self.assertEqual(summary["additional"], 1)
         self.assertEqual(summary["tone"], "fair")
+        # A step names the checks it moves, never the figure again.
+        self.assertEqual(summary["actions"][0]["affects"], ["Links that quote their source"])
+        self.assertNotIn("80", summary["actions"][0]["detail"])
 
     def test_healthy_structure_still_calls_out_unmeasured_answers(self):
         health = {
@@ -313,8 +370,25 @@ class QualityOverviewTests(SimpleTestCase):
             "bands": {"unquoted": 0}, "components": 1, "largest_percent": 100,
         }
         summary = quality_overview(health, at_a_glance(health, {"processed_sources": 2}, 2))
-        self.assertEqual(len(summary["actions"]), 1)
-        self.assertIn("not been tested", summary["actions"][0]["detail"])
+        self.assertEqual(summary["title"], "In good shape, but untested")
+        self.assertEqual(summary["tone"], "fair")
+        self.assertEqual([action["key"] for action in summary["actions"]], ["questions"])
+        self.assertIn("not been tested", summary["detail"])
+
+    def test_weak_ai_is_named_beside_a_solid_structure(self):
+        health = {
+            "nodes": 10, "orphan_percent": 0, "evidence_percent": 100,
+            "bands": {"unquoted": 0}, "components": 1, "largest_percent": 100,
+        }
+        quality = {
+            "processed_sources": 2, "semantic_relationships": 0, "rejected_relationships": 20,
+        }
+        summary = quality_overview(health, at_a_glance(health, quality, 2), quality)
+        self.assertTrue(summary["title"].startswith("Solid structure. AI"))
+        self.assertEqual(summary["tone"], "poor")
+        refused = next(a for a in summary["actions"] + summary["more"] if a["key"] == "refused")
+        self.assertEqual((refused["route"], refused["route_arg"]), ("ai-task", "graph_generation"))
+        self.assertTrue(refused["owner"])
 
     def test_an_empty_graph_is_not_presented_as_healthy(self):
         summary = quality_overview({"nodes": 0}, [])
@@ -328,5 +402,6 @@ class QualityOverviewTests(SimpleTestCase):
         }
         cards = at_a_glance(health, {"processed_sources": 2}, 2)
         summary = quality_overview(health, cards, {"coverage_percent": 75, "table_rows": 20})
-        self.assertEqual(summary["title"], "Source coverage is incomplete")
-        self.assertIn("75%", summary["actions"][0]["detail"])
+        self.assertEqual(summary["title"], "Some source content was left out")
+        self.assertEqual(summary["actions"][0]["key"], "coverage")
+        self.assertEqual(summary["actions"][0]["route"], "documents")

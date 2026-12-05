@@ -93,7 +93,8 @@ class GraphTests(TestCase):
         # everyone else.
         quality = self.client.get(reverse("graph", args=[self.app.pk]), {"tab": "quality"})
         self.assertContains(quality, 'class="quality-title"')
-        self.assertContains(quality, "Structural coverage")
+        self.assertContains(quality, "Links that quote their source")
+        self.assertContains(quality, "Detailed checks")
         response = self.client.get(reverse("graph", args=[self.app.pk]), {"format": "json"})
         payload = json.loads(response.content)
         self.assertEqual(payload["application_id"], str(self.app.pk))

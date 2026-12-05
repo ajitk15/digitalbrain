@@ -212,7 +212,12 @@ def trend(app):
     for before, row in zip([None, *rows], rows, strict=False):
         row["changes"] = changes(before, row)
         row["lift"] = lift(row)
-    return {"rows": rows, "chart": chart(rows), "verdict": verdict(rows)}
+    return {
+        "rows": rows,
+        "chart": chart(rows),
+        "multiples": multiples(rows),
+        "verdict": verdict(rows),
+    }
 
 
 def _value(row, group, variant, key):
@@ -302,6 +307,106 @@ def chart(rows):
         "with_ai": lines["with_ai"],
         "structure": lines["structure"],
     }
+
+
+#: The four figures the Quality tab charts by version, each with what it reads:
+#: (title, group, key, kind, higher is better). Retrieval and shape are drawn
+#: with AI and as structure alone; the AI run's share kept has no structure side.
+MULTIPLES = (
+    ("Answers find the right source", "retrieval", "reciprocal_rank", "score", True),
+    ("Values shared between documents", "shape", "cross_document", "count", True),
+    ("Joined into one piece", "shape", "largest_percent", "percent", True),
+    ("AI proposals kept", "ai_run", "acceptance_percent", "percent", True),
+)
+#: One small chart's drawing box, in SVG user units.
+SMALL_WIDTH, SMALL_HEIGHT, SMALL_PAD = 200, 64, 6
+
+
+def _shown(kind, value):
+    if value is None:
+        return "—"
+    if kind == "score":
+        return f"{value:.2f}"
+    if kind == "percent":
+        return f"{value:g}%"
+    return f"{value:g}"
+
+
+def multiples(rows):
+    """Four small charts, one per figure: every version, newest against the one before.
+
+    Drawn on the server like `chart`. Scores read 0-1 and percentages 0-100 on
+    a fixed scale, so a flat line is a flat figure; counts read from 0 to their
+    largest. The published version's point is marked. Each chart's delta is
+    the newest version against the one before, said in words as well as colour.
+    """
+    span = max(len(rows) - 1, 1)
+    inner_w = SMALL_WIDTH - 2 * SMALL_PAD
+    inner_h = SMALL_HEIGHT - 2 * SMALL_PAD
+
+    def x(index):
+        return round(SMALL_PAD + inner_w * (index / span if len(rows) > 1 else 0.5), 1)
+
+    charts = []
+    for title, group, key, kind, higher in MULTIPLES:
+        variants = ("with_ai",) if group == "ai_run" else ("with_ai", "structure")
+        values = {
+            variant: [_value(row, group, variant, key) for row in rows] for variant in variants
+        }
+        everything = [v for series in values.values() for v in series if v is not None]
+        if kind == "score":
+            top = 1.0
+        elif kind == "percent":
+            top = 100.0
+        else:
+            top = max(everything or [0]) * 1.1 or 1.0
+
+        def y(value, top=top):
+            return round(SMALL_PAD + inner_h * (1 - min(value / top, 1)), 1)
+
+        lines = {}
+        for variant, series in values.items():
+            points = [
+                {"x": x(i), "y": y(v), "value": _shown(kind, v), "number": rows[i]["number"],
+                 "published": rows[i]["published"]}
+                for i, v in enumerate(series)
+                if v is not None
+            ]
+            lines[variant] = {
+                "points": points,
+                "path": " ".join(f"{p['x']},{p['y']}" for p in points),
+                "area": (
+                    f"{points[0]['x']},{SMALL_HEIGHT - SMALL_PAD} "
+                    + " ".join(f"{p['x']},{p['y']}" for p in points)
+                    + f" {points[-1]['x']},{SMALL_HEIGHT - SMALL_PAD}"
+                )
+                if len(points) > 1
+                else "",
+            }
+        now = values["with_ai"][-1]
+        delta = None
+        if len(rows) > 1:
+            before = values["with_ai"][-2]
+            way = direction(kind, higher, now, before)
+            if way is not None:
+                change = now - before
+                unit = " pts" if kind == "percent" else ""
+                amount = f"{change:+.2f}" if kind == "score" else f"{change:+.0f}{unit}"
+                delta = {
+                    "direction": way,
+                    "text": "no change" if way == "same" else amount,
+                    "against": rows[-2]["number"],
+                }
+        charts.append({
+            "title": title,
+            "now": _shown(kind, now),
+            "delta": delta,
+            "with_ai": lines["with_ai"],
+            "structure": lines.get("structure"),
+            "first": rows[0]["number"],
+            "last": rows[-1]["number"],
+        })
+    return {"width": SMALL_WIDTH, "height": SMALL_HEIGHT, "charts": charts}
 
 
 def verdict(rows):

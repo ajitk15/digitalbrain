@@ -3,7 +3,7 @@
 import hashlib
 import re
 
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from platform_core import graph_trend
@@ -160,6 +160,7 @@ class GraphTrendTests(TestCase):
         section = page[page.index('class="card quality-trend"'):]
         section = section[: section.index("</section>")]
         self.assertIn("<polyline", section)
+        self.assertEqual(section.count('<figure class="trend-small">'), 4)
         self.assertIn("Structure alone", section)
         self.assertIn("v2", section)
         self.assertNotIn("<script", section)
@@ -170,3 +171,43 @@ class GraphTrendTests(TestCase):
         self.client.force_login(self.owner)
         self.client.get(reverse("graph", args=[self.app.pk]), {"tab": "versions"})
         self.assertIsNone(GraphRevision.objects.get(number=1).measures)
+
+
+class SmallMultiplesTests(SimpleTestCase):
+    """One small chart per figure, newest against the one before, said in words."""
+
+    def row(self, number, rank, structure_rank, largest, kept, published=False):
+        return {
+            "number": number, "published": published,
+            "retrieval": {"with_ai": {"reciprocal_rank": rank},
+                          "structure": {"reciprocal_rank": structure_rank}},
+            "shape": {"with_ai": {"cross_document": 10, "largest_percent": largest},
+                      "structure": {"cross_document": 8, "largest_percent": largest - 5}},
+            "ai_run": {"acceptance_percent": kept},
+        }
+
+    def test_each_figure_is_charted_with_its_change_from_the_version_before(self):
+        rows = [self.row(1, 0.5, 0.5, 70, None, published=True), self.row(2, 0.62, 0.5, 70, 80)]
+        found = graph_trend.multiples(rows)
+        charts = {chart["title"]: chart for chart in found["charts"]}
+        self.assertEqual(list(charts), [title for title, *_ in graph_trend.MULTIPLES])
+        answers = charts["Answers find the right source"]
+        self.assertEqual(answers["delta"]["direction"], "better")
+        self.assertEqual(answers["delta"]["against"], 1)
+        self.assertEqual(len(answers["with_ai"]["points"]), 2)
+        self.assertEqual(len(answers["structure"]["points"]), 2)
+        self.assertTrue(answers["with_ai"]["points"][0]["published"])
+        self.assertEqual(charts["Joined into one piece"]["delta"]["text"], "no change")
+        # AI's own run has no structure-alone reading, and nothing to compare with before it.
+        ai = charts["AI proposals kept"]
+        self.assertIsNone(ai["structure"])
+        self.assertIsNone(ai["delta"])
+        self.assertEqual(len(ai["with_ai"]["points"]), 1)
+
+    def test_every_point_stays_inside_the_chart(self):
+        rows = [self.row(n, 0.1 * n, 0.1, 20 * n, 100) for n in range(1, 6)]
+        found = graph_trend.multiples(rows)
+        for chart in found["charts"]:
+            for point in chart["with_ai"]["points"]:
+                self.assertTrue(0 <= point["x"] <= found["width"])
+                self.assertTrue(0 <= point["y"] <= found["height"])

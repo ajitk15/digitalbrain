@@ -996,8 +996,8 @@ class OperationsOnTheMapTests(BrowserTestCase):
 
 
 class KnowledgeQualityTests(BrowserTestCase):
-    """Quality opens on four plain answers, and the benchmark is a popup over
-    it rather than a fifth tab that repeated the versions table."""
+    """Quality opens on one verdict over five checks, then the steps that move
+    them; the benchmark is a popup over it rather than a tab of its own."""
 
     def setUp(self):
         super().setUp()
@@ -1017,16 +1017,17 @@ class KnowledgeQualityTests(BrowserTestCase):
         )
         run(self.app, GraphRevision.objects.filter(application=self.app).first())
 
-    def test_four_answers_in_a_row_with_nothing_spilling(self):
+    def test_five_checks_in_a_row_with_nothing_spilling(self):
         self.page.set_viewport_size({"width": 1366, "height": 900})
         self.open("graph", self.app.pk, query="?tab=quality")
-        cards = self.page.locator(".glance-card")
-        cards.first.wait_for()
-        self.assertEqual(cards.count(), 4)
-        tops = {round(cards.nth(i).bounding_box()["y"]) for i in range(4)}
-        self.assertEqual(len(tops), 1, "the four answers did not sit in one row")
+        checks = self.page.locator(".quality-check")
+        checks.first.wait_for()
+        self.assertEqual(checks.count(), 5)
+        tops = {round(checks.nth(i).bounding_box()["y"]) for i in range(5)}
+        self.assertEqual(len(tops), 1, "the five checks did not sit in one row")
         spills = self.page.evaluate(
-            """() => [...document.querySelectorAll('.glance-card, .tile, .bar-list td')]
+            """() => [...document.querySelectorAll(
+                 '.quality-check, .quality-step, .quality-panel, .tile, .bar-list td')]
               .filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.className)"""
         )
         self.assertEqual(spills, [])
@@ -1034,42 +1035,64 @@ class KnowledgeQualityTests(BrowserTestCase):
         self.assertEqual(self.page.evaluate(CONTRAST), [])
         self.assertNoScriptErrors()
 
+    def test_a_narrow_window_stacks_the_checks_and_scrolls_only_the_source_map(self):
+        self.page.set_viewport_size({"width": 800, "height": 900})
+        self.open("graph", self.app.pk, query="?tab=quality")
+        self.page.locator(".quality-check").first.wait_for()
+        wider = self.page.evaluate(
+            "() => document.documentElement.scrollWidth > document.documentElement.clientWidth"
+        )
+        self.assertFalse(wider, "the page scrolled sideways")
+        self.assertEqual(self.page.evaluate(SMALL_TEXT, MIN_TEXT_PX), [])
+        self.assertNoScriptErrors()
+
     def test_it_is_drawn_with_the_portals_own_boxes_and_bars(self):
-        """The tab grew 14px corners, shadows and ring gauges no other page had."""
+        """The tab once grew 14px corners, shadows and ring gauges no other page had."""
         self.page.set_viewport_size({"width": 1366, "height": 900})
         self.open("graph", self.app.pk, query="?tab=quality")
-        self.page.locator(".glance-card").first.wait_for()
+        self.page.locator(".quality-check").first.wait_for()
         boxes = self.page.evaluate(
             """() => [...document.querySelectorAll(
-                 '.quality-overview, .glance-card, .quality-columns > section, .quality-metrics')]
+                 '.quality-verdict, .quality-step, .quality-panel, .quality-metrics')]
               .map((el) => { const s = getComputedStyle(el);
                 return [el.className, parseFloat(s.borderTopLeftRadius), s.boxShadow]; })"""
         )
-        self.assertGreaterEqual(len(boxes), 7)
+        self.assertGreaterEqual(len(boxes), 4)
         self.assertEqual({radius for _, radius, _ in boxes}, {7.0}, boxes)
         self.assertEqual({shadow for _, _, shadow in boxes}, {"none"}, boxes)
-        self.assertEqual(self.page.locator(".glance-card svg circle").count(), 0)
-        measured = self.page.locator(".glance-card:not(.glance-none)")
+        # No ring gauge: the only circles in a check are its status icon's own.
         self.assertEqual(
-            self.page.locator(".glance-card:not(.glance-none) progress.glance-bar").count(),
+            self.page.locator(".quality-check svg:not(.quality-status svg) circle").count(), 0
+        )
+        measured = self.page.locator(".quality-check:not(.quality-check-none)")
+        self.assertEqual(
+            self.page.locator(
+                ".quality-check:not(.quality-check-none) progress.quality-check-bar"
+            ).count(),
             measured.count(),
         )
+        # Every status says itself in words beside an icon, never by colour alone.
+        for status in self.page.locator(".quality-check .quality-status").all():
+            self.assertTrue(status.inner_text().strip())
+            self.assertEqual(status.locator("svg").count(), 1)
         title = self.page.locator(".view-title").evaluate("(el) => getComputedStyle(el).fontSize")
-        headline = self.page.locator(".quality-overview h3").first.evaluate(
+        headline = self.page.locator("#quality-verdict-title").evaluate(
             "(el) => getComputedStyle(el).fontSize"
         )
         self.assertLess(float(headline[:-2]), float(title[:-2]), "a headline above the page title")
         self.assertNoScriptErrors()
 
-    def test_priority_insights_come_first_and_details_are_available_on_demand(self):
+    def test_the_verdict_comes_first_then_steps_and_details_on_demand(self):
         from platform_core.models import BenchmarkRun
 
         BenchmarkRun.objects.filter(application=self.app).update(found=0)
         self.open("graph", self.app.pk, query="?tab=quality")
-        self.page.get_by_role("heading", name="Retrieval needs attention").wait_for()
-        overview = self.page.locator(".quality-overview").bounding_box()
-        cards = self.page.locator(".glance").bounding_box()
-        self.assertLess(overview["y"], cards["y"])
+        self.page.get_by_role("heading", name="Answers miss their sources").wait_for()
+        verdict = self.page.locator(".quality-verdict").bounding_box()
+        steps = self.page.locator(".quality-steps").bounding_box()
+        self.assertLess(verdict["y"], steps["y"])
+        first = self.page.locator(".quality-step").first
+        self.assertIn("Answers find the right source", first.inner_text())
         self.assertFalse(self.page.locator(".tile").first.is_visible())
         self.page.locator(".quality-metrics > summary").click()
         self.assertTrue(self.page.locator(".tile").first.is_visible())
@@ -1078,7 +1101,7 @@ class KnowledgeQualityTests(BrowserTestCase):
     def test_the_questions_open_over_quality_and_a_new_one_stays_in_the_popup(self):
         self.open("graph", self.app.pk, query="?tab=quality")
         self.mark_page()
-        self.page.get_by_role("link", name="See the questions").click()
+        self.page.locator(".quality-check-link").click()
         dialog = self.page.locator("dialog[open]")
         dialog.get_by_role("heading", name="Test questions").wait_for()
         dialog.get_by_text("Cited #").first.wait_for()
@@ -1094,7 +1117,7 @@ class KnowledgeQualityTests(BrowserTestCase):
     def test_a_question_file_imported_from_the_popup_lands_on_the_questions(self):
         """A file needs a multipart post, which modal.js leaves to the browser."""
         self.open("graph", self.app.pk, query="?tab=quality")
-        self.page.get_by_role("link", name="See the questions").click()
+        self.page.locator(".quality-check-link").click()
         dialog = self.page.locator("dialog[open]")
         dialog.get_by_role("heading", name="Import questions from a file").wait_for()
         dialog.locator("input[type=file][name=file]").set_input_files(

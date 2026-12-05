@@ -217,8 +217,8 @@ class BenchmarkTests(TestCase):
         self.assertNotContains(versions, "Benchmark</a></nav>", html=False)
         self.assertContains(versions, f'?run={result.pk}" data-modal', html=False)
         quality = self.client.get(reverse("graph", args=[self.app.pk]), {"tab": "quality"})
-        self.assertContains(quality, "Finds the right source")
-        self.assertContains(quality, "1 of 1")
+        self.assertContains(quality, "Answers find the right source")
+        self.assertContains(quality, "<strong>1</strong> <span>of 1</span>", html=False)
         self.assertContains(quality, f'?run={result.pk}" data-modal>See the questions', html=False)
         # The page still stands on its own, with Versions as its tab.
         page = self.client.get(self.url).content.decode()

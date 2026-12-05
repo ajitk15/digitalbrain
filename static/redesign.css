@@ -51,12 +51,6 @@
     box-shadow: var(--e-1);
   }
 
-  .health-verdict {
-    display: flex;
-    align-items: center;
-    gap: var(--s-3);
-    margin-bottom: var(--s-3);
-  }
   .grade {
     font-size: var(--t-11);
     font-weight: 700;
@@ -68,13 +62,6 @@
   .grade-fair { background: var(--c-warn-bg); color: var(--c-warn); border-color: var(--c-warn-line); }
   .grade-poor { background: var(--c-bad-bg); color: var(--c-bad); border-color: var(--c-bad-line); }
 
-  .health-issues {
-    margin: 0 0 var(--s-4);
-    padding-left: var(--s-5);
-    font-size: var(--t-12);
-    color: var(--c-ink-2);
-  }
-  .health-issues li { margin-bottom: var(--s-1); }
 
   .tile-grid {
     display: grid;
@@ -535,45 +522,8 @@
    */
   .quality-title { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
 
-  /*
-   * Quality at a glance: four questions, each a big figure, one bar and one
-   * line. The bar and the left edge take the verdict's colour, so the four read
-   * as good / fair / poor before a word is read. <progress> again, because a
-   * width from a template would need an inline style.
-   */
-  .glance {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: var(--s-3);
-    margin: var(--s-3) 0 var(--s-5);
-  }
-  .glance-card {
-    --tone: var(--c-ink-faint);
-    border: 1px solid var(--c-line);
-    border-left: 4px solid var(--tone);
-    border-radius: var(--r-lg);
-    background: var(--c-surface);
-    padding: var(--s-3) var(--s-4);
-    display: flex;
-    flex-direction: column;
-    gap: var(--s-2);
-    min-width: 0;
-  }
-  .glance-good { --tone: var(--c-ok); }
-  .glance-fair { --tone: var(--c-warn); }
-  .glance-poor { --tone: var(--c-bad); }
-  .glance-card h3 { font-size: var(--t-12); font-weight: 600; color: var(--c-ink-2); margin: 0; }
-  .glance-figure {
-    font-size: var(--t-25);
-    font-weight: 650;
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-    margin: 0;
-    color: var(--c-ink);
-  }
-  .glance-none .glance-figure { font-size: var(--t-14); color: var(--c-ink-muted); font-weight: 500; }
-  .glance-meaning { font-size: var(--t-11); color: var(--c-ink-muted); margin: 0; }
-  .glance-link { font-size: var(--t-11); font-weight: 600; margin-top: auto; }
+  /* A proportion bar the benchmark and source-check popups use. <progress>,
+     because a width from a template would need an inline style. */
   .glance-bar {
     appearance: none;
     -webkit-appearance: none;
@@ -588,20 +538,7 @@
   .glance-bar::-webkit-progress-bar { background: var(--c-line-soft); }
   .glance-bar::-webkit-progress-value { background: var(--tone, var(--c-brand)); border-radius: var(--r-pill); }
   .glance-bar::-moz-progress-bar { background: var(--tone, var(--c-brand)); border-radius: var(--r-pill); }
-  @media (max-width: 900px) { .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 480px) { .glance { grid-template-columns: 1fr; } }
 
-  /* Where the links come from, beside the biggest documents: two short bar lists. */
-  .quality-columns {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--s-5);
-    margin-bottom: var(--s-4);
-  }
-  .quality-columns > section { min-width: 0; }
-  .kb-quality .quality-columns,
-  .quality-columns:has(> section:only-child) { grid-template-columns: 1fr; }
-  @media (max-width: 760px) { .quality-columns { grid-template-columns: 1fr; } }
   .bar-list { width: 100%; border-collapse: collapse; font-size: var(--t-12); }
   .bar-list td { padding: var(--s-1) 0; border: 0; vertical-align: middle; }
   .bar-list td:first-child {
@@ -4099,84 +4036,213 @@
   .bench-import p:last-child { display: flex; align-items: center; gap: var(--s-4); margin: 0; }
 }
 
-/* Quality dashboard: a reading order of priorities, signals, then evidence.
+/* Quality tab (templates/_kb_quality.html): one verdict over five checks, the
+   steps that move them, then the panels that show what no check does.
 
    Drawn from the portal's own parts so the tab reads like every other page:
-   containers are the 1px-line, 7px-radius, 16px-padded box of the Overview's
-   rows and cards, with no shadow; the signals are the `.glance` cards with
-   their tone edge and `.glance-bar`, as the benchmark and source-check popups
-   draw the same kind of figure; a disclosure turns the chevron the ticket
-   check turns. It had grown a look of its own - 14px corners, shadows, ring
-   gauges, an eyebrow repeating the tab's name and a headline larger than the
-   page title. */
+   every box is the 1px-line, 7px-radius, 16px-padded box of the Overview's
+   rows and cards, with no shadow; a check is a figure and a <progress> bar,
+   as the benchmark and source-check popups draw the same kind of figure - not
+   a ring, which no other page has; a status is always an icon and a word,
+   never colour alone. Widths come from pct-N classes and charts are SVG drawn
+   on the server, since style-src 'self' forbids an inline style. */
 @layer redesign {
-  .quality-health:has(.quality-dashboard) { padding: 0; background: none; border: 0; box-shadow: none; }
-  .quality-dashboard { display: grid; gap: var(--s-4); }
-  .quality-overview { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--s-6); background: var(--c-surface); border: 1px solid var(--c-line); border-top: 3px solid var(--c-brand); border-radius: var(--r-md); padding: var(--s-4); }
-  .quality-overview-copy > h3 { font-size: var(--t-15); font-weight: 700; line-height: 1.35; margin: 0 0 var(--s-1); }
-  .quality-overview-copy > p { font-size: var(--t-12); color: var(--c-ink-3); margin: 0; max-width: 48ch; }
-  .quality-grade { display: flex; align-items: center; gap: var(--s-3); margin-top: var(--s-4); font-size: var(--t-12); color: var(--c-ink-2); }
-  .quality-grade .grade { font-size: var(--t-12); padding: var(--s-1) var(--s-3); }
-  .quality-grade-note { display: block; font-size: var(--t-11); color: var(--c-ink-muted); margin-top: 2px; }
-  .quality-next { min-width: 0; border-left: 1px solid var(--c-line-soft); padding-left: var(--s-5); }
-  .quality-next > h3 { font-size: var(--t-12); margin: 0 0 var(--s-1); color: var(--c-ink-2); }
-  .quality-action { display: grid; grid-template-columns: 28px minmax(0, 1fr) 16px; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; color: var(--c-ink); border-bottom: 1px solid var(--c-line-soft); }
-  .quality-action:last-of-type { border-bottom: 0; }
-  .quality-action:hover { text-decoration: none; }
-  .quality-action:hover strong, .quality-action:focus-visible strong { color: var(--c-brand-strong); }
-  .quality-action-icon { width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-md); background: var(--c-warn-bg); color: var(--c-warn); }
-  .quality-action-poor .quality-action-icon { background: var(--c-bad-bg); color: var(--c-bad); }
-  .quality-action-none .quality-action-icon { background: var(--c-brand-tint); color: var(--c-brand-strong); }
-  .quality-action strong { display: block; font-size: var(--t-12); font-weight: 600; line-height: 1.4; }
-  .quality-action small { font-size: var(--t-11); color: var(--c-ink-3); margin: 2px 0; line-height: 1.4; }
-  .quality-action-label { display: block; color: var(--c-brand-strong); font-size: var(--t-11); font-weight: 600; }
-  .quality-action > svg { color: var(--c-ink-muted); }
-  .quality-more-signals { font-size: var(--t-11); margin: var(--s-2) 0 0; color: var(--c-ink-muted); }
-  .quality-clear { display: flex; gap: var(--s-3); padding: var(--s-3) 0; }
+  .quality-health { display: block; }
+  .quality-page { display: grid; gap: var(--s-4); }
+  .quality-page h3, .quality-page h4 { margin: 0; }
+
+  .quality-status {
+    display: inline-flex; align-items: center; gap: var(--s-1);
+    margin: 0; padding: 2px var(--s-2) 2px 6px;
+    border: 1px solid var(--c-line); border-radius: var(--r-pill);
+    background: var(--c-subtle); color: var(--c-ink-3);
+    font-size: var(--t-12); font-weight: 600; white-space: nowrap; width: fit-content;
+  }
+  .quality-status svg { flex: none; }
+  .quality-status-good { background: var(--c-ok-bg); border-color: var(--c-ok-line); color: var(--c-ok); }
+  .quality-status-fair { background: var(--c-warn-bg); border-color: var(--c-warn-line); color: var(--c-warn); }
+  .quality-status-poor { background: var(--c-bad-bg); border-color: var(--c-bad-line); color: var(--c-bad); }
+
+  /* 1. The verdict, beside the five checks it weighs. */
+  .quality-verdict {
+    display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 2.6fr);
+    background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md);
+  }
+  .quality-verdict-copy { padding: var(--s-4) var(--s-5); border-right: 1px solid var(--c-line-soft); display: grid; align-content: start; gap: var(--s-2); }
+  .quality-verdict-copy h3 { font-size: var(--t-15); font-weight: 700; line-height: var(--lh-tight); }
+  .quality-verdict-copy > p:last-child { margin: 0; font-size: var(--t-13); color: var(--c-ink-2); }
+  .quality-checks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+  .quality-check {
+    --tone: var(--c-line-strong);
+    display: flex; flex-direction: column; gap: var(--s-2); min-width: 0;
+    padding: var(--s-4); border-right: 1px solid var(--c-line-soft);
+  }
+  .quality-check:last-child { border-right: 0; }
+  .quality-check-good { --tone: var(--c-ok); }
+  .quality-check-fair { --tone: var(--c-warn); }
+  .quality-check-poor { --tone: var(--c-bad); }
+  .quality-check h4 { font-size: var(--t-12); font-weight: 600; color: var(--c-ink-2); line-height: 1.35; min-height: 2.7em; }
+  .quality-check-figure { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--s-1); }
+  .quality-check-figure strong { font-size: var(--t-25); font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--c-ink); line-height: 1.1; }
+  .quality-check-none .quality-check-figure strong { font-size: var(--t-15); font-weight: 600; color: var(--c-ink-3); line-height: 1.75; }
+  .quality-check-figure span { font-size: var(--t-12); color: var(--c-ink-muted); }
+  .quality-check-bar {
+    appearance: none; -webkit-appearance: none; display: block;
+    width: 100%; height: 8px; border: 0; border-radius: var(--r-pill);
+    background: var(--c-line-soft); overflow: hidden;
+  }
+  .quality-check-bar::-webkit-progress-bar { background: var(--c-line-soft); }
+  .quality-check-bar::-webkit-progress-value { background: var(--tone); border-radius: var(--r-pill); }
+  .quality-check-bar::-moz-progress-bar { background: var(--tone); border-radius: var(--r-pill); }
+  .quality-check-bar-empty { background: none; border-top: 2px dashed var(--c-line-strong); height: 0; margin: 3px 0; }
+  .quality-check-meaning { margin: 0; font-size: var(--t-12); color: var(--c-ink-muted); line-height: 1.45; }
+  .quality-check-link { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--t-12); font-weight: 600; margin-top: auto; }
+
+  /* Section heads: a title and the one line saying what the section is for. */
+  .quality-section-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); margin-bottom: var(--s-3); }
+  .quality-section-head h3 { font-size: var(--t-15); font-weight: 650; }
+  .quality-section-head p { margin: var(--s-1) 0 0; font-size: var(--t-12); color: var(--c-ink-3); max-width: 80ch; }
+  .quality-section-head > a { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--t-13); white-space: nowrap; }
+
+  /* 2. What to do next: numbered, each naming the checks it moves. */
+  .quality-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); list-style: none; margin: 0; padding: 0; }
+  .quality-step {
+    display: flex; flex-direction: column; gap: var(--s-2); min-width: 0;
+    padding: var(--s-4); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md);
+  }
+  .quality-step-number {
+    display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--c-brand-tint); color: var(--c-brand-strong); font-size: var(--t-12); font-weight: 700;
+  }
+  .quality-step h4 { font-size: var(--t-14); font-weight: 650; line-height: 1.35; }
+  .quality-step p { margin: 0; font-size: var(--t-13); color: var(--c-ink-3); }
+  .quality-step .quality-step-affects { font-size: var(--t-12); color: var(--c-ink-muted); }
+  .quality-step-affects strong { color: var(--c-ink-2); font-weight: 600; }
+  .quality-step .quality-step-who { font-size: var(--t-12); color: var(--c-ink-muted); margin-top: auto; }
+  .quality-step > .button { margin-top: auto; align-self: flex-start; display: inline-flex; align-items: center; gap: var(--s-1); }
+  .quality-step > .button small { display: inline; color: inherit; font-size: var(--t-11); font-weight: 500; margin-left: var(--s-1); padding-left: var(--s-2); border-left: 1px solid currentColor; }
+  .quality-more { margin: var(--s-2) 0 0; font-size: var(--t-12); color: var(--c-ink-3); }
+  .quality-clear { display: flex; gap: var(--s-3); padding: var(--s-4); background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); }
   .quality-clear > svg { flex: none; color: var(--c-ok); }
   .quality-clear strong { font-size: var(--t-13); font-weight: 600; }
   .quality-clear p { color: var(--c-ink-3); font-size: var(--t-12); margin: var(--s-1) 0 0; }
-  .quality-dashboard .glance { margin: 0; }
-  .quality-dashboard .glance-card { border-radius: var(--r-md); padding: var(--s-4); }
-  .quality-dashboard .glance-card h3 { line-height: 1.4; min-height: 2.8em; }
-  .quality-card-value { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-1) var(--s-2); }
-  .quality-dashboard .glance-figure { line-height: 1.2; white-space: nowrap; }
-  .quality-card-status { margin: 0; color: var(--c-ink-3); font-size: var(--t-11); }
-  .quality-dashboard .glance-meaning { line-height: 1.5; }
-  .quality-dashboard .glance-link { display: inline-flex; align-items: center; gap: var(--s-2); }
-  .quality-dashboard .quality-columns { gap: var(--s-4); margin: 0; }
-  .quality-dashboard .quality-columns > section { padding: var(--s-4); border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); }
-  .quality-dashboard .panel-label { font-size: var(--t-13); color: var(--c-ink); letter-spacing: 0; text-transform: none; margin: 0 0 var(--s-1); }
-  .quality-chart-note { font-size: var(--t-11); color: var(--c-ink-3); margin: 0 0 var(--s-3); }
-  .quality-dashboard .band-bar { height: 12px; border-radius: var(--r-sm); margin-bottom: var(--s-3); }
-  .quality-dashboard .band-legend { gap: var(--s-3); margin-bottom: var(--s-4); }
-  .quality-dashboard .band-legend li { font-size: var(--t-12); }
-  /* The divider is the row's: a .share-cell is display:flex, so it does not stretch to a wrapped name's height. */
-  .quality-dashboard .bar-list tr { border-bottom: 1px solid var(--c-line-soft); }
-  .quality-dashboard .bar-list tr:last-child { border-bottom: 0; }
-  .quality-dashboard .bar-list td { padding-top: var(--s-2); padding-bottom: var(--s-2); }
-  @media (max-width: 760px) {
-    .quality-dashboard .bar-list tr { display: grid; gap: var(--s-1); padding: var(--s-2) 0; }
-    .quality-dashboard .bar-list td { width: auto; padding: 0; }
+
+  /* Panels: the same box, side by side where two fit. */
+  .quality-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+  .quality-pair:has(> section:only-child) { grid-template-columns: 1fr; }
+  .quality-panel, .quality-page .quality-trend {
+    min-width: 0; padding: var(--s-4); margin: 0;
+    background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); box-shadow: none;
   }
+  .quality-panel > h3 { font-size: var(--t-15); font-weight: 650; }
+  .quality-panel-note { margin: var(--s-1) 0 var(--s-3); font-size: var(--t-12); color: var(--c-ink-3); }
+  .quality-flow .quality-panel-note { margin-bottom: 0; }
+
+  /* 3. Where the links come from: origin, then how far AI has read. */
+  .quality-flow-label { margin: var(--s-3) 0 var(--s-1); font-size: var(--t-12); color: var(--c-ink-3); }
+  .quality-flow-label:first-child { margin-top: 0; }
+  .quality-flow-label strong { font-size: var(--t-15); color: var(--c-ink); margin-right: 2px; }
+  .quality-flow-bar { height: 12px; border-radius: var(--r-sm); gap: 2px; }
+  .quality-flow .band-legend { margin-top: var(--s-2); font-size: var(--t-12); }
+  .band-read, .swatch-read { background: var(--c-brand); }
+  .band-waiting, .swatch-waiting { background: repeating-linear-gradient(135deg, var(--c-line-strong) 0 4px, var(--c-line-soft) 4px 7px); }
+  .theme-other { background: var(--c-kind-section); }
+  .quality-themes td { padding: var(--s-2) 0; border-bottom: 1px solid var(--c-line-soft); font-size: var(--t-13); }
+  .quality-themes tr:last-child td { border-bottom: 0; }
+  .bar-list.quality-themes td:first-child { width: auto; color: var(--c-ink); }
+  .quality-themes .theme-swatch { width: 10px; height: 10px; margin-right: var(--s-2); }
+  .quality-themes-share { text-align: right; white-space: nowrap; color: var(--c-ink-3); font-size: var(--t-12); padding-left: var(--s-3); }
+
+  /* 4. What it's built from: sources as blocks, one hue by rank. */
+  .source-map-scroll { overflow-x: auto; }
+  .source-map { display: block; width: 100%; min-width: 760px; height: auto; }
+  .source-block rect { stroke: none; }
+  .source-block text { font-size: 13px; font-weight: 600; fill: #fff; }
+  .source-block .source-block-share { font-size: 16px; font-weight: 700; }
+  .source-block-1 rect { fill: #2e318f; }
+  .source-block-2 rect { fill: var(--c-brand); }
+  .source-block-3 rect { fill: #5a5ecf; }
+  .source-block-4 rect { fill: #b3b5ee; }
+  .source-block-rest rect { fill: var(--c-brand-tint); }
+  .source-block-4 text, .source-block-rest text { fill: #1f2275; }
+  .source-block:hover rect { opacity: .88; }
+  .quality-panel .more-rows { margin-top: var(--s-3); }
+
+  /* 5. Quality by version: four small charts, newest against the one before. */
+  .trend-multiples { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+  .trend-small { margin: 0; min-width: 0; padding: var(--s-3); border: 1px solid var(--c-line); border-radius: var(--r-md); }
+  .trend-small figcaption { font-size: var(--t-12); font-weight: 600; color: var(--c-ink-2); }
+  .trend-now { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-2); margin: var(--s-1) 0 var(--s-2); }
+  .trend-now strong { font-size: var(--t-20); font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .trend-delta { display: inline-flex; align-items: center; gap: 2px; font-size: var(--t-12); font-weight: 600; }
+  .trend-delta.trend-same { color: var(--c-ink-muted); }
+  .trend-small svg { display: block; width: 100%; height: 64px; overflow: visible; }
+  .trend-area { fill: var(--c-brand-tint); }
+  .trend-small .trend-line { stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .trend-line.trend-ai { stroke: var(--c-brand); }
+  .trend-line.trend-structure { stroke: var(--c-kind-section); stroke-dasharray: 5 4; }
+  .trend-small .trend-dot { fill: var(--c-brand); stroke: var(--c-surface); stroke-width: 1.5; }
+  .trend-small .trend-dot.trend-published { fill: var(--c-ok); }
+  .trend-small .trend-axis { display: flex; justify-content: space-between; margin: var(--s-1) 0 0; font-size: var(--t-11); color: var(--c-ink-muted); }
+  .trend-key { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); margin: var(--s-3) 0 0; font-size: var(--t-12); color: var(--c-ink-3); }
+  .trend-key > span { display: inline-flex; align-items: center; gap: var(--s-2); }
+  .trend-key-line { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--c-brand); }
+  .trend-key-line.trend-structure { border-top: 2px dashed var(--c-kind-section); }
+  .trend-key-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c-ok); }
+  .trend-other { margin-top: var(--s-3); }
+  .trend-other .table-wrap { margin-top: var(--s-2); }
+  .trend-other .trend-note { margin-top: var(--s-2); }
+
+  /* 6. About this build: a fact a line. */
+  .quality-build { list-style: none; margin: 0; padding: 0; display: grid; }
+  .quality-build li { display: flex; gap: var(--s-2); align-items: flex-start; padding: var(--s-2) 0; border-bottom: 1px solid var(--c-line-soft); font-size: var(--t-13); color: var(--c-ink-2); }
+  .quality-build li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .quality-build li > svg { flex: none; margin-top: 3px; color: var(--c-info); }
+
+  /* 7. Knowledge by business capability: one scale, so rows compare. */
+  .capability-bars { width: 100%; }
+  .capability-bars th[scope="row"] { font-weight: 500; color: var(--c-ink); }
+  .capability-bars td:nth-child(2) { width: 55%; }
+  .capability-level { font-size: var(--t-11); font-weight: 700; color: var(--c-ink-muted); margin-right: var(--s-2); }
+  .capability-bar { height: 12px; border-radius: var(--r-sm); gap: 2px; background: none; }
+  .band-person, .swatch-person { background: var(--c-brand); }
+  .band-rule, .swatch-rule { background: #8f92e3; }
+  .band-only, .swatch-only { background: #c9cbf4; }
+  #capability-coverage .band-legend { margin-top: var(--s-3); font-size: var(--t-12); }
+
+  /* 8. Detailed checks: the counts no section above shows, closed by default. */
   .quality-metrics { background: var(--c-surface); border: 1px solid var(--c-line); border-radius: var(--r-md); }
-  .quality-metrics > summary { list-style: none; display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-1) var(--s-3); padding: var(--s-3) var(--s-4); cursor: pointer; }
+  .quality-metrics > summary { list-style: none; display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-1) var(--s-3); padding: var(--s-4); cursor: pointer; }
   .quality-metrics > summary::-webkit-details-marker { display: none; }
   .quality-metrics > summary::before {
-    content: ""; width: 6px; height: 6px; flex: none; align-self: center;
-    border-right: 2px solid var(--c-ink-3); border-bottom: 2px solid var(--c-ink-3);
-    transform: rotate(-45deg); transition: transform .15s;
+    content: ""; width: 7px; height: 7px; flex: none; align-self: center;
+    border-right: 1.5px solid var(--c-ink-3); border-bottom: 1.5px solid var(--c-ink-3);
+    transform: rotate(-45deg); transition: transform .15s ease;
   }
   .quality-metrics[open] > summary::before { transform: rotate(45deg); }
   .quality-metrics > summary strong { font-size: var(--t-13); font-weight: 600; }
-  .quality-metrics > summary small { font-size: var(--t-11); margin: 0; color: var(--c-ink-3); }
+  .quality-metrics > summary small { font-size: var(--t-12); margin: 0; color: var(--c-ink-3); }
   .quality-metrics-body { border-top: 1px solid var(--c-line-soft); padding: var(--s-4); }
   .quality-metrics-body .tile-grid { margin: 0; }
-  .quality-dashboard .quality-about { margin: 0; }
-  .quality-sidebar-report .quality-metrics > summary { padding: var(--s-3); }
-  .quality-sidebar-report .quality-metrics-body { padding: var(--s-3); }
-  .quality-sidebar-report .quality-metrics > summary small { display: none; }
-  @media (max-width: 900px) { .quality-overview { grid-template-columns: 1fr; gap: var(--s-4); } .quality-next { border-left: 0; border-top: 1px solid var(--c-line-soft); padding: var(--s-3) 0 0; } }
+  .quality-metrics-body .tile { display: grid; align-content: start; gap: 2px; }
+  .quality-metrics-body .tile-help { margin-top: var(--s-2); }
+  .quality-page .quality-about { margin: 0; }
+
+  @media (max-width: 1180px) {
+    .quality-verdict { grid-template-columns: 1fr; }
+    .quality-verdict-copy { border-right: 0; border-bottom: 1px solid var(--c-line-soft); }
+  }
+  @media (max-width: 900px) {
+    .quality-checks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .quality-check:nth-child(3) { border-right: 0; }
+    .quality-check:nth-child(-n+3) { border-bottom: 1px solid var(--c-line-soft); }
+    .quality-steps, .quality-pair { grid-template-columns: 1fr; }
+    .trend-multiples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .quality-checks, .trend-multiples { grid-template-columns: 1fr; }
+    .quality-check { border-right: 0; border-bottom: 1px solid var(--c-line-soft); }
+  }
   @media (prefers-reduced-motion: reduce) { .quality-metrics > summary::before { transition: none; } }
 }
 
@@ -4319,13 +4385,6 @@
 /* Quality by version (templates/_quality_trend.html): drawn on the server, so
    every colour is a class here and the SVG carries no style of its own. */
 @layer redesign {
-  .quality-trend { margin-top: var(--s-5); display: grid; gap: var(--s-4); }
-  .quality-trend-heading h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0; }
-  .quality-trend-heading p { margin: var(--s-1) 0 0; max-width: 72ch; }
-  .trend-verdict { display: flex; gap: var(--s-2); align-items: flex-start; margin: 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-md); border: 1px solid var(--c-line); background: var(--c-subtle); color: var(--c-ink); }
-  .trend-verdict.trend-good { border-color: var(--c-ok-line); background: var(--c-ok-bg); }
-  .trend-verdict.trend-poor { border-color: var(--c-bad-line); background: var(--c-bad-bg); }
-  .trend-verdict svg { flex: none; margin-top: 3px; }
   .trend-chart { margin: 0; min-width: 0; }
   .trend-chart svg { display: block; width: 100%; max-width: 760px; height: auto; }
   .trend-grid { stroke: var(--c-line); stroke-width: 1; }
@@ -4333,16 +4392,10 @@
   .trend-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
   .trend-line.trend-ai { stroke: var(--c-brand); }
   .trend-line.trend-structure { stroke: var(--c-kind-section); stroke-dasharray: 6 4; }
-  .trend-dot.trend-ai { fill: var(--c-brand); }
-  .trend-dot.trend-structure { fill: var(--c-surface); stroke: var(--c-kind-section); stroke-width: 2; }
-  .trend-chart figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-2); font-size: var(--t-12); color: var(--c-ink); }
-  .trend-key { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--c-brand); }
-  .trend-key.trend-structure { border-top: 3px dashed var(--c-kind-section); margin-left: var(--s-2); }
   .trend-table th span { display: block; font-weight: 400; font-size: var(--t-12); color: var(--c-ink-muted); }
   .trend-table td, .trend-table th { white-space: nowrap; }
   .trend-better { color: var(--c-ok); font-weight: 600; }
   .trend-worse { color: var(--c-bad); font-weight: 600; }
-  .trend-flag { color: var(--c-warn); font-weight: 600; }
   .trend-note { margin: 0; max-width: 90ch; font-size: var(--t-12); }
 }
 
@@ -4505,12 +4558,6 @@
   th.num .sort-link { justify-content: flex-end; }
 }
 
-@layer redesign {
-  .quality-notes { padding: var(--s-3) var(--s-4); border: 1px solid var(--c-info-line); border-radius: var(--r-md); background: var(--c-info-bg); color: var(--c-info); }
-  .quality-notes h3 { margin: 0 0 var(--s-1); font-size: var(--t-12); font-weight: 700; color: var(--c-ink-2); }
-  .quality-notes ul { margin: 0; padding-left: var(--s-5); font-size: var(--t-12); line-height: var(--lh-body); }
-  .quality-notes li + li { margin-top: 2px; }
-}
 
 /* Graph AI plan: one line, details folded (desktop UX review #16). */
 @layer redesign {

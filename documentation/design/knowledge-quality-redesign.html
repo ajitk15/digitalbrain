@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Knowledge → Quality · redesign mockup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* The app's own tokens (static/tokens.css), copied so the mockup stands alone. */
+:root{
+  --c-surface:#fff;--c-canvas:#f5f6fa;--c-subtle:#f8f9fc;--c-well:#fafbfe;
+  --c-line:#e5e8f1;--c-line-soft:#edf0f6;--c-line-strong:#d9deeb;
+  --c-ink:#172037;--c-ink-2:#39455e;--c-ink-3:#58627a;--c-ink-muted:#666e83;
+  --c-brand:#4145c8;--c-brand-strong:#363ebb;--c-brand-tint:#eeefff;--c-brand-tint-2:#f1f2fc;--c-brand-border:#d9d8fa;
+  --c-ok:#1d6b45;--c-ok-bg:#e4f4ec;--c-ok-line:#cde6d7;
+  --c-warn:#9d5c19;--c-warn-bg:#fdf0e2;--c-warn-line:#f0e0c8;
+  --c-bad:#a13e3e;--c-bad-bg:#fff4f4;--c-bad-line:#f0d6d6;
+  --c-info:#33437d;--c-info-bg:#eef1fb;--c-info-line:#d8dff4;
+  --c-inferred:#c57624;
+  --r-sm:5px;--r-md:7px;--r-lg:10px;--r-xl:14px;--r-pill:999px;
+  --e-1:0 1px 2px rgba(16,24,40,.04);--e-2:0 4px 12px rgba(16,24,40,.06);
+  --f-sans:"Inter var",Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 var(--f-sans);color:var(--c-ink);background:var(--c-canvas)}
+a{color:var(--c-brand);text-decoration:none}
+a:hover{text-decoration:underline}
+.page{max-width:1200px;margin:0 auto;padding:20px 28px 60px}
+.muted{color:var(--c-ink-muted)}
+h1,h2,h3,h4{margin:0;line-height:1.25}
+small{font-size:12px}
+
+/* Mockup banner (not part of the design) */
+.mock-banner{background:#172037;color:#fff;font-size:13px;padding:10px 28px;display:flex;gap:16px;align-items:center;justify-content:space-between}
+.mock-banner b{font-weight:600}
+.mock-banner span{opacity:.75}
+
+/* App chrome, as it is today */
+.answering{display:flex;gap:8px;align-items:center;color:var(--c-ink-2);font-size:13px;margin:4px 0 14px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--c-line);margin-bottom:22px}
+.tabs a{padding:10px 12px;color:var(--c-ink-2);font-size:13px;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tabs a.on{color:var(--c-brand);border-color:var(--c-brand);background:var(--c-brand-tint-2);border-radius:6px 6px 0 0}
+
+/* Page head */
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:18px}
+.head h1{font-size:25px;font-weight:650;letter-spacing:-.01em}
+.head p{margin:4px 0 0;color:var(--c-ink-3)}
+.versionbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--c-line);background:var(--c-surface);border-radius:var(--r-pill);padding:4px 10px;font-size:12px;color:var(--c-ink-2)}
+.chip.pub{background:var(--c-ok-bg);border-color:var(--c-ok-line);color:var(--c-ok);font-weight:600}
+.chip.select{padding-right:8px}
+.chip.select::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:4px}
+
+/* Cards */
+.card{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-lg);box-shadow:var(--e-1);padding:20px 22px}
+.section{margin-top:18px}
+.card-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+.card-head h2{font-size:16px;font-weight:650}
+.card-head p{margin:3px 0 0;color:var(--c-ink-muted);font-size:13px}
+.eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--c-ink-muted);font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid-3-2{display:grid;grid-template-columns:3fr 2fr;gap:18px}
+
+/* Status words: always icon + word, never colour alone */
+.status{white-space:nowrap;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:var(--r-pill);padding:2px 9px 2px 7px;border:1px solid}
+.status svg{width:13px;height:13px}
+.s-good{color:var(--c-ok);background:var(--c-ok-bg);border-color:var(--c-ok-line)}
+.s-fair{color:var(--c-warn);background:var(--c-warn-bg);border-color:var(--c-warn-line)}
+.s-poor{color:var(--c-bad);background:var(--c-bad-bg);border-color:var(--c-bad-line)}
+.s-none{color:var(--c-ink-3);background:var(--c-subtle);border-color:var(--c-line)}
+
+/* 1 · Verdict */
+.verdict{display:grid;grid-template-columns:minmax(260px,1fr) 2.2fr;gap:0;padding:0;overflow:hidden}
+.verdict-copy{padding:22px 24px;border-right:1px solid var(--c-line-soft);background:linear-gradient(180deg,var(--c-warn-bg) 0,var(--c-surface) 70%)}
+.verdict-copy .tone{display:flex;align-items:center;gap:8px;color:var(--c-warn);font-weight:650;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.verdict-copy h2{font-size:20px;font-weight:650;margin:8px 0 8px;letter-spacing:-.01em}
+.verdict-copy p{margin:0;color:var(--c-ink-2)}
+.verdict-copy .meta{margin-top:14px;font-size:12px;color:var(--c-ink-muted)}
+.gauges{display:grid;grid-template-columns:repeat(5,1fr)}
+.gauge{padding:20px 14px 18px;text-align:center;border-right:1px solid var(--c-line-soft);display:flex;flex-direction:column;align-items:center;gap:6px}
+.gauge:last-child{border-right:0}
+.gauge h3{font-size:13px;font-weight:600;color:var(--c-ink-2);min-height:34px;display:flex;align-items:center}
+.ring{position:relative;width:96px;height:96px}
+.ring svg{width:96px;height:96px;transform:rotate(-90deg)}
+.ring .track{fill:none;stroke:var(--c-line-soft);stroke-width:9}
+.ring .bar{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .dash{fill:none;stroke:var(--c-line-strong);stroke-width:2;stroke-dasharray:3 5}
+.ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .val b{font-size:21px;font-weight:700;letter-spacing:-.02em}
+.ring .val small{font-size:11px;color:var(--c-ink-muted);margin-top:-2px}
+.g-good .bar{stroke:var(--c-ok)} .g-fair .bar{stroke:#c57624} .g-poor .bar{stroke:var(--c-bad)}
+.gauge p{margin:2px 0 0;font-size:12px;color:var(--c-ink-muted);max-width:170px}
+
+/* 2 · Next steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.step{border:1px solid var(--c-line);border-radius:var(--r-lg);padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--c-surface);position:relative}
+.step .n{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:var(--c-brand-tint);color:var(--c-brand)}
+.step .top{display:flex;justify-content:space-between;align-items:center}
+.step h3{font-size:14px;font-weight:650}
+.step p{margin:0;color:var(--c-ink-3);font-size:13px}
+.step .impact{font-size:12px;color:var(--c-ink-muted)}
+.step .impact b{color:var(--c-ink-2)}
+.btn{display:inline-flex;gap:6px;align-items:center;border-radius:var(--r-md);padding:7px 12px;font-size:13px;font-weight:600;border:1px solid var(--c-brand);background:var(--c-brand);color:#fff;align-self:flex-start;margin-top:auto}
+.btn.secondary{background:var(--c-surface);color:var(--c-brand);border-color:var(--c-brand-border)}
+.btn small{font-weight:500;opacity:.85}
+
+/* 3a · Evidence flow */
+.flow{display:grid;grid-template-columns:auto 1fr;gap:10px 14px;align-items:center}
+.flow .lab{font-size:12px;color:var(--c-ink-3);text-align:right;white-space:nowrap}
+.flow .lab b{display:block;font-size:15px;color:var(--c-ink);font-weight:650}
+.segbar{display:flex;gap:2px;height:28px;border-radius:6px;overflow:hidden}
+.seg{display:flex;align-items:center;padding:0 10px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap;min-width:4px}
+.seg.src{background:var(--c-ok)}
+.seg.ai{background:#c57624}
+.seg.refused{background:repeating-linear-gradient(135deg,var(--c-bad) 0 6px,#b85555 6px 9px)}
+.seg.pending{background:repeating-linear-gradient(135deg,#d9deeb 0 6px,#e8ebf3 6px 9px);color:var(--c-ink-2)}
+.seg.read{background:var(--c-brand)}
+.seg.empty{background:var(--c-line-soft);color:var(--c-ink-muted);font-weight:500}
+.flow-note{grid-column:2;font-size:12px;color:var(--c-ink-muted);margin-top:-4px}
+.funnel-arrow{grid-column:2;height:10px;border-left:2px dashed var(--c-line-strong);margin-left:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:12px;color:var(--c-ink-2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+
+/* 3b · Waffle */
+.waffle-wrap{display:flex;gap:22px;align-items:flex-start}
+.waffle{display:grid;grid-template-columns:repeat(10,14px);gap:3px;flex:none}
+.waffle span{width:14px;height:14px;border-radius:3px;background:var(--c-brand)}
+.waffle span.o{background:var(--c-brand-border)}
+.waffle span.x{background:var(--c-bad)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px 14px;font-size:13px;flex:1}
+.kv dt{color:var(--c-ink-3)} .kv dd{margin:0;font-weight:650;text-align:right}
+.kv .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+
+/* 4 · Treemap */
+.treemap{display:grid;grid-template-columns:20.5fr 13.7fr 9.6fr 7.7fr 48.5fr;grid-template-rows:186px;gap:3px;border-radius:8px;overflow:hidden}
+.tm{padding:8px 10px;color:#fff;font-size:12px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.tm b{font-weight:600;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.tm-rest .tm b{-webkit-line-clamp:2;font-size:11px}
+.tm span{font-size:18px;font-weight:700;letter-spacing:-.02em}
+.tm.d1{background:#2c2f99}.tm.d2{background:#4145c8}.tm.d3{background:#5d61d4}.tm.d4{background:#7a7ddc}
+.tm-rest{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:3px}
+.tm-rest .tm{background:#a7a9ea;color:#1d2170;padding:6px 8px}
+.tm-rest .tm span{font-size:13px}
+.tm-rest .tm.more{background:var(--c-brand-tint);color:var(--c-brand);justify-content:center;align-items:center;text-align:center}
+.themes{display:flex;flex-wrap:wrap;gap:8px}
+.theme{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--c-line);border-radius:var(--r-pill);padding:4px 11px 4px 8px;font-size:12px;background:var(--c-surface)}
+.theme i{width:10px;height:10px;border-radius:50%}
+.theme em{font-style:normal;color:var(--c-ink-muted)}
+
+.bar-list{width:100%;border-collapse:collapse;font-size:13px}
+.bar-list td{padding:9px 0;border-bottom:1px solid var(--c-line-soft);vertical-align:middle}
+.bar-list tr:last-child td{border-bottom:0}
+.bar-list .share{width:30%;padding:0 12px}
+.bar-list .n{text-align:right;color:var(--c-ink-3);white-space:nowrap;font-size:12px}
+.theme-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+.minibar{display:block;height:6px;border-radius:3px;background:var(--c-line-soft);overflow:hidden}
+.minibar span{display:block;height:100%;background:var(--c-brand);border-radius:3px}
+
+/* 5 · Trend small multiples */
+.example{display:inline-flex;gap:6px;align-items:center;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--c-info);background:var(--c-info-bg);border:1px solid var(--c-info-line);padding:2px 8px;border-radius:var(--r-pill)}
+.multiples{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.mult{border:1px solid var(--c-line);border-radius:var(--r-lg);padding:14px 14px 10px}
+.mult h3{font-size:13px;font-weight:600;color:var(--c-ink-2)}
+.mult .now{display:flex;align-items:baseline;gap:8px;margin:6px 0 4px}
+.mult .now b{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.delta{font-size:12px;font-weight:600;display:inline-flex;align-items:center;gap:3px}
+.delta.up{color:var(--c-ok)} .delta.down{color:var(--c-bad)} .delta.flat{color:var(--c-ink-muted)}
+.mult>svg{width:100%;height:64px;display:block}
+.delta svg{width:12px;height:12px}
+.mult .axis{display:flex;justify-content:space-between;font-size:11px;color:var(--c-ink-muted)}
+.spark{fill:none;stroke:var(--c-brand);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.spark-ghost{fill:none;stroke:var(--c-line-strong);stroke-width:2;stroke-dasharray:4 4}
+.spark-area{fill:var(--c-brand-tint)}
+.dot{fill:var(--c-brand);stroke:#fff;stroke-width:2}
+.dot.pub{fill:var(--c-ok)}
+.trendkey{display:flex;gap:16px;font-size:12px;color:var(--c-ink-3);margin-top:12px;flex-wrap:wrap}
+.trendkey i{display:inline-block;width:16px;height:0;border-top:2px solid var(--c-brand);vertical-align:middle;margin-right:6px}
+.trendkey i.ghost{border-top:2px dashed var(--c-line-strong)}
+.trendkey i.pubdot{width:9px;height:9px;border:0;border-radius:50%;background:var(--c-ok)}
+
+/* 6 · Notes */
+.notes{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.notes li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;padding:11px 4px;border-bottom:1px solid var(--c-line-soft)}
+.notes li:last-child{border-bottom:0}
+.ni{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center}
+.ni svg{width:15px;height:15px}
+.ni.poor{background:var(--c-bad-bg);color:var(--c-bad)} .ni.fair{background:var(--c-warn-bg);color:var(--c-warn)} .ni.info{background:var(--c-info-bg);color:var(--c-info)}
+.notes b{font-weight:600}
+.notes p{margin:2px 0 0;color:var(--c-ink-muted);font-size:12px}
+.notes a{font-size:13px;white-space:nowrap}
+
+/* 7 · Capabilities */
+.cap{display:grid;grid-template-columns:240px 1fr 70px 90px;gap:10px;align-items:center;padding:7px 0;font-size:13px;border-bottom:1px solid var(--c-line-soft)}
+.cap:last-of-type{border-bottom:0}
+.cap .lvl{font-size:11px;color:var(--c-ink-muted);font-weight:600;margin-right:6px}
+.cap .segbar{height:16px;border-radius:4px}
+.c-person{background:var(--c-brand)} .c-rule{background:#8f92e3} .c-only{background:#cfd1f5}
+.cap .n{text-align:right;color:var(--c-ink-3)}
+.cap-head{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--c-ink-muted);font-weight:600;padding-top:0}
+.cap-head .n{color:var(--c-ink-muted)}
+
+/* 8 · Detailed checks */
+details.drawer{background:var(--c-surface);border:1px solid var(--c-line);border-radius:var(--r-lg)}
+details.drawer>summary{list-style:none;cursor:pointer;padding:16px 22px;display:flex;align-items:center;gap:10px}
+details.drawer>summary::-webkit-details-marker{display:none}
+details.drawer>summary::before{content:"";width:7px;height:7px;border-right:1.6px solid var(--c-ink-3);border-bottom:1.6px solid var(--c-ink-3);transform:rotate(-45deg);transition:transform .15s}
+details.drawer[open]>summary::before{transform:rotate(45deg)}
+details.drawer>summary b{font-size:15px}
+.drawer-body{padding:0 22px 20px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.tile{border:1px solid var(--c-line);border-radius:var(--r-md);padding:12px 14px;background:var(--c-well)}
+.tile .tv{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.tile .tl{font-size:12px;font-weight:600;color:var(--c-ink-2)}
+.tile p{margin:6px 0 0;font-size:12px;color:var(--c-ink-muted)}
+.tile p b{color:var(--c-ink-2)}
+table.full{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+table.full th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--c-ink-muted);text-align:left;font-weight:600;padding:8px;border-bottom:1px solid var(--c-line)}
+table.full td{padding:8px;border-bottom:1px solid var(--c-line-soft)}
+table.full .grp{text-align:center;border-bottom:1px solid var(--c-line);color:var(--c-ink-3)}
+
+.about{font-size:12px;color:var(--c-ink-muted);margin-top:18px;display:flex;gap:8px;align-items:flex-start}
+
+/* Design notes (mockup only) */
+.notes-panel{margin-top:40px;border:1px dashed var(--c-brand-border);border-radius:var(--r-lg);padding:20px 24px;background:var(--c-brand-tint-2)}
+.notes-panel h2{font-size:15px;margin-bottom:10px}
+.notes-panel ol{margin:0;padding-left:20px;color:var(--c-ink-2);font-size:13px;display:grid;gap:6px}
+.pin{display:inline-flex;width:18px;height:18px;border-radius:50%;background:#172037;color:#fff;font-size:10px;font-weight:700;align-items:center;justify-content:center;margin-right:8px;vertical-align:2px}
+
+@media (max-width:1000px){
+  .verdict{grid-template-columns:1fr}.verdict-copy{border-right:0;border-bottom:1px solid var(--c-line-soft)}
+  .gauges{grid-template-columns:repeat(3,1fr)}.steps,.grid2,.grid-3-2{grid-template-columns:1fr}
+  .multiples,.tiles{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="mock-banner"><div><b>Design mockup · Knowledge → Quality</b> <span>CarePathOps, version 1 — real figures from the local database except where marked “Example”.</span></div><span>Not wired up yet</span></div>
+
+<!-- Inline icon sprites (the app's own icon set would be used: warning, success, info, search, arrow-right…) -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-ok" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 2l6.5 11.5h-13z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6.5v3.2M8 11.6v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7.2v4M8 4.9v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-dash" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.5 2.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 13V3M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 3v10M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="page">
+
+  <div class="answering">⛬ Answering from <a href="#">version 1</a></div>
+  <nav class="tabs"><a href="#">Documents</a><a href="#">Tickets</a><a href="#">Automations</a><a href="#">Graph</a><a class="on" href="#">Quality</a><a href="#">Versions</a><a href="#">Learned</a></nav>
+
+  <!-- Head -->
+  <header class="head">
+    <div>
+      <h1>Quality</h1>
+      <p>Can answers from this version be trusted, and what would make them better?</p>
+    </div>
+    <div class="versionbar">
+      <span class="chip select">Version 1</span>
+      <span class="chip pub">Published</span>
+      <span class="chip">Built Dec 4, 14:33 UTC</span>
+      <span class="chip">Structure + Claude Sonnet 5.5</span>
+    </div>
+  </header>
+
+  <!-- 1 · Verdict -->
+  <section class="card verdict" aria-labelledby="v-title">
+    <div class="verdict-copy">
+      <div class="tone"><svg width="16" height="16"><use href="#i-warn"/></svg>Needs attention</div>
+      <h2 id="v-title">Solid structure. AI has barely started.</h2>
+      <p>Everything in the graph can be cited. What AI adds on top is missing, and answers have not been tested yet.</p>
+    </div>
+    <div class="gauges" role="list" aria-label="Five checks">
+      <div class="gauge g-good" role="listitem">
+        <h3>Sources read</h3>
+        <div class="ring"><svg viewBox="0 0 96 96"><circle class="track" cx="48" cy="48" r="38"/><circle class="bar" cx="48" cy="48" r="38" stroke-dasharray="238.8 238.8"/></svg><div class="val"><b>22</b><small>of 22</small></div></div>
+        <span class="status s-good"><svg><use href="#i-ok"/></svg>On track</span>
+        <p>A source left out can never be cited.</p>
+      </div>
+      <div class="gauge g-good" role="listitem">
+        <h3>Links that quote their source</h3>
+        <div class="ring"><svg viewBox="0 0 96 96"><circle class="track" cx="48" cy="48" r="38"/><circle class="bar" cx="48" cy="48" r="38" stroke-dasharray="238.8 238.8"/></svg><div class="val"><b>100%</b><small>603 of 603</small></div></div>
+        <span class="status s-good"><svg><use href="#i-ok"/></svg>On track</span>
+        <p>Only quoted links can be cited in an answer.</p>
+      </div>
+      <div class="gauge g-fair" role="listitem">
+        <h3>Joined into one piece</h3>
+        <div class="ring"><svg viewBox="0 0 96 96"><circle class="track" cx="48" cy="48" r="38"/><circle class="bar" cx="48" cy="48" r="38" stroke-dasharray="166.9 238.8"/></svg><div class="val"><b>70%</b><small>of nodes</small></div></div>
+        <span class="status s-fair"><svg><use href="#i-warn"/></svg>Room to improve</span>
+        <p>16 pieces · 10 values shared between documents · none unconnected.</p>
+      </div>
+      <div class="gauge g-poor" role="listitem">
+        <h3>AI proposals kept</h3>
+        <div class="ring"><svg viewBox="0 0 96 96"><circle class="track" cx="48" cy="48" r="38"/></svg><div class="val"><b>0</b><small>of 20</small></div></div>
+        <span class="status s-poor"><svg><use href="#i-x"/></svg>Needs attention</span>
+        <p>Kept only when its quote is found in the source.</p>
+      </div>
+      <div class="gauge" role="listitem">
+        <h3>Answers find the right source</h3>
+        <div class="ring"><svg viewBox="0 0 96 96"><circle class="dash" cx="48" cy="48" r="38"/></svg><div class="val"><b>—</b><small>not measured</small></div></div>
+        <span class="status s-none"><svg><use href="#i-dash"/></svg>Not scored yet</span>
+        <p>Scored on your test questions, free.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · Next steps -->
+  <section class="section" aria-labelledby="n-title">
+    <div class="card-head"><div><h2 id="n-title">What to do next</h2><p>In order of what helps answers most. Each opens the screen that does it.</p></div></div>
+    <div class="steps">
+      <article class="step">
+        <div class="top"><span class="n">1</span></div>
+        <h3>Find out why AI's proposals were refused</h3>
+        <p>A proposal whose quote is not in the source word for word is dropped, so none reached the graph.</p>
+        <div class="impact">Affects: <b>AI proposals kept</b></div>
+        <a class="btn secondary" href="#">See the refused proposals <svg width="14" height="14"><use href="#i-arrow"/></svg></a>
+      </article>
+      <article class="step">
+        <div class="top"><span class="n">2</span></div>
+        <h3>Let AI read the sources it has not reached</h3>
+        <p>The next AI run continues where this one stopped and reuses everything already read, free.</p>
+        <div class="impact">Affects: <b>Joined into one piece</b> · <b>AI proposals kept</b></div>
+        <a class="btn" href="#">Generate graph <small>· paid, cost shown first</small></a>
+      </article>
+      <article class="step">
+        <div class="top"><span class="n">3</span></div>
+        <h3>Add test questions</h3>
+        <p>A handful of questions, each with the source it should cite.</p>
+        <div class="impact">Affects: <b>Answers find the right source</b></div>
+        <a class="btn secondary" href="#">Add test questions <svg width="14" height="14"><use href="#i-arrow"/></svg></a>
+      </article>
+    </div>
+  </section>
+
+  <!-- 3 · Origins + cross-source themes -->
+  <div class="grid2 section">
+    <section class="card" aria-labelledby="e-title">
+      <div class="card-head"><div><h2 id="e-title">Where the links come from</h2><p>What the rules read, and how far AI has got.</p></div></div>
+      <div class="flow">
+        <div class="lab"><b>603</b>relationships</div>
+        <div class="segbar" role="img" aria-label="603 read from the source by rules, 0 found by AI"><div class="seg src" style="flex:603">603 read from the source by rules</div><div class="seg empty" style="flex:0 0 96px">0 found by AI</div></div>
+
+        <div class="lab"><b>22</b>AI windows</div>
+        <div class="segbar" role="img" aria-label="AI has read 4 of 22 windows; 18 wait for the next run"><div class="seg read" style="flex:4">4 read</div><div class="seg pending" style="flex:18">18 wait for the next AI run</div></div>
+      </div>
+      <p class="muted" style="font-size:12px;margin:14px 0 0">A window is up to 24,000 characters of one source. The next run starts where this one stopped and reads nothing twice.</p>
+    </section>
+
+    <section class="card" aria-labelledby="th-title">
+      <div class="card-head"><div><h2 id="th-title">Themes that join sources</h2><p>Clusters of closely linked nodes that span more than one source, coloured as on the Graph.</p></div><a href="#" style="font-size:13px;white-space:nowrap">Colour the Graph by theme</a></div>
+      <table class="bar-list">
+        <tr><td><span class="theme-dot" style="background:#1fa37a"></span>Audit completeness</td><td class="n">4 sources · 5.5% of the graph</td></tr>
+        <tr><td><span class="theme-dot" style="background:#e0a21a"></span>Patient search exhausted the database connection</td><td class="n">3 sources · 5.1% of the graph</td></tr>
+      </table>
+      <p class="muted" style="font-size:12px;margin:12px 0 0">57 more themes sit inside a single source; the block chart below already shows those.</p>
+    </section>
+  </div>
+
+  <!-- 4 · Composition -->
+  <section class="card section" aria-labelledby="t-title">
+    <div class="card-head">
+      <div><h2 id="t-title">What it's built from</h2><p>Each block is a source, sized by its share of the graph. A source that dominates is where answers will mostly come from.</p></div>
+      <a href="#">All sources</a>
+    </div>
+    <div class="treemap" role="img" aria-label="Share of nodes by source">
+      <div class="tm d1"><b>operations-runbook.txt</b><span>20.5%</span></div>
+      <div class="tm d2"><b>deployment-runbook.md</b><span>13.7%</span></div>
+      <div class="tm d3"><b>incident-2026-08-14-postmortem.docx</b><span>9.6%</span></div>
+      <div class="tm d4"><b>service-level-objectives.xlsx</b><span>7.7%</span></div>
+      <div class="tm-rest">
+        <div class="tm"><b>Patient search exhausted the database connection</b><span>3.4%</span></div>
+        <div class="tm"><b>Raise ingress timeout</b><span>3.0%</span></div>
+        <div class="tm"><b>Roll back carepath-api-green release</b><span>3.0%</span></div>
+        <div class="tm"><b>Restart export worker</b><span>2.7%</span></div>
+        <div class="tm"><b>Flush consent cache</b><span>2.7%</span></div>
+        <div class="tm"><b>Audit write failed on patient record reads</b><span>2.7%</span></div>
+        <div class="tm"><b>Patient records hang…</b><span>2.7%</span></div>
+        <div class="tm"><b>Partner exports refused with 401</b><span>2.7%</span></div>
+        <div class="tm more"><b>10 more sources<br>· 25.3%</b></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 · Trend -->
+  <section class="card section" aria-labelledby="q-title">
+    <div class="card-head">
+      <div><h2 id="q-title">Quality by version</h2><p>Each version measured the same way, with its AI relationships and as structure alone. Compare the newest with the one before.</p></div>
+      <span class="example">Example · 5 versions</span>
+    </div>
+    <div class="multiples">
+      <div class="mult">
+        <h3>Answers find the right source</h3>
+        <div class="now"><b>0.71</b><span class="delta up"><svg width="12" height="12"><use href="#i-up"/></svg>+0.04 vs v4</span></div>
+        <svg viewBox="0 0 200 64" preserveAspectRatio="none"><polygon class="spark-area" points="5,64 5,50 52,40 100,30 148,22 195,14 195,64"/><polyline class="spark-ghost" points="5,48 52,44 100,40 148,38 195,37"/><polyline class="spark" points="5,50 52,40 100,30 148,22 195,14"/><circle class="dot pub" cx="148" cy="22" r="4"/><circle class="dot" cx="195" cy="14" r="4"/></svg>
+        <div class="axis"><span>v1</span><span>v5</span></div>
+      </div>
+      <div class="mult">
+        <h3>Values shared between documents</h3>
+        <div class="now"><b>18</b><span class="delta up"><svg width="12" height="12"><use href="#i-up"/></svg>+8 vs v4</span></div>
+        <svg viewBox="0 0 200 64" preserveAspectRatio="none"><polygon class="spark-area" points="5,64 5,50 52,48 100,44 148,40 195,18 195,64"/><polyline class="spark-ghost" points="5,50 52,50 100,48 148,46 195,46"/><polyline class="spark" points="5,50 52,48 100,44 148,40 195,18"/><circle class="dot pub" cx="148" cy="40" r="4"/><circle class="dot" cx="195" cy="18" r="4"/></svg>
+        <div class="axis"><span>v1</span><span>v5</span></div>
+      </div>
+      <div class="mult">
+        <h3>Joined into one piece</h3>
+        <div class="now"><b>82%</b><span class="delta up"><svg width="12" height="12"><use href="#i-up"/></svg>+12 pts</span></div>
+        <svg viewBox="0 0 200 64" preserveAspectRatio="none"><polygon class="spark-area" points="5,64 5,26 52,25 100,24 148,22 195,10 195,64"/><polyline class="spark-ghost" points="5,26 52,26 100,25 148,24 195,24"/><polyline class="spark" points="5,26 52,25 100,24 148,22 195,10"/><circle class="dot pub" cx="148" cy="22" r="4"/><circle class="dot" cx="195" cy="10" r="4"/></svg>
+        <div class="axis"><span>v1</span><span>v5</span></div>
+      </div>
+      <div class="mult">
+        <h3>AI proposals kept</h3>
+        <div class="now"><b>61%</b><span class="delta down"><svg width="12" height="12"><use href="#i-down"/></svg>−9 pts</span></div>
+        <svg viewBox="0 0 200 64" preserveAspectRatio="none"><polygon class="spark-area" points="5,64 5,60 52,30 100,22 148,18 195,26 195,64"/><polyline class="spark" points="5,60 52,30 100,22 148,18 195,26"/><circle class="dot pub" cx="148" cy="18" r="4"/><circle class="dot" cx="195" cy="26" r="4"/></svg>
+        <div class="axis"><span>v1</span><span>v5</span></div>
+      </div>
+    </div>
+    <div class="trendkey"><span><i></i>With AI</span><span><i class="ghost"></i>Structure alone — what AI adds is the gap</span><span><i class="pubdot"></i>Published version</span><span>Hover a point for its version and value</span></div>
+    <details class="drawer" style="margin-top:14px;box-shadow:none">
+      <summary><b style="font-size:13px">Other figures by version</b><span class="muted" style="font-size:12px">What the four charts do not draw</span></summary>
+      <div class="drawer-body">
+        <table class="full">
+          <thead><tr><th>Version</th><th>Built with</th><th>Expected source cited / in the top 3</th><th>Links that quote their source</th><th>AI proposals refused</th><th>Outside the ontology</th></tr></thead>
+          <tbody><tr><td><span class="chip pub">v1 Published</span></td><td>Structure only</td><td class="muted">Not scored</td><td>100%</td><td>20</td><td>0</td></tr></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <!-- 6 · Build notes -->
+  <section class="card section" aria-labelledby="b-title">
+    <div class="card-head"><div><h2 id="b-title">About this build</h2><p>How this version was made.</p></div></div>
+    <ul class="notes">
+      <li><span class="ni info"><svg><use href="#i-info"/></svg></span><div><b>No model was called for this version.</b><p>Its AI relationships were carried forward from text that has not changed.</p></div></li>
+      <li><span class="ni info"><svg><use href="#i-info"/></svg></span><div><b>AI names things using the Software delivery and operations domain.</b><p>The application's industry domain decides which kinds of things AI may name.</p></div><a href="#">Industry domain</a></li>
+      <li><span class="ni info"><svg><use href="#i-info"/></svg></span><div><b>An AI run makes at most 25 model calls.</b><p>At most 8 of them on one source, and quotes of up to 300 characters. Quotes are verified; what a relationship means still needs a person.</p></div></li>
+    </ul>
+  </section>
+
+  <!-- 7 · Knowledge by business capability (only when mapped) -->
+  <section class="card section" aria-labelledby="k-title">
+    <div class="card-head">
+      <div><h2 id="k-title">Knowledge by business capability</h2><p>Sources behind each capability this application serves. A capability with none can't be answered from here.</p></div>
+      <span class="example">Example</span>
+    </div>
+    <div class="cap cap-head"><div>Capability</div><div>Sources, by who tagged them</div><div class="n">Sources</div><div class="n" title="Times AI named the capability in the published version">In the graph</div></div>
+    <div class="cap"><div><span class="lvl">L2</span>Care coordination</div><div class="track"><div class="segbar" style="width:100%"><div class="seg c-person" style="flex:6"></div><div class="seg c-rule" style="flex:5"></div><div class="seg c-only" style="flex:2"></div></div></div><div class="n">13</div><div class="n">4</div></div>
+    <div class="cap"><div><span class="lvl">L3</span>Patient search</div><div class="track"><div class="segbar" style="width:46%"><div class="seg c-person" style="flex:2"></div><div class="seg c-rule" style="flex:4"></div></div></div><div class="n">6</div><div class="n">2</div></div>
+    <div class="cap"><div><span class="lvl">L3</span>Partner exports</div><div class="track"><div class="segbar" style="width:23%"><div class="seg c-rule" style="flex:3"></div></div></div><div class="n">3</div><div class="n"><span class="muted">0</span></div></div>
+    <div class="cap"><div><span class="lvl">L3</span>Consent management</div><div class="track"><span class="status s-poor"><svg><use href="#i-x"/></svg>No sources: nothing to cite</span></div><div class="n">0</div><div class="n"><span class="muted">0</span></div></div>
+    <div class="legend"><span><i class="c-person"></i>Set by a person</span><span><i class="c-rule"></i>By rule, from its title and headings</span><span><i class="c-only"></i>The application's only capability</span><span class="muted">In the graph: times AI named it as a thing in the published version</span></div>
+  </section>
+
+  <!-- 8 · Detailed checks -->
+  <details class="drawer section">
+    <summary><b>Detailed checks</b><span class="muted" style="font-size:13px">Counts not shown above, what each means and how to improve it</span></summary>
+    <div class="drawer-body">
+      <div class="tiles">
+        <div class="tile"><div class="tv">584</div><div class="tl">Nodes</div><p>A source, a table row, or a field and value. Size, not quality.</p></div>
+        <div class="tile"><div class="tv">365 / 365</div><div class="tl">Sections read</div><p><b>To improve:</b> split very large sources; per-source limits lower it.</p></div>
+        <div class="tile"><div class="tv">52 / 52</div><div class="tl">Table rows read</div><p>Fewer only when a limit is reached: 2,000 rows a source.</p></div>
+        <div class="tile"><div class="tv">0</div><div class="tl">Empty cells</div><p><b>To improve:</b> fill them; a blank cell makes no relationship.</p></div>
+        <div class="tile"><div class="tv">0</div><div class="tl">Duplicate rows</div><p>Counted within one source, never dropped.</p></div>
+      </div>
+    </div>
+  </details>
+
+  <p class="about" id="about"><svg width="14" height="14" style="color:var(--c-ink-muted);flex:none;margin-top:2px"><use href="#i-info"/></svg><span>Every figure is worked out again from the stored graph: no AI is called and nothing is charged. A structural link quotes the line it was read from; an AI link is kept only when its quote and both names are found in the source. No per-link confidence is stored, so none is shown. <a href="#">More about these numbers</a></span></p>
+
+  <!-- Design notes: mockup only -->
+  <section class="notes-panel">
+    <h2>What changed, and why</h2>
+    <ol>
+      <li><b>Every figure appears once, where it is owned.</b> The gauges own the five headline checks; the cards below show only what a gauge does not; the next steps say what to do and which gauge it moves, never the figure again.</li>
+      <li><b>One honest verdict.</b> Today the top says “Structure looks healthy” while small grey notes say AI kept none of its proposals. The headline now weighs all five checks, in one sentence with no figures of its own.</li>
+      <li><b>Five ring gauges</b> replace the four cards and the separate grade. Each carries an icon and a word, and a line saying what the check means.</li>
+      <li><b>Removed as repeats:</b> the “How connected” card (its 70% is the third gauge, its other counts went into that gauge's line); the sources and AI-proposals bars (gauges one and four); themes named after a single source (the block chart shows them); the actionable build notes (they are the next steps); counts in Detailed checks already drawn above; the charted figures in the version table; the second “no AI is called” line.</li>
+      <li><b>“Capability coverage” is now “Knowledge by business capability”</b>, with bars on one scale so rows compare, a flag on a capability with no sources, and the “In the graph” count back as its own column.</li>
+      <li><b>Where the links come from</b> now shows only origin (rules or AI) and how far AI has read, which nothing else shows.</li>
+      <li><b>Source share is a block chart</b>; only themes that join sources keep a list of their own.</li>
+      <li><b>The 14-column version table becomes four small charts</b>, newest against the one before, with a short table of the rest.</li>
+      <li><b>Everything stays server-drawn</b>: SVG and CSS classes only, no script, no style attributes (the CSP forbids them; widths use the existing <code>pct-N</code> classes). Works with JavaScript off; charts carry text alternatives.</li>
+    </ol>
+  </section>
+
+</div>
+</body>
+</html>

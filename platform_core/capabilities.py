@@ -489,6 +489,28 @@ def coverage(app, published=None):
     ]
 
 
+def bars(rows):
+    """Each coverage row's segments as a share of the largest row, so rows compare.
+
+    Whole percentages, for the stylesheet's width classes; a segment with any
+    source is at least 1% so it never vanishes.
+    """
+    top = max((row.total for row in rows), default=0)
+
+    def share(count):
+        return max(1, round(100 * count / top)) if count and top else 0
+
+    return [
+        {
+            "row": row,
+            "person": share(row.person),
+            "rule": share(row.rule),
+            "application": share(row.application),
+        }
+        for row in rows
+    ]
+
+
 # ── changes, each audited ────────────────────────────────────────────────────
 
 
