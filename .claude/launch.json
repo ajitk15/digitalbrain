@@ -16,15 +16,41 @@
     {
       "name": "digitalbrain-dev",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["scripts/serve.py", "--port", "8057", "--instance", "preview-dev"],
-      "env": {"DIGITAL_BRAIN_CONFIG": "config/local.runtime.toml"},
+      "runtimeArgs": [
+        "scripts/serve.py",
+        "--port",
+        "8057",
+        "--instance",
+        "preview-dev"
+      ],
+      "env": {
+        "DIGITAL_BRAIN_CONFIG": "config/local.runtime.toml"
+      },
       "port": 8057
     },
     {
       "name": "digitalbrain-pages",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["manage.py", "runserver", "8056", "--noreload"],
+      "runtimeArgs": [
+        "manage.py",
+        "runserver",
+        "8056",
+        "--noreload"
+      ],
       "port": 8056
+    },
+    {
+      "name": "digitalbrain-requests",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": [
+        "scripts/serve.py",
+        "--port",
+        "8058",
+        "--instance",
+        "preview-requests",
+        "--no-worker"
+      ],
+      "port": 8058
     }
   ]
 }
