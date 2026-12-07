@@ -32,7 +32,8 @@ Options can be combined: `start-all.cmd -Install -Demo -Port 8123`.
 **The demo** creates `siteadmin@db.com` and `acmeadmin`, both with the development
 password `demo123456789`, so `-Install -Demo` does not ask for a sign-in or password.
 CarePathDev reads `documentation/demo/docs` and CarePathOps reads
-`documentation/demo/carepathops-runbooks`. When a Claude credential or this machine's
+`documentation/demo/carepathops-runbooks`, plus four automations from
+`documentation/demo/demo-kit/automations.csv` (no credential needed). When a Claude credential or this machine's
 Claude Code login could be charged, it asks **Build with AI? [y/N]** before loading
 anything: yes types the documents and builds the graphs with the model; no (or Enter)
 builds without AI and leaves the AI tasks off.

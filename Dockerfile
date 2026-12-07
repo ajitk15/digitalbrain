@@ -143,6 +143,7 @@ COPY --chown=root:root . /app
 COPY documentation/demo/docs /opt/digitalbrain/demo-seed/docs
 COPY documentation/demo/carepathops-runbooks /opt/digitalbrain/demo-seed/carepathops-runbooks
 COPY documentation/demo/carepath /opt/digitalbrain/demo-seed/carepath
+COPY documentation/demo/demo-kit/automations.csv /opt/digitalbrain/demo-seed/automations.csv
 RUN chmod +x /app/deploy/entrypoint.sh \
     && mkdir -p /var/lib/digitalbrain/demo /var/lib/digitalbrain/connectors \
     && chown brain:brain /var/lib/digitalbrain/demo /var/lib/digitalbrain/connectors \

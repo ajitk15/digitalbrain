@@ -62,10 +62,12 @@ ACME                          organization
 | Tickets | https://ajitk15.atlassian.net · project KAN | CarePathDev |
 | Incidents and changes | https://dev401026.service-now.com · service CAREPATH_OPS | CarePathOps |
 
-**The short way:** `start-all.cmd -Demo` does every step below, including the
-connectors. It asks for each credential on the console (hidden; Enter skips one),
-imports, converts, publishes the graph and prints both checklists. The sections
-below are what it does, for doing it by hand or checking what it did.
+**The short way:** `start-all.cmd -Demo` does the steps below, including the
+connectors and CarePathOps' automations - all but CareBridge and the labelled triage
+records, which stay by hand. It does not ask for the Jira and ServiceNow credentials:
+it prints where each file goes and marks a missing one, imports what it can (the
+automations need none), converts, publishes the graph and prints both checklists.
+The sections below are what it does, for doing it by hand or checking what it did.
 
 ---
 
@@ -275,10 +277,10 @@ Its onboarding is ServiceOps' own:
    deployment runbook through the component an incident is on. The four files are
    copies of those in `docs/`, which the scorecard reads; `test_rebuild_demo` holds
    them byte for byte equal, so change the one in `docs/` and copy it across.
-5. **Automations:** Settings → Features → tick **Automation list connector**, then
-   **Connectors → New connector → Automation list**, name `carepath-automations`,
-   and paste `automations.csv` from this folder. Import: four automations, three of
-   them on carepath-api-green.
+5. **Automations** (`start-all.cmd -Demo` does this): Settings → Features → tick
+   **Automation list connector**, then **Connectors → New connector → Automation
+   list**, name `carepath-automations`, and paste `automations.csv` from this folder.
+   Import: four automations, three of them on carepath-api-green.
 6. **CareBridge**, for the closing's *deny by default*: a third application under
    the same product, owned by someone else, with **no grant for the presenter**.
    Opening it as the presenter must show *Page not found*.

@@ -110,14 +110,36 @@ class RebuildDemoTests(TestCase):
             [("Integrated Care", "Care Coordination")] * 2,
         )
 
-    def test_each_application_uses_only_its_purposes_connectors(self):
+    def test_each_application_uses_its_purposes_connectors_and_ops_its_automations(self):
         from platform_core.readiness import chosen_connectors
         from platform_core.services import DEFAULT_CONNECTORS
 
         self.build()
+        extra = {"CarePathDev": (), "CarePathOps": ("automation_list",)}
         for name, purpose in (("CarePathDev", "engineering"), ("CarePathOps", "operations")):
             app = Application.objects.get(name=name)
-            self.assertEqual(sorted(chosen_connectors(app)), sorted(DEFAULT_CONNECTORS[purpose]))
+            self.assertEqual(
+                sorted(chosen_connectors(app)), sorted((*DEFAULT_CONNECTORS[purpose], *extra[name]))
+            )
+
+    def test_carepathops_imports_its_automations_without_the_servicenow_credential(self):
+        from platform_core.connector_kinds import automation_list_records
+        from platform_core.models import Connector
+
+        with patch("platform_core.connectors.sync", return_value=4) as sync:
+            self.build()
+        listed = Connector.objects.get(application__name="CarePathOps", kind="automation_list")
+        self.assertEqual(listed.name, "carepath-automations")
+        records = automation_list_records(listed.config, None)
+        self.assertEqual(len(records), 4)
+        self.assertEqual(sum("carepath-api-green" in r.body for r in records), 3)
+        # No credential file exists here: ServiceNow and Jira are skipped, the list is not.
+        synced = {call.args[1] for call in sync.call_args_list}
+        self.assertEqual(synced, {listed.pk})
+        # A second run finds the connector rather than making another.
+        self.build()
+        lists = Connector.objects.filter(application__name="CarePathOps", kind="automation_list")
+        self.assertEqual(lists.count(), 1)
 
     def test_step_zero_writes_every_demo_setting_and_the_config_still_loads(self):
         from digitalbrain.configuration import load_config

@@ -10,7 +10,9 @@
  5. Operations application CarePathOps
  6. Users: acmeadmin (owner of ACME and of both applications) and the platform
     administrator siteadmin@db.com, both with password demo123456789
- 7. The connectors and their configuration
+ 7. The connectors and their configuration: Jira for CarePathDev; ServiceNow
+    incidents and changes, and the automation list from
+    documentation/demo/demo-kit/automations.csv, for CarePathOps
  8. Where the Jira and ServiceNow credential files go, and their names
  9. Knowledge built into a graph - with the model set for Graph generation in
     AI settings, then published: CarePathDev from the local folder
@@ -18,7 +20,8 @@
     (its runbooks, the postmortem and the service levels, copies of those in docs)
 10. Code from the local folder documentation/demo/carepath, built into a code graph
 11. Jira tickets imported into CarePathDev
-12. ServiceNow tickets imported into CarePathOps
+12. ServiceNow tickets and the four automations imported into CarePathOps - the
+    automations need no credential, so they import when ServiceNow cannot
 
 Run by `start-all.cmd -Demo`, or directly:
 
@@ -89,6 +92,14 @@ RUNBOOKS_FOLDER = (
 )
 #: Which folder each application's knowledge is loaded from.
 KNOWLEDGE_FOLDERS = {"CarePathDev": DOCS_FOLDER, "CarePathOps": RUNBOOKS_FOLDER}
+#: The automations CarePathOps is offered, as a team's CSV list: four, three of
+#: them on carepath-api-green. Pasted into the connector, so it imports offline.
+AUTOMATIONS_FILE = (
+    Path("/opt/digitalbrain/demo-seed/automations.csv") if settings.PRODUCTION
+    else ROOT / "documentation" / "demo" / "demo-kit" / "automations.csv"
+)
+#: Connector kinds switched on beyond the purpose's defaults, by application.
+EXTRA_CONNECTORS = {"CarePathOps": ("automation_list",)}
 CODE_FOLDER = (
     Path("/var/lib/digitalbrain/demo/carepath") if settings.PRODUCTION
     else ROOT / "documentation" / "demo" / "carepath"
@@ -163,6 +174,18 @@ CONNECTORS = {
             0,
             False,
         ),
+        (
+            "automation_list",
+            "carepath-automations",
+            # Read when the connector is made, not when this module loads.
+            lambda: {
+                "list_name": "carepath-automations",
+                "source_url": "",
+                "content": AUTOMATIONS_FILE.read_text(encoding="utf-8"),
+            },
+            0,
+            False,
+        ),
     ),
 }
 
@@ -232,7 +255,8 @@ def demo_settings():
                     "CODE_FACTORY_LOCAL_TESTS", "SERVICEOPS_TEST_AUTOMATION")
         if not all(getattr(settings, name, False) for name in required):
             raise ValueError("Deploy with DIGITAL_BRAIN_DEMONSTRATION=1 before building the demo.")
-        if not CODE_FOLDER.is_dir() or not all(f.is_dir() for f in KNOWLEDGE_FOLDERS.values()):
+        folders = (CODE_FOLDER, *KNOWLEDGE_FOLDERS.values())
+        if not all(f.is_dir() for f in folders) or not AUTOMATIONS_FILE.is_file():
             raise ValueError("The demo image and persistent CarePath workspace are required.")
         print("found   deployed demonstration configuration (left unchanged)")
         return
@@ -351,7 +375,10 @@ def application(owner, product, name, purpose, ai_purpose):
         ApplicationFeature.objects.update_or_create(
             application=app,
             key=connector_feature(kind),
-            defaults={"enabled": kind in DEFAULT_CONNECTORS[purpose]},
+            defaults={
+                "enabled": kind in DEFAULT_CONNECTORS[purpose]
+                or kind in EXTRA_CONNECTORS.get(name, ()),
+            },
         )
     model = DEFAULT_MODELS["claude"]
     input_rate, output_rate = list_price("claude", model) or ("0", "0")
@@ -440,6 +467,8 @@ def load_connectors(owner, built):
     for app_name, definitions in CONNECTORS.items():
         app = built[app_name]
         for kind, name, config, interval, prune in definitions:
+            if callable(config):
+                config = config()
             _, made = Connector.objects.get_or_create(
                 application=app,
                 name=name,
@@ -463,14 +492,14 @@ def credential_files(built):
     if not folder:
         print("connector_secret_directory is not set in config/local.toml. Set it, for")
         print('example connector_secret_directory = "C:/DigitalBrain/secrets", and run again.')
-    missing = []
+    missing = []  # (application, credential name), one per file not there
     for app_name, name, holds in CREDENTIAL_FILES:
         path = Path(folder) / name if folder else Path(name)
         present = bool(credential(built[app_name], name))
         print(f"{'found  ' if present else 'MISSING'} {path}")
         print(f"        one line: {holds}")
         if not present:
-            missing.append(app_name)
+            missing.append((app_name, name))
     return missing
 
 
@@ -629,10 +658,13 @@ def build_graphs(built, ai=True):
 def import_tickets(owner, app, missing):
     from platform_core.connectors import sync as sync_connector
 
-    if app.name in missing:
-        print(f"skipped {app.name}: its credential file is missing (step 8)")
-        return
+    # A credential file is named for its connector kind, so a missing one skips
+    # only that kind's connectors: the automation list needs none.
+    absent = {name for app_name, name in missing if app_name == app.name}
     for connector in Connector.objects.filter(application=app, enabled=True):
+        if connector.kind in absent:
+            print(f"skipped {app.name}: {connector.name}: its credential file is missing (step 8)")
+            continue
         try:
             count = sync_connector(owner, connector.pk, app.pk)
         except Exception as error:  # noqa: BLE001 - reported, and the rest still run
@@ -710,7 +742,7 @@ def main(argv=None):
     load_code(owner, built["CarePathDev"])
     step(11, "Jira tickets into CarePathDev")
     import_tickets(owner, built["CarePathDev"], missing)
-    step(12, "ServiceNow tickets into CarePathOps")
+    step(12, "ServiceNow tickets and the automation list into CarePathOps")
     import_tickets(owner, built["CarePathOps"], missing)
 
     print()
