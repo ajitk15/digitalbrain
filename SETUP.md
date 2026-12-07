@@ -26,27 +26,10 @@ Nothing needs to be installed first: setup installs `uv` and builds `.venv` itse
 | `start-all.cmd -NoDocker` | Run on SQLite even though Docker is running |
 | `start-all.cmd -Port 8123` | Port 8000 is already in use |
 | `stop-all.cmd` | Stop the server (data is kept; Docker containers keep running) |
-| `uninstall.cmd` | Remove everything this checkout made, so the next start is a first run |
+| `uninstall.cmd` | Remove everything this checkout made, so the next start is a first run - see section 6 |
 | `uninstall.cmd -Reinstall` | Remove everything, then install fresh from the same code (add `-Demo` for the demo) |
 
 Options can be combined: `start-all.cmd -Install -Demo -Port 8123`.
-
-**Uninstall** asks you to type `UNINSTALL`, then stops the server, removes the
-`digitalbrain-dev` Docker containers **and their data volumes**, and deletes `.venv`,
-`.runtime` (database, uploaded files, logs, secrets), `staticfiles`, `.env` and the
-generated `config/local*.toml` files. It keeps the code, git, the connector credential
-folder outside the project (e.g. `C:\DigitalBrain\secrets`) and the package download
-cache. Every application, document, user and conversation is gone.
-
-| Option | Effect |
-|---|---|
-| `-KeepSecrets` | Keep `.runtime\secrets`, so a reinstall does not ask for the AI key again |
-| `-Reinstall` | Run `start-all.cmd -Install` straight after; `-Demo`, `-NoDocker` and `-Port` are passed on |
-| `-SkipDocker` | Leave Docker's containers and volumes (only if Docker is installed but you won't start it) |
-| `-Yes` | Skip the typed confirmation |
-
-If Docker is installed but not running, uninstall stops and asks you to start it: an old
-database volume left behind would not open with the new install's password.
 
 **The demo** creates `siteadmin@db.com` and `acmeadmin`, both with the development
 password `demo123456789`, so `-Install -Demo` does not ask for a sign-in or password.
@@ -123,5 +106,60 @@ Other users' passwords: sign in as siteadmin, **Administration -> People**, issu
 | The demo did not finish | `start-all.cmd -Demo` again; it picks up where it stopped |
 | Docker is not running, so starting without it | Start Docker Desktop, then `stop-all.cmd` and `start-all.cmd` |
 | Startup failed | Read `.runtime\server-error.log` |
+
+## 6. Uninstall or start fresh
+
+| Step | Do this |
+|---|---|
+| 1 | *(If you use Docker)* Start **Docker Desktop** and wait for *Engine running* |
+| 2 | Open the project folder and **double-click `uninstall.cmd`** (or run it in a terminal) |
+| 3 | Read the list of what will be removed, then type **`UNINSTALL`** (capitals) and press Enter |
+| 4 | For a fresh install, run `start-all.cmd -Install` (or use `uninstall.cmd -Reinstall` to do both at once) |
+
+Anything other than `UNINSTALL` at step 3 cancels, and nothing is removed. **Every
+application, document, user and conversation is gone afterwards** - there is no undo.
+Copy anything you want to keep first (for example `.runtime\local.sqlite3` and
+`.runtime\secrets` without Docker; with Docker the data lives in the
+`digitalbrain-dev` volumes).
+
+**What it removes**
+
+| What | Where |
+|---|---|
+| The running server | stopped first, as `stop-all.cmd` would |
+| Docker containers **and their data volumes** | the `digitalbrain-dev` project: PostgreSQL data, Redis, ClamAV signatures, the dev CA |
+| Database, uploaded originals, logs, scorecard cache | `.runtime` (the SQLite database when there is no Docker) |
+| AI key, signing key, generated passwords | `.runtime\secrets` (kept with `-KeepSecrets`) |
+| Python environment and collected static files | `.venv`, `staticfiles` |
+| Generated configuration | `config\local.toml`, `config\local.runtime.toml`, `config\local.nodocker.toml`, `.env` |
+
+**What it keeps**
+
+| What | Where | To remove it as well |
+|---|---|---|
+| The code and git history | the project folder | delete the folder after uninstalling |
+| Connector credentials (Jira, GitHub, ServiceNow...) | `C:\DigitalBrain\secrets` (`connector_secret_directory`) | delete the folder; a reinstall then needs them again |
+| Downloaded packages | `.runtime\uv-cache` | delete it; a reinstall downloads them again |
+| Docker images | `postgres:16-alpine`, `redis:7.4-alpine`, `clamav/clamav:1.4`, `alpine:3.20` | `docker image rm postgres:16-alpine redis:7.4-alpine clamav/clamav:1.4 alpine:3.20` |
+| `uv` and the Python 3.12 it downloaded | installed for your user by setup | `uv python uninstall 3.12`, then `winget uninstall --id astral-sh.uv -e` |
+| Your Claude Code login | `~\.claude` | not this project's - leave it |
+
+**Options**
+
+| Option | Effect |
+|---|---|
+| `-KeepSecrets` | Keep `.runtime\secrets`, so a reinstall does not ask for the AI key again |
+| `-Reinstall` | Run `start-all.cmd -Install` straight after; `-Demo`, `-NoDocker` and `-Port` are passed on |
+| `-SkipDocker` | Leave Docker's containers and volumes (only if Docker is installed but you won't start it) |
+| `-Yes` | Skip the typed confirmation (for scripts) |
+
+Examples: `uninstall.cmd -Reinstall -Demo` (fresh demo), `uninstall.cmd -KeepSecrets -Reinstall`
+(fresh install, same AI key).
+
+| Message | Fix |
+|---|---|
+| Docker is installed but not running | Start Docker Desktop and run it again. Its old database volume would not open with a new install's password. Use `-SkipDocker` only if you are not reinstalling with Docker |
+| Uninstall did not finish | Read the message above it in the window; nothing after the failing step was removed |
+| A file could not be removed (in use) | Close editors or terminals using `.venv` or `.runtime`, run `stop-all.cmd`, then uninstall again |
 
 More detail: [`README.md`](README.md) (local) and [`deploy/README.md`](deploy/README.md) (VPS).
