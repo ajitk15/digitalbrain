@@ -8,7 +8,7 @@
 | 2 | Open the project folder and **double-click `start-all.cmd`** (or run it in a terminal) |
 | 3 | Sign-in ID prompt: press **Enter** for `siteadmin@db.com`, or type your own |
 | 4 | Password prompt: type a strong password twice (hidden, never saved to a file) |
-| 5 | AI provider prompt: pick **Claude** or **OpenAI** and paste the key, or press Enter to skip |
+| 5 | AI provider prompt: pick **Claude** (this machine's Claude Code login, or paste an API key or `claude setup-token` token) or **OpenAI** (paste the key), or press Enter to skip |
 | 6 | Open **http://127.0.0.1:8000** and sign in |
 
 Use `start-all.cmd`, not `start-all.ps1` - Windows blocks `.ps1` files by default.
@@ -25,12 +25,24 @@ Nothing needs to be installed first: setup installs `uv` and builds `.venv` itse
 | `start-all.cmd -ConfigureAI` | Change or add the AI provider key only |
 | `start-all.cmd -NoDocker` | Run on SQLite even though Docker is running |
 | `start-all.cmd -Port 8123` | Port 8000 is already in use |
-| `stop-all.cmd` | Stop the server (data is kept) |
+| `stop-all.cmd` | Stop the server (data is kept; Docker containers keep running) |
 
 Options can be combined: `start-all.cmd -Install -Demo -Port 8123`.
 
-The demo creates `siteadmin@db.com` and `acmeadmin`, both with the development password
-`demo123456789`, and asks for the Jira and ServiceNow credentials (Enter skips them).
+**The demo** creates `siteadmin@db.com` and `acmeadmin`, both with the development
+password `demo123456789`, so `-Install -Demo` does not ask for a sign-in or password.
+CarePathDev reads `documentation/demo/docs` and CarePathOps reads
+`documentation/demo/carepathops-runbooks`. When a Claude credential or this machine's
+Claude Code login could be charged, it asks **Build with AI? [y/N]** before loading
+anything: yes types the documents and builds the graphs with the model; no (or Enter)
+builds without AI and leaves the AI tasks off.
+
+Jira and ServiceNow credentials are not asked for. The demo prints where each file
+goes - by default `C:\DigitalBrain\secrets\jira` (an Atlassian API token) and
+`C:\DigitalBrain\secrets\servicenow` (a password), one line each; the folder is
+`connector_secret_directory` in `config/local.toml` - and marks a missing one
+`MISSING`. Everything else still builds; add the file and run
+`start-all.cmd -Demo` again to import those tickets.
 
 ## 3. Local Docker installation
 
@@ -88,6 +100,7 @@ Other users' passwords: sign in as siteadmin, **Administration -> People**, issu
 | Digital Brain is already running | Open the printed URL, or `stop-all.cmd` first |
 | No administrator account exists yet | `stop-all.cmd`, then `start-all.cmd -Install` |
 | AI provider setup did not complete | `start-all.cmd -ConfigureAI` |
+| The demo did not finish | `start-all.cmd -Demo` again; it picks up where it stopped |
 | Docker is not running, so starting without it | Start Docker Desktop, then `stop-all.cmd` and `start-all.cmd` |
 | Startup failed | Read `.runtime\server-error.log` |
 

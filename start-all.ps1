@@ -9,9 +9,10 @@ param(
     # Re-run only the AI provider question, without touching anything else.
     [switch]$ConfigureAI,
     # Build the CarePath demonstration before the server starts: both
-    # applications, their sources, connectors and credentials (asked for here,
-    # hidden), then import, convert and publish. Safe to repeat - it reports
-    # what already exists. See scripts/rebuild_demo.py.
+    # applications, their sources and connectors, then import, convert and
+    # publish. It asks whether to build with AI (paid) and says where the Jira
+    # and ServiceNow credential files go and whether each is there. Safe to
+    # repeat - it reports what already exists. See scripts/rebuild_demo.py.
     [switch]$Demo,
     # Start without Docker even when it is running: SQLite, no Redis (so
     # waitress), no virus scanner. Chosen on its own when Docker is missing or
@@ -244,7 +245,8 @@ try {
         Write-Output 'Run  stop-all.cmd  then  start-all.cmd -Install  to finish setting up.'
         Write-Output ''
     }
-    Write-Output 'Stop with ./stop-all.ps1. Logs: .runtime/server-error.log'
+    # The .cmd, not the .ps1: Windows blocks .ps1 files out of the box.
+    Write-Output 'Stop with stop-all.cmd. Logs: .runtime\server-error.log'
 } finally {
     if ($localConfig) { Remove-Item Env:DIGITAL_BRAIN_CONFIG -ErrorAction SilentlyContinue }
     Pop-Location

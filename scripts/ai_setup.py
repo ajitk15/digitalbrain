@@ -160,9 +160,9 @@ def configure_claude():
         print()
         print("Claude will use this machine's own Claude Code login.")
         print("This is the same thing other Claude Agent SDK apps do by default.")
-        print("Answers are billed to that login, not to any application, and the")
-        print("chat page says so. Mount a per-application credential before sharing")
-        print("this deployment - run start-all.ps1 -ConfigureAI again to do that.")
+        print("Answers are billed to that login, not to any application, and AI")
+        print("settings says so. Mount a per-application credential before sharing")
+        print("this deployment - run start-all.cmd -ConfigureAI again to do that.")
         if not (Path.home() / ".claude").exists():
             print()
             print("Note: no ~/.claude was found. Sign in once with:  claude /login")
@@ -224,11 +224,11 @@ def main():
         ],
     )
     if provider in (None, "skip"):
-        print("\nSkipped. Run start-all.ps1 -ConfigureAI when you are ready.")
+        print("\nSkipped. Run start-all.cmd -ConfigureAI when you are ready.")
         return 0
     done = configure_claude() if provider == "claude" else configure_openai()
     if not done:
-        print("\nNothing was changed. Run start-all.ps1 -ConfigureAI to try again.")
+        print("\nNothing was changed. Run start-all.cmd -ConfigureAI to try again.")
     return 0
 
 
