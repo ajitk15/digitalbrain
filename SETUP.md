@@ -26,8 +26,27 @@ Nothing needs to be installed first: setup installs `uv` and builds `.venv` itse
 | `start-all.cmd -NoDocker` | Run on SQLite even though Docker is running |
 | `start-all.cmd -Port 8123` | Port 8000 is already in use |
 | `stop-all.cmd` | Stop the server (data is kept; Docker containers keep running) |
+| `uninstall.cmd` | Remove everything this checkout made, so the next start is a first run |
+| `uninstall.cmd -Reinstall` | Remove everything, then install fresh from the same code (add `-Demo` for the demo) |
 
 Options can be combined: `start-all.cmd -Install -Demo -Port 8123`.
+
+**Uninstall** asks you to type `UNINSTALL`, then stops the server, removes the
+`digitalbrain-dev` Docker containers **and their data volumes**, and deletes `.venv`,
+`.runtime` (database, uploaded files, logs, secrets), `staticfiles`, `.env` and the
+generated `config/local*.toml` files. It keeps the code, git, the connector credential
+folder outside the project (e.g. `C:\DigitalBrain\secrets`) and the package download
+cache. Every application, document, user and conversation is gone.
+
+| Option | Effect |
+|---|---|
+| `-KeepSecrets` | Keep `.runtime\secrets`, so a reinstall does not ask for the AI key again |
+| `-Reinstall` | Run `start-all.cmd -Install` straight after; `-Demo`, `-NoDocker` and `-Port` are passed on |
+| `-SkipDocker` | Leave Docker's containers and volumes (only if Docker is installed but you won't start it) |
+| `-Yes` | Skip the typed confirmation |
+
+If Docker is installed but not running, uninstall stops and asks you to start it: an old
+database volume left behind would not open with the new install's password.
 
 **The demo** creates `siteadmin@db.com` and `acmeadmin`, both with the development
 password `demo123456789`, so `-Install -Demo` does not ask for a sign-in or password.
