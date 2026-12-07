@@ -23,7 +23,6 @@ import uuid
 from pathlib import Path
 
 import claude_agent_sdk
-from asgiref.sync import sync_to_async
 from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
@@ -35,12 +34,11 @@ from claude_agent_sdk import (
     query,
     tool,
 )
-from django.db import close_old_connections
 
 from .credentials import HOST_LOGIN_PASSTHROUGH, claude_environment, host_login_enabled
 from .prompts import TOOL_INSTRUCTIONS
 from .registry import for_scope
-from .runtime import ANSWER_TOKENS, evidence_payload, recent_turns
+from .runtime import ANSWER_TOKENS, evidence_payload, on_caller, recent_turns
 from .tools import run_tool
 from .usage import Billed, TurnLimit, TurnUsage, checked_answer, claude_turn
 
@@ -65,15 +63,10 @@ SAFE_ENVIRONMENT = {
 }
 
 
-def _guarded(spec, scope, args, recorder):
-    try:
-        return run_tool(spec, scope, args, recorder)
-    finally:
-        close_old_connections()
-
-
 async def _call(spec, scope, args, recorder):
-    return await sync_to_async(_guarded, thread_sensitive=True)(spec, scope, args, recorder)
+    # On the caller's thread and connection (`on_caller`), as the scripted model
+    # runs its tools - which is why no connection is closed here.
+    return await on_caller(run_tool)(spec, scope, args, recorder)
 
 
 def _text(body):
@@ -86,7 +79,7 @@ def bound(spec, scope, recorder, emit):
 
     @tool(spec.name, description, schema)
     async def handler(args):
-        emit("tool", {"name": spec.name, "detail": spec.shown(args)})
+        await on_caller(emit)("tool", {"name": spec.name, "detail": spec.shown(args)})
         return _text(await _call(spec, scope, args, recorder))
 
     return handler
@@ -223,6 +216,8 @@ async def run(
     """
     tools = for_scope(scope) if tools is None else list(tools)
     wall = timeout or RUN_TIMEOUT
+    # `emit` is the caller's code and may write to the database: never on this loop.
+    say = on_caller(emit)
     with tempfile.TemporaryDirectory(
         prefix="digital-brain-agent-", ignore_cleanup_errors=True
     ) as directory:
@@ -265,13 +260,13 @@ async def run(
                             piece = stream_text(message)
                             if piece and stopped_at is None:
                                 pieces.append(piece)
-                                emit("delta", {"t": piece})
+                                await say("delta", {"t": piece})
                         elif isinstance(message, AssistantMessage):
                             for block in message.content:
                                 if isinstance(block, TextBlock) and not pieces:
                                     fallback.append(block.text)
                                 elif isinstance(block, ToolUseBlock):
-                                    emit("tool", {"name": block.name, "detail": ""})
+                                    await say("tool", {"name": block.name, "detail": ""})
                         elif isinstance(message, ResultMessage):
                             # Keep draining: leaving here strands the CLI subprocess,
                             # which on Windows keeps a handle on the working directory.

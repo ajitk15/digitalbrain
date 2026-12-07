@@ -28,12 +28,16 @@ from agents import (
     RunConfig,
     Runner,
 )
-from asgiref.sync import sync_to_async
-from django.db import close_old_connections
 
 from .prompts import TOOL_INSTRUCTIONS
 from .registry import for_scope
-from .runtime import ANSWER_TOKENS, RESPONSES_MODELS, evidence_payload, recent_turns
+from .runtime import (
+    ANSWER_TOKENS,
+    RESPONSES_MODELS,
+    evidence_payload,
+    on_caller,
+    recent_turns,
+)
 from .tools import run_tool
 from .usage import TurnLimit, TurnUsage, checked_answer, checked_request_id, openai_usage
 
@@ -42,22 +46,10 @@ RUN_TIMEOUT = 120
 CANCEL_POLL = 0.25
 
 
-def _guarded(spec, scope, args, recorder):
-    """Run one tool on the executor thread, always releasing its connection.
-
-    close_old_connections acts on the calling thread, and this is not the worker
-    thread, so the release has to happen here.
-    """
-    try:
-        return run_tool(spec, scope, args, recorder)
-    finally:
-        close_old_connections()
-
-
 async def _call(spec, scope, args, recorder):
-    # thread_sensitive keeps every tool query on one executor thread with one
-    # connection, which is what SQLite wants and Postgres does not mind.
-    return await sync_to_async(_guarded, thread_sensitive=True)(spec, scope, args, recorder)
+    # On the caller's thread and connection (`on_caller`), as the scripted model
+    # runs its tools - which is why no connection is closed here.
+    return await on_caller(run_tool)(spec, scope, args, recorder)
 
 
 def arguments(spec, raw):
@@ -86,7 +78,7 @@ def bound(spec, scope, recorder, emit):
 
     async def invoke(context, raw):
         args = arguments(spec, raw)
-        emit("tool", {"name": spec.name, "detail": spec.shown(args)})
+        await on_caller(emit)("tool", {"name": spec.name, "detail": spec.shown(args)})
         return await _call(spec, scope, args, recorder)
 
     return FunctionTool(
@@ -209,6 +201,8 @@ async def run(
         timeout=timeout or 30,
         http_client=_http_client(),
     ) as client:
+        # `emit` is the caller's code and may write to the database: never on this loop.
+        say = on_caller(emit)
         given = build_tools(scope, recorder, emit, tools)
         agent = build_agent(model, client, instructions or TOOL_INSTRUCTIONS, max_tokens, given)
         result = Runner.run_streamed(
@@ -229,7 +223,7 @@ async def run(
                         piece = getattr(data, "delta", "")
                         if isinstance(piece, str) and piece:
                             pieces.append(piece)
-                            emit("delta", {"t": piece})
+                            await say("delta", {"t": piece})
         except MaxTurnsExceeded as error:
             out_of_turns = error
         finally:

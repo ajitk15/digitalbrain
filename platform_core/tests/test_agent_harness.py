@@ -877,6 +877,95 @@ class ScorecardProbeTests(TestCase):
         self.assertTrue(probes["the tool budget holds"])
 
 
+@override_settings(
+    DOCUMENT_AUTO_CONVERT=False,
+    STORAGES={"staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}},
+    PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+    AI_GATEWAY=GATEWAY,
+)
+class CallerThreadTests(TestCase):
+    """A provider runtime is a coroutine, but what it calls back - each tool and
+    `emit` - is the caller's synchronous code, and runs on the caller's thread.
+
+    Code Factory's gap analysis writes a note on its run from `emit` for every
+    tool call. The Claude runtime called `emit` on its event loop, Django refused
+    the database there, and the run failed at Analysis as "the model call failed
+    (SynchronousOnlyOperation)". Chat never saw it: its `emit` touches no database.
+    """
+
+    setUp = HarnessTests.setUp
+
+    def caller_emit(self):
+        caller = threading.get_ident()
+        seen = []
+
+        def emit(event, data):
+            # What `run_analysis`'s emit does: a database write on every tool call.
+            ChatMessage.objects.filter(pk=self.message.pk).update(body=event)
+            seen.append((event, data.get("name"), threading.get_ident() == caller))
+
+        return emit, seen
+
+    def test_a_claude_cli_run_calls_back_on_the_callers_thread(self):
+        from claude_agent_sdk import AssistantMessage, ResultMessage, ToolUseBlock
+
+        served = {}
+        real_server = claude_runtime.create_sdk_mcp_server
+
+        def server(*, name, version, tools):
+            served.update({tool.name: tool.handler for tool in tools})
+            return real_server(name=name, version=version, tools=tools)
+
+        async def query(prompt, options):
+            # As the CLI does: announce the call, then the SDK runs its handler.
+            yield AssistantMessage(
+                content=[ToolUseBlock(id="t1", name="mcp__brain__search_knowledge",
+                                      input={"query": "refund"})],
+                model="claude-sonnet-5",
+            )
+            await served["search_knowledge"]({"query": "refund"})
+            yield ResultMessage(
+                subtype="success", duration_ms=1, duration_api_ms=1, is_error=False,
+                num_turns=2, session_id="s", total_cost_usd=0,
+                usage={"input_tokens": 30, "output_tokens": 5}, result="Thirty days.",
+            )
+
+        emit, seen = self.caller_emit()
+        with (
+            patch.object(harness, "runtime_for", return_value=claude_runtime),
+            patch.object(claude_runtime, "create_sdk_mcp_server", server),
+            patch.object(claude_runtime, "query", query),
+        ):
+            result = run_agent(
+                user=self.owner, app=self.app, config=self.config, token="", purpose="chat",
+                scope=ToolScope(user_id=self.owner.pk, app_id=self.app.pk),
+                question="How long do refunds take?", citations=[], history=[], emit=emit,
+                max_tokens=1024, prompt_characters=200, turns=4,
+                steps_for=("message", self.message.pk),
+            )
+        self.assertEqual(result.answer, "Thirty days.")
+        self.assertEqual(
+            seen,
+            [("tool", "mcp__brain__search_knowledge", True), ("tool", "search_knowledge", True)],
+        )
+        # The tool read this test's own rows, so it ran on this thread's connection.
+        step = AgentStep.objects.get(message=self.message)
+        self.assertEqual((step.tool, step.outcome), ("search_knowledge", "found"))
+        self.assertEqual([c["id"] for c in result.found], [str(self.source.pk)])
+        self.assertEqual(AIUsage.objects.filter(application=self.app).count(), 1)
+
+    def test_an_openai_tool_calls_back_on_the_callers_thread(self):
+        from asgiref.sync import async_to_sync
+
+        scope = ToolScope(user_id=self.owner.pk, app_id=self.app.pk)
+        recorder = CitationRecorder(scope)
+        emit, seen = self.caller_emit()
+        tool = openai_runtime.bound(SEARCH_KNOWLEDGE, scope, recorder, emit)
+        reply = async_to_sync(tool.on_invoke_tool)(None, json.dumps({"query": "refund"}))
+        self.assertIn("Refund", reply)
+        self.assertEqual(seen, [("tool", "search_knowledge", True)])
+
+
 _RECORDER_INIT = CitationRecorder.__init__
 
 

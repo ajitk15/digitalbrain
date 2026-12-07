@@ -7,6 +7,8 @@ can hand them plain values instead of ORM instances bound to a request.
 
 from dataclasses import dataclass
 
+from asgiref.sync import sync_to_async
+
 HISTORY_TURNS = 8
 HISTORY_ANSWER_LIMIT = 4000
 
@@ -20,6 +22,20 @@ RESPONSES_MODELS = ("gpt-6", "gpt-5.6")
 #: settings (`ai.reply_cap`). It was written as 1024 in four places - both
 #: streaming runtimes and both one-shot adapters - so it could not be changed.
 ANSWER_TOKENS = 1024
+
+
+def on_caller(function):
+    """`function` - the caller's own synchronous code - as a runtime awaits it.
+
+    A provider runtime is a coroutine, but what it calls back is plain code: each
+    tool (`run_tool`) and `emit`, which may write to the database - Code Factory's
+    gap analysis writes a note on its run for every tool call. On the event loop
+    Django refuses that (`SynchronousOnlyOperation`), and the run failed at
+    Analysis. The harness runs a runtime under `async_to_sync`, so this runs the
+    call on the thread that called `run_agent`: its connection, its tenancy
+    binding and its transaction, exactly where the scripted model runs its tools.
+    """
+    return sync_to_async(function, thread_sensitive=True)
 
 
 @dataclass(frozen=True)

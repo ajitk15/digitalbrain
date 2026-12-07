@@ -48,13 +48,13 @@ A provider failure is raised as `AgentFailure`, carrying only the original's
 class name for the caller's log: a provider's message can quote the prompt.
 """
 
-import asyncio
 import inspect
 import logging
 import math
 import time
 from dataclasses import dataclass, field
 
+from asgiref.sync import async_to_sync
 from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError, transaction
 from django.http import Http404
@@ -259,6 +259,10 @@ def keep_steps(app, purpose, steps, steps_for=None, phase=""):
     return len(steps)
 
 
+async def _awaited(pending):
+    return await pending
+
+
 def run_agent(
     *,
     user,
@@ -332,8 +336,11 @@ def run_agent(
             emit(event, data)
 
     def attempt(given, max_turns, evidence, asking, model=None, shown=True):
-        # The provider runtimes are coroutines, run here on the caller's thread;
-        # the scripted model is plain code, so its tools run on this thread too.
+        # The provider runtimes are coroutines. Under `async_to_sync` their loop
+        # runs on a thread of its own while this one serves what they call back
+        # (`runtime.on_caller`): every tool and `emit` runs here, on the caller's
+        # thread and connection - never on the loop, where Django refuses the
+        # database. The scripted model is plain code, so it runs here too.
         pending = runtime.run(
             model or config.model,
             asking,
@@ -355,7 +362,7 @@ def run_agent(
             # runtime's answer is always its final output.
             **({"final_only": True} if instructions and joins_turns(runtime) else {}),
         )
-        return asyncio.run(pending) if inspect.isawaitable(pending) else pending
+        return async_to_sync(_awaited)(pending) if inspect.isawaitable(pending) else pending
 
     # What `measured` reports once the run ends; `started` is set only once admitted.
     run = {"started": None, "mode": "one_call", "outcome": "failed", "turns": 0}
