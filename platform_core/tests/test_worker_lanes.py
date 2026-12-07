@@ -8,7 +8,7 @@ import across every application waited behind it.
 
 import threading
 import time
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.test import SimpleTestCase
 
@@ -148,9 +148,14 @@ class WorkerStartupTests(SimpleTestCase):
             def start(self):
                 pass
 
-        with patch.object(document_worker, "Thread", FakeThread):
-            with patch.object(document_worker, "run_lane", lambda *args: ran.append(args[0])):
-                document_worker.run_document_worker()
+        # One thread a lane, as SQLite runs; PostgreSQL's second intake and
+        # graph threads are test_jobs' default_concurrency tests.
+        with (
+            patch.object(document_worker, "connection", Mock(vendor="sqlite")),
+            patch.object(document_worker, "Thread", FakeThread),
+            patch.object(document_worker, "run_lane", lambda *args: ran.append(args[0])),
+        ):
+            document_worker.run_document_worker()
 
         names = [name for name, _, _ in started]
         self.assertEqual(len(started) + len(ran), len(LANES))
