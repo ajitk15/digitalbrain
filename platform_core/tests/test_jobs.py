@@ -10,14 +10,19 @@ threads.
 
 from datetime import timedelta
 from decimal import Decimal
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.db import transaction
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 from platform_core import connectors, document_worker, graphs, jobs
-from platform_core.document_worker import concurrency_from, fairly, start_lanes
+from platform_core.document_worker import (
+    concurrency_from,
+    default_concurrency,
+    fairly,
+    start_lanes,
+)
 from platform_core.graphs import claim_generation, reconcile_if_due, refresh_job
 from platform_core.jobs import Kind, Later, claim, enqueue, run_next
 from platform_core.models import (
@@ -108,10 +113,27 @@ class JobQueueTests(TestCase):
         enqueue("test_once", "4", application_id=quiet)
         Job.objects.filter(subject="4").update(run_after=timezone.now() + timedelta(seconds=1))
         later = timezone.now() + timedelta(seconds=2)
-        taken = [claim("test", now=later).subject for _ in range(jobs.TENANT_CAP)]
-        self.assertEqual(taken, ["1", "2"])
-        self.assertEqual(claim("test", now=later).subject, "4", "the cap passes over it")
-        self.assertIsNone(claim("test", now=later))
+        taken = [claim("test", now=later).subject for _ in range(3)]
+        # The quiet application's job is newer, but it goes before the busy
+        # one's second: an application with nothing running takes its turn.
+        self.assertEqual(taken, ["1", "4", "2"])
+        self.assertIsNone(claim("test", now=later), "the cap passes over 3")
+
+    def test_an_application_waits_its_turn_not_for_another_to_finish(self):
+        dev, ops = (
+            "11111111-1111-1111-1111-111111111111",
+            "22222222-2222-2222-2222-222222222222",
+        )
+        # CarePathDev's whole library was uploaded first; CarePathOps' after.
+        for subject in ("dev-1", "dev-2", "dev-3"):
+            enqueue("test_once", subject, application_id=dev)
+        enqueue("test_once", "ops", application_id=ops)
+        later = timezone.now() + timedelta(seconds=1)
+        first, second = claim("test", now=later), claim("test", now=later)
+        self.assertEqual(
+            {str(first.application_id), str(second.application_id)}, {dev, ops},
+            "two workers take one application each",
+        )
 
     def test_a_finished_job_is_done(self):
         enqueue("test_once", "a")
@@ -483,3 +505,33 @@ class ConcurrencyTests(SimpleTestCase):
         self.assertFalse(document_worker.LaneKeeper("intake").exclusive)
         self.assertFalse(document_worker.LaneKeeper("factory").exclusive)
         self.assertTrue(document_worker.LaneKeeper("maintenance").exclusive)
+
+    def test_applications_convert_and_build_side_by_side_on_postgresql(self):
+        with patch.object(document_worker, "connection", Mock(vendor="postgresql")):
+            self.assertEqual(default_concurrency(), {"intake": 2, "graph": 2})
+            self.assertEqual(
+                default_concurrency({"graph": 3, "factory": 2}),
+                {"intake": 2, "graph": 3, "factory": 2},
+                "what an operator chose wins",
+            )
+
+    def test_sqlite_keeps_one_thread_a_lane(self):
+        # A graph build holds SQLite's one write lock; a second thread would
+        # wait on it, not work beside it.
+        with patch.object(document_worker, "connection", Mock(vendor="sqlite")):
+            self.assertEqual(default_concurrency(), {})
+            self.assertEqual(default_concurrency({"intake": 2}), {"intake": 2})
+
+    def test_the_web_process_runs_two_intake_and_graph_threads_on_postgresql(self):
+        with (
+            patch.object(document_worker, "connection", Mock(vendor="postgresql")),
+            patch.object(document_worker, "Thread") as thread,
+            patch.object(document_worker, "run_lane"),
+        ):
+            document_worker.run_document_worker()
+        names = [call.kwargs["name"] for call in thread.call_args_list]
+        # Intake's first thread is the caller's own.
+        self.assertEqual(document_worker.LANES[0][0], "intake")
+        self.assertEqual(names.count("worker-intake"), 1)
+        self.assertEqual(names.count("worker-graph"), 2)
+        self.assertEqual(names.count("worker-maintenance"), 1)

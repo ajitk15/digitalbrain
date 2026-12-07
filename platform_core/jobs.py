@@ -152,25 +152,35 @@ def owner():
 
 
 def claim(lane, now=None):
-    """Take the next due job in `lane`, or None."""
+    """Take the next due job in `lane`, or None.
+
+    An application with nothing running in the lane goes first, as
+    `document_worker.fairly` does for conversion: oldest first across everyone
+    had one application's builds take every thread while another's waited, so
+    a second worker sat in the same queue rather than beside it. When every
+    waiting application is already running something, the oldest is taken,
+    up to `TENANT_CAP` each.
+    """
     now = now or timezone.now()
     running = Job.objects.filter(lane=lane, status="running")
     busy_keys = running.values("key")
+    working = running.filter(application_id__isnull=False)
     busy_applications = (
-        running.filter(application_id__isnull=False)
-        .values("application_id")
+        working.values("application_id")
         .annotate(held=Count("id"))
         .filter(held__gte=TENANT_CAP)
         .values("application_id")
     )
     with transaction.atomic():
-        job = (
+        due = (
             Job.objects.select_for_update(skip_locked=True)
             .filter(lane=lane, status="queued", run_after__lte=now)
             .exclude(key__in=busy_keys)
-            .exclude(application_id__in=busy_applications)
             .order_by("run_after", "id")
-            .first()
+        )
+        job = (
+            due.exclude(application_id__in=working.values("application_id")).first()
+            or due.exclude(application_id__in=busy_applications).first()
         )
         if job is None:
             return None

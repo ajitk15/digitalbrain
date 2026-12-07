@@ -2316,6 +2316,13 @@ lane's `dead` jobs.
 
 Intake takes turns (`document_worker.fairly`): the oldest document from an application with
 nothing converting, else the oldest, so one large import cannot hold everyone's single upload.
+**Jobs take turns the same way** (`jobs.claim`): an application with nothing running in the
+lane first, else the oldest up to `TENANT_CAP`. **On PostgreSQL intake and graph run two
+threads** (`document_worker.PARALLEL_LANES`, `default_concurrency`, in the web process and
+`run_worker` alike; `--concurrency` overrides), so two applications convert and build side
+by side - one thread a lane served them in turn, a whole library's conversion and AI build
+ahead of the next application's. SQLite keeps one: a graph build holds its only write lock.
+The demo build does the same (`rebuild_demo.drive`, one worker an application on PostgreSQL).
 
 ## Passages are rows
 

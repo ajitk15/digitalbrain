@@ -531,14 +531,33 @@ def run_lane(name, steps_for, idle_seconds, stop=None, keeper=None):
             keeper.release()
 
 
+#: Threads a process gives these lanes when nobody said, on PostgreSQL. One
+#: thread per lane converted and built every application in turn - CarePathDev's
+#: documents and graph before CarePathOps' first - so with two, two applications
+#: convert and build side by side: `fairly` and `jobs.claim` hand a free thread
+#: to an application with nothing in progress. SQLite keeps one: it serialises
+#: writers, and a graph build holds the write lock while it records its rows.
+PARALLEL_LANES = {"intake": 2, "graph": 2}
+
+
+def default_concurrency(chosen=None):
+    """Threads per lane: `PARALLEL_LANES` on PostgreSQL, then whatever was chosen."""
+    base = dict(PARALLEL_LANES) if connection.vendor == "postgresql" else {}
+    return {**base, **(chosen or {})}
+
+
 def run_document_worker():
     """Start every lane in this process. The calling thread becomes the first.
 
     What `scripts/serve.py` runs unless it is started with `--no-worker`, when
     `manage.py run_worker` runs the lanes in a process of their own instead.
     """
+    counts = default_concurrency()
     first, *rest = LANES
-    for name, steps_for, idle_seconds in rest:
+    extra = [first] * (counts.get(first[0], 1) - 1)
+    for name, steps_for, idle_seconds in extra + [
+        lane for lane in rest for _ in range(counts.get(lane[0], 1))
+    ]:
         Thread(
             target=run_lane,
             args=(name, steps_for, idle_seconds, None, LaneKeeper(name)),

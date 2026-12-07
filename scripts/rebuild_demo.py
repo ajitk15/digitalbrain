@@ -543,8 +543,45 @@ def load_code(owner, dev):
     print(f"loaded  CarePathDev: {CODE_FOLDER}, queued for indexing")
 
 
-def drive(steps, finished, deadline):
-    """Run worker steps here until `finished()` and nothing is left to do."""
+def drive(steps, finished, deadline, threads=1):
+    """Run worker steps here until `finished()` and nothing is left to do.
+
+    With `threads`, that many workers run the same steps side by side, as the
+    server's lanes do: each step claims its own row, and a free worker takes an
+    application with nothing in progress, so one application's documents and
+    graph no longer wait for another's. Each worker closes its own connection.
+    """
+    if threads <= 1:
+        return run_steps(steps, finished, deadline)
+    from threading import Thread
+
+    from django.db import connections
+
+    done = []
+
+    def worker():
+        try:
+            done.append(run_steps(steps, finished, deadline))
+        finally:
+            connections.close_all()
+
+    workers = [Thread(target=worker, name=f"demo-{n + 1}") for n in range(threads)]
+    for each in workers:
+        each.start()
+    for each in workers:
+        each.join()
+    return len(done) == threads and all(done)
+
+
+def side_by_side(count):
+    """Workers for `count` applications: one each on PostgreSQL, one on SQLite."""
+    from django.db import connection
+
+    return max(count, 1) if connection.vendor == "postgresql" else 1
+
+
+def run_steps(steps, finished, deadline):
+    """One worker: every step in turn, until `finished()` and nothing is left."""
     while time.monotonic() < deadline:
         worked = False
         for work in steps:
@@ -609,7 +646,9 @@ def build_graphs(built, ai=True):
             application_id__in=ids, status__in=Document.IN_FLIGHT
         ).exists()
 
-    if not drive((*intake_steps(), *graph_steps(), *code_graph_steps()), converted, deadline):
+    width = side_by_side(len(ids))
+    steps = (*intake_steps(), *graph_steps(), *code_graph_steps())
+    if not drive(steps, converted, deadline, width):
         print("still busy; the server's worker will finish it. Run this again to publish.")
         return
 
@@ -621,7 +660,7 @@ def build_graphs(built, ai=True):
             application__in=requested, status__in=["queued", "building"]
         ).exists()
 
-    if requested and not drive(graph_steps(), enriched, deadline):
+    if requested and not drive(graph_steps(), enriched, deadline, width):
         print("the model is still working; the server's worker will finish it. Run this")
         print("again afterwards to publish.")
         return

@@ -20,7 +20,13 @@ import time
 
 from django.core.management.base import BaseCommand, CommandError
 
-from platform_core.document_worker import LANES, concurrency_from, lanes_named, start_lanes
+from platform_core.document_worker import (
+    LANES,
+    concurrency_from,
+    default_concurrency,
+    lanes_named,
+    start_lanes,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +44,9 @@ class Command(BaseCommand):
         parser.add_argument(
             "--concurrency",
             default="",
-            help="Threads per shared lane, as intake=4,graph=2. One each when omitted.",
+            help="Threads per shared lane, as intake=4,graph=2. Omitted: intake and graph "
+            "two each on PostgreSQL, so applications convert and build side by side; "
+            "every other lane one.",
         )
         parser.add_argument(
             "--grace",
@@ -51,7 +59,7 @@ class Command(BaseCommand):
         names = [name.strip() for name in lanes.split(",") if name.strip()]
         try:
             selected = lanes_named(names or [name for name, _, _ in LANES])
-            threads_per_lane = concurrency_from(concurrency)
+            threads_per_lane = default_concurrency(concurrency_from(concurrency))
         except ValueError as failure:
             raise CommandError(str(failure)) from None
         if grace < 0:

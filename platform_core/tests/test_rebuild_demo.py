@@ -6,10 +6,12 @@ checks what the builder creates, not what those systems hold.
 
 import importlib.util
 import tempfile
+import threading
+import time
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from platform_core import ai
 from platform_core.models import (
@@ -315,3 +317,49 @@ class RunbookFolderTests(TestCase):
         for name, original in RUNBOOK_ORIGINALS.items():
             with self.subTest(name):
                 self.assertEqual((RUNBOOKS / name).read_bytes(), (DOCS / original).read_bytes())
+
+
+class SideBySideTests(SimpleTestCase):
+    """The demo build converts and builds its applications at the same time."""
+
+    def test_each_application_gets_a_worker_on_postgresql(self):
+        demo = builder()
+        with patch("django.db.connection", Mock(vendor="postgresql")):
+            self.assertEqual(demo.side_by_side(2), 2)
+            self.assertEqual(demo.side_by_side(0), 1)
+        with patch("django.db.connection", Mock(vendor="sqlite")):
+            self.assertEqual(demo.side_by_side(2), 1, "SQLite has one writer")
+
+    def test_workers_run_the_steps_at_the_same_time(self):
+        demo = builder()
+        waiting = ["CarePathDev", "CarePathOps"]
+        lock = threading.Lock()
+        # Both workers are inside a step at once only if they run side by side.
+        together = threading.Barrier(2, timeout=5)
+        met = []
+
+        def convert_one():
+            with lock:
+                if not waiting:
+                    return False
+                waiting.pop()
+            together.wait()
+            met.append(threading.current_thread().name)
+            return True
+
+        with patch("django.db.connections") as connections:
+            finished = demo.drive((convert_one,), lambda: not waiting, time.monotonic() + 10, 2)
+        self.assertTrue(finished)
+        self.assertEqual(sorted(met), ["demo-1", "demo-2"])
+        self.assertEqual(connections.close_all.call_count, 2, "each worker closes its own")
+
+    def test_one_worker_is_the_loop_it_always_was(self):
+        demo = builder()
+        calls = []
+
+        def step():
+            calls.append(threading.current_thread().name)
+            return len(calls) < 3
+
+        self.assertTrue(demo.drive((step,), lambda: True, time.monotonic() + 10))
+        self.assertEqual(set(calls), {threading.current_thread().name})
