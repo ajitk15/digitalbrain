@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digital Brain comparison</title>
+<meta name="claude:search" content="An architecture comparison. It draws Digital Brain in the same layout as a reference agent-platform diagram, colours each box by whether it is in place, partly there or missing, then lists what to close first and a verdict on all 29 boxes. Also known as a gap analysis or fit-gap diagram.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE work: an architecture review
+   IDEA the reference slide redrawn, each box answered by the part of Digital Brain that does its job
+   PICTURE the full diagram in the reference's own layout
+   COLOUR and TYPE the product's own: white, indigo #4145c8, its green, amber and red; Inter
+   LAYOUT finding, tally, diagram; then actions; then the box-by-box table */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10142a);--ink:light-dark(#172037,#e9ebf7);--mute:light-dark(#596177,#a9b0c9);--line:light-dark(#d9deeb,#343b5c);--zone:light-dark(#f5f6fa,#191e3a);--brand:light-dark(#4145c8,#4c51d6);--brandink:light-dark(#353fc4,#aeb2ff);--tint:light-dark(#eeefff,#20265a);
+--ok:light-dark(#1d6b45,#7fd6a8);--okb:light-dark(#e0f3e9,#143426);--wa:light-dark(#8f5110,#f0b975);--wab:light-dark(#fdeedd,#3b2a16);--no:light-dark(#a13333,#ff9d9d);--nob:light-dark(#fff0f0,#3d1b24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3vw,44px) max(4vw,16px)}
+.in{max-width:1312px;margin:0 auto}
+.tint{background:var(--zone)}
+h1{font-size:clamp(30px,3.6vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;max-width:24ch;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.015em;margin:0 0 18px;text-wrap:balance}
+h3{font-size:17px;line-height:1.3;margin:0 0 4px}
+p{margin:0;max-width:70ch}
+.small{font-size:14px;color:var(--mute);max-width:100ch}
+.top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:32px;align-items:end;margin-bottom:22px}
+.tally{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px 20px}
+.tally b{display:block;font-size:40px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums}
+.tally span{font-size:14px;color:var(--mute)}
+.units{display:grid;grid-template-columns:repeat(29,1fr);gap:3px;margin-top:12px;height:14px}
+.units i{border-radius:2px}
+.ok{--c:var(--ok);--b:var(--okb)}.wa{--c:var(--wa);--b:var(--wab)}.no{--c:var(--no);--b:var(--nob)}.ex{--c:var(--brandink);--b:var(--tint)}
+.units i{background:var(--c)}.units .no{background:var(--b);border:1.5px solid var(--c)}
+.tally .ok b,.tally .wa b,.tally .no b{color:var(--c)}
+figure{margin:0}
+#map{display:block;width:100%;height:auto}
+#map text{font-family:Inter,system-ui,sans-serif;fill:var(--ink)}
+#map .n{font-size:14.5px;font-weight:600}#map .r{font-size:13px;fill:var(--mute)}#map .z{font-size:15px;font-weight:700}
+#map .l{font-size:13px;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+#map .box{fill:var(--b);stroke:var(--c);stroke-width:1.4}#map g.no .box{stroke-dasharray:5 4}
+#map .zone{fill:var(--zone);stroke:var(--line)}#map .dot{fill:var(--c)}#map .ring{fill:none;stroke:var(--c);stroke-width:1.6}
+#map .w{fill:none;stroke:var(--mute);stroke-width:1.5}
+figcaption{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:14px;color:var(--mute)}
+.key{display:inline-flex;align-items:center;gap:7px}.key svg{flex:none}
+#stack{display:none}
+.zn{background:var(--zone);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.zn h3{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-bottom:8px}.zn h3 span{font-weight:400;color:var(--mute);font-size:13px;text-align:right}
+.zn ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.zn li{background:var(--b);border:1.4px solid var(--c);border-radius:7px;padding:7px 9px;font-size:14px;line-height:1.3;font-weight:600}.zn li.no{border-style:dashed}
+.zn li small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.acts{list-style:none;margin:0;padding:0}
+.acts li{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr) 7.5em;gap:8px 32px;padding:16px 0;border-top:1px solid var(--line)}
+.acts em{font-style:normal;font-size:14px;color:var(--mute);text-align:right}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+dl{margin:0}dt{font-weight:600;padding-top:12px;border-top:1px solid var(--line)}dd{margin:2px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:15px;line-height:1.45}
+th{font-size:14px;text-align:start;color:var(--mute);font-weight:500;padding:8px 16px 8px 0;border-bottom:1.5px solid var(--ink)}
+td{padding:10px 16px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+tr.g td{font-weight:700;padding-top:22px;border-bottom-color:var(--ink)}
+td:nth-child(1){width:15%}td:nth-child(2){width:15%;font-weight:600}td:nth-child(3){width:9em}
+.v{display:inline-block;white-space:nowrap;background:var(--b);color:var(--c);border-radius:99px;padding:1px 10px;font-size:13px;font-weight:600}
+code{font:13px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:var(--mute)}
+.mapw{overflow-x:auto}#map{min-width:1000px}
+@media(max-width:600px){.mapw{display:none}#stack{display:block}}
+@media(max-width:940px){.acts li{grid-template-columns:minmax(0,1fr) 7em}.acts p{grid-column:1/-1;grid-row:2}}
+@media(max-width:700px){.top,.two{grid-template-columns:minmax(0,1fr);gap:20px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td,.stack td:nth-child(n){border:0;padding:2px 0;width:auto}.stack tr.g{border-bottom:1.5px solid var(--ink)}}
+</style></head><body>
+
+<div class="band"><div class="in">
+<div class="top"><div>
+<h1>Digital Brain fits the reference, except content screening</h1>
+<p>Of the 29 boxes readable in the reference, 15 are fully in place, 11 partly, and 3 are missing. All three missing boxes are content guardrails: toxicity, tonality and custom threat metrics.</p>
+</div><div>
+<div class="tally"><div class="ok"><b>15</b><span>in place</span></div><div class="wa"><b>11</b><span>partly there</span></div><div class="no"><b>3</b><span>missing</span></div></div>
+<div class="units" id="units" role="img" aria-label="15 in place, 11 partly there, 3 missing"></div>
+</div></div>
+<figure><div class="mapw" tabindex="0" aria-label="Diagram, scrolls sideways on narrow screens"><svg id="map" viewBox="14 0 1284 884" role="img" aria-label="Digital Brain drawn in the reference's layout: interface and API at the top, then security, execution engine and external models, then evaluation, artifacts and guardrails, then retrieval. Three guardrail boxes are missing."></svg></div><div id="stack"></div>
+<figcaption><span>Bold is Digital Brain's part; the grey line under it is the reference box it answers.</span>
+<span class="key ok"><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="var(--c)"/></svg>In place</span>
+<span class="key wa"><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="none" stroke="var(--c)" stroke-width="1.6"/><path d="M7 1.5a5.5 5.5 0 0 1 0 11z" fill="var(--c)"/></svg>Partly there</span>
+<span class="key no"><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="none" stroke="var(--c)" stroke-width="1.6"/></svg>Missing</span>
+<span class="key ex"><svg width="14" height="14"><rect x="1" y="1" width="12" height="12" rx="3" fill="var(--b)" stroke="var(--c)"/></svg>Digital Brain only</span></figcaption></figure>
+</div></div>
+
+<div class="band tint"><div class="in">
+<h2>What to close, in order</h2>
+<ol class="acts">
+<li><h3>Scan chat for personal data</h3><p>The scan for names, record numbers and similar runs on stored sources, and triage redacts what it shows the model. A question typed into chat is sent to the model unscanned. The patterns already exist, so this is the smallest change with the most effect, especially on health data.</p><em>Do first</em></li>
+<li><h3>Flag prompt-injection attempts</h3><p>Today an injected instruction is contained: agents only read, and cannot widen their own access. Nothing detects or reports the attempt. Flagging instruction-like text at upload and in questions would show an owner it happened.</p><em>Do next</em></li>
+<li><h3>Check that answers follow from their quotes</h3><p>Citations prove a quote is really in the source, not that the sentence beside it follows. An LLM judge run as an offline test would fill this and the reference's judge box, without slowing live answers.</p><em>Do next</em></li>
+<li><h3>Toxicity, tonality and threat metrics</h3><p>These matter when the public can type. For signed-in staff asking about their own documents the value is low, so add them if the audience changes or a customer's checklist asks.</p><em>When needed</em></li>
+</ol>
+</div></div>
+
+<div class="band"><div class="in two">
+<div><h2>Different on purpose: leave these</h2><dl>
+<dt>No GraphQL</dt><dd>REST and MCP cover every current caller. A query language would add a second place to enforce access.</dd>
+<dt>No AutoGen or user-built agents</dt><dd>Eight fixed agents can each be tested and priced. Free-form agent conversations would lose both.</dd>
+<dt>No vector database</dt><dd>Vectors sit in the main database, under the same tenant isolation and backups. Revisit when a library outgrows memory.</dd>
+</dl></div>
+<div><h2>Where Digital Brain goes further</h2><dl>
+<dt>Publish gate</dt><dd>Chat's graph mode and Code Factory read only a published knowledge version, checked before it goes live.</dd>
+<dt>Human approval</dt><dd>A person approves every code plan. Automations start only for an application owner, never from an agent.</dd>
+<dt>Spend control</dt><dd>Each paid model call reserves its worst-case cost against a monthly budget before it starts.</dd>
+<dt>Tenant isolation and audit trail</dt><dd>PostgreSQL row security backs up the access checks in code, and changes are audited.</dd>
+</dl></div>
+</div></div>
+
+<div class="band tint"><div class="in">
+<h2>All 29 boxes</h2>
+<table class="stack"><thead><tr><th>Reference box</th><th>Digital Brain</th><th>Verdict</th><th>Why</th></tr></thead><tbody id="rows"></tbody></table>
+</div></div>
+
+<div class="band"><div class="in"><p class="small">Read from the code at commit 1180a51 on 10 December 2026; test scores are the 2 December baseline on the CarePath demo. The reference was a photo of a screen: "Project Injection" is read as prompt injection, and the last guardrail row is cut off, so those boxes are not scored.</p></div></div>
+
+<script>{
+const S={ok:'In place',wa:'Partly there',no:'Missing',ex:''};
+// zone: id, title, x, y, w, h, columns, flow note for narrow screens, items [part, reference, status, why]
+const Z=[
+{id:'ui',t:'User interface',f:'sends requests to the API',items:[['Web application','User interface','ok','Server-rendered pages that keep working with JavaScript off.']]},
+{id:'api',t:'API layer',f:'every request is checked',items:[['Pages, REST and MCP','GraphQL API','ok','The same job done with web pages, a versioned REST API and an MCP endpoint. There is no GraphQL.']]},
+{id:'sec',t:'Security',x:16,y:196,w:408,h:112,c:2,f:'checks every request',items:[
+ ['Sign-in and grants','Auth service','ok','Password with optional authenticator app, Microsoft sign-in, directory provisioning, and access read again on every request and agent tool call.'],
+ ['Secret files','Secrets manager','wa','One protected file per credential and application, never in the database. A vault can mount them, but nothing here rotates or expires them.']]},
+{id:'exe',t:'Execution engine',x:476,y:196,w:380,h:190,c:2,f:'calls models, reads knowledge',items:[
+ ['Eight set agents','Custom agent','wa','Chat, triage, code review and five more, six of them with tools switched off in production by default. People cannot define their own.'],
+ ['Code Factory','Autogen agent','wa','Implementation, test and review agents run in a fixed order. Agents do not talk to each other.'],
+ ['Two-tool server','MCP','wa','Serves knowledge search and a triage brief to other tools. Its own agents cannot use outside MCP servers.'],
+ ['Agent harness','Guardrails service','ok','Every run that uses tools goes through one harness: fixed read-only tools, turn and budget limits, access checked before and after.']]},
+{id:'ext',t:'External service',x:908,y:196,w:388,h:112,c:1,f:'called through one gateway',items:[
+ ['OpenAI and Claude','External integration LLM','ok','Chosen per task, with separate credentials for each application. There is no automatic failover between them.']]},
+{id:'eva',t:'Evals and observability',x:16,y:446,w:408,h:190,c:2,f:'fed by every run',items:[
+ ['Run traces','Agent traces','ok','Each tool call is recorded and OpenTelemetry is built in. Both hold ids and timings only, so a conversation cannot be replayed from a trace.'],
+ ['Scorecard','Eval runner, LLM as judge','ok','A scorecard fails the build on any drop, and test packs compare each agent with and without tools. Scoring is by rule; no model acts as judge.'],
+ ['Learned inbox','Feedback and leaderboard','wa','A wrong answer can be reported and become a test question. There is no thumbs-up and no model leaderboard.']]},
+{id:'art',t:'Artifact service',x:476,y:446,w:380,h:190,c:2,f:'passes converted text to RAG',items:[
+ ['Code and docs','Generated artifacts','ok','Code changes, pull requests, code documentation and graph versions.'],
+ ['Scanned intake','Upload service','ok','Virus scan in production, then conversion in a process that cannot reach the network, with text recognition for scanned pages.'],
+ ['Postgres, bucket','Artifact storage','ok','Text in PostgreSQL; original files on disk or in an S3 bucket.'],
+ ['Originals store','Artifact proxy','ok','One module reads, writes and deletes every original file.']]},
+{id:'rag',t:'RAG memory',x:476,y:690,w:380,h:190,c:2,f:'read-only to agents',items:[
+ ['Graph retrieval','Retriever','ok','Knowledge graph, keyword ranking and optional vectors together. The right source is found for 15 of 16 test questions.'],
+ ['Convert and chunk','Ingestion and chunking','ok','Files, links, Jira, GitHub, ServiceNow and SharePoint, converted to text and cut into passages.'],
+ ['Vectors as rows','Vector store','wa','Stored in the main database and searched in memory. Not a dedicated vector index.'],
+ ['OpenAI vectors','Embedding service','wa','OpenAI only. An application with just a Claude key searches by words and graph.']]},
+{id:'pro',t:'Protect guardrails',x:908,y:352,w:388,h:284,c:2,f:'limits each run',items:[
+ ['Read-only agents','Prompt injection','wa','Contained, not detected: the model is told source text is untrusted, and agents have no tool that writes.'],
+ ['Nothing yet','Toxicity','no','Digital Brain screens neither questions nor answers.'],
+ ['Nothing yet','Tonality','no','Nothing measures or steers tone beyond the prompt.'],
+ ['Caps and budget','Token size','ok','A reply limit per task, with the worst case priced before the call starts.'],
+ ['Nothing yet','Custom threat metrics','no','An owner cannot define a threat to watch for.'],
+ ['Restrict and mask','Custom content filters','wa','Any source can be withheld from AI, and chosen kinds of personal data masked on the way in. Nobody can write their own filter.']]},
+{id:'sg',t:'Security guardrails',x:908,y:690,w:388,h:190,c:2,f:'checks what comes back',items:[
+ ['Citation checks','Hallucinations','ok','Every quote is checked against its live source, and 100% hold on the scorecard. It does not check that the sentence follows from the quote.'],
+ ['Source scan','PII detection','wa','Pattern scan of every source, with optional masking. Chat questions and replies are not scanned.'],
+ ['Fixed tool lists','Tool selection quality','wa','Each agent gets only its own tools, and packs measure whether tools helped. No score for whether each call was the right one.']]},
+{id:'more',t:'Not in the reference',x:16,y:690,w:408,h:190,c:2,f:'added by Digital Brain',items:[
+ ['Publish gate','Checks graph versions','ex'],['Human approval','Plans and automations','ex'],['Spend control','Budget before each call','ex'],['Tenant isolation','Row security, audit trail','ex']]}
+];
+const scored=Z.filter(z=>z.id!=='more').flatMap(z=>z.items);
+document.getElementById('units').innerHTML=['ok','wa','no'].flatMap(s=>scored.filter(i=>i[2]===s).map(()=>`<i class="${s}"></i>`)).join('');
+const mark=(s,x,y)=>s==='ok'?`<circle class="dot" cx="${x}" cy="${y}" r="5.5"/>`:s==='wa'?`<circle class="ring" cx="${x}" cy="${y}" r="5.5"/><path class="dot" d="M${x} ${y-5.5}a5.5 5.5 0 0 1 0 11z"/>`:s==='no'?`<circle class="ring" cx="${x}" cy="${y}" r="5.5"/>`:'';
+const B={};
+const box=(it,x,y,w,h)=>{const m=y+h/2;return `<g class="${it[2]}"><rect class="box" x="${x}" y="${y}" width="${w}" height="${h}" rx="7"/><text class="n" x="${x+11}" y="${m-5}">${it[0]}</text><text class="r" x="${x+11}" y="${m+16}">${it[1]}</text>${mark(it[2],x+w-13,y+14)}</g>`};
+const zone=z=>{const G=18,P=12,T=36,rows=Math.ceil(z.items.length/z.c),bw=(z.w-2*P-G*(z.c-1))/z.c,bh=(z.h-T-P-G*(rows-1))/rows;
+ return `<rect class="zone" x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="10"/><text class="z" x="${z.x+P}" y="${z.y+24}">${z.t}</text>`+z.items.map((it,i)=>{const r=Math.floor(i/z.c),c=i%z.c,last=i===z.items.length-1&&c===0&&z.c>1,x=z.x+P+c*(bw+G),y=z.y+T+r*(bh+G),w=last?z.w-2*P:bw;B[z.id+i]={x,y,w,h:bh};return box(it,x,y,w,bh)}).join('')};
+const A=(d,t,x,y,a='start')=>`<path class="w" d="${d}" marker-end="url(#a)"/>`+(t?`<text class="l" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`:'');
+let g=Z.filter(z=>z.x).map(zone).join('');
+const dn=(a,b)=>A(`M${B[a].x+B[a].w/2} ${B[a].y+B[a].h}V${B[b].y}`),lf=(a,b)=>A(`M${B[a].x} ${B[a].y+B[a].h/2}H${B[b].x+B[b].w}`),rt=(a,b)=>A(`M${B[a].x+B[a].w} ${B[a].y+B[a].h/2}H${B[b].x}`),up=(a,b,x)=>A(`M${x} ${B[a].y}V${B[b].y+B[b].h}`);
+const inner=rt('eva0','eva1')+up('eva2','eva1',B.eva1.x+B.eva1.w/2)+dn('art0','art2')+dn('art1','art3')+lf('art3','art2')+dn('rag1','rag3')+lf('rag3','rag2')+up('rag2','rag0',B.rag0.x+B.rag0.w/2);
+const wires=A('M666 50V82','requests',676,71)+A('M220 152V196','every request',230,179)+A('M666 152V196','starts a run',676,179)+A('M450 152V541H476','uploads',442,179,'end')
+ +A('M856 250H908','calls',881,242,'middle')+A('M476 352H220V446','steps and costs',236,344)+A('M856 369H908','limits',881,361,'middle')
+ +A('M800 386V416H882V785H856','reads only',874,668,'end')+A('M600 636V690','converted text',610,668)+A('M1102 636V690','reply checked',1112,668)+A('M424 785H476','gates',450,777,'middle');
+g+=`<rect class="zone" x="16" y="82" width="1280" height="70" rx="10"/><text class="z" x="28" y="122">API layer</text>`+box(Z[1].items[0],476,90,380,54)+`<rect x="476" y="2" width="380" height="48" rx="8" fill="var(--brand)"/><text x="666" y="31" text-anchor="middle" class="n" style="fill:#fff">Web application</text>`;
+document.getElementById('map').innerHTML=`<defs><marker id="a" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--mute)"/></marker></defs>`+g+wires+inner;
+document.getElementById('stack').innerHTML=Z.map(z=>`<div class="zn"><h3>${z.t}<span>${z.f}</span></h3><ul>${z.items.map(i=>`<li class="${i[2]}">${i[0]}<small>${i[1]}${S[i[2]]?', '+S[i[2]].toLowerCase():''}</small></li>`).join('')}</ul></div>`).join('');
+document.getElementById('rows').innerHTML=Z.filter(z=>z.id!=='more').map(z=>`<tr class="g"><td colspan="4">${z.t}</td></tr>`+z.items.map(i=>`<tr><td>${i[1]}</td><td>${i[0]}</td><td><span class="v ${i[2]}">${S[i[2]]}</span></td><td>${i[3]}</td></tr>`).join('')).join('');
+}</script></body></html>
