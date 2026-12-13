@@ -225,6 +225,9 @@ MIDDLEWARE = [
     # security, and clears whatever was bound on the way out (tenancy.py).
     "platform_core.tenancy.TenantMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    # A platform administrator signed in by password with no authenticator app
+    # reaches only the screen that adds one (authenticator.py).
+    "platform_core.authenticator.RequireAuthenticatorMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "axes.middleware.AxesMiddleware",
     "platform_core.middleware.ResponsePolicyMiddleware",

@@ -1,9 +1,16 @@
-"""An authenticator app as an optional second step after the password.
+"""An authenticator app as a second step after the password.
 
-Optional per person and never forced: the user ID and password sign-in stays
-the way in that works without anything else, and a person who wants more adds
-an app on their Authenticator screen. Microsoft sign-in skips this step - the
-directory runs its own.
+Optional for everyone but a platform administrator: the user ID and password
+sign-in stays the way in that works without anything else, and a person who
+wants more adds an app on their Authenticator screen. Microsoft sign-in skips
+this step - the directory runs its own.
+
+**A platform administrator must have one** (`required`). Their password still
+signs them in, so the way in that always works keeps working, but a session a
+password started for an administrator with no app is held to this screen
+(`RequireAuthenticatorMiddleware`, `REQUIRED_KEY`) until one is added. They
+cannot remove their own; a lost phone is a recovery code, or the host's
+`manage.py remove_authenticator`, after which the next sign-in asks again.
 
 **The codes** are RFC 6238 time-based one-time passwords: HMAC-SHA1, 30-second
 steps, six digits, one step either side for clock drift - what every
@@ -75,6 +82,10 @@ RECOVERY_LENGTH = 10
 PENDING_SECONDS = 300
 MAX_TRIES = 3
 PENDING_KEY = "second_step"
+#: Set on a session a password started for someone who must add an app first.
+REQUIRED_KEY = "authenticator_required"
+#: The only pages such a session may open.
+REQUIRED_ALLOWS = frozenset({"authenticator", "logout"})
 HKDF_INFO = b"digitalbrain.authenticator.seed"
 
 
@@ -127,6 +138,44 @@ def provisioning_uri(user, seed):
 
 def enrolled(user):
     return Authenticator.objects.filter(user=user, confirmed_at__isnull=False).exists()
+
+
+def required(user):
+    """Whether this person must have an app: platform administrators do."""
+    return bool(getattr(user, "is_platform_admin", False))
+
+
+def hold_for_setup(request):
+    """After a password sign-in: keep this session on the Authenticator screen."""
+    request.session[REQUIRED_KEY] = True
+
+
+class RequireAuthenticatorMiddleware:
+    """Send a session held by `hold_for_setup` to the Authenticator screen.
+
+    Reads the session flag first, so every other request costs nothing. The flag
+    goes once an app is added, or when the session no longer has a user.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        session = getattr(request, "session", None)
+        if session is not None and session.get(REQUIRED_KEY):
+            user = getattr(request, "user", None)
+            if user is None or not user.is_authenticated or not required(user) or enrolled(user):
+                session.pop(REQUIRED_KEY, None)
+            else:
+                from django.urls import Resolver404, resolve
+
+                try:
+                    name = resolve(request.path_info).url_name
+                except Resolver404:
+                    name = None
+                if name not in REQUIRED_ALLOWS:
+                    return redirect("authenticator")
+        return self.get_response(request)
 
 
 def _matching_step(authenticator, code):
@@ -331,6 +380,7 @@ def manage(request):
         if codes is None:
             form.add_error("code", "That code is not right. Check the time on your phone.")
         else:
+            request.session.pop(REQUIRED_KEY, None)
             messages.success(request, "Authenticator app added.")
             context["codes"] = codes
     elif action in {"codes", "remove"} and form.is_valid():
@@ -339,6 +389,13 @@ def manage(request):
         elif action == "codes":
             context["codes"] = issue_recovery_codes(user)
             audit(user, "account.recovery_codes_issued", user.pk)
+        elif required(user):
+            messages.error(
+                request,
+                "A platform administrator keeps an authenticator app. Make new recovery "
+                "codes instead; for a lost phone the host runs remove_authenticator.",
+            )
+            return redirect("authenticator")
         else:
             remove(user, user, "removed by its owner")
             messages.success(request, "Authenticator app removed. Your password alone signs in.")
@@ -354,6 +411,7 @@ def manage(request):
             "key": readable_key(seed) if seed else "",
             "uri": provisioning_uri(user, seed) if seed else "",
             "left": codes_left(user),
+            "required": required(user),
         }
     )
     return render(request, "authenticator.html", context)

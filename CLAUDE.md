@@ -580,7 +580,12 @@ what can be set this way: application-scoped credentials only. `django_secret_ke
 `database_password` are deliberately absent — the process cannot serve the screen without
 them, so offering to set them there would be offering to lock the platform out of itself.
 A name never comes from a request: the form posts a registry key and the file name is
-built from that key and the application id.
+built from that key and the application id. The screen says how long ago each credential
+changed (`secrets.changed_at`: the record's time for one it wrote, else the file's
+modification time - never the value) and marks one unchanged for `ROTATE_DAYS` (90)
+**Rotate**; it is a prompt and stops nothing. `deploy/secret-managers.md` is how an operator
+keeps the mounted files filled from Vault, AWS Secrets Manager or Azure Key Vault; the
+platform itself never connects to one.
 
 **A shared connector folder, for demos.** `connector_secret_directory` (unset by
 default) holds one file per connector named only `jira`, `git_read`, `git_write`
@@ -1423,7 +1428,15 @@ Microsoft. Nothing here may make it depend on SSO, and there is deliberately no
 "fallback only" switch and no guard on the last password account. Everything below is
 added to it.
 
-**An authenticator app is optional per person, never forced** (`authenticator.py`).
+**An authenticator app is optional per person, except for a platform administrator**
+(`authenticator.py`). **That was "never forced" and is now required for platform
+administrators, deliberately**: an administrator can disable and delete any level of the
+tree. Their password still signs them in - the way in that always works is unchanged - but a
+session a password started for an administrator with no app is held to the Authenticator
+screen (`RequireAuthenticatorMiddleware`, `REQUIRED_KEY`, only `authenticator` and `logout`
+open) until one is added, and they cannot remove their own. Microsoft sign-in is not held:
+the directory runs its own check. The flag is set only by the password sign-in, so
+`force_login` in tests and sessions from before the change are not held.
 RFC 6238 by hand (SHA-1, 30 s, six digits, one step of drift), each code accepted once
 (`last_step`). The seed is sealed with Fernet under an HKDF key from the mounted Django
 secret key, opened with `SECRET_KEY_FALLBACKS` too, so rotate by keeping the old key as a

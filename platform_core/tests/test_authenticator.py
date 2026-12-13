@@ -1,4 +1,5 @@
-"""The optional authenticator app: codes, sealing, and the step after a password."""
+"""The authenticator app: codes, sealing, the step after a password, and the rule that a
+platform administrator must have one."""
 
 import time
 from io import StringIO
@@ -211,3 +212,63 @@ class SignInTests(TestCase):
         self.assertTrue(authenticator.enrolled(admin))
         call_command("remove_authenticator", "root", stdout=StringIO())
         self.assertFalse(authenticator.enrolled(admin))
+
+    # A platform administrator must have an app.
+
+    def administrator(self, username="root"):
+        return User.objects.create_user(username, password=PASSWORD, is_platform_admin=True)
+
+    def add_app(self, user):
+        seed = authenticator.start(user)
+        return authenticator.confirm(
+            user, authenticator.code_at(seed, authenticator.current_step())
+        )
+
+    def test_an_administrator_with_no_app_is_signed_in_and_held_until_one_is_added(self):
+        root = self.administrator()
+        response = self.password("root")
+        self.assertRedirects(response, reverse("authenticator"), fetch_redirect_response=False)
+        # The password still signs them in: the way in that always works.
+        self.assertTrue(self.signed_in())
+        for page in ("/", reverse("platform-console")):
+            self.assertRedirects(
+                self.client.get(page), reverse("authenticator"), fetch_redirect_response=False
+            )
+        self.assertContains(
+            self.client.get(reverse("authenticator")), "this is the only page you can open"
+        )
+        url = reverse("authenticator")
+        self.client.post(url, {"action": "start"})
+        code = authenticator.code_at(authenticator.pending_seed(root), authenticator.current_step())
+        self.assertContains(self.client.post(url, {"action": "confirm", "code": code}),
+                            "Your recovery codes")
+        self.assertNotIn(authenticator.REQUIRED_KEY, self.client.session)
+        self.assertEqual(self.client.get(reverse("platform-console")).status_code, 200)
+
+    def test_a_held_administrator_can_still_sign_out(self):
+        self.administrator()
+        self.password("root")
+        self.client.post(reverse("logout"))
+        self.assertFalse(self.signed_in())
+
+    def test_an_administrator_with_an_app_is_asked_for_its_code_like_anyone(self):
+        self.add_app(self.administrator())
+        response = self.password("root")
+        self.assertRedirects(response, reverse("sign-in-code"), fetch_redirect_response=False)
+        self.assertFalse(self.signed_in())
+
+    def test_an_administrator_cannot_remove_their_own_app(self):
+        root = self.administrator()
+        codes = self.add_app(root)
+        self.client.force_login(root, backend="django.contrib.auth.backends.ModelBackend")
+        url = reverse("authenticator")
+        self.assertNotContains(self.client.get(url), "Remove the app")
+        self.client.post(url, {"action": "remove", "code": codes[0]})
+        self.assertTrue(authenticator.enrolled(root))
+
+    def test_a_session_is_released_once_its_person_is_no_longer_an_administrator(self):
+        root = self.administrator()
+        self.password("root")
+        User.objects.filter(pk=root.pk).update(is_platform_admin=False)
+        self.assertNotEqual(self.client.get("/").get("Location"), reverse("authenticator"))
+        self.assertNotIn(authenticator.REQUIRED_KEY, self.client.session)

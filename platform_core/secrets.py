@@ -35,6 +35,7 @@ the directory and one application cannot address another's file.
 import hashlib
 import os
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 from django.conf import settings
@@ -43,6 +44,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.db import transaction
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods
 
@@ -395,6 +397,34 @@ def relevant(app, key):
     return True
 
 
+#: A credential that has not changed for this long is marked for rotation on the
+#: Credentials screen. A prompt for a person, never enforced: nothing stops working.
+ROTATE_DAYS = 90
+
+
+def changed_at(app, key, source, record=None):
+    """When this credential last changed, or None when that cannot be told.
+
+    The browser's own record for one it wrote; otherwise the file's modification
+    time, read with `stat` - never the value. A file replaced in place, which is
+    how a secret manager rotates one, has a new time.
+    """
+    if source == "managed" and record is not None:
+        return record.updated_at
+    directory = managed_directory()
+    path = {
+        "operator": Path(settings.SECRET_DIRECTORY) / f"{key}_{app.pk}",
+        "managed": directory / f"{key}_{app.pk}" if directory is not None else None,
+        "shared": shared_path(key),
+    }.get(source)
+    if path is None:
+        return None
+    try:
+        return datetime.fromtimestamp(path.stat().st_mtime, tz=UTC)
+    except OSError:
+        return None
+
+
 def rows(app):
     """Every credential this application uses, with where it stands.
 
@@ -402,12 +432,15 @@ def rows(app):
     and cleared.
     """
     records = {row.name: row for row in ManagedCredential.objects.filter(application=app)}
+    now = timezone.now()
     listed = []
     for entry in MANAGEABLE.values():
         source = source_of(app, entry.key)
         if not source and not relevant(app, entry.key):
             continue
         record = records.get(entry.key)
+        when = changed_at(app, entry.key, source, record) if source else None
+        age = max((now - when).days, 0) if when else None
         listed.append(
             {
                 "entry": entry,
@@ -423,6 +456,8 @@ def rows(app):
                 # left behind by a credential an operator has since mounted over
                 # would otherwise claim authorship of a file it did not write.
                 "record": record if source == "managed" else None,
+                "age_days": age,
+                "old": age is not None and age >= ROTATE_DAYS,
             }
         )
     return listed
@@ -458,6 +493,7 @@ def credentials(request, pk):
             "grant": grant,
             "rows": rows(app),
             "available": manageable_here(),
+            "rotate_days": ROTATE_DAYS,
             "operator_directory": str(settings.SECRET_DIRECTORY),
         },
     )

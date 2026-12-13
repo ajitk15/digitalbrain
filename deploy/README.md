@@ -165,8 +165,11 @@ link below is shown once and handed over by whoever issued it:
   failed sign-ins, issues a one-time password reset link (24 hours), removes a
   lost authenticator app, or offboards them to a named successor.
 - Anyone may add an authenticator app under **Account → Authenticator app**.
-  It is optional; the user ID and password sign-in keeps working without
-  Microsoft. For a platform administrator's own lost phone, or their password:
+  It is optional for everyone except platform administrators: an administrator
+  who signs in by password without one is held on that screen until they add
+  it (Microsoft sign-in is not held; the directory runs its own check). The
+  user ID and password sign-in keeps working without Microsoft. For a platform
+  administrator's own lost phone, or their password:
 
 ```bash
 docker compose exec app python manage.py remove_authenticator <user ID>
@@ -208,6 +211,9 @@ An operator can still project credentials into `/run/secrets` from a secret
 manager, and one mounted there **always wins** over one typed into the browser
 — which is what makes migrating a credential into a secret manager need no
 change in the product. That is also why the two directories must differ.
+`secret-managers.md` shows how to keep those files filled from Vault, AWS
+Secrets Manager or Azure Key Vault, and Settings → Credentials marks any
+credential unchanged for 90 days **Rotate**.
 
 **Split with `docker-compose.scale.yaml`, no runtime container sees the owner's
 database password.** `platform-secrets` becomes the store, and only

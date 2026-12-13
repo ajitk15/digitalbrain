@@ -129,6 +129,12 @@ class LoginView(PasswordLoginView):
         if authenticator.enrolled(user):
             authenticator.hold_for_code(self.request, user, self.get_success_url())
             return redirect("sign-in-code")
+        if authenticator.required(user):
+            # Signed in, as the password always does, and held to the
+            # Authenticator screen until an app is added.
+            super().form_valid(form)
+            authenticator.hold_for_setup(self.request)
+            return redirect("authenticator")
         return super().form_valid(form)
 
 

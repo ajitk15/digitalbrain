@@ -9,6 +9,7 @@ another's credential.
 
 import os
 import tempfile
+import time
 from pathlib import Path
 
 from django.core.exceptions import ValidationError
@@ -55,6 +56,23 @@ class CredentialTests(TestCase):
             reverse("credentials", args=[(app or self.app).pk]),
             {"credential": key, "secret": secret},
         )
+
+    def test_each_credential_says_how_long_since_it_changed(self):
+        self.save()
+        self.assertContains(self.client.get(self.url), "Changed today")
+
+    def test_one_unchanged_for_the_rotation_window_is_marked_rotate(self):
+        path = self.mount(f"jira_{self.app.pk}", TOKEN)
+        old = time.time() - 100 * 86400
+        os.utime(path, (old, old))
+        page = self.client.get(self.url)
+        self.assertContains(page, "Changed 100 days ago")
+        self.assertContains(page, '<span class="pill status-medium"')
+        self.assertNotContains(page, TOKEN)
+
+    def test_a_recent_one_is_not_marked(self):
+        self.mount(f"jira_{self.app.pk}", TOKEN)
+        self.assertNotContains(self.client.get(self.url), '<span class="pill status-medium"')
 
     def test_an_owner_sets_a_credential_and_the_platform_can_read_it(self):
         self.assertEqual(self.save().status_code, 302)
