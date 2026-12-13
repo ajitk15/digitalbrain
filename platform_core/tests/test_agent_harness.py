@@ -944,10 +944,8 @@ class CallerThreadTests(TestCase):
                 steps_for=("message", self.message.pk),
             )
         self.assertEqual(result.answer, "Thirty days.")
-        self.assertEqual(
-            seen,
-            [("tool", "mcp__brain__search_knowledge", True), ("tool", "search_knowledge", True)],
-        )
+        # One event a call, from its handler - the model's request is not a second.
+        self.assertEqual(seen, [("tool", "search_knowledge", True)])
         # The tool read this test's own rows, so it ran on this thread's connection.
         step = AgentStep.objects.get(message=self.message)
         self.assertEqual((step.tool, step.outcome), ("search_knowledge", "found"))

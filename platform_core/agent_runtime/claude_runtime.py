@@ -29,7 +29,6 @@ from claude_agent_sdk import (
     ResultMessage,
     StreamEvent,
     TextBlock,
-    ToolUseBlock,
     create_sdk_mcp_server,
     query,
     tool,
@@ -262,11 +261,12 @@ async def run(
                                 pieces.append(piece)
                                 await say("delta", {"t": piece})
                         elif isinstance(message, AssistantMessage):
+                            # A tool call is announced once, by its handler (`bound`),
+                            # with what it was asked: announcing the model's request
+                            # here too put two notes on a Code Factory run per call.
                             for block in message.content:
                                 if isinstance(block, TextBlock) and not pieces:
                                     fallback.append(block.text)
-                                elif isinstance(block, ToolUseBlock):
-                                    await say("tool", {"name": block.name, "detail": ""})
                         elif isinstance(message, ResultMessage):
                             # Keep draining: leaving here strands the CLI subprocess,
                             # which on Windows keeps a handle on the working directory.
