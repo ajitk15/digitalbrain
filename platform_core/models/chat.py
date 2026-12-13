@@ -19,6 +19,29 @@ MESSAGE_STATUSES = [
 ]
 
 
+class AgentProfile(models.Model):
+    """An owner's named variant of chat's agent (`profiles.py`): its own
+    instructions and a subset of chat's tools. Narrows, never widens."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    application = models.ForeignKey(
+        Application, on_delete=models.CASCADE, related_name="agent_profiles"
+    )
+    name = models.CharField(max_length=60)
+    instructions = models.TextField(blank=True, default="")
+    tools = models.JSONField(default=list)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["application", "name"], name="unique_agent_profile")
+        ]
+
+
 class ChatConversation(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     application = models.ForeignKey(Application, on_delete=models.PROTECT)
@@ -30,6 +53,11 @@ class ChatConversation(models.Model):
     mode = models.CharField(max_length=10, default="ai", choices=CHAT_MODES)
     # Which saved graph version graph answers read from. Null means the live graph.
     graph_version = models.PositiveIntegerField(null=True, blank=True)
+    #: An owner's agent profile this conversation answers under, chosen when it
+    #: started; removed, the conversation answers as chat's own agent.
+    profile = models.ForeignKey(
+        AgentProfile, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     title_locked = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -87,6 +115,14 @@ class ChatMessage(models.Model):
     submission = models.CharField(max_length=36, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     finished_at = models.DateTimeField(null=True, blank=True)
+    #: What `screening` flagged on this message - personal data and masked counts,
+    #: prompt-injection rules, owner filters - as names and counts, never text.
+    screening = models.JSONField(null=True, blank=True)
+    #: "helpful" when the asker marked this answer so (`leaderboard.py`); "Wrong"
+    #: is a report and lives on its Learned candidate.
+    rating = models.CharField(max_length=8, blank=True, default="", db_default="")
+    #: An answer's tone by rule (`tone.measure`): numbers and short reasons only.
+    tone = models.JSONField(null=True, blank=True)
 
     class Meta:
         ordering = ["sequence", "created_at", "id"]

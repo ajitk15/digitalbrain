@@ -143,6 +143,12 @@ def development(root):
             "# shows it clears the bar; it spends more through the same budget.",
         ),
         (
+            "code_factory_revise",
+            "true",
+            "Send files Code Factory's change review rejected back to the implementation\n"
+            "# once, with its reasons. Off in production unless written down: one more call.",
+        ),
+        (
             "serviceops_triage_agent_tools",
             "true",
             "Let ServiceOps triage look past its evidence pack with tools. Off in\n"

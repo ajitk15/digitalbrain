@@ -49,7 +49,8 @@ class MeasureTests(TestCase):
             application=self.app, question="What does Service Alpha depend on?", expected="Runbook"
         )
         found = graph_scale.measure()
-        size, speed, depth = found.triggers
+        size, speed, vectors, depth = found.triggers
+        self.assertEqual((vectors.key, vectors.value, vectors.state), ("vectors", 0, "ok"))
         self.assertEqual(found.graphs, 1)
         self.assertGreater(size.value, 0)
         self.assertIsNotNone(speed.value)

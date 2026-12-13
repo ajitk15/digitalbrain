@@ -23,7 +23,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_http_methods
 
-from . import usage_surface
+from . import mcp_tools, usage_surface
 from .api_auth import ApiError, authenticate
 from .models import TriageRun
 from .serviceops_triage import brief_payload
@@ -190,7 +190,7 @@ def rpc_error(request_id, code, message, status=200):
 @csrf_exempt
 @require_http_methods(["POST"])
 def mcp(request, reference):
-    """A read-only MCP server exposing graph retrieval as one tool.
+    """A read-only MCP server: graph search, a triage brief, and `mcp_tools`'s four.
 
     Implements the three methods a tool server needs - initialize, tools/list and
     tools/call - as JSON-RPC over HTTP. Errors a caller can act on are returned as
@@ -234,10 +234,33 @@ def mcp(request, reference):
         return rpc_result(request_id, {})
 
     if method == "tools/list":
-        return rpc_result(request_id, {"tools": TOOLS})
+        return rpc_result(request_id, {"tools": [*TOOLS, *mcp_tools.TOOLS]})
 
     if method == "tools/call":
         name = params.get("name")
+        if name in mcp_tools.NAMES:
+            payload, problem = mcp_tools.call(name, user, app, params.get("arguments"))
+            if problem:
+                return rpc_result(
+                    request_id,
+                    {"content": [{"type": "text", "text": problem}], "isError": True},
+                )
+            audit(
+                user,
+                "api.mcp_tool",
+                app.pk,
+                app.product.portfolio.organization,
+                details={"token": token.name, "tool": name},
+            )
+            usage_surface.count(app.pk, "mcp", "tool_call")
+            return rpc_result(
+                request_id,
+                {
+                    "content": [{"type": "text", "text": json.dumps(payload, indent=2)}],
+                    "structuredContent": payload,
+                    "isError": False,
+                },
+            )
         if name == "triage_brief":
             arguments = params.get("arguments") if isinstance(params.get("arguments"), dict) else {}
             try:

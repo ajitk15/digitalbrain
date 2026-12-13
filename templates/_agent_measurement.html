@@ -40,6 +40,7 @@
 <div><dt>Tool calls a run</dt><dd>{{ m.use.calls_per_run }}</dd></div>
 <div><dt>Calls that met a limit or a refusal</dt><dd>{{ m.use.problem_share }}%</dd></div>
 <div><dt>Median tool call</dt><dd>{{ m.use.median_ms }} ms</dd></div>
+{% if m.use.used_share is not None %}<div><dt title="Of the calls that ran, how many returned something the answer then cited. A call that found something nobody cited read for nothing.">Calls the answer used</dt><dd>{{ m.use.used_share }}%</dd></div>{% endif %}
 </dl>
 <div class="agent-activity"><table><thead><tr><th>Tool</th><th class="num">Calls</th></tr></thead><tbody>{% for name, count in activity.tools %}<tr><td><code>{{ name }}</code></td><td class="num">{{ count }}</td></tr>{% endfor %}</tbody></table>
 <table><thead><tr><th>Outcome</th><th class="num">Calls</th></tr></thead><tbody>{% for name, count in activity.outcomes %}<tr><td>{{ name }}</td><td class="num">{{ count }}</td></tr>{% endfor %}</tbody></table></div>

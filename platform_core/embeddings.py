@@ -19,6 +19,15 @@ graph run (or an operator runs `manage.py embed`), a question when it is asked.
 Stored vectors are content-addressed (`models.Embedding`), so unchanged text
 is never paid for twice and the benchmark reads only what is stored.
 
+**Or on this machine** (`[local_embeddings]`: `model`, a fastembed model name,
+and `path`, an absolute folder an operator downloaded it into). Then every
+application whose Embeddings task is on embeds here with ONNX: no provider, no
+credential, no network (`local_files_only`; a missing model is an error, never a
+download), and no receipt, because nothing is billed - there is no paid call to
+receipt, which is different from a paid call recorded as free. Vectors are kept
+under `local:<model>`, so they never mix with a provider's, and the budget and
+gateway are not asked, since neither has anything to limit.
+
 Search is exact cosine similarity in this process, over unit-length float32
 vectors with numpy: a few thousand vectors of 512 dimensions is a few
 megabytes and well under a millisecond per question. pgvector would replace
@@ -58,17 +67,86 @@ MIN_SIMILARITY = 0.2
 FUSION_K = 60
 
 
+LOCAL_PREFIX = "local:"
+_LOCAL = {}
+_LOCAL_LOCK = threading.Lock()
+
+
+def local_settings():
+    from django.conf import settings
+
+    return getattr(settings, "LOCAL_EMBEDDINGS", None) or {}
+
+
+def is_local(model):
+    return str(model or "").startswith(LOCAL_PREFIX)
+
+
+class LocalConfiguration:
+    """What `configuration` returns where embeddings run here: the model to key
+    vectors by, and nothing to bill."""
+
+    provider = "local"
+
+    def __init__(self, name):
+        self.model = LOCAL_PREFIX + name
+
+
 def configuration(app_id):
-    """The enabled embeddings configuration, or None: the feature is opt-in."""
+    """The enabled embeddings configuration, or None: the feature is opt-in.
+
+    Where a deployment embeds locally, an application whose Embeddings task is
+    on embeds with that model whatever provider the row names."""
     from .models import AIConfiguration
 
-    return (
-        AIConfiguration.objects.filter(
-            application_id=app_id, purpose="embeddings", enabled=True, provider="openai"
-        )
-        .exclude(model="")
-        .first()
+    enabled = AIConfiguration.objects.filter(
+        application_id=app_id, purpose="embeddings", enabled=True
     )
+    local = local_settings()
+    if local.get("model"):
+        return LocalConfiguration(local["model"]) if enabled.exists() else None
+    return enabled.filter(provider="openai").exclude(model="").first()
+
+
+def local_model():
+    """The fastembed model, loaded once per process from the operator's folder."""
+    local = local_settings()
+    name = local.get("model", "")
+    with _LOCAL_LOCK:
+        if name not in _LOCAL:
+            try:
+                from fastembed import TextEmbedding
+            except ImportError:
+                raise ValidationError(
+                    "Local embeddings need the fastembed package installed on this server."
+                ) from None
+            try:
+                _LOCAL[name] = TextEmbedding(
+                    model_name=name, cache_dir=local.get("path"), local_files_only=True
+                )
+            except Exception:
+                # Any failure to load is the operator's folder, never a reason
+                # to download: the model must already be where they put it.
+                raise ValidationError(
+                    "The local embedding model could not be loaded from its folder."
+                ) from None
+        return _LOCAL[name]
+
+
+def request_local(texts):
+    """Unit vectors for these texts from the local model. No network, no bill."""
+    import numpy as np
+
+    vectors = []
+    for raw in local_model().embed(list(texts)):
+        vector = np.asarray(raw, dtype=np.float32)
+        norm = float(np.linalg.norm(vector))
+        if vector.ndim != 1 or not np.isfinite(norm) or norm == 0:
+            raise ValidationError("The local embedding model returned an invalid vector.")
+        vectors.append(vector / norm)
+    if len(vectors) != len(texts):
+        raise ValidationError("The local embedding model returned the wrong number of vectors.")
+    return vectors
 
 
 def clip(text):
@@ -157,6 +235,8 @@ def embed(user, app, items, write=False):
     missing = [(key, *value) for key, value in wanted.items() if key not in have][:MAX_INDEX]
     if not missing:
         return 0
+    if is_local(config.model):
+        return _store_local(app, config.model, missing)
     from .budget import check as check_budget
 
     token = provider_credential(config, app)
@@ -212,12 +292,41 @@ def embed(user, app, items, write=False):
     return created
 
 
+def _store_local(app, model, missing):
+    from .models import Embedding
+
+    created = 0
+    for start in range(0, len(missing), BATCH):
+        batch = missing[start : start + BATCH]
+        vectors = request_local([row[1] for row in batch])
+        Embedding.objects.bulk_create(
+            [
+                Embedding(
+                    application=app,
+                    model=model,
+                    dimensions=len(vector),
+                    digest=key,
+                    kind=kind,
+                    vector=vector.astype("<f4").tobytes(),
+                    entry=entry,
+                    offset=offset,
+                )
+                for (key, _, kind, entry, offset), vector in zip(batch, vectors, strict=True)
+            ],
+            ignore_conflicts=True,
+        )
+        created += len(batch)
+    forget(app.pk)
+    return created
+
+
 def _rows(app_id, model, **filters):
     from .models import Embedding
 
-    return Embedding.objects.filter(
-        application_id=app_id, model=model, dimensions=DIMENSIONS, **filters
-    )
+    # A provider's vectors are asked for at DIMENSIONS; a local model's are its
+    # own size, and its `local:` model name already keeps them apart.
+    sized = {} if is_local(model) else {"dimensions": DIMENSIONS}
+    return Embedding.objects.filter(application_id=app_id, model=model, **sized, **filters)
 
 
 def stored_digests(app_id, model, digests):
@@ -410,7 +519,7 @@ def index(user, app, data, entries):
     have = set(stored_digests(app.pk, config.model, [digest(item[0]) for item in items]))
     return {
         "model": config.model,
-        "dimensions": DIMENSIONS,
+        "dimensions": None if is_local(config.model) else DIMENSIONS,
         "relationships": sum(digest(item[0]) in have for item in relations),
         "relationships_total": len(relations),
         "passages": sum(digest(item[0]) in have for item in passages),

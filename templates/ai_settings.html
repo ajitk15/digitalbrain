@@ -52,6 +52,38 @@
 <p class="muted"><small>This minimizes personal data; it does not de-identify it. Only what the scan's rules find is masked - labelled identifiers, not every name, address or diagnosis in prose. Switching it off does not bring values back. Earlier graph versions, chat history and cached AI results keep what they already hold.</small></p>
 </section>{% endif %}
 
+<section class="card section style" id="style">
+<div class="card-heading"><h2>Answer style</h2></div>
+<p class="muted">How Chat's answers should read. A chosen style is given to the model beside each question; None asks nothing new. Every answer is then measured by rules - no model - against the style chosen.</p>
+<form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="purpose" value="style"><label for="answer-style">Style</label><select id="answer-style" name="style">{% for key, label, note in style.styles %}<option value="{{ key }}" title="{{ note }}" {% if style.chosen == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="button" type="submit">Save</button></form>
+{% with tone=style.summary %}{% include '_tone_summary.html' %}{% endwith %}
+</section>
+
+<section class="card section profiles" id="profiles">
+<div class="card-heading"><h2>Agent profiles</h2></div>
+<p class="muted">A named variant of chat's agent: your own instructions and some of the tools chat's agent already has. Someone starting a conversation can pick one. It runs under the same budget, receipts and citation checks, and can only narrow what chat's agent may do.</p>
+{% if profiles.rows %}<div class="table-wrap"><table class="screen-table"><thead><tr><th>Name</th><th>Tools</th><th>Instructions</th><th></th></tr></thead><tbody>{% for profile in profiles.rows %}<tr><td><strong>{{ profile.name }}</strong></td><td>{% for tool in profile.tools %}<span class="pill">{{ tool }}</span> {% empty %}<span class="muted">None - answers from the evidence</span>{% endfor %}</td><td><small>{{ profile.instructions|truncatechars:140 }}</small></td><td><form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="purpose" value="profile_remove"><input type="hidden" name="profile" value="{{ profile.pk }}"><button class="link-button" type="submit">Remove</button></form></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<details><summary>Add a profile</summary><form method="post" class="stack">{% csrf_token %}<input type="hidden" name="purpose" value="profile"><label for="profile-name">Name</label><input id="profile-name" name="profile_name" maxlength="60" required><label for="profile-instructions">Instructions</label><textarea id="profile-instructions" name="profile_instructions" rows="4" maxlength="{{ profiles.limit }}"></textarea><fieldset><legend>Tools it may use</legend>{% for tool in profiles.tools %}<label class="check"><input type="checkbox" name="profile_tools" value="{{ tool }}" checked> {{ tool }}</label>{% endfor %}</fieldset><button class="button" type="submit">Save profile</button></form></details>
+</section>
+
+<section class="card section leaderboard" id="leaderboard">
+<div class="card-heading"><h2>Models compared</h2><span class="pill">Last {{ leaderboard_days }} days</span></div>
+<p class="muted">Each chat model that answered here: how often people marked its answers Helpful or reported them wrong, what an answer cost from its receipts, and its newest recorded measurements. Numbers only - never a question or an answer.</p>
+{% if leaderboard %}<div class="table-wrap"><table class="screen-table"><thead><tr><th>Model</th><th>Answers</th><th>Helpful</th><th>Reported wrong</th><th>Cost an answer</th><th>Measured</th></tr></thead><tbody>{% for row in leaderboard %}<tr><td><strong>{{ row.model }}</strong> <small class="muted">{{ row.provider }}</small></td><td class="count">{{ row.answers }}</td><td class="count">{{ row.helpful }} ({{ row.helpful_share }}%)</td><td class="count">{{ row.wrong }} ({{ row.wrong_share }}%)</td><td class="count">{% if row.cost_per_answer is not None %}${{ row.cost_per_answer|floatformat:4 }}{% else %}-{% endif %}</td><td>{% for item in row.packs %}<span class="pill">{{ item.pack }}: {{ item.verdict }}</span> {% empty %}<span class="muted">-</span>{% endfor %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">No answers from a model yet.</p>{% endif %}
+</section>
+
+<section class="card section screening" id="screening">
+<div class="card-heading"><h2>Screening</h2><span class="pill">Rules, no model</span></div>
+<p class="muted">Every source as it is stored, every question as it is asked and every answer as it ends is read by these checks. They keep names and counts, never the text they matched. Agents here only read, so text written to steer a model is tagged rather than refused.</p>
+<ul class="screen-checks">{% for check in screening.checks %}<li><strong>{{ check.label }}</strong> - <span class="muted">{{ check.what }}</span></li>{% endfor %}</ul>
+<h3>Last 30 days</h3>
+{% if screening.counts %}<div class="table-wrap"><table class="screen-table"><thead><tr><th>Check</th>{% for point in screening.points %}<th>{{ point }}</th>{% endfor %}</tr></thead><tbody>{% for row in screening.counts %}<tr><td>{{ row.label }}</td>{% for count in row.counts %}<td class="count">{{ count }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">Nothing flagged.</p>{% endif %}
+<h3>Your filters and watches</h3>
+{% if screening.rules %}<div class="table-wrap"><table><thead><tr><th>Name</th><th>Kind</th><th>Looks for</th><th>Where</th><th>Does</th><th></th></tr></thead><tbody>{% for rule in screening.rules %}<tr><td><strong>{{ rule.name }}</strong></td><td>{% if rule.kind == "watch" %}Watch, alerts past {{ rule.threshold }} a day{% else %}Filter{% endif %}</td><td><code class="mono">{{ rule.pattern }}</code>{% if rule.is_regex %} <small class="muted">pattern</small>{% endif %}</td><td>{{ rule.points|join:", " }}</td><td>{% if rule.kind == "watch" %}Counts{% else %}{{ rule.get_action_display }}{% endif %}</td><td><form method="post" data-confirm="Remove {{ rule.name }}?">{% csrf_token %}<input type="hidden" name="purpose" value="screen_rule_remove"><input type="hidden" name="rule" value="{{ rule.pk }}"><button class="link-button">Remove</button></form></td></tr>{% endfor %}</tbody></table></div>{% else %}<p class="muted">None yet.</p>{% endif %}
+<details class="screen-add"{% if screening.form.errors %} open{% endif %}><summary>Add a filter or watch</summary>
+<form method="post">{% csrf_token %}<input type="hidden" name="purpose" value="screen_rule">{{ screening.form.as_p }}<p class="muted"><small>A filter tags, masks or refuses: a source may be tagged or masked, a question tagged, masked or refused, an answer only tagged. A watch never blocks - it counts, and lists itself under Attention once it passes its daily threshold. A pattern that could run for ever (a repeated part holding a repeat or alternatives, a back-reference, a look-around) is refused.</small></p><button class="button">Save</button></form></details>
+</section>
+
 <section class="card section ai-prices" id="prices">
 <div class="card-heading"><h2>Prices</h2><span class="pill">USD per million tokens</span></div>
 <p class="muted">One price per model, used by every task above that runs it. {{ pricing_note }}</p>

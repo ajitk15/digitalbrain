@@ -228,6 +228,11 @@ urlpatterns = [
         name="chat-regenerate",
     ),
     path(
+        "applications/<uuid:pk>/chat/messages/<uuid:message_id>/helpful/",
+        chat_views.chat_helpful,
+        name="chat-helpful",
+    ),
+    path(
         "applications/<uuid:pk>/chat/messages/<uuid:message_id>/report/",
         learning.report_view,
         name="chat-report",

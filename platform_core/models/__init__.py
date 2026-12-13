@@ -48,6 +48,7 @@ from .chat import (  # noqa: F401
     CHAT_MODES,
     MESSAGE_ROLES,
     MESSAGE_STATUSES,
+    AgentProfile,
     ChatConversation,
     ChatMessage,
     ChatRetention,
@@ -81,6 +82,7 @@ from .knowledge import (  # noqa: F401
     BenchmarkQuestion,
     BenchmarkRun,
     Connector,
+    ContentFilter,
     Document,
     DocumentAIResult,
     Embedding,
@@ -110,6 +112,7 @@ from .operations import (  # noqa: F401
 from .runtime import (  # noqa: F401
     Job,
     LaneHeartbeat,
+    ScreenCount,
     StreamLease,
     UsageCount,
 )

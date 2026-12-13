@@ -54,6 +54,28 @@ drift apart, so they share one module.
 | 9 | **Custom agent** | Eight fixed agents; nobody can define their own. | **Needs a decision.** Owner-defined *agent profiles*: a name, instructions, and a subset of one existing purpose's tools from the closed registry. They run only through `run_agent`, under that purpose's rule and budget, with a badge and a catalog entry. A profile cannot add a tool or a write. | A profile cannot reach a tool outside its purpose. The guardrail probes cover profiles. |
 | 10 | **Autogen agent** | Code Factory's agents run in a fixed order and do not talk to each other. | One bounded **revise round**. When the review agent's findings quote the change, they go back to the implementation agent once, and its revision is reviewed again. A person still approves, and both rounds are receipted. | Measured with `factory_pack`: no fewer fixes and at most twice the cost, the same bar as Phase 1. |
 
+### Stage 1 status (2026-12-13)
+
+All ten are built, uncommitted. The owner said to go ahead with the four that
+needed a decision.
+
+| # | What was built | Where | Left |
+|---|---|---|---|
+| 1 | Questions screened before storage or a model: personal data masked under the owner's policy, found kinds tagged PHI/PII on the message. | `screening.py`, `ChatMessage.screening` (0123) | - |
+| 2 | Injection rules (override, role, persona, exfiltrate, tool call, hidden Unicode) tag sources and questions and count. Clean docs raise none. | `screening.injection` | - |
+| 3 | Owner filters: a phrase or a bounded regex, per point, tag/mask/refuse; audited. | `ContentFilter`, AI settings → Screening | - |
+| 4 | Each tool call marked **used** when the answer cites what it returned; used share on the agent page, "Used" on step rows. | `tools.mark_used`, `AgentStep.used` (0124) | Not yet in the pack records' JSON. |
+| 5 | **Helpful** on answers (plain POST, toggles, audited); **Models compared** on AI settings: answers, helpful, wrong, cost an answer, newest measurements. | `leaderboard.py`, `ChatMessage.rating` (0125) | - |
+| 6a | MCP server: `fetch_source`, `search_code`, `incident_context`, `release_status`, each behind its feature and the token's access. | `mcp_tools.py` | - |
+| 6b | `[[mcp_servers]]`: an operator names a server, its tools and purposes; called through `fetching`, re-authorized per call, injection-screened, never evidence. | `agent_runtime/outside_tools.py` | Stateless servers only (no `Mcp-Session-Id`). |
+| 7 | `[local_embeddings]`: a fastembed model from an operator's folder, no network, no credential, no receipt; vectors under `local:<model>`. | `embeddings.py` | fastembed is not in the lock; the MRR comparison has not been run. |
+| 8 | pgvector **not built**: a fourth `graph_scale` trigger counts vectors in the largest application (200,000 → revisit). | `graph_scale.vectors` | The index itself, once the trigger fires. |
+| 9 | Owner **agent profiles**: name, instructions, a subset of chat's tools; chosen when a conversation starts; narrows only. | `profiles.py`, `AgentProfile` (0126) | Chat only; no badge or catalog entry yet. |
+| 10 | One **revise round**: files the review rejected go back to the implementation once with its reasons, then a final review. `code_factory_revise`, on in development and the demo. | `code_factory_build.revise` | Not measured with `factory_pack` yet. |
+
+Stage 2 so far: watches (11) and the toxicity lexicon (12) came with screening.
+The optional moderation model and tonality (13) are still to do.
+
 ## Stage 2: missing
 
 | # | Box | Change | Done when |
@@ -61,6 +83,14 @@ drift apart, so they share one module.
 | 11 | **Custom threat metrics** | Owner-defined *watches*: a screening rule from step 3 with a daily threshold. A watch only counts and alerts in the Overview's Attention list. It never blocks. The rule and its counts are visible to owners. | A watch fires past its threshold, and its count matches `ScreenCount`. |
 | 12 | **Toxicity** | A lexicon check on questions and answers, rules only and free, tagged and counted. An optional model check under a `moderation` purpose, off by default, is used only where an owner switches it on. | The pack's toxic and clean cases hold. The model check is receipted. |
 | 13 | **Tonality** | The owner sets a style (plain, formal or brief) on the chat task, and it is added to the prompt. Rules measure every answer: sentence length, hedges, reading level, and how much it departs from the chosen style. Results appear in Quality by version and on the chat agent's page. The prompt change is measured with `chat_pack` and `llm_drift` before it is relied on. | Tone figures appear for each answer group, and drift records the prompt change. |
+
+### Stage 2 status (2026-12-13)
+
+| # | Box | State |
+|---|---|---|
+| 11 | Custom threat metrics | Done with step 3: watches count into `ScreenCount` and raise an Attention item past their daily threshold. |
+| 12 | Toxicity | Done. The word list tags questions and answers. `moderation.py` is the optional model check (purpose `moderation`, seeded off on the small model, migration 0128): receipted through `invoke_ai`, it only tags, and any failure is no tag. |
+| 13 | Tonality | Done. `tone.py` with the style on Chat conversation (`AIConfiguration.style`) and figures on every answer (`ChatMessage.tone`, migration 0127), shown on AI settings and the chat agent's page rather than Quality by version, because tone belongs to answers and not to a graph version. The paid `chat_pack` and `llm_drift` run for the style is **not yet recorded**. |
 
 ## Stage 3: check and republish
 

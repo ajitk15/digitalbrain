@@ -66,3 +66,28 @@ class StepOwnerTests(SimpleTestCase):
         self.assertEqual(keep_steps(SimpleNamespace(pk=1), "chat", [], ("run", 7)), 0)
         self.assertEqual(keep_steps(SimpleNamespace(pk=1), "chat", [{}], None), 0)
         self.assertEqual(keep_steps(SimpleNamespace(pk=1), "chat", [{}], ("run", None)), 0)
+
+
+class UsedTests(SimpleTestCase):
+    """Tool selection quality: a call is used when the answer cites what it returned."""
+
+    def test_a_call_is_used_when_the_answer_cites_its_number_or_its_source(self):
+        from platform_core.agent_runtime.tools import mark_used
+
+        steps = [
+            {"outcome": "found", "returned": [(3, "entry-a"), (4, "entry-b")]},
+            {"outcome": "found", "returned": [(5, "entry-c")]},
+            {"outcome": "nothing", "returned": []},
+            {"outcome": "found", "returned": [(6, "1f0c5d3e-0000-4000-8000-000000000001")]},
+            {"outcome": "budget"},
+            {"outcome": "repeat", "returned": [(3, "entry-a")]},
+        ]
+        mark_used(steps, 'As [4] says. {"source": "1f0c5d3e-0000-4000-8000-000000000001"}')
+        self.assertEqual([step["used"] for step in steps], [True, False, False, True, None, False])
+
+    def test_a_run_whose_calls_are_all_wasted_scores_none_used(self):
+        from platform_core.agent_runtime.tools import mark_used
+
+        steps = [{"outcome": "found", "returned": [(n, f"entry-{n}")]} for n in range(2, 6)]
+        mark_used(steps, "An answer from the evidence alone [1].")
+        self.assertFalse(any(step["used"] for step in steps))

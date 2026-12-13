@@ -88,6 +88,30 @@ class Job(models.Model):
         ]
 
 
+class ScreenCount(models.Model):
+    """How many sources, questions or answers one screening check flagged in a day.
+
+    A count, like `UsageCount`: the point (source, question, answer) and the check
+    (`screening.CHECKS`, or `filter:<name>` for an owner's rule). Never the text.
+    """
+
+    day = models.DateField()
+    application = models.ForeignKey(
+        "Application", on_delete=models.CASCADE, related_name="screen_counts"
+    )
+    point = models.CharField(max_length=10)
+    check_name = models.CharField(max_length=60)
+    count = models.PositiveBigIntegerField(default=0, db_default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["day", "application", "point", "check_name"], name="unique_screen_count"
+            ),
+        ]
+        indexes = [models.Index(fields=["application", "day"])]
+
+
 class UsageCount(models.Model):
     """How often one application was used through one surface, for one day (`usage_surface`).
 

@@ -60,10 +60,13 @@ def load_config():
         "allow_demo_reset",
         "demonstration",
         "fetch_allow_hosts",
+        "mcp_servers",
+        "local_embeddings",
         "code_graph_local_roots",
         "code_factory_local_write",
         "code_factory_local_tests",
         "code_factory_agent_tools",
+        "code_factory_revise",
         "serviceops_triage_agent_tools",
         "code_review_agent_tools",
         "code_docs_agent_tools",
@@ -138,6 +141,10 @@ def load_config():
         raise ImproperlyConfigured("claude_use_host_login must be a boolean.")
     if type(config.get("claude_messages_api", True)) is not bool:
         raise ImproperlyConfigured("claude_messages_api must be a boolean.")
+    if type(config.get("code_factory_revise", False)) is not bool:
+        # Accepted in production: one more implementation and review call on a
+        # run whose review rejected a file, through the same budget and receipts.
+        raise ImproperlyConfigured("code_factory_revise must be a boolean.")
     if type(config.get("code_factory_agent_tools", False)) is not bool:
         # Accepted in production: it spends more on a run, through the same
         # budget and receipts, and reads only the run's own snapshot.
@@ -268,6 +275,19 @@ def load_config():
         # An allow-list that allows everything is not an allow-list. Naming each
         # internal host is the whole point of the setting.
         raise ImproperlyConfigured("fetch_allow_hosts cannot contain a wildcard.")
+    check_mcp_servers(config)
+    local = config.get("local_embeddings", {})
+    if not isinstance(local, dict) or set(local) - {"model", "path"} or (
+        local and not (
+            isinstance(local.get("model"), str) and local["model"].strip()
+            and isinstance(local.get("path"), str) and Path(local["path"]).is_absolute()
+        )
+    ):
+        # The folder the model was downloaded into, absolute like every path an
+        # operator names: the model is read from it and never fetched.
+        raise ImproperlyConfigured(
+            "local_embeddings takes a model name and the absolute path it was downloaded to."
+        )
     roots = config.get("code_graph_local_roots", [])
     if not isinstance(roots, list) or any(not isinstance(r, str) or not r.strip() for r in roots):
         raise ImproperlyConfigured("code_graph_local_roots must be a list of folder paths.")
@@ -533,6 +553,61 @@ def web_server(config):
     so waitress, which has served longer, stays the default there.
     """
     return config.get("web_server") or ("uvicorn" if config.get("redis") else "waitress")
+
+
+#: Purposes an outside MCP server's tools may serve: those that already read
+#: sources (`agent_runtime.tools.SOURCE_PURPOSES`), written out here because the
+#: configuration is loaded before Django.
+MCP_PURPOSES = frozenset({
+    "chat", "graph_retrieval", "serviceops_triage", "knowledge_upkeep", "document_review",
+    "gap_analysis",
+})
+
+
+def check_mcp_servers(config):
+    """`[[mcp_servers]]`: each a name, an http(s) URL (https in production), the
+    tools it may call and the purposes given them. See `agent_runtime.outside_tools`."""
+    servers = config.get("mcp_servers", [])
+    if not isinstance(servers, list):
+        raise ImproperlyConfigured("mcp_servers must be a list of tables.")
+    names = set()
+    for server in servers:
+        if not isinstance(server, dict) or set(server) - {
+            "name", "url", "tools", "purposes", "argument"
+        }:
+            raise ImproperlyConfigured(
+                "Each mcp_servers entry takes name, url, tools, purposes and argument; "
+                "its credential belongs in the mounted file mcp_<name>."
+            )
+        name = server.get("name")
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z][a-z0-9_-]{0,23}", name):
+            raise ImproperlyConfigured("An mcp_servers name is a short lower-case word.")
+        if name in names:
+            raise ImproperlyConfigured("mcp_servers names must be different.")
+        names.add(name)
+        url = server.get("url")
+        scheme = "https://" if config.get("mode") == "production" else ("https://", "http://")
+        if not isinstance(url, str) or not url.startswith(scheme):
+            raise ImproperlyConfigured(
+                "An mcp_servers url must be https (http only in development)."
+            )
+        tools = server.get("tools")
+        if not isinstance(tools, list) or not tools or any(
+            not isinstance(tool, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,31}", tool)
+            for tool in tools
+        ):
+            raise ImproperlyConfigured(
+                "An mcp_servers entry lists the tools it may call, by name; none means none."
+            )
+        purposes = server.get("purposes")
+        if not isinstance(purposes, list) or not purposes or set(purposes) - MCP_PURPOSES:
+            raise ImproperlyConfigured(
+                "An mcp_servers entry names its purposes, from: "
+                + ", ".join(sorted(MCP_PURPOSES)) + "."
+            )
+        argument = server.get("argument", "query")
+        if not isinstance(argument, str) or not re.fullmatch(r"[a-z_]{1,24}", argument):
+            raise ImproperlyConfigured("An mcp_servers argument is a short lower-case name.")
 
 
 @sensitive_variables()

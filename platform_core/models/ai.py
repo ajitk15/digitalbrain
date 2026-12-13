@@ -60,6 +60,7 @@ AI_PURPOSES = [
     ("code_review", "Code review"),
     ("code_docs", "Code documentation"),
     ("knowledge_upkeep", "Knowledge upkeep"),
+    ("moderation", "Content moderation"),
 ]
 AI_PROVIDERS = [("openai", "OpenAI Agents SDK"), ("claude", "Claude Agent SDK")]
 
@@ -73,6 +74,9 @@ class AIConfiguration(models.Model):
     )
     model = models.CharField(max_length=160)
     enabled = models.BooleanField(default=True)
+    #: Chat conversation only: an owner's answer style (`tone.STYLES`); "" asks
+    #: the model nothing new.
+    style = models.CharField(max_length=10, blank=True, default="", db_default="")
     input_rate = models.DecimalField(max_digits=12, decimal_places=6)
     output_rate = models.DecimalField(max_digits=12, decimal_places=6)
     #: The reply cap, when an owner has set one. Only the purposes in
@@ -241,6 +245,9 @@ class AgentStep(models.Model):
     result_characters = models.PositiveIntegerField(default=0)
     citations = models.PositiveIntegerField(default=0)
     duration_ms = models.PositiveIntegerField(default=0)
+    #: Whether the answer cited anything this call returned (`tools.mark_used`):
+    #: None for a call that never ran, or kept before this was judged.
+    used = models.BooleanField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

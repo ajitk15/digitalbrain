@@ -39,6 +39,7 @@ KINDS = {
     "assessment": "Ideas to assess",
     "knowledge": "Knowledge to publish or resync",
     "setup": "Setup to finish",
+    "screening": "Watches past their threshold",
 }
 
 
@@ -242,6 +243,12 @@ def items(user, apps):
 
     for app in apps:
         found.extend(knowledge_waiting(app, grants.get(app.pk)))
+
+    # An owner's threat watches past their daily threshold (`screening`).
+    from .screening import attention as watched
+
+    for app in apps:
+        found.extend(watched(app, grants.get(app.pk)))
 
     for app in apps:
         if (

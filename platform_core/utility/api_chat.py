@@ -152,7 +152,10 @@ def chat(request, reference):
         # whole point is that it does not. Search answers synchronously instead
         # of erroring - there is simply nothing to stream.
         if body.get("stream") and mode in {"ai", "graph"}:
-            conversation, message = start_answer(app, user, conversation, question, mode)
+            try:
+                conversation, message = start_answer(app, user, conversation, question, mode)
+            except ValidationError as refused:
+                return JsonResponse({"error": " ".join(refused.messages)}, status=400)
             started = JsonResponse(
                 {
                     "conversation_id": str(conversation.pk),

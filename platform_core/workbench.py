@@ -44,15 +44,16 @@ class QuestionForm(forms.Form):
 
 @transaction.atomic
 def add_knowledge(user, app_id, title, content, source="", document=None):
+    from . import screening
     from .document_ai import cached_type
-    from .masking import prepare
+    from .masking import stored
     from .sensitivity import RESTRICTED, SCAN_VERSION, STANDARD, scan
     from .source_quality import run as check_source
 
     app, _ = access(user, app_id, "knowledge", write=True)
     # Before anything is computed from it: the stored text is the masked text, so
     # the digest, quotes and every reader downstream only ever see placeholders.
-    title, content, masked = prepare(app.pk, title, content)
+    title, content, masked, screened = stored(app.pk, title, content)
     digest = hashlib.sha256(content.encode()).hexdigest()
     # A restriction follows the record: the next import of the same ticket must
     # not quietly make it usable again.
@@ -95,6 +96,7 @@ def add_knowledge(user, app_id, title, content, source="", document=None):
         personal_marked_by_id=marked.get("personal_marked_by"),
         personal_marked_at=marked.get("personal_marked_at"),
         masked=masked,
+        screening=screened or None,
         # Documents only: a typed note or an imported ticket is not a document,
         # and a ticket has its own score (`ticket_quality`). A type a model
         # already named for this exact text is kept; nothing is asked here.
@@ -105,6 +107,8 @@ def add_knowledge(user, app_id, title, content, source="", document=None):
     )
     entry.full_clean()
     entry.save()
+    if screened:
+        screening.tally(app.pk, "source", screened)
     audit(user, "knowledge.created", entry.pk, app.product.portfolio.organization)
     return entry
 
@@ -414,9 +418,13 @@ def next_sequence(conversation):
 
 
 def record_exchange(
-    app, user, conversation, question, answer, citations, mode, status="complete", submission=""
+    app, user, conversation, question, answer, citations, mode, status="complete", submission="",
+    asked=None, answered=None,
 ):
-    """Persist one question and its answer as two ordered messages."""
+    """Persist one question and its answer as two ordered messages.
+
+    `asked` and `answered` are what `screening` flagged on each, stored beside them.
+    """
     sequence = next_sequence(conversation)
     ask = ChatMessage.objects.create(
         application=app,
@@ -428,6 +436,7 @@ def record_exchange(
         mode=mode,
         sequence=sequence,
         submission=submission,
+        screening=asked or None,
     )
     reply = ChatMessage.objects.create(
         application=app,
@@ -440,8 +449,16 @@ def record_exchange(
         mode=mode,
         sequence=sequence + 1,
         finished_at=timezone.now(),
+        screening=answered or None,
+        tone=_tone(app, answer) if mode in {"ai", "graph"} else None,
     )
     return ask, reply
+
+
+def _tone(app, answer):
+    from .tone import measure, style_for
+
+    return measure(answer, style_for(app.pk))
 
 
 def graph_version_choices(app_id):
@@ -651,7 +668,8 @@ def lexical_citations(app, question, user=None):
 
 
 def answer_question(
-    user, app, conversation, question, mode, graph_version=None, trim_from=None, submission=""
+    user, app, conversation, question, mode, graph_version=None, trim_from=None, submission="",
+    profile=None,
 ):
     """Produce and persist one exchange synchronously.
 
@@ -664,7 +682,13 @@ def answer_question(
     the provider has answered - deleting first meant a provider failure took the
     question and every later message with it and returned nothing.
     """
+    from . import screening
+
     first_exchange = conversation is None
+    # Screened before anything reads it: the title, retrieval, the model and the
+    # stored row all see the question as screened - masked, or refused here.
+    asked = screening.question(app.pk, question, user=user)
+    question = asked.text
     history = conversation_context(conversation, app, user, before=trim_from)
     query = retrieval_query(question, history)
     if mode == "graph":
@@ -678,13 +702,19 @@ def answer_question(
     answer = readable_evidence(citations)
     if mode in {"ai", "graph"}:
         from .ai import answer_with_ai, invoke_ai
+        from .profiles import framed
+        from .tone import framed as styled
+        from .tone import style_for
 
+        # One call, no tools, on this path: a profile frames the question only.
+        profile = profile or (conversation.profile if conversation is not None else None)
+        asked_model = styled(style_for(app.pk), framed(profile, question))
         if mode == "graph":
             answer = invoke_ai(
-                user, app.pk, "graph_retrieval", question, citations, history=history
+                user, app.pk, "graph_retrieval", asked_model, citations, history=history
             )
         else:
-            answer = answer_with_ai(user, app.pk, question, citations, history=history)
+            answer = answer_with_ai(user, app.pk, asked_model, citations, history=history)
     with transaction.atomic():
         access(user, app.pk, "chat")
         access(user, app.pk, "knowledge")
@@ -699,9 +729,11 @@ def answer_question(
                 title=question[:120],
                 mode=mode,
                 graph_version=graph_version,
+                profile=profile,
             )
         _, reply = record_exchange(
-            app, user, conversation, question, answer, citations, mode, submission=submission
+            app, user, conversation, question, answer, citations, mode, submission=submission,
+            asked=asked.record, answered=screening.answer(app.pk, answer).record,
         )
         conversation.save(update_fields=["updated_at"])
         audit(user, "chat.answered", reply.pk, app.product.portfolio.organization)

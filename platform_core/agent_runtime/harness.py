@@ -247,6 +247,7 @@ def keep_steps(app, purpose, steps, steps_for=None, phase=""):
                     result_characters=step["result_characters"],
                     citations=step["citations"],
                     duration_ms=step["duration_ms"],
+                    used=step.get("used"),
                 )
                 for step in steps
             )
@@ -446,10 +447,12 @@ def run_agent(
                 try:
                     if routed:
                         usages, answer = searched_then_answered()
+                        run["answer"] = answer
                     else:
                         try:
                             usages, answer = attempt(given, agent_turns, citations, question)
                             run["outcome"] = "answered"
+                            run["answer"] = answer
                         except TurnLimit as limit:
                             # Each turn it sent was billed: receipts first, whatever follows.
                             ai.record_turns(user, app, config, purpose, limit.usages)
@@ -457,6 +460,7 @@ def run_agent(
                             run["turns"] = turns_of(recorded)
                             usages, answer = wrapped_up(limit, kept, attempt)
                             run["outcome"] = "wrapped_up"
+                            run["answer"] = answer
                 except (PermissionDenied, Http404):
                     run["outcome"] = "refused"
                     raise
@@ -484,6 +488,9 @@ def run_agent(
                     # What it wrote before the person's Stop, kept; neither good nor bad.
                     run["outcome"] = "stopped"
         finally:
+            from .tools import mark_used
+
+            mark_used(recorder.steps, run.get("answer", ""))
             keep_steps(app, purpose, recorder.steps, steps_for, phase)
         if recorder.revoked is not None:
             run["outcome"] = "refused"

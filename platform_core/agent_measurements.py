@@ -941,15 +941,19 @@ def use(agent, app, days, show_cost=False):
     ).exclude(**{f"{agent.steps_field}__isnull": True})
     if agent.phases:
         steps = steps.filter(phase__in=agent.phases)
-    steps = steps.values_list(f"{agent.steps_field}_id", "outcome", "duration_ms")
+    steps = steps.values_list(f"{agent.steps_field}_id", "outcome", "duration_ms", "used")
     rows = list(steps)
     runs = len({row[0] for row in rows})
     problems = sum(row[1] in PROBLEMS for row in rows)
+    judged = [row[3] for row in rows if row[3] is not None]
     found = {
         "runs": runs,
         "calls_per_run": round(len(rows) / runs, 1) if runs else 0,
         "problem_share": round(100 * problems / len(rows), 1) if rows else 0,
         "median_ms": int(statistics.median(row[2] for row in rows)) if rows else 0,
+        # Tool selection quality: of the calls that ran, the share whose result
+        # the answer cited (`tools.mark_used`). None before any call was judged.
+        "used_share": round(100 * sum(judged) / len(judged), 1) if judged else None,
         "spend": None,
     }
     if show_cost:

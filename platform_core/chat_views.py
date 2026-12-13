@@ -22,7 +22,7 @@ from django.http import Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 
 from . import agent_catalog, metrics, usage_surface
 from .agent_runtime import streaming
@@ -162,7 +162,11 @@ def chat(request, pk):
                         mode,
                         graph_version=new_graph_version(request, app.pk, graph_ai_enabled),
                         submission=submission,
+                        profile=chosen_profile(app, request) if conversation is None else None,
                     )
+                except ValidationError as refused:
+                    release_submission(claim)
+                    return JsonResponse({"error": failure_text(refused)}, status=400)
                 except Exception:
                     release_submission(claim)
                     raise
@@ -202,6 +206,7 @@ def chat(request, pk):
                         else new_graph_version(request, app.pk, graph_ai_enabled)
                     ),
                     submission=submission,
+                    profile=chosen_profile(app, request) if conversation is None else None,
                 )
                 settle_submission(claim, conversation)
                 usage_surface.count(app.pk, "browser", "question")
@@ -258,6 +263,7 @@ def chat(request, pk):
             "graph_ai_enabled": graph_ai_enabled,
             "mode": mode,
             "modes": mode_options(ai_enabled, graph_ai_enabled),
+            "agent_profiles": agent_profiles(app) if conversation is None else [],
             "graph_versions": graph_versions,
             "retention_days": retention_days(app),
             "published_graph": published_graph,
@@ -425,12 +431,34 @@ def resend(request, pk, app, conversation, question, trim_from=None):
     return redirect(destination)
 
 
-def start_answer(app, user, conversation, question, mode, graph_version=None, submission=""):
+def agent_profiles(app):
+    from .profiles import for_application
+
+    return for_application(app)
+
+
+def chosen_profile(app, request):
+    """The owner's agent profile a new conversation was started under, if any."""
+    from .profiles import chosen
+
+    return chosen(app, request.POST.get("profile"))
+
+
+def start_answer(
+    app, user, conversation, question, mode, graph_version=None, submission="", profile=None
+):
     """Persist the question and an empty assistant row, then hand back the placeholder.
 
     Written before the provider is contacted so the transcript has somewhere to
     stream into, and so a dropped connection still leaves a record of the ask.
+    The question is screened first (`screening.question`): masked where the
+    owner's policy says, refused by an owner's filter with a `ValidationError`,
+    and the worker reads it back from this row, so the model sees what is stored.
     """
+    from . import screening
+
+    asked = screening.question(app.pk, question, user=user)
+    question = asked.text
     with transaction.atomic():
         if conversation is None:
             conversation = ChatConversation.objects.create(
@@ -439,6 +467,7 @@ def start_answer(app, user, conversation, question, mode, graph_version=None, su
                 title=question[:120],
                 mode=mode,
                 graph_version=graph_version,
+                profile=profile,
             )
         else:
             lock_conversation(conversation)
@@ -453,6 +482,7 @@ def start_answer(app, user, conversation, question, mode, graph_version=None, su
             mode=mode,
             sequence=sequence,
             submission=submission,
+            screening=asked.record,
         )
         placeholder = ChatMessage.objects.create(
             application=app,
@@ -474,8 +504,20 @@ def finish_answer(message_id, status, body, citations, error="", provider="", mo
     The status predicate makes this idempotent and makes a racing stop a no-op,
     which is what lets exactly one thread own the row.
     """
+    from . import screening, tone
+
     finished = timezone.now()
+    flags = measured = None
+    if body:
+        app_id = ChatMessage.objects.filter(pk=message_id).values_list(
+            "application_id", flat=True
+        ).first()
+        if app_id is not None:
+            flags = screening.answer(app_id, body).record
+            measured = tone.measure(body, tone.style_for(app_id))
     closed = ChatMessage.objects.filter(pk=message_id, status="streaming").update(
+        screening=flags,
+        tone=measured,
         status=status,
         body=body,
         citations=citations,
@@ -534,8 +576,19 @@ def run_answer(user_id, app_id, message_id, question, history, session, mode, gr
             citations_seed = graph_citations(app.pk, query, version=graph_version, user=user)
         else:
             citations_seed = lexical_citations(app, query, user)
+        profile = (
+            ChatConversation.objects.filter(messages__id=message_id)
+            .values_list("profile", flat=True)
+            .first()
+        )
+        from .models import AgentProfile
+
+        if profile:
+            profile = AgentProfile.objects.filter(pk=profile, application=app).first()
+        # Passed only when there is one, so chat's own call is exactly as before.
+        extra = {"profile": profile} if profile else {}
         body, citations = stream_chat_answer(
-            user, app, config, token, question, citations_seed, history, session
+            user, app, config, token, question, citations_seed, history, session, **extra
         )
         status = "stopped" if session.stopped else "complete"
         session.emit("citations", {"citations": public_citations(citations)})
@@ -802,3 +855,22 @@ def chat_edit(request, pk, message_id):
         messages.error(request, "Enter a question.")
         return redirect(f"{reverse('chat', args=[pk])}?conversation={conversation.pk}")
     return resend(request, pk, app, conversation, question, trim_from=original.sequence)
+
+
+@login_required
+@require_POST
+def chat_helpful(request, pk, message_id):
+    """Mark one of your own answers helpful, or take the mark back. A plain POST:
+    it works with JavaScript off, and the page is drawn again with the mark."""
+    app, _ = access(request.user, pk, "chat")
+    message = get_object_or_404(
+        ChatMessage, pk=message_id, application=app, user=request.user, role="assistant",
+        status="complete",
+    )
+    rating = "" if message.rating == "helpful" else "helpful"
+    ChatMessage.objects.filter(pk=message.pk).update(rating=rating)
+    audit(request.user, "chat.answer_rated", message.pk, app.product.portfolio.organization,
+          details={"rating": rating or "none"})
+    return redirect(
+        f"{reverse('chat', args=[pk])}?conversation={message.conversation_id}#message-{message.pk}"
+    )

@@ -4366,6 +4366,13 @@
   .data-tag.tag-masked { color: var(--c-ok); background: var(--c-ok-bg); border-color: var(--c-ok); padding-left: 7px; }
   .data-tag.tag-restricted svg { vertical-align: -2px; margin-right: 3px; }
   .data-tag.tag-restricted { color: var(--c-ink-3); background: var(--c-subtle); border-color: var(--c-line-strong); }
+  .data-tag.tag-masked { color: var(--c-ok); background: var(--c-ok-bg); border-color: var(--c-ok); }
+  .data-tag.tag-injection,
+  .data-tag.tag-toxic { color: var(--c-bad); background: var(--c-bad-bg); border-color: var(--c-bad); }
+  .data-tag.tag-filter { color: var(--c-warn); background: var(--c-warn-bg); border-color: var(--c-warn); }
+  .chat-user .screen-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .chat-user .screen-note { margin: 4px 0 0; }
+  .screen-table td.count { text-align: right; font-variant-numeric: tabular-nums; }
 
   .row-tools { display: flex; align-items: center; gap: var(--s-1); }
   .row-tools .inline-action { display: inline-flex; margin: 0; }

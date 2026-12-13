@@ -7,6 +7,10 @@ from django.test.runner import DiscoverRunner, ParallelTestSuite, _init_worker
 def hermetic(settings_holder):
     # A test that wants the shared folder sets it with override_settings.
     settings_holder.CONNECTOR_SECRET_DIRECTORY = ""
+    # An operator's outside MCP servers would add tools to every run the suite pins.
+    settings_holder.MCP_SERVERS = []
+    # Local embeddings would switch Embeddings on for every application.
+    settings_holder.LOCAL_EMBEDDINGS = {}
     # Tests mount made-up Claude credentials and patch the CLI adapter; one
     # that means the Messages API turns it on with override_settings.
     settings_holder.CLAUDE_MESSAGES_API = False
@@ -27,6 +31,7 @@ def hermetic(settings_holder):
     # Development switches the agents' tools on; a test asks for the path it
     # means with override_settings, so the suite reads the same on every machine.
     settings_holder.CODE_FACTORY_AGENT_TOOLS = False
+    settings_holder.CODE_FACTORY_REVISE = False
     settings_holder.SERVICEOPS_TRIAGE_AGENT_TOOLS = False
     settings_holder.CODE_REVIEW_AGENT_TOOLS = False
     settings_holder.CODE_DOCS_AGENT_TOOLS = False

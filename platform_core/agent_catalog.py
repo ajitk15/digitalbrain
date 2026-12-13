@@ -689,6 +689,7 @@ def step_rows(steps):
             "characters": step.result_characters,
             "citations": step.citations,
             "duration_ms": step.duration_ms,
+            "used": getattr(step, "used", None),
         }
         for step in steps
     ]
@@ -789,5 +790,15 @@ def agent_view(request, pk, key):
                 agent, app, feature_enabled("usage_reports", app), ACTIVITY_DAYS
             ),
             "screen_url": screen_url(agent, app, grant),
+            "tone": tone_summary(agent, app),
         },
     )
+
+
+def tone_summary(agent, app):
+    """How chat's answers read (`tone.summary`), on chat's page only."""
+    if agent.key != "chat":
+        return None
+    from .tone import summary
+
+    return summary(app) or {}

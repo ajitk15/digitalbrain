@@ -122,6 +122,10 @@ class Router:
 class Lane:
     """One of `Streams`' threads, as asgiref knows it: a thread-sensitive context."""
 
+    #: asgiref 3.13 reads this on every thread-sensitive context before handing
+    #: it work (`ThreadSensitiveContext.__exit__` sets it). A lane never exits.
+    _exited = False
+
 
 class Streams:
     """Django's ASGI handler for the stream routes, on a fixed set of threads.

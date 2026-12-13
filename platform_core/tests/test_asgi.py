@@ -378,6 +378,11 @@ class StreamLaneTests(SimpleTestCase):
 
         self.assertTrue(hasattr(SyncToAsync, "thread_sensitive_context"))
         self.assertTrue(hasattr(SyncToAsync, "context_to_thread_executor"))
+        # asgiref 3.13 refuses work for a context whose `_exited` is true; a
+        # lane is never exited, and must say so.
+        from digitalbrain.asgi import Lane
+
+        self.assertIs(Lane()._exited, False)
 
 
 class AsyncPoolTests(SimpleTestCase):

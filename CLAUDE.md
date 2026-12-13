@@ -1133,6 +1133,70 @@ try it on (`documentation/demo/tools/quality-samples.md` says what each shows). 
 scorecard reads them with the rest of `docs/` and skips only those the converter
 refuses without OCR.
 
+**Questions, answers and sources are screened, by rules** (`screening.py`, migration 0123;
+AI settings → Screening). One pipeline at three points: a source as it is stored
+(`masking.stored`), a question before it is stored or sent (`start_answer`,
+`answer_question`), an answer as it is kept. Personal data in a question is masked under the
+owner's masking policy and tagged PHI/PII; instruction-like text (`injection`) and a toxicity
+lexicon tag and count; an owner's own filters - a phrase or a bounded regex (`pattern_problem`
+refuses nested repeats, back-references and look-arounds) - tag, mask or refuse a question,
+audited; a **watch** only counts and puts an Attention item up past its daily threshold.
+Only the check's name is kept (`screening` JSON, `ScreenCount` a day), never the text.
+Nothing here refuses a source or lifts a restriction.
+
+**Each tool call says whether the answer used it** (`tools.mark_used`, `AgentStep.used`,
+migration 0124): true when the answer cites something the call returned, by its run number or
+source id; false for a call that returned something nobody cited, or nothing; null for one
+that never ran. Read from the answer's text, never stored. The agent page shows the used share.
+
+**Answers can be marked Helpful; models are compared in numbers** (`leaderboard.py`,
+`ChatMessage.rating`, migration 0125). Helpful is a plain POST that toggles and is audited;
+Wrong is the existing report. "Models compared" on AI settings: answers, helpful, reported
+wrong, cost an answer from receipts, newest `AgentMeasurement`s - never a question.
+
+**The MCP server has six read-only tools** (`api.py`, `mcp_tools.py`): graph search, triage
+brief, `fetch_source` (answerable and permitted only), `search_code` (newest snapshot of each
+repository), `incident_context` (triage's own pack), `release_status`. Each runs `access` for
+its feature as the token's user, calls no model, and a failure is a tool result.
+
+**An operator may name outside MCP servers; agents read them as untrusted text**
+(`agent_runtime/outside_tools.py`, `[[mcp_servers]]`: name, url, tools, purposes, argument;
+credential the mounted `mcp_<name>`). Only the tools written down are offered, to the purposes
+named (`configuration.MCP_PURPOSES`), each call re-authorized and sent through `fetching` -
+not a third fetcher. A reply is cut, withheld whole if `screening.injection` flags it, and
+handed back labelled as outside text with **no citations**: never evidence. None configured
+is exactly the registry; tests blank it.
+
+**Embeddings may run on this machine** (`[local_embeddings]`: a fastembed `model` and the
+absolute `path` it was downloaded to). Then an application with Embeddings on embeds locally:
+`local_files_only`, no credential, no gateway, no budget, and **no receipt, because nothing is
+billed** - not a paid call recorded as free. Vectors are keyed `local:<model>` at their own
+size. fastembed is not locked; an operator installs it. pgvector is a `graph_scale` trigger
+(`MAX_VECTORS`), not built.
+
+**Owners may define agent profiles of chat's agent** (`profiles.py`, `AgentProfile`,
+migration 0126). A name, instructions, and a subset of chat's tools; chosen when a
+conversation starts. `ToolScope.allowed` only narrows `for_scope`; the instructions frame
+the question as the owner's (`framed`), so chat's prompt, numbering and checks are unchanged.
+
+**An owner may choose how answers read; every answer is measured by rules** (`tone.py`,
+`AIConfiguration.style` on Chat conversation, `ChatMessage.tone`, migration 0127). None, the
+default, asks the model nothing new; plain, formal or brief frames the question with one
+line (`tone.framed`), so measure it with `chat_pack` and `llm_drift` first. Each answer
+gets words, sentences, reading ease, hedges and, under a style, whether it fits and why not
+- numbers only, on AI settings and the chat agent's page.
+
+**Content moderation is an optional model check that only tags** (`moderation.py`, purpose
+`moderation`, seeded off on the small model, migration 0128). Switched on, each question is
+asked of it as its asker, through `invoke_ai` (gateway, budget, receipt), after masking;
+categories outside `CATEGORIES` are dropped, and a flag is a screening tag and a count,
+never a refusal. Any failure is no tag.
+
+**Code Factory may revise once** (`code_factory_build.revise`, `code_factory_revise`, off
+unless written down, on in development and the demo, accepted in production). Files the
+change review rejected go back to the implementation with its reason added to their intent,
+then everything is reviewed again, finally. Measure with `factory_pack` before relying on it.
+
 **Usage is never silently zero.** A missing or malformed token count is an error, not a
 free request — providers bill for calls whose usage we failed to parse. See
 `agent_runtime/usage.py`. Multi-turn answers record one receipt per model turn, each keyed
@@ -1902,7 +1966,8 @@ bill, receipted as above, so it is switched on in production once `chat_pack`'s 
 so. One-shot calls (`claude_messages._call`) mark nothing: their prompt is their evidence,
 new each call.
 
-**Every AI task starts on** (`ai.SEEDED_DISABLED` holds only Chat searching, below). It
+**Every AI task starts on** (`ai.SEEDED_DISABLED` holds only Chat searching, below, and
+Content moderation, a paid call before every question). It
 used to list document typing, embeddings and reranking, so a new application had AI
 features nobody knew to switch on. **That was traded, deliberately, for an application
 that uses its model from the first day**: typing runs after conversion and reranking on

@@ -200,13 +200,33 @@ def merged(*findings):
 
 def prepare(app_id, title, content):
     """(title, content, masked) as this application stores them."""
+    return stored(app_id, title, content)[:3]
+
+
+def stored(app_id, title, content):
+    """(title, content, masked, screening flags) as this application stores them.
+
+    Personal data first, then the source point of `screening` - owners' filters
+    that mask, and the prompt-injection rules that only tag - so `stored_content`
+    compares the same text a connector or "Convert again" would store.
+    """
+    from . import screening
+
     kinds = kinds_for(app_id)
-    if not kinds:
-        return title, content, {}
-    key = read_key(app_id)
-    title, in_title = mask(title, kinds, key)
-    content, in_content = mask(content, kinds, key)
-    return title, content, merged(in_content, in_title)
+    found = {}
+    if kinds:
+        key = read_key(app_id)
+        title, in_title = mask(title, kinds, key)
+        content, in_content = mask(content, kinds, key)
+        found = merged(in_content, in_title)
+    named = screening.source(app_id, title)
+    body = screening.source(app_id, content)
+    flags = {}
+    for key in ("injection", "filter", "watch"):
+        values = sorted(set(named.flags.get(key, [])) | set(body.flags.get(key, [])))
+        if values:
+            flags[key] = values
+    return named.text, body.text, found, flags
 
 
 def stored_content(app_id, content):

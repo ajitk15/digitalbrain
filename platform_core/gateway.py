@@ -106,6 +106,8 @@ PURPOSES = {
         Purpose("code_docs", (("code_graph", False), ("code_docs", True))),
         # Embeddings check their own write access: indexing writes, a question reads.
         Purpose("embeddings"),
+        # Screens a question as it is asked (`moderation.py`), as its asker.
+        Purpose("moderation", (("chat", False),)),
     )
 }
 

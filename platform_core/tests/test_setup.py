@@ -243,6 +243,7 @@ class DevelopmentDefaultsTests(TestCase):
 ACCEPTED_IN_PRODUCTION = {
     "ocr",
     "code_factory_agent_tools",
+    "code_factory_revise",
     "serviceops_triage_agent_tools",
     "code_review_agent_tools",
     "code_docs_agent_tools",
@@ -363,13 +364,16 @@ class CredentialSeedingTests(TestCase):
         # OpenAI credential to call them with.
         embeddings = rows.pop("embeddings")
         self.assertEqual((embeddings.provider, embeddings.enabled), ("openai", False))
-        # Chat searching alone starts off, on the provider's small model: routing
-        # changes which model reads the evidence, so an owner chooses it.
-        self.assertEqual(SEEDED_DISABLED, {"chat_search"})
-        search = rows.pop("chat_search")
-        self.assertEqual((search.provider, search.model, search.enabled),
-                         ("claude", ROUTING_MODELS["claude"], False))
-        self.assertEqual(search.input_rate, Decimal("0.10"))
+        # Chat searching and content moderation alone start off, on the
+        # provider's small model: routing changes which model reads the
+        # evidence, and moderation is a paid call before every question, so an
+        # owner chooses each.
+        self.assertEqual(SEEDED_DISABLED, {"chat_search", "moderation"})
+        for small in ("chat_search", "moderation"):
+            search = rows.pop(small)
+            self.assertEqual((search.provider, search.model, search.enabled),
+                             ("claude", ROUTING_MODELS["claude"], False))
+            self.assertEqual(search.input_rate, Decimal("0.10"))
         for purpose, row in rows.items():
             self.assertEqual(row.provider, "claude")
             self.assertEqual(row.model, DEFAULT_MODELS["claude"])
@@ -387,7 +391,9 @@ class CredentialSeedingTests(TestCase):
             self.assertEqual(copied.read_text(encoding="utf-8"), "sk-openai-EXAMPLE")
         rows = {row.purpose: row for row in AIConfiguration.objects.filter(application=app)}
         self.assertTrue(rows["embeddings"].enabled)
-        self.assertTrue(all(row.enabled for row in rows.values() if row.purpose != "chat_search"))
+        self.assertTrue(
+            all(row.enabled for row in rows.values() if row.purpose not in SEEDED_DISABLED)
+        )
 
     def test_host_login_alone_seeds_a_configuration_with_no_file(self):
         with override_settings(SECRET_DIRECTORY=self.secrets.name, CLAUDE_USE_HOST_LOGIN=True):

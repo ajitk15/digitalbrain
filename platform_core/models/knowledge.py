@@ -247,6 +247,9 @@ class KnowledgeEntry(models.Model):
     #: What `masking` replaced before the text was stored: {kind: count}. The
     #: values themselves are never kept; `personal_data` is what is still there.
     masked = models.JSONField(default=dict, blank=True)
+    #: What `screening.source` flagged when this text was stored - prompt-injection
+    #: rules and owner filters by name, never the matched text. None: nothing.
+    screening = models.JSONField(null=True, blank=True)
     #: The `sensitivity.SCAN_VERSION` that wrote `personal_data`. None - a source
     #: added before the scan existed, or by a release before this field - or an
     #: older version is scanned again by the maintenance lane (`sensitivity.rescan`).
@@ -728,6 +731,40 @@ class PersonalDataPolicy(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
     )
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class ContentFilter(models.Model):
+    """An owner's own screening rule (`screening.py`): a phrase or a bounded regex,
+    the points it runs at and what it does there. Audited; never lifts a restriction."""
+
+    POINTS = [("source", "Sources"), ("question", "Questions"), ("answer", "Answers")]
+    ACTIONS = [("tag", "Tag"), ("mask", "Mask"), ("refuse", "Refuse")]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    application = models.ForeignKey(
+        Application, on_delete=models.CASCADE, related_name="content_filters"
+    )
+    name = models.CharField(max_length=40)
+    pattern = models.CharField(max_length=200)
+    is_regex = models.BooleanField(default=False, db_default=False)
+    points = models.JSONField(default=list)
+    action = models.CharField(max_length=8, choices=ACTIONS, default="tag", db_default="tag")
+    #: "filter" screens; "watch" only counts and alerts past `threshold` a day
+    #: (custom threat metrics).
+    kind = models.CharField(max_length=8, default="filter", db_default="filter")
+    threshold = models.PositiveIntegerField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["kind", "name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["application", "kind", "name"], name="unique_content_filter_name"
+            )
+        ]
 
 
 class DocumentAIResult(models.Model):

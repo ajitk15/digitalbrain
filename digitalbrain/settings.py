@@ -63,6 +63,10 @@ ALLOW_DEMO_RESET = bool(CONFIG.get("allow_demo_reset", False)) and DEMONSTRATION
 # Internal hosts an operator permits link import to reach. Everything else is
 # held to the public-internet rule in platform_core/fetching.py.
 FETCH_ALLOW_HOSTS = [h.strip().lower() for h in CONFIG.get("fetch_allow_hosts", [])]
+# Outside MCP servers whose named tools agents may call (agent_runtime/outside_tools.py).
+MCP_SERVERS = CONFIG.get("mcp_servers", [])
+# Embeddings on this machine (embeddings.py): a fastembed model in a folder.
+LOCAL_EMBEDDINGS = CONFIG.get("local_embeddings", {})
 # Folders on this server that Code Graph may read a repository from, typed in
 # as a path by an owner or contributor. Empty means the option is not offered:
 # a browser user naming server paths is something an operator opts into, the
@@ -88,6 +92,9 @@ CODE_FACTORY_LOCAL_TESTS = (
 # factory pack (`manage.py factory_pack`) shows it beats the one-shot path; see
 # documentation/engineering/agentic-ai-plan.md, Phase 1.
 CODE_FACTORY_AGENT_TOOLS = bool(CONFIG.get("code_factory_agent_tools", False))
+# One revise round: files the change review rejected go back to the
+# implementation once, with its reasons (code_factory_build.revise).
+CODE_FACTORY_REVISE = bool(CONFIG.get("code_factory_revise", False))
 # Let ServiceOps triage look further than its evidence pack with read-only tools
 # (`agent_runtime/ops_tools.py`): another incident's neighbourhood, the published
 # knowledge, sources. Off unless written down, until the paid triage pack

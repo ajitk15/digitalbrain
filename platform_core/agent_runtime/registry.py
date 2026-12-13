@@ -21,5 +21,13 @@ TOOLS = {
 
 
 def for_scope(scope):
-    """The tools a run in this scope is given, in registry order."""
-    return [spec for spec in TOOLS.values() if scope.purpose in spec.purposes]
+    """The tools a run in this scope is given, in registry order, then any an
+    operator named on an outside MCP server for this purpose (`outside_tools`):
+    none unless the configuration names one."""
+    from .outside_tools import specs
+
+    own = [spec for spec in TOOLS.values() if scope.purpose in spec.purposes]
+    found = own + [spec for spec in specs() if scope.purpose in spec.purposes]
+    allowed = getattr(scope, "allowed", None)
+    # An owner's agent profile only ever narrows (`profiles.allowed`).
+    return found if allowed is None else [spec for spec in found if spec.name in allowed]

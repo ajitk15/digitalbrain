@@ -394,3 +394,62 @@ class SettingsTests(TestCase):
         config = AIConfiguration.objects.get(application=self.app, purpose="embeddings")
         self.assertEqual((config.provider, config.enabled), ("openai", False))
         self.assertIsNone(embeddings.configuration(self.app.pk))
+
+
+@override_settings(LOCAL_EMBEDDINGS={"model": "BAAI/bge-small-en-v1.5", "path": "/models"})
+class LocalEmbeddingTests(TestCase):
+    """Embeddings on this machine: no credential, no receipt, kept apart."""
+
+    def setUp(self):
+        test_documents.DocumentTests.setUp(self)
+        AIConfiguration.objects.update_or_create(
+            application=self.app, purpose="embeddings",
+            defaults={
+                "provider": "openai", "model": "text-embedding-3-small", "enabled": True,
+                "input_rate": Decimal("0.02"), "output_rate": Decimal("0"),
+                "configured_by": self.owner,
+            },
+        )
+
+    def test_vectors_are_made_here_keyed_apart_and_bill_nothing(self):
+        import numpy as np
+
+        from platform_core import embeddings
+        from platform_core.models import AIUsage, Embedding
+
+        def fake(texts):
+            return [np.ones(384, dtype=np.float32) / np.sqrt(384) for _ in texts]
+
+        with patch("platform_core.embeddings.request_local", side_effect=fake), patch(
+            "platform_core.embeddings.request"
+        ) as provider:
+            items = [("refund window", "question", None, None)]
+            made = embeddings.embed(self.owner, self.app, items)
+        provider.assert_not_called()
+        self.assertEqual(made, 1)
+        row = Embedding.objects.get(application=self.app)
+        self.assertEqual((row.model, row.dimensions), ("local:BAAI/bge-small-en-v1.5", 384))
+        self.assertFalse(AIUsage.objects.filter(application=self.app).exists())
+        vector, model = embeddings.question_vector(self.owner, self.app.pk, "refund window")
+        self.assertEqual(model, "local:BAAI/bge-small-en-v1.5")
+        self.assertEqual(vector.shape, (384,))
+
+    def test_a_missing_package_or_model_is_an_error_never_a_download(self):
+        from platform_core import embeddings
+
+        embeddings._LOCAL.clear()
+        with patch.dict("sys.modules", {"fastembed": None}), self.assertRaises(ValidationError):
+            embeddings.local_model()
+
+    def test_embeddings_are_on_without_an_openai_credential(self):
+        from platform_core.ai import has_embeddings_credential
+
+        self.assertTrue(has_embeddings_credential(self.app))
+
+    def test_the_task_switched_off_embeds_nothing(self):
+        from platform_core import embeddings
+
+        AIConfiguration.objects.filter(application=self.app, purpose="embeddings").update(
+            enabled=False
+        )
+        self.assertIsNone(embeddings.configuration(self.app.pk))

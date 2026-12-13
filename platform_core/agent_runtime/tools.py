@@ -77,6 +77,9 @@ class ToolScope:
     purpose: str = "chat"
     run_id: uuid.UUID | None = None
     snapshot_id: uuid.UUID | None = None
+    #: An owner's agent profile narrows the tools to these names (`profiles.py`);
+    #: None is every tool the purpose is given.
+    allowed: frozenset | None = None
 
 
 @dataclass(frozen=True)
@@ -567,7 +570,9 @@ def shape(spec, args):
     return shaped
 
 
-def _step(recorder, spec, args, outcome, started, text="", citations=0):
+def _step(recorder, spec, args, outcome, started, text="", citations=0, returned=()):
+    """One step. `returned` is (number, source id) of each citation the call gave
+    back - held in memory only, for `mark_used`, and never stored."""
     steps = getattr(recorder, "steps", None)
     if steps is None:
         return
@@ -580,8 +585,31 @@ def _step(recorder, spec, args, outcome, started, text="", citations=0):
             "result_characters": len(text),
             "citations": citations,
             "duration_ms": round((time.monotonic() - started) * 1000),
+            "returned": list(returned),
         }
     )
+
+
+def mark_used(steps, answer):
+    """Whether each call was **used**: the answer cites something it returned, by
+    its run number (`[n]`) or its source id. True or False for a call that returned
+    something or nothing; None for one that never ran (budget, Stop, refusal,
+    failure), which is not a choice the model got wrong.
+
+    Judged from the answer's own text, as the page reads its markers, so nothing
+    a model wrote is stored - only the flag. A call that found something no answer
+    cites read for nothing; a high share of those is a model choosing badly.
+    """
+    text = answer or ""
+    for step in steps:
+        if step.get("outcome") not in {"found", "nothing", "repeat"}:
+            step["used"] = None
+            continue
+        step["used"] = any(
+            f"[{number}]" in text or (source and str(source) in text)
+            for number, source in step.get("returned") or []
+        )
+    return steps
 
 
 #: A record id as the tools write it. Not personal data, and the one thing a model
@@ -666,5 +694,6 @@ def run_tool(spec, scope, args, recorder):
         found = bool(result.citations) if result.found is None else result.found
         outcome = "repeat" if result.repeat else "found" if found else "nothing"
         traced.set(outcome=outcome)
-        _step(recorder, spec, args, outcome, started, text, len(result.citations))
+        _step(recorder, spec, args, outcome, started, text, len(result.citations),
+              returned=zip(numbers, (c.get("id") for c in result.citations), strict=False))
     return text

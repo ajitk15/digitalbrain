@@ -1220,13 +1220,18 @@ def test_entries(existing, covering):
     return entries
 
 
-def run_review(run, changes, order, references=None):
+def run_review(run, changes, order, references=None, rejected=None, final=True):
     """A second model reading the finished change before anybody is asked to.
 
     It sees what a reviewer would: the approved items, and the files as they
     will be. A file it rejects is dropped from the change rather than the whole
     change being abandoned - the rest may be perfectly good, and a person still
     decides whether to open anything at all.
+
+    `rejected`, when given, is filled with (path, reason) for each file it
+    rejected on reading - what a revise round sends back. With `final` off, a
+    review that rejects everything returns nothing rather than raising, so the
+    revise round may try once more.
     """
     started = time.monotonic()
     phase = start_phase(run, "review")
@@ -1356,6 +1361,10 @@ def run_review(run, changes, order, references=None):
             )
             continue
         kept.append(change)
+    if rejected is not None:
+        rejected.extend(
+            (path, reason) for path, reason in dropped if not reason.startswith("longer than")
+        )
     orphaned = orphaned_tests(kept, [path for path, _ in dropped])
     for path, reason in orphaned:
         note(run, f"Dropped {path}: {reason}", phase="review", level="problem")
@@ -1380,7 +1389,7 @@ def run_review(run, changes, order, references=None):
         phase="review",
         level="result",
     )
-    if not kept:
+    if not kept and final:
         raise ValidationError(
             "The change review rejected every file"
             + (", and the tests written for them went too" if orphaned else "")

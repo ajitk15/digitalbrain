@@ -20,6 +20,7 @@
 <ul class="agent-safeguards">{% for line in safeguards %}<li>{% icon "check" 14 %}<span>{{ line }}</span></li>{% endfor %}</ul>
 
 {% include '_agent_measurement.html' %}
+{% if tone is not None %}<h2>How answers read</h2>{% include '_tone_summary.html' %}{% endif %}
 
 <p class="agent-all">{% if screen_url %}<a href="{{ screen_url }}">Open {{ agent.screen_label }} {% icon "arrow-right" 14 %}</a> · {% endif %}<a href="{% url 'agents' application.pk %}">All agents in {{ application.name }} {% icon "arrow-right" 14 %}</a></p>
 </div>{% endblock %}

@@ -210,3 +210,11 @@ def source_groups(citations, body=None):
         "cited": [chip for chip in chips if chip["cited"]],
         "more": [chip for chip in chips if not chip["cited"]],
     }
+
+
+@register.filter
+def screen_tags(flags):
+    """(css, label, title) for each thing `screening` flagged on a message or source."""
+    from ..screening import tags
+
+    return tags(flags)

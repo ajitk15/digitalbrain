@@ -14,8 +14,11 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import transaction
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
+from . import screening
+from .leaderboard import WINDOW_DAYS
 from .llm_agents import completion
 from .model_catalog import (
     DEFAULT_EMBEDDING_MODEL,
@@ -269,6 +272,53 @@ def remask_sources(request, app):
         messages.success(request, "Nothing left to mask: no stored source holds those kinds.")
 
 
+def save_screen_rule(request, app):
+    """An owner's filter or watch (`screening`). None when saved, else the form."""
+    form = screening.rule_form_class()(request.POST, prefix="rule")
+    if form.is_valid() and screening.add_rule(request.user, app, form):
+        messages.success(request, f"{form.cleaned_data['name']} saved.")
+        return None
+    return form
+
+
+def style_status(app):
+    from . import tone
+
+    return {
+        "chosen": tone.style_for(app.pk),
+        "styles": [(key, label, note) for key, (label, note) in tone.STYLES.items()],
+        "summary": tone.summary(app),
+    }
+
+
+def profile_status(app):
+    from . import profiles
+
+    return {
+        "rows": profiles.for_application(app),
+        "tools": profiles.chat_tools(),
+        "limit": profiles.MAX_INSTRUCTIONS,
+    }
+
+
+def leaderboard_rows(app):
+    from .leaderboard import rows
+
+    return rows(app)
+
+
+def screening_status(app, form=None):
+    from .models import ContentFilter
+
+    return {
+        "checks": screening.CHECKS.values(),
+        "rules": ContentFilter.objects.filter(application=app),
+        "form": form or screening.rule_form_class()(prefix="rule"),
+        "counts": screening.summary(app.pk),
+        "points": [label for _, label in ContentFilter.POINTS],
+    }
+
+
 def personal_data_status(app):
     from .masking import key_name, key_source, kinds_for
     from .sensitivity import PHI_KINDS
@@ -379,7 +429,7 @@ DEFAULT_MODELS = {"openai": "gpt-5.6-sol", "claude": "claude-sonnet-5-5"}
 #: tool turns to a cheaper model (`routing_config`), which changes which model
 #: reads the evidence, so it starts off, seeded with that provider's small model,
 #: until an owner switches it on - after `chat_pack --routed` says it holds up.
-SEEDED_DISABLED = {"chat_search"}
+SEEDED_DISABLED = {"chat_search", "moderation"}
 #: Chat searching's seeded model: the provider's small one.
 ROUTING_MODELS = {"claude": "claude-haiku-5-5", "openai": "gpt-5.6-luna"}
 
@@ -463,9 +513,13 @@ def copy_template(app, provider):
 
 
 def has_embeddings_credential(app):
-    """Whether this application has an OpenAI credential of its own. Presence only."""
+    """Whether this application can embed: an OpenAI credential of its own
+    (presence only), or a deployment that embeds on this machine."""
+    from .embeddings import local_settings
     from .secrets import source_of
 
+    if local_settings().get("model"):
+        return True
     return source_of(app, "openai") in {"operator", "managed"}
 
 
@@ -493,7 +547,8 @@ def seed_application_ai(user, app, provider=None):
     # too: a copy, never a read-time fallback, as for the chosen provider.
     copy_template(app, "openai")
     for purpose, _ in AI_PURPOSES:
-        model = ROUTING_MODELS[provider] if purpose == "chat_search" else DEFAULT_MODELS[provider]
+        small = purpose in {"chat_search", "moderation"}
+        model = ROUTING_MODELS[provider] if small else DEFAULT_MODELS[provider]
         listed = LIST_PRICES.get(f"{provider}:{model}", ("0", "0"))
         if purpose == "embeddings":
             # Always OpenAI, whatever setup chose: on when the application has
@@ -617,7 +672,9 @@ def invoke_ai(user, app_id, purpose, question, citations, history=None, receipt=
         raise ValidationError(
             f"An application owner must configure {dict(AI_PURPOSES)[purpose]} first."
         )
-    if not citations and purpose not in {"chat", "conversation_title", "plan_drafting"}:
+    if not citations and purpose not in {
+        "chat", "conversation_title", "plan_drafting", "moderation"
+    }:
         return "No matching evidence was found. No AI request was made."
     from .budget import check as check_budget
 
@@ -892,7 +949,9 @@ def record_turns(user, app, config, purpose, turns):
         )
 
 
-def stream_chat_answer(user, app, config, token, question, citations, history, session):
+def stream_chat_answer(
+    user, app, config, token, question, citations, history, session, profile=None
+):
     """Run a streamed, tool-using chat answer. Executed on a worker thread.
 
     Returns (answer, verified citations). Raises ValidationError on any provider
@@ -902,7 +961,14 @@ def stream_chat_answer(user, app, config, token, question, citations, history, s
     """
     from .agent_runtime.harness import AgentFailure, run_agent
     from .agent_runtime.tools import ToolScope
+    from .profiles import allowed, framed
 
+    # An owner's profile frames the question with its instructions and narrows
+    # the tools; chat's own prompt and checks are unchanged (`profiles.py`).
+    question = framed(profile, question)
+    from .tone import framed as styled
+
+    question = styled(getattr(config, "style", ""), question)
     # A graph conversation is answered by the graph retrieval configuration, and
     # its receipts say so: they used to be filed as chat whatever answered them.
     purpose = getattr(config, "purpose", "chat")
@@ -913,7 +979,9 @@ def stream_chat_answer(user, app, config, token, question, citations, history, s
             config=config,
             token=token,
             purpose=purpose,
-            scope=ToolScope(user_id=user.pk, app_id=app.pk, purpose="chat"),
+            scope=ToolScope(
+                user_id=user.pk, app_id=app.pk, purpose="chat", allowed=allowed(profile)
+            ),
             question=question,
             citations=citations,
             history=history,
@@ -1264,11 +1332,49 @@ def ai_settings(request, pk):
     all_form = AllModelsForm(prefix="all", initial={"model_choice": shared_model(configs, shown)})
     holds_sources = feature_enabled("knowledge", app)
     personal_form = personal_data_form(app) if holds_sources else None
+    rule_form = None
     if request.method == "POST":
         selected = request.POST.get("purpose")
         if selected in {"personal_data", "remask"} and not holds_sources:
             raise PermissionDenied
-        if selected == "budget":
+        if selected == "screen_rule":
+            failed = save_screen_rule(request, app)
+            rule_form = failed
+            if failed is None:
+                return redirect(reverse("ai-settings", args=[pk]) + "#screening")
+        elif selected == "screen_rule_remove":
+            if screening.remove_rule(request.user, app, request.POST.get("rule", "")):
+                messages.success(request, "Removed.")
+            return redirect(reverse("ai-settings", args=[pk]) + "#screening")
+        elif selected == "style":
+            from . import tone
+
+            try:
+                tone.set_style(request.user, app, request.POST.get("style", ""))
+                messages.success(request, "Answer style saved.")
+            except ValidationError as refused:
+                messages.error(request, " ".join(refused.messages))
+            return redirect(reverse("ai-settings", args=[pk]) + "#style")
+        elif selected in {"profile", "profile_remove"}:
+            from . import profiles
+
+            try:
+                if selected == "profile":
+                    profiles.add(
+                        request.user, app, request.POST.get("profile_name", ""),
+                        request.POST.get("profile_instructions", ""),
+                        request.POST.getlist("profile_tools"),
+                    )
+                    messages.success(request, "Profile saved.")
+                else:
+                    profiles.remove(request.user, app, request.POST.get("profile", ""))
+                    messages.success(request, "Profile removed.")
+            except ValidationError as refused:
+                messages.error(request, " ".join(refused.messages))
+            return redirect(reverse("ai-settings", args=[pk]) + "#profiles")
+        if selected == "screen_rule":
+            pass
+        elif selected == "budget":
             failed = save_budget(request, app)
             budget_form = failed or budget_form
         elif selected == "personal_data":
@@ -1308,6 +1414,11 @@ def ai_settings(request, pk):
             "budget_form": budget_form,
             "personal_form": personal_form,
             "personal": personal_data_status(app) if holds_sources else None,
+            "screening": screening_status(app, rule_form),
+            "leaderboard": leaderboard_rows(app),
+            "profiles": profile_status(app),
+            "style": style_status(app),
+            "leaderboard_days": WINDOW_DAYS,
             "budget": budget_status(app.pk),
             "month_spent": month_spent(app.pk),
             "openai_mounted": bool(source_of(app, "openai")),

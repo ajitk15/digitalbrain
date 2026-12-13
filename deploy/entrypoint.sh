@@ -168,6 +168,7 @@ else
             # DIGITAL_BRAIN_DEMO_AGENT_TOOLS=0 leaves them off here too.
             if [ "${DIGITAL_BRAIN_DEMO_AGENT_TOOLS:-1}" = "1" ]; then
                 echo 'code_factory_agent_tools = true'
+                echo 'code_factory_revise = true'
                 echo 'serviceops_triage_agent_tools = true'
                 echo 'code_review_agent_tools = true'
                 echo 'code_docs_agent_tools = true'

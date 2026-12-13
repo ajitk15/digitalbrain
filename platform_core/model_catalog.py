@@ -104,6 +104,12 @@ PURPOSE_NOTES = {
         "only when someone asks on the Documentation tab. Every paragraph quotes the code it "
         "rests on and is dropped if a quote is not in the file; it is labelled as AI-written."
     ),
+    "moderation": (
+        "Asks a model whether each question is hateful, harassing, violent, about self-harm, "
+        "sexual or seeking something illegal, beside the free word list. It only tags and "
+        "counts - it never refuses a question - and any failure leaves the word list alone. "
+        "A paid call before every question, so it starts off on a small model."
+    ),
     "embeddings": (
         "Finds where to start looking by meaning, so a question worded differently from the "
         "source still reaches it. Relationships and passages are embedded when an AI graph run "
@@ -159,6 +165,7 @@ SPENDS = {
     "code_review": "Only when someone asks on a review",
     "code_docs": "Only when someone asks on the Documentation tab",
     "serviceops_triage": "Each incident triage",
+    "moderation": "A call before every question in Chat",
 }
 
 #: How AI settings groups the tasks, and the feature each one needs. A task whose
@@ -174,6 +181,7 @@ TASK_GROUPS = [
             ("conversation_title", "chat"),
             ("reranking", "knowledge"),
             ("embeddings", "knowledge"),
+            ("moderation", "chat"),
         ],
     ),
     (

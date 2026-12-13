@@ -17,6 +17,7 @@ module, 2,700 lines, until Phase 5.
 import uuid
 from datetime import timedelta
 
+from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.db.models import Max, Q
@@ -243,7 +244,13 @@ def prepare(user, app_id, run_id, queued=False):
         changes = [written.pop(change["path"], change) for change in changes] + list(
             written.values()
         )
-        changes = run_review(run, changes, order, references=later)
+        rejected = []
+        revising = bool(getattr(settings, "CODE_FACTORY_REVISE", False))
+        changes = run_review(
+            run, changes, order, references=later, rejected=rejected, final=not revising
+        )
+        if revising and rejected:
+            changes = revise(run, token, files, order, references, later, changes, rejected)
         run_verification(run, changes, token)
     except ValidationError as failure:
         note(run, "Implementation stopped. Nothing was written.", level="problem")
@@ -280,6 +287,51 @@ def prepare(user, app_id, run_id, queued=False):
         level="result",
     )
     return changes
+
+
+def revise(run, token, files, order, references, later, kept, rejected):
+    """One revise round, and only one: each file the review rejected goes back to
+    the implementation with the review's reason added to what it must end up
+    doing, then everything is reviewed again - this time finally, so a second
+    rejection drops the file as before. Tests the first review dropped with a
+    rejected file are not written again; the review says what is offered."""
+    by_path = {item["path"]: (str(index), item) for index, item in enumerate(files, start=1)}
+    redo, redo_order = [], {}
+    for path, reason in rejected:
+        if path not in by_path:
+            continue  # a test file: only sources are rewritten
+        key, item = by_path[path]
+        intent = dict(order.get(key) or {"intent": "not stated", "checks": []})
+        intent["intent"] = (
+            f"{intent.get('intent', 'not stated')} THE CHANGE REVIEW REJECTED THE LAST "
+            f"ATTEMPT: {reason or 'no reason given'}"
+        )
+        redo.append(item)
+        redo_order[str(len(redo))] = intent
+    if not redo:
+        if not kept:
+            raise ValidationError(
+                "The change review rejected every file. Nothing is left to write."
+            )
+        return kept
+    note(
+        run,
+        f"Revise round: sending {len(redo)} rejected file(s) back to the implementation "
+        "once, with the review's reasons.",
+        phase="review",
+    )
+    revised = run_implementation(run, token, redo, order=redo_order, references=references)
+    combined = kept + [change for change in revised if change["path"] not in {
+        item["path"] for item in kept
+    }]
+    intents = {item["path"]: order.get(key) for key, item in (
+        (str(index), item) for index, item in enumerate(files, start=1)
+    )}
+    review_order = {
+        str(index): intents.get(change["path"]) or {}
+        for index, change in enumerate(combined, start=1)
+    }
+    return run_review(run, combined, review_order, references=later)
 
 
 def publish(user, app_id, run_id):

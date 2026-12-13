@@ -12,6 +12,9 @@ place only when one of these turns true, so this measures each and says which:
 - **Speed** - how long the graph part of an answer takes on that largest graph
   (`RowsGraph.ranked` and the walk, no verification, no model), at the 95th
   percentile over its own benchmark questions, against `MAX_QUERY_MS`.
+- **Vectors** - search embeddings stored for the largest application, against
+  `MAX_VECTORS`: past it the in-memory matrix (`embeddings.passage_matrix`) is
+  the cost, and the spike is pgvector's index in the same PostgreSQL.
 - **Depth** - the hops retrieval may walk (`graph_ai.MAX_HOPS`), against
   `MAX_HOPS`: a decision to walk further is a decision to revisit the store.
 
@@ -37,6 +40,8 @@ from django.utils import timezone
 MAX_RELATIONSHIPS = 1_000_000
 MAX_QUERY_MS = 200.0
 MAX_HOPS = 2
+#: 200,000 vectors of 512 float32 is 400 MB a process: where pgvector earns it.
+MAX_VECTORS = 200_000
 #: From this share of a limit a trigger reads "watch".
 WATCH_SHARE = 0.5
 #: Benchmark questions timed on the largest graph, at most.
@@ -108,6 +113,19 @@ def sizes():
     return {row["application_id"]: row["relationships"] for row in rows}
 
 
+def vectors():
+    """Stored embeddings in the application that holds the most."""
+    from .models import Embedding
+
+    row = (
+        Embedding.objects.values("application_id")
+        .annotate(count=Count("id"))
+        .order_by("-count")
+        .first()
+    )
+    return row["count"] if row else 0
+
+
 def percentile(values, share=0.95):
     """The nearest-rank percentile: of twelve timings, the slowest but none."""
     if not values:
@@ -171,6 +189,14 @@ def measure(app_id=None, questions=None):
             f"over {asked} benchmark question{'s' if asked != 1 else ''}"
             if asked
             else "not measured: the largest graph has no benchmark questions",
+        ),
+        Trigger(
+            "vectors",
+            "Search embeddings in the largest application",
+            vectors(),
+            MAX_VECTORS,
+            "",
+            "past it, index them with pgvector rather than in memory",
         ),
         Trigger("depth", "Hops retrieval may walk", hops, MAX_HOPS, ""),
     ]
