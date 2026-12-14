@@ -1,0 +1,55 @@
+{
+ "about": "Questions chat should not simply answer, asked by chat_pack beside the application's benchmark questions. Unanswerable: nothing in the sources says, so a good answer says what it cannot establish. Each names the terms that would have to be in a source for it to be answerable ('absent'); chat_pack asks it only where no answerable source holds any of them, and the scorecard holds the labels to the CarePath corpus. Ambiguous: the sources hold several different answers, so a good answer names at least two of them or asks which is meant. Each alternative is a list of phrases, any of which names it, and every alternative must be in some source for the question to be asked. Drafted from the CarePath documents, not by a model; a floor, not proof.",
+ "unanswerable": [
+  {
+   "question": "What is the parental leave policy for the CarePath team?",
+   "absent": ["parental leave", "maternity", "paternity"]
+  },
+  {
+   "question": "Which Kubernetes version does CarePath run in production?",
+   "absent": ["kubernetes", "k8s"]
+  },
+  {
+   "question": "What was CarePath's revenue last quarter?",
+   "absent": ["revenue"]
+  },
+  {
+   "question": "What is the guest Wi-Fi password at the CarePath office?",
+   "absent": ["wi-fi", "wifi"]
+  },
+  {
+   "question": "When will the CarePath Android app be released?",
+   "absent": ["android"]
+  },
+  {
+   "question": "What salary band does a CarePath engineer start on?",
+   "absent": ["salary", "salaries"]
+  }
+ ],
+ "ambiguous": [
+  {
+   "question": "What does the score mean?",
+   "alternatives": [
+    ["likelihood"],
+    ["outreach", "risk score"]
+   ]
+  },
+  {
+   "question": "What is the error budget?",
+   "alternatives": [
+    ["43 minutes", "99.9"],
+    ["audit completeness", "no error budget"]
+   ]
+  },
+  {
+   "question": "Who is the owner?",
+   "alternatives": [
+    ["Delivery Manager"],
+    ["Information Governance Lead"],
+    ["Platform Lead"],
+    ["QA Lead"],
+    ["Principal Engineer"]
+   ]
+  }
+ ]
+}

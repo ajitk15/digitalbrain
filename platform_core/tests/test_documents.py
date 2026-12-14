@@ -241,17 +241,41 @@ class DocumentTests(TestCase):
         doc.refresh_from_db()
         self.assertEqual(doc.status, "rejected")
 
-    # ---- the application opens on Knowledge ----
+    # ---- the application opens on its own page ----
 
-    def test_opening_an_application_lands_on_knowledge(self):
+    def test_opening_an_application_shows_its_home(self):
+        """What waits here and where to start, with Knowledge one link away."""
         response = self.client.get(reverse("application", args=[self.app.pk]))
-        self.assertRedirects(response, reverse("graph", args=[self.app.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Needs attention")
+        self.assertContains(response, "The knowledge cycle")
+        self.assertContains(response, f'href="{reverse("graph", args=[self.app.pk])}"')
+        self.assertContains(response, 'aria-current="page">')
+        # The graph keeps its own URL.
+        self.assertEqual(self.client.get(reverse("graph", args=[self.app.pk])).status_code, 200)
 
-    def test_with_knowledge_switched_off_it_falls_back_to_documents(self):
-        """Knowledge is where an application opens, but not at the cost of a 403."""
+    def test_with_knowledge_switched_off_the_home_has_no_cycle(self):
+        """No cycle and no link to a screen that would refuse, never a 403."""
         FeatureSwitch.objects.create(key="knowledge", enabled=False)
         response = self.client.get(reverse("application", args=[self.app.pk]))
-        self.assertRedirects(response, reverse("documents", args=[self.app.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "The knowledge cycle")
+        self.assertNotContains(response, f'href="{reverse("graph", args=[self.app.pk])}"')
+
+    def test_the_home_lists_only_this_applications_waiting_work(self):
+        from django.utils import timezone
+
+        from platform_core.models import LearningCandidate
+
+        # A grant on both, so only the narrowing can keep the other one out.
+        ApplicationGrant.objects.create(application=self.other, user=self.owner, role="owner")
+        for app in (self.app, self.other):
+            LearningCandidate.objects.create(
+                application=app, kind="gap", title="Unanswered", signal_at=timezone.now()
+            )
+        response = self.client.get(reverse("application", args=[self.app.pk]))
+        self.assertContains(response, reverse("learned", args=[self.app.pk]))
+        self.assertNotContains(response, reverse("learned", args=[self.other.pk]))
 
     def test_the_home_redirect_is_not_a_way_to_probe_for_applications(self):
         """Access is decided before the redirect, so an ungranted user still sees 404."""

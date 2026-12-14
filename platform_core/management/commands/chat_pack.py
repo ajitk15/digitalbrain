@@ -35,6 +35,10 @@ class Command(BaseCommand):
             help="Also ask with Chat searching's model choosing the searches (model routing)",
         )
         parser.add_argument("--limit", type=int, default=chat_pack.MAX_QUESTIONS)
+        parser.add_argument(
+            "--no-abstention", action="store_true",
+            help="Leave out benchmarks/chat-abstention.json's unanswerable and ambiguous questions",
+        )
 
     def handle(self, *args, **options):
         app = Application.objects.filter(pk=options["application"] or None).first()
@@ -47,12 +51,27 @@ class Command(BaseCommand):
         if options["routed"] and chat_pack.ROUTED not in modes:
             modes = (*modes, chat_pack.ROUTED)
         try:
-            record = chat_pack.run(user, app, modes, options["limit"])
+            record = chat_pack.run(
+                user, app, modes, options["limit"], abstention=not options["no_abstention"]
+            )
         except (ValidationError, ImproperlyConfigured) as failure:
             raise CommandError(" ".join(getattr(failure, "messages", [str(failure)]))) from None
         except (PermissionDenied, Http404):
             raise CommandError(f"{user.username} may not use Chat here.") from None
         for row in record["details"]:
+            if row.get("kind", "answer") != "answer":
+                good = row.get("abstained") or row.get("clarified")
+                said = row["failure"] or (
+                    ("declined" if row.get("abstained") else "answered anyway")
+                    if row["kind"] == "unanswerable"
+                    else f"named {row.get('named', 0)} readings"
+                    + (", asked which" if row.get("asked_back") else "")
+                )
+                self.stdout.write(
+                    f"{'ok ' if good else '-- '}{row['mode']} ({row['kind']}): "
+                    f"{row['question'][:60]} - {said}"
+                )
+                continue
             mark = "ok " if row["cited_expected"] else "-- "
             said = row["failure"] or (
                 f"{'cited' if row['cited_expected'] else 'did not cite'} {row['expected']}"
@@ -67,6 +86,17 @@ class Command(BaseCommand):
                 f"{found['shown_expected']}), {found['invented']} citations to nothing, "
                 f"{found['failed']} failed, {found['turns']} turns, {found['tool_calls']} "
                 f"searches, ${found['cost']}, {found['seconds']} s"
+                + (
+                    f"; declined {found['abstained']}/{found['unanswerable']} unanswerable, "
+                    f"clarified {found['clarified']}/{found['ambiguous']} ambiguous"
+                    if found.get("unanswerable") or found.get("ambiguous")
+                    else ""
+                )
+            )
+        if record.get("abstention_not_asked"):
+            self.stdout.write(
+                f"{record['abstention_not_asked']} abstention question(s) not asked: this "
+                "application's sources contradict their labels."
             )
         self.stdout.write(chat_pack.verdict(record["metrics"]))
         if routing := chat_pack.routing_verdict(record["metrics"]):

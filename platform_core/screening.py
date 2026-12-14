@@ -533,14 +533,48 @@ def watches_over(app, day=None):
     ]
 
 
+def attention_for(apps, grants, day=None):
+    """`attention` for a list, in two queries however long: the Overview's."""
+    from .models import ContentFilter, ScreenCount
+
+    owned = [app for app in apps if getattr(grants.get(app.pk), "role", "") == "owner"]
+    watches = {}
+    for watch in ContentFilter.objects.filter(application__in=owned, kind="watch"):
+        watches.setdefault(watch.application_id, []).append(watch)
+    if not watches:
+        return []
+    day = day or timezone.localdate()
+    counted = {
+        (app_id, name): total
+        for app_id, name, total in ScreenCount.objects.filter(
+            application_id__in=list(watches), day=day, check_name__startswith="watch:"
+        )
+        .values("application_id", "check_name")
+        .annotate(total=Sum("count"))
+        .values_list("application_id", "check_name", "total")
+    }
+    found = []
+    for app in owned:
+        over = [
+            (watch, counted.get((app.pk, f"watch:{watch.name}"), 0))
+            for watch in watches.get(app.pk, [])
+        ]
+        found += _items(app, [(w, n) for w, n in over if w.threshold and n >= w.threshold])
+    return found
+
+
 def attention(app, grant):
     """Watches past their threshold today, for the application's owners."""
+    if grant is None or grant.role != "owner":
+        return []
+    return _items(app, watches_over(app))
+
+
+def _items(app, over):
     from django.urls import reverse
 
     from .attention import Item
 
-    if grant is None or grant.role != "owner":
-        return []
     return [
         Item(
             app,
@@ -552,5 +586,5 @@ def attention(app, grant):
             tone="problem",
             kind="screening",
         )
-        for watch, count in watches_over(app)
+        for watch, count in over
     ]

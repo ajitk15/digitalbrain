@@ -235,6 +235,17 @@ METRICS = {
         "exact",
         0,
     ),
+    # Chat's abstention labels (`benchmarks/chat-abstention.json`, `chat_pack.holds`):
+    # each unanswerable question's terms in no CarePath source, each ambiguous one's
+    # readings each in some source. A label the corpus contradicts would judge chat
+    # wrong for answering a question the sources answer.
+    "abstention_labels_holding": (
+        "Chat abstention",
+        "Abstention labels true of the corpus",
+        "%",
+        "exact",
+        0,
+    ),
     # Application rules (`rules.py`), against `benchmarks/rules-pack.json`.
     "rules_shown_recall": (
         "Rules",
@@ -1414,6 +1425,20 @@ def application_rules(ws):
     }, details
 
 
+def abstention_labels(ws):
+    """Whether every chat abstention label is true of the workspace's sources, read
+    as `chat_pack` reads them before asking (`holds` over `answerable_texts`)."""
+    from .chat_pack import abstention_items, answerable_texts, holds
+
+    items = abstention_items()
+    texts = answerable_texts(ws.app)
+    wrong = [item["question"] for item in items if not holds(item, texts)]
+    held = len(items) - len(wrong)
+    return {
+        "abstention_labels_holding": round(100 * held / len(items), 1) if items else 100.0,
+    }, {"labels": len(items), "not_holding": wrong}
+
+
 def capability_quality(ws, revision, questions):
     """Business capabilities: tagging against labels, and ranking off against on.
 
@@ -2398,6 +2423,8 @@ def measure():
         found, details["learning_loop"] = learning_loop(ws, revision)
         values.update(found)
         found, details["rules"] = application_rules(ws)
+        values.update(found)
+        found, details["abstention"] = abstention_labels(ws)
         values.update(found)
         found, details["capabilities"] = capability_quality(ws, revision, questions)
         values.update(found)

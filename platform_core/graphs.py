@@ -69,6 +69,40 @@ def fingerprint(app_id, domain=None):
     config = AIConfiguration.objects.filter(
         application_id=app_id, purpose="graph_generation", enabled=True
     ).first()
+    return _fingerprint(records, config, domain or for_application(app_id))
+
+
+def fingerprints(apps):
+    """{application id: `fingerprint`} for a list, in two queries however long.
+
+    The same rule, read in bulk, for a page that judges many applications at
+    once (the Overview's Attention): `fingerprint` per application was a query
+    over its sources and one over its settings each. `test_overview` holds the
+    two equal.
+    """
+    apps = list(apps)
+    records = {app.pk: [] for app in apps}
+    for app_id, pk, digest in (
+        KnowledgeEntry.objects.filter(application__in=apps)
+        .answerable()
+        .order_by()
+        .values_list("application_id", "id", "digest")
+    ):
+        records[app_id].append((pk, digest))
+    configs = {}
+    for config in AIConfiguration.objects.filter(
+        application__in=apps, purpose="graph_generation", enabled=True
+    ).order_by("pk"):
+        configs.setdefault(config.application_id, config)
+    from .ontology import for_app
+
+    return {
+        app.pk: _fingerprint(sorted(records[app.pk]), configs.get(app.pk), for_app(app))
+        for app in apps
+    }
+
+
+def _fingerprint(records, config, domain):
     ai_settings = [config.provider, config.model, str(config.configured_by_id)] if config else None
     settings = {
         "generator": "structural-v3",
@@ -76,7 +110,6 @@ def fingerprint(app_id, domain=None):
         "limits": ["per-source", MAX_NODES_PER_SOURCE, MAX_RECORDS_PER_SOURCE],
         "sources": [(str(pk), digest) for pk, digest in records],
     }
-    domain = domain or for_application(app_id)
     if not domain.plain:
         # Only a pack or a capability list is named, so choosing neither leaves
         # every graph's fingerprint as it was and rebuilds nothing.

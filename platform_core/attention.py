@@ -22,7 +22,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import ApplicationGrant, Connector, FactoryRun, TriageHypothesis, TriageRun
-from .services import AREA_ICONS, AREA_LABELS, feature_enabled, purposes
+from .services import AREA_ICONS, AREA_LABELS, feature_enabled, prime_features, purposes
 
 #: How long a failed run stays on the list. After that it is history, and the
 #: run list is where history lives.
@@ -78,6 +78,8 @@ def actions(app):
 
 
 def cards(apps):
+    apps = list(apps)
+    prime_features(apps)
     return [
         {
             "application": app,
@@ -104,6 +106,8 @@ def items(user, apps):
     apps = list(apps)
     if not apps:
         return []
+    # Every rule below asks about features: read them for all at once.
+    prime_features(apps)
     grants = {
         grant.application_id: grant
         for grant in ApplicationGrant.objects.filter(user=user, application__in=apps)
@@ -272,16 +276,16 @@ def items(user, apps):
 
     # The knowledge cycle's waiting work (`lifecycle.attention`): a draft ready
     # to publish, a published version behind its sources, origins that moved.
-    from .lifecycle import attention as knowledge_waiting
+    # Read for every application at once (`attention_for`): per application,
+    # the Overview's queries grew with every grant a person held.
+    from .lifecycle import attention_for as knowledge_waiting
 
-    for app in apps:
-        found.extend(knowledge_waiting(app, grants.get(app.pk)))
+    found.extend(knowledge_waiting(apps, grants))
 
     # An owner's threat watches past their daily threshold (`screening`).
-    from .screening import attention as watched
+    from .screening import attention_for as watched
 
-    for app in apps:
-        found.extend(watched(app, grants.get(app.pk)))
+    found.extend(watched(apps, grants))
 
     for app in apps:
         if (

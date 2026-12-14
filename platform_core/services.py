@@ -319,6 +319,34 @@ def end_feature_cache(token):
     _feature_cache.reset(token)
 
 
+def prime_features(applications):
+    """Fill this request's feature memo for a list, in two queries however long.
+
+    `all_features` is two queries an application, read the first time anything
+    asks about it; a page judging every application a person holds (the
+    Overview) asked for each. Outside a request there is no memo, and nothing
+    is primed - every call reads through, the safe direction.
+    """
+    cache = _feature_cache.get()
+    if cache is None:
+        return
+    missing = [app for app in applications if getattr(app, "pk", None) not in cache]
+    if not missing:
+        return
+    switches = {row.key: row.enabled for row in FeatureSwitch.objects.all()}
+    local = {}
+    for app_id, key, enabled in ApplicationFeature.objects.filter(
+        application__in=missing
+    ).values_list("application_id", "key", "enabled"):
+        local.setdefault(app_id, {})[key] = enabled
+    for app in missing:
+        own = local.get(app.pk, {})
+        cache[app.pk] = {
+            name: feature_available(name) and switches.get(name, True) and own.get(name, True)
+            for name in FEATURES
+        }
+
+
 def all_features(application):
     """Every feature answer for one application, in two queries rather than 2n.
 

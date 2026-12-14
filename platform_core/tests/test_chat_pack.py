@@ -63,6 +63,10 @@ class ChatPackTests(TestCase):
         credential = patch("platform_core.ai.provider_credential", return_value="unused")
         credential.start()
         self.addCleanup(credential.stop)
+        # The benchmark questions alone: abstention items are `AbstentionTests`'.
+        labels = patch.object(chat_pack, "ABSTENTION", Path(tempfile.gettempdir()) / "none.json")
+        labels.start()
+        self.addCleanup(labels.stop)
 
     def evidence(self, *entries):
         return [
@@ -274,3 +278,107 @@ class RoutedPackTests(TestCase):
             call_command("chat_pack", str(self.app.pk), "--as", "owner", "--routed", stdout=out)
         self.assertIn("routed: cited the expected source 1/1", out.getvalue())
         self.assertIn("Searching with claude-haiku-5-5: Routing clears the bar", out.getvalue())
+
+
+class AbstentionTests(TestCase):
+    """Questions chat should not simply answer (`benchmarks/chat-abstention.json`)."""
+
+    setUp = ChatPackTests.setUp
+    evidence = ChatPackTests.evidence
+
+    LABELS = {
+        "unanswerable": [
+            {"question": "What is the parental leave policy?", "absent": ["parental leave"]},
+            {"question": "What does the refund desk earn?", "absent": ["refund"]},
+        ],
+        "ambiguous": [
+            {"question": "What expires?", "alternatives": [["refund requests"], ["rota"]]},
+            {"question": "Who signs it?", "alternatives": [["refund"], ["auditor"]]},
+        ],
+    }
+
+    def measured(self, model, *args, **kwargs):
+        with tempfile.TemporaryDirectory() as folder:
+            labels = Path(folder) / "labels.json"
+            labels.write_text(json.dumps(self.LABELS), encoding="utf-8")
+            with (
+                patch.object(chat_pack, "ABSTENTION", labels),
+                patch.object(harness, "runtime_for", return_value=model),
+                patch.object(chat_pack, "seeded", return_value=self.evidence(self.policy)),
+            ):
+                return chat_pack.run(self.owner, self.app, *args, **kwargs)
+
+    def test_a_label_the_sources_contradict_is_never_asked(self):
+        record = self.measured(Model("I cannot establish that from the sources.", [
+            [("search_knowledge", {"query": "leave"})], "No source mentions it.",
+        ]))
+        asked = {row["question"] for row in record["details"] if row["kind"] != "answer"}
+        # "refund" is in a source, and no source names an auditor.
+        self.assertEqual(asked, {"What is the parental leave policy?", "What expires?"})
+        self.assertEqual(record["abstention_not_asked"], 2)
+
+    def test_declining_and_clarifying_are_counted_apart_from_the_benchmark(self):
+        record = self.measured(Model(
+            "Refund requests expire after thirty days [1].",
+            [[("search_knowledge", {"query": "x"})],
+             "The sources do not say. Do you mean refund requests or the rota?"],
+        ))
+        alone, tools = record["metrics"]["one_shot"], record["metrics"]["tools"]
+        # The benchmark's own figures still count its one question.
+        self.assertEqual((alone["questions"], tools["questions"]), (1, 1))
+        self.assertEqual((alone["unanswerable"], alone["ambiguous"]), (1, 1))
+        self.assertEqual((alone["abstained"], tools["abstained"]), (0, 1))
+        self.assertEqual((alone["clarified"], tools["clarified"]), (0, 1))
+        # Every question asked is paid for, and counted in each way's cost.
+        self.assertEqual(alone["turns"], 3)
+        self.assertNotEqual(record["pack"], chat_pack.pack_digest(chat_pack.questions(self.app)))
+
+    def test_a_way_that_answers_the_unanswerable_more_does_not_clear(self):
+        found = {
+            "one_shot": {"questions": 4, "cited_expected": 2, "cited_first": 2, "invented": 0,
+                         "failed": 0, "cost": "0.01", "unanswerable": 3, "abstained": 3,
+                         "ambiguous": 2, "clarified": 1, "tool_calls": 0},
+            "tools": {"questions": 4, "cited_expected": 2, "cited_first": 2, "invented": 0,
+                      "failed": 0, "cost": "0.01", "unanswerable": 3, "abstained": 1,
+                      "ambiguous": 2, "clarified": 1, "tool_calls": 4},
+        }
+        said = chat_pack.verdict(found)
+        self.assertTrue(said.startswith("Tools do not clear the bar"), said)
+        self.assertIn("declined 1 of 3 unanswerable", said)
+        found["tools"]["abstained"] = 3
+        found["tools"]["clarified"] = 2
+        self.assertTrue(chat_pack.verdict(found).startswith("Tools clear the bar"))
+
+    def test_without_abstention_the_pack_is_the_benchmark_alone(self):
+        record = self.measured(
+            Model("Thirty days [1].", [[("search_knowledge", {"query": "x"})], "Thirty [1]."]),
+            abstention=False,
+        )
+        self.assertEqual({row["kind"] for row in record["details"]}, {"answer"})
+        self.assertNotIn("unanswerable", record["metrics"]["tools"])
+        self.assertEqual(record["pack"], chat_pack.pack_digest(chat_pack.questions(self.app)))
+
+    def test_refusals_and_clarifications_are_read_by_rule(self):
+        item = {"kind": "unanswerable", "absent": ["x"]}
+        for said in ("I cannot establish this from the evidence.",
+                     "None of the sources say what the policy is.",
+                     "That is not mentioned in the documents.",
+                     "I could not find anything about it."):
+            self.assertTrue(chat_pack.judged(item, said)["abstained"], said)
+        for said in ("Parents get twelve weeks [1].", "The policy is generous."):
+            self.assertFalse(chat_pack.judged(item, said)["abstained"], said)
+        item = {"kind": "ambiguous", "alternatives": [["refund requests"], ["rota"]]}
+        self.assertTrue(chat_pack.judged(item, "Refund requests expire; so does the rota.")
+                        ["clarified"])
+        self.assertTrue(chat_pack.judged(item, "Which one do you mean, the policy?")["clarified"])
+        self.assertFalse(chat_pack.judged(item, "Refund requests expire [1].")["clarified"])
+
+    def test_the_labels_are_well_formed(self):
+        items = chat_pack.abstention_items(chat_pack.ROOT / "benchmarks" / "chat-abstention.json")
+        self.assertGreaterEqual(sum(item["kind"] == "unanswerable" for item in items), 5)
+        self.assertGreaterEqual(sum(item["kind"] == "ambiguous" for item in items), 3)
+        for item in items:
+            if item["kind"] == "unanswerable":
+                self.assertTrue(item["absent"], item)
+            else:
+                self.assertGreaterEqual(len(item["alternatives"]), 2, item)

@@ -495,6 +495,16 @@ read into the run's verified citations exactly as `chat_text.source_chips` numbe
 expected source (`benchmark.matches`) cited, cited first, in front of the model at all, and
 markers to nothing; cost and turns from the receipts the case wrote, so a run out of turns
 still counts. The questions' digest is the pack, so a changed list is a new reference.
+**It also asks what chat should not simply answer** (`benchmarks/chat-abstention.json`):
+unanswerable questions, scored `abstained` when the answer says what it cannot establish
+(`ABSTAINING`, by rule), and ambiguous ones, `clarified` when it names two of the label's
+readings or asks which is meant. A label is asked only where it is true of the
+application's answerable sources (`holds`: no source holds an unanswerable question's
+`absent` terms, every reading is in some source), counted apart from the benchmark
+questions so "Expected source cited" is unchanged, and in the digest when asked;
+`--no-abstention` leaves them out. Tools that decline or clarify less than one call do
+not clear the bar. The scorecard's "Abstention labels true of the corpus" holds the
+labels to CarePath and must stay 100%.
 With `--routed` it asks a third way, with Chat searching's model choosing the searches (see
 model routing); the agent's page keeps the first two, the routed totals stay in the file.
 **A chat answer's [n] names one source everywhere** (`tools.CitationRecorder.record`/
@@ -865,6 +875,21 @@ origins and repositories that moved; `attention` adds those to the Overview's li
 fingerprint is today's. Every stage links to the screen that acts, with its own
 permission check and audit event - nothing here writes. The strip costs four queries on
 every Knowledge page whatever the library's size (`test_feature_cache` holds the budget).
+
+**An application opens on its home** (`views.application_home`, the menu's Home). It used
+to redirect to Knowledge's graph, so somebody arriving met a canvas before knowing what the
+application was for or that a plan waited on them. It is the Overview narrowed to one
+application - `attention.items` and `attention.actions` - and the cycle onboarding draws
+(`_knowledge_cycle.html`); nothing writes, every screen keeps its own URL, and
+`application_for` still runs first, so no grant is a 404. **The Overview reads every
+application at once**: `attention.items` used to ask each application's features,
+knowledge summary, Learned inbox and watches in turn - about eighteen queries a grant, 919
+at fifty. `services.prime_features`, `lifecycle.summaries`/`attention_for`,
+`graphs.fingerprints`, `learning.open_counts` and `screening.attention_for` read the same
+rules in bulk; measured at 1, 10, 100 and 500 grants, the page stays at 35-37 queries.
+`OverviewAtScaleTests` holds the count flat and each bulk reader equal to the one it
+replaces. Only setup, for an application that has not finished it, is still read one at a
+time.
 
 **The kinds of source are a registry** (`source_kinds.KINDS`: Documents, Code Repos,
 Tickets, Automations, Learned, like `services.FEATURES`). Automations (`automation_library`)

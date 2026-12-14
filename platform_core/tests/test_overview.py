@@ -309,3 +309,104 @@ class OverviewTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertContains(response, "have not been granted", status_code=404)
         self.assertNotContains(response, "that would say 403", status_code=404)
+
+
+class OverviewAtScaleTests(TestCase):
+    """The Overview reads every application a person holds in a fixed number of
+    queries (review §8). Each application here has what the per-application
+    readers used to query for: sources, a published version and a newer draft,
+    a Learned question, a watch past its threshold."""
+
+    def setUp(self):
+        test_documents.DocumentTests.setUp(self)
+        self.product = self.app.product
+        self.apps = [self.app]
+        self.furnish(self.app)
+
+    def furnish(self, app):
+        from platform_core.graphs import build_graph, sources_for
+        from platform_core.models import (
+            ContentFilter,
+            GraphRevision,
+            LearningCandidate,
+            ScreenCount,
+        )
+        from platform_core.workbench import add_knowledge
+
+        add_knowledge(self.owner, app.pk, f"Runbook {app.name}", "Restart the queue.")
+        entries = list(sources_for(app.pk))
+        data, quality = build_graph(entries, len(entries))
+        GraphRevision.objects.create(
+            application=app, number=1, fingerprint="old", data=data, quality=quality,
+            published_at=timezone.now(),
+        )
+        from platform_core.graphs import fingerprint
+
+        GraphRevision.objects.create(
+            application=app, number=2, fingerprint=fingerprint(app.pk), data=data,
+            quality=quality,
+        )
+        LearningCandidate.objects.create(
+            application=app, kind="gap", title="Unanswered", signal_at=timezone.now()
+        )
+        ContentFilter.objects.create(
+            application=app, name="Falcon", pattern="falcon", points=["question"],
+            action="tag", kind="watch", threshold=1,
+        )
+        ScreenCount.objects.create(
+            application=app, day=timezone.localdate(), point="question",
+            check_name="watch:Falcon", count=3,
+        )
+        Application.objects.filter(pk=app.pk).update(setup_completed_at=timezone.now())
+
+    def add(self, count):
+        for _ in range(count):
+            app = Application.objects.create(name=f"App {len(self.apps)}", product=self.product)
+            ApplicationGrant.objects.create(application=app, user=self.owner, role="owner")
+            self.furnish(app)
+            self.apps.append(app)
+
+    def queries(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        with CaptureQueriesContext(connection) as captured:
+            page = self.client.get(reverse("dashboard"))
+        self.assertEqual(page.status_code, 200)
+        return len(captured)
+
+    def test_the_overview_costs_the_same_for_three_applications_or_twelve(self):
+        self.add(2)
+        few = self.queries()
+        self.add(9)
+        self.assertEqual(self.queries(), few)
+
+    def test_every_application_is_still_judged(self):
+        from platform_core import attention
+
+        self.add(2)
+        texts = [item.text for item in attention.items(self.owner, self.apps)]
+        for marker in ("Version 2", "learned from use", "Watch “Falcon”"):
+            self.assertEqual(sum(marker in text for text in texts), 3, marker)
+
+    def test_the_bulk_readers_agree_with_the_one_at_a_time_ones(self):
+        from platform_core import lifecycle, screening
+        from platform_core.graphs import fingerprint, fingerprints
+
+        self.add(2)
+        Application.objects.filter(pk=self.apps[1].pk).update(ontology="healthcare")
+        apps = list(Application.objects.filter(pk__in=[a.pk for a in self.apps]))
+        grants = {g.application_id: g for g in ApplicationGrant.objects.filter(user=self.owner)}
+        bulk = fingerprints(apps)
+        states = lifecycle.summaries(apps)
+        for app in apps:
+            self.assertEqual(bulk[app.pk], fingerprint(app.pk), app.name)
+            self.assertEqual(states[app.pk], lifecycle.summary(app), app.name)
+        one_at_a_time = [
+            item for app in apps for item in lifecycle.attention(app, grants[app.pk])
+        ] + [item for app in apps for item in screening.attention(app, grants[app.pk])]
+        together = lifecycle.attention_for(apps, grants) + screening.attention_for(apps, grants)
+        self.assertEqual(
+            sorted((i.application.pk, i.text) for i in one_at_a_time),
+            sorted((i.application.pk, i.text) for i in together),
+        )

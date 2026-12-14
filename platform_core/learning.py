@@ -521,6 +521,21 @@ def open_count(app):
     return LearningCandidate.objects.filter(application=app, state="open").count()
 
 
+def open_counts(apps):
+    """{application id: `open_count`} for a list, in one query."""
+    from django.db.models import Count
+
+    from .models import LearningCandidate
+
+    return dict(
+        LearningCandidate.objects.filter(application__in=list(apps), state="open")
+        .order_by()
+        .values("application_id")
+        .annotate(n=Count("pk"))
+        .values_list("application_id", "n")
+    )
+
+
 def learned_entries(app):
     """Active sources accepted from the inbox, for the Feed stage's count."""
     from .models import KnowledgeEntry

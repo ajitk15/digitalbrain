@@ -294,19 +294,34 @@ def server_error(request):
 @login_required
 @require_GET
 def application_home(request, pk):
-    """An application opens on Knowledge; documents are one rail inside it.
+    """Where an application opens: what to do here, and what is waiting on you.
 
-    This stays a redirect rather than a second route onto the graph view so that
-    Knowledge keeps one canonical URL. `application_for` runs first, so a user
-    with no grant still gets 404 here and learns nothing about the application -
-    the redirect must never become a way to probe for existence.
+    It used to redirect to Knowledge's graph (or Documents with Knowledge off),
+    so somebody arriving met a canvas before they knew what the application was
+    for or that a plan was waiting on them (review §8). Every screen keeps its
+    own URL; this only reads what the Overview reads (`attention.items`,
+    `attention.actions`) narrowed to one application, and the knowledge cycle
+    onboarding draws (`lifecycle.stages`). Nothing here writes. `application_for`
+    runs first, so a user with no grant still gets 404 and learns nothing about
+    the application.
     """
-    app, _ = application_for(request.user, pk)
-    if feature_enabled("knowledge", app):
-        return redirect("graph", pk=pk)
-    # With Knowledge switched off there is no graph to show, and the document
-    # list is the only thing the application still has.
-    return redirect("documents", pk=pk)
+    from . import attention
+    from .lifecycle import stages
+
+    app, grant = application_for(request.user, pk)
+    card = attention.cards([app])[0]
+    return render(
+        request,
+        "application_home.html",
+        {
+            "application": app,
+            "grant": grant,
+            "purposes": card["purposes"],
+            "actions": card["actions"],
+            "attention": attention.items(request.user, [app]),
+            "cycle": stages(app) if feature_enabled("knowledge", app) else [],
+        },
+    )
 
 
 @login_required

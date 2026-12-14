@@ -127,6 +127,9 @@ def application_menu(context):
     knows = feature_enabled("knowledge", app)
     codes = feature_enabled("code_graph", app)
     definitions = [
+        # The application's own page (`views.application_home`): what to do
+        # here and what waits on this person. Always shown - it needs no feature.
+        ("Home", "application", None, "application", {"application"}),
         (
             knowledge_label(app),
             "graph" if knows else "code-repositories",
@@ -136,7 +139,6 @@ def application_menu(context):
                 "knowledge",
                 "knowledge-detail",
                 "graph",
-                "application",
                 "documents",
                 "tickets",
                 "document-detail",
