@@ -39,7 +39,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        # pgvector's own image, so the vector index tests run: a CI database is
+        # made fresh each job, so its Debian base costs nothing here.
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: brain
           # A throwaway server that lives for this job only.

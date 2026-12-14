@@ -530,6 +530,33 @@ def learned_entries(app):
     ).count()
 
 
+def hidden_from(app, user):
+    """A test of a candidate: does it show something this person may not open?
+
+    A change record names its run's ticket; a gap or a wrong answer carries the
+    answer and its citations. Either is left out of the inbox - and refused if
+    posted - for someone the source system does not let open what it rests on
+    (`code_factory.hidden_tickets`, `visible_to`).
+    """
+    from .code_factory import hidden_tickets
+    from .models import KnowledgeEntry
+
+    tickets = {source for _, source in hidden_tickets([app], user)}
+    sources = KnowledgeEntry.objects.filter(application=app).hidden_ids(user)
+
+    def hidden(candidate):
+        if candidate.run_id and candidate.run.ticket_url in tickets:
+            return True
+        message = candidate.message if candidate.message_id else None
+        return bool(
+            message
+            and sources
+            and any(str(c.get("id", "")) in sources for c in message.citations or [])
+        )
+
+    return hidden if tickets or sources else (lambda candidate: False)
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def learned_view(request, pk):
@@ -547,6 +574,13 @@ def learned_view(request, pk):
         action = request.POST.get("action")
         candidate_id = _uuid(request.POST.get("candidate", ""))
         if candidate_id is None or action not in {"accept", "reject", "draft"}:
+            raise PermissionDenied
+        posted = (
+            LearningCandidate.objects.filter(application=app, pk=candidate_id)
+            .select_related("run", "message")
+            .first()
+        )
+        if posted is not None and hidden_from(app, request.user)(posted):
             raise PermissionDenied
         form = ExpectedForm(request.POST)
         try:
@@ -583,8 +617,9 @@ def learned_view(request, pk):
         except ValidationError as refused:
             error, failed = " ".join(refused.messages), str(candidate_id)
     collect(app)
-    candidates = LearningCandidate.objects.filter(application=app)
-    waiting = list(candidates.filter(state="open")[:100])
+    candidates = LearningCandidate.objects.filter(application=app).select_related("run", "message")
+    hidden = hidden_from(app, request.user)
+    waiting = [c for c in candidates.filter(state="open")[:100] if not hidden(c)]
     for candidate in waiting:
         # Checked again as it is drawn: a source changed since reads as not holding.
         candidate.shown_draft = learning_draft.shown(candidate, request.user)
@@ -596,11 +631,13 @@ def learned_view(request, pk):
             "grant": grant,
             "waiting": waiting,
             "draft_problem": learning_draft.drafting_problem(request.user, app),
-            "decided": list(
-                candidates.exclude(state="open")
+            "decided": [
+                c
+                for c in candidates.exclude(state="open")
                 .select_related("decided_by", "entry", "benchmark")
                 .order_by("-decided_at", "-signal_at")[:DECIDED_SHOWN]
-            ),
+                if not hidden(c)
+            ],
             "error": error,
             "failed": failed,
         },

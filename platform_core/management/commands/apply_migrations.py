@@ -86,6 +86,7 @@ class Command(BaseCommand):
                 cursor.execute("SET statement_timeout = 0")
             migrate(self.stdout.write, verbosity)
             self.partitions()
+            self.vector_index()
             if settings.DATABASE_RUNTIME_USER:
                 self.runtime_role(settings.DATABASE_RUNTIME_USER)
         finally:
@@ -101,6 +102,14 @@ class Command(BaseCommand):
         from platform_core.management.commands.partitions import describe
 
         for line in describe(partitions.ensure(retention=settings.RETENTION)):
+            self.stdout.write(line)
+
+    def vector_index(self):
+        from platform_core import vector_index
+
+        # DDL like the partitions: the owner's, never the runtime role's. Built
+        # concurrently so the old release keeps writing embeddings meanwhile.
+        for line in vector_index.ensure(concurrently=True):
             self.stdout.write(line)
 
     def runtime_role(self, role):

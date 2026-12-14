@@ -12,9 +12,11 @@ place only when one of these turns true, so this measures each and says which:
 - **Speed** - how long the graph part of an answer takes on that largest graph
   (`RowsGraph.ranked` and the walk, no verification, no model), at the 95th
   percentile over its own benchmark questions, against `MAX_QUERY_MS`.
-- **Vectors** - search embeddings stored for the largest application, against
-  `MAX_VECTORS`: past it the in-memory matrix (`embeddings.passage_matrix`) is
-  the cost, and the spike is pgvector's index in the same PostgreSQL.
+- **Vectors** - search embeddings stored for the largest application. Searched
+  in memory (`embeddings.passage_matrix`), the limit is `MAX_VECTORS`, where
+  each process's matrix is the cost; where pgvector's index answers
+  (`vector_index`) it is `MAX_INDEXED_VECTORS`, where one HNSW index past
+  memory is.
 - **Depth** - the hops retrieval may walk (`graph_ai.MAX_HOPS`), against
   `MAX_HOPS`: a decision to walk further is a decision to revisit the store.
 
@@ -42,6 +44,9 @@ MAX_QUERY_MS = 200.0
 MAX_HOPS = 2
 #: 200,000 vectors of 512 float32 is 400 MB a process: where pgvector earns it.
 MAX_VECTORS = 200_000
+#: Where one HNSW index of 512-dimension vectors no longer fits in a modest
+#: server's memory (about 2 KB a vector with its graph): shard or move then.
+MAX_INDEXED_VECTORS = 5_000_000
 #: From this share of a limit a trigger reads "watch".
 WATCH_SHARE = 0.5
 #: Benchmark questions timed on the largest graph, at most.
@@ -126,6 +131,28 @@ def vectors():
     return row["count"] if row else 0
 
 
+def vector_trigger():
+    from .vector_index import indexed
+
+    if indexed():
+        return Trigger(
+            "vectors",
+            "Search embeddings in the largest application",
+            vectors(),
+            MAX_INDEXED_VECTORS,
+            "",
+            "indexed by pgvector (HNSW) in PostgreSQL",
+        )
+    return Trigger(
+        "vectors",
+        "Search embeddings in the largest application",
+        vectors(),
+        MAX_VECTORS,
+        "",
+        "searched in memory; past it, install pgvector and the index is made on deploy",
+    )
+
+
 def percentile(values, share=0.95):
     """The nearest-rank percentile: of twelve timings, the slowest but none."""
     if not values:
@@ -190,14 +217,7 @@ def measure(app_id=None, questions=None):
             if asked
             else "not measured: the largest graph has no benchmark questions",
         ),
-        Trigger(
-            "vectors",
-            "Search embeddings in the largest application",
-            vectors(),
-            MAX_VECTORS,
-            "",
-            "past it, index them with pgvector rather than in memory",
-        ),
+        vector_trigger(),
         Trigger("depth", "Hops retrieval may walk", hops, MAX_HOPS, ""),
     ]
     return Report(len(found), largest, triggers, timezone.now())

@@ -10,7 +10,7 @@ import json
 from django.core.management.base import BaseCommand, CommandError
 
 from platform_core.gateway import in_flight
-from platform_core.queue_status import lane_status
+from platform_core.queue_status import lane_status, permission_backlog
 
 
 def age(seconds):
@@ -62,6 +62,11 @@ class Command(BaseCommand):
             self.stdout.write(
                 "AI calls in flight: "
                 + (", ".join(f"{name} {count}" for name, count in calls.items()) or "none")
+            )
+            checks = permission_backlog()
+            self.stdout.write(
+                f"Source permissions: {checks['hidden']} hidden until checked, "
+                f"{checks['overdue']} overdue, oldest check {age(checks['oldest_seconds'])}"
             )
         if options["check"]:
             required = wanted or known

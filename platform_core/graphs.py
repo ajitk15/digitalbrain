@@ -497,6 +497,47 @@ def drawn_references(app_id, data):
     return nodes, edges
 
 
+def hidden_sources(app, user):
+    """The ids of this application's sources a person may not see, any version's."""
+    return KnowledgeEntry.objects.filter(application=app).hidden_ids(user)
+
+
+def for_viewer(data, hidden):
+    """A version's data with what this person may not see taken out.
+
+    A source the source system does not let them open goes, with every edge it
+    quoted and every node only those edges reached - its document, sections and
+    records, and a value or reference no other source shares. A node another
+    source still reaches stays, without the line that pointed into the hidden
+    source. The stored version is never changed: this is a copy, drawn for one
+    reader, and the same version reads whole to someone on every list.
+    """
+    if not hidden:
+        return data
+    every = data.get("edges", [])
+    reached = {end for edge in every for end in (edge.get("source"), edge.get("target"))}
+    edges = [edge for edge in every if str(edge.get("knowledge_id") or "") not in hidden]
+    still = {end for edge in edges for end in (edge.get("source"), edge.get("target"))}
+    nodes = []
+    for node in data.get("nodes", []):
+        if node["id"] in still:
+            if str(node.get("knowledge_id") or "") in hidden:
+                node = {k: v for k, v in node.items() if k not in {"knowledge_id", "line"}}
+            nodes.append(node)
+        elif node["id"] not in reached and str(node.get("knowledge_id") or "") not in hidden:
+            nodes.append(node)  # Joined to nothing to begin with: nothing to hide.
+    kept = {node["id"] for node in nodes}
+    shown = dict(data)
+    shown["nodes"] = nodes
+    shown["edges"] = [e for e in edges if e.get("source") in kept and e.get("target") in kept]
+    shown["sources"] = [s for s in data.get("sources", []) if str(s.get("id")) not in hidden]
+    if isinstance(data.get("ai_sources"), dict):
+        shown["ai_sources"] = {
+            key: value for key, value in data["ai_sources"].items() if key not in hidden
+        }
+    return shown
+
+
 def graph_map(app_id, data):
     """The Map view: one node per source, joined through what they share.
 
@@ -790,7 +831,17 @@ def _build(app_id, graph, before, requested, ours):
             # Asked between calls, never during one: a call in flight is
             # finished and recorded, and every answer is already cached.
             data, quality = enrich_graph(
-                app_id, config, entries, data, quality, should_stop=lambda: not ours.exists()
+                app_id,
+                config,
+                entries,
+                data,
+                quality,
+                should_stop=lambda: not ours.exists(),
+                # Only while the run asks the model the read-again named: an
+                # automatic run with another model never discards its answers.
+                answered_by=graph.read_again_model
+                if graph.read_again_model == config.model
+                else None,
             )
         except GenerationStopped:
             # Someone pressed Stop; `stop_generation` already said so on the row.
@@ -907,6 +958,10 @@ def _build(app_id, graph, before, requested, ours):
         # The request is spent; a later automatic rebuild must not repeat a paid run.
         locked.requested_provider = ""
         locked.requested_model = ""
+        if locked.read_again_model and (quality.get("read_again") or {}).get("left") == 0:
+            # Every passage is now that model's: the read-again is done.
+            locked.read_again_provider = ""
+            locked.read_again_model = ""
         locked.stage = ""
         locked.started_at = None
         locked.failure_reason = ""
@@ -1208,23 +1263,37 @@ def arm_auto_refresh(app, graph, stage="Queued (automatic AI enrichment)"):
         )
     if not plan.on:
         return False
+    provider, model = plan.provider, plan.model
+    if graph.read_again_model:
+        # A read-again under way is finished with the model it was asked for,
+        # not the saved one - else its continuation would read the rest with
+        # the model being compared against.
+        from .ai import credential_problem
+
+        provider = graph.read_again_provider or provider
+        model = graph.read_again_model
+        if provider != plan.provider and credential_problem(app, provider):
+            return False
     armed = KnowledgeGraph.objects.filter(pk=graph.pk, status=graph.status).update(
         status="queued",
         fingerprint="",
         stage=stage,
         started_at=timezone.now(),
         failure_reason="",
-        requested_provider=plan.provider,
-        requested_model=plan.model,
+        requested_provider=provider,
+        requested_model=model,
         requested_by=plan.payer,
     )
     if armed:
+        details = {"provider": provider, "model": model, "automatic": True}
+        if graph.read_again_model:
+            details["read_again"] = True
         audit(
             plan.payer,
             "graph.generation_requested",
             app.pk,
             app.product.portfolio.organization,
-            details={"provider": plan.provider, "model": plan.model, "automatic": True},
+            details=details,
         )
     return bool(armed)
 
@@ -1301,6 +1370,32 @@ class DomainImpact:
         if 0 < self.ceiling < 0.01:
             return "under $0.01"
         return f"${self.ceiling:,.2f}"
+
+
+def read_again_offer(app):
+    """What "Read every passage again" would ask: passages, a run's calls, who answered so far.
+
+    The same windows and cache `graph_ai.enrich_graph` reads, under the
+    application's own ontology, so "answered by" is what a run would otherwise
+    reuse. No model is called.
+    """
+    from collections import Counter
+
+    from .graph_ai import READ_AGAIN_CALLS, cached_answers, window_key, windows
+
+    keys = {
+        window_key(entry.title, text)
+        for entry in sources_for(app.pk).only("id", "title", "content")
+        for text in windows(entry.content)[0]
+    }
+    answers = cached_answers(app.pk, keys, for_application(app.pk)) if keys else {}
+    return {
+        "passages": len(keys),
+        "calls": READ_AGAIN_CALLS,
+        "answered": Counter(
+            result.get("model") or "an unrecorded model" for result, _ in answers.values()
+        ).most_common(),
+    }
 
 
 def domain_impacts(app):
@@ -1605,6 +1700,8 @@ def stop_generation(user, app):
         ),
         requested_provider="",
         requested_model="",
+        read_again_provider="",
+        read_again_model="",
         updated_at=timezone.now(),
     )
     if stopped:
@@ -1612,7 +1709,7 @@ def stop_generation(user, app):
     return bool(stopped)
 
 
-def claim_generation(user, app, provider="", model=""):
+def claim_generation(user, app, provider="", model="", read_again=False):
     """Arm the graph row for one run, or say why not. Returns (claimed, reason).
 
     Split out of `queue_generation` because there are now two ways to ask for
@@ -1622,6 +1719,10 @@ def claim_generation(user, app, provider="", model=""):
     that would let both finish and bill the application twice.
 
     It takes a user rather than a request: the second caller has no form.
+
+    `read_again` asks the model about every passage, not only the ones with no
+    cached answer (`KnowledgeGraph.read_again_model`) - how a second model is
+    compared with the first. Any request replaces a read-again under way.
     """
     if model:
         # Refused here, at the button, rather than queued and failed on the
@@ -1651,6 +1752,8 @@ def claim_generation(user, app, provider="", model=""):
         requested_provider=provider,
         requested_model=model,
         requested_by=user,
+        read_again_provider=provider if read_again and model else "",
+        read_again_model=model if read_again else "",
     )
     if not claimed:
         # Something else claimed the row between the check and here.
@@ -1661,7 +1764,8 @@ def claim_generation(user, app, provider="", model=""):
         "graph.generation_requested",
         app.pk,
         app.product.portfolio.organization,
-        details={"provider": provider, "model": model or "structural only"},
+        details={"provider": provider, "model": model or "structural only"}
+        | ({"read_again": True} if read_again and model else {}),
     )
     return True, ""
 
@@ -1690,14 +1794,16 @@ def queue_generation(request, app, pk):
                 "Enable Graph generation in AI settings before generating an enriched graph.",
             )
             return redirect("graph", pk=pk)
-    claimed, refusal = claim_generation(request.user, app, provider, model)
+    read_again = bool(model) and request.POST.get("read_again") == "on"
+    claimed, refusal = claim_generation(request.user, app, provider, model, read_again)
     if not claimed:
         messages.info(request, refusal)
         return redirect("graph", pk=pk)
     messages.success(
         request,
-        f"Graph generation queued using {model}. Provider charges may apply. "
-        "Publish the new version when you are happy with it."
+        f"Graph generation queued using {model}"
+        + (", reading every passage again" if read_again else "")
+        + ". Provider charges may apply. Publish the new version when you are happy with it."
         if model
         else "Structural graph generation queued. No AI model is used and nothing is charged.",
     )
@@ -1767,6 +1873,7 @@ def graph_generate(request, pk):
                 application=app, purpose="graph_generation", enabled=True
             ).exists(),
             "ontology": PACKS.get(app.ontology, CORE),
+            "read_again": read_again_offer(app),
         },
     )
 
@@ -1865,6 +1972,8 @@ def graph_view(request, pk):
     )
     if selected is None and current:
         selected = GraphRevision.objects.filter(pk=graph.version, application=app).first()
+    # Everything drawn or exported below is this person's copy (`for_viewer`).
+    data = for_viewer(graph.data, hidden_sources(app, request.user)) if graph and current else None
     if request.GET.get("format") == "json":
         if not current:
             return JsonResponse({"status": status}, status=409)
@@ -1875,7 +1984,7 @@ def graph_view(request, pk):
                     "version": str(graph.version),
                     "version_number": selected.number if selected else None,
                     "fingerprint": graph.fingerprint,
-                    "graph": graph.data,
+                    "graph": data,
                     "quality": graph.quality,
                 }
             ),
@@ -1921,16 +2030,16 @@ def graph_view(request, pk):
     if graph and current:
         from .graph_quality import health_report, node_themes
 
-        health = health_report(graph.data, graph.quality)
+        health = health_report(data, graph.quality)
         if tab == "graph":
             # The canvas colours by the same Graphify themes the Quality table
             # lists. A clustering failure falls back to colouring by kind; it is
             # never a reason not to show the graph.
             try:
-                graph_themes = node_themes(graph.data)
+                graph_themes = node_themes(data)
             except Exception:
                 logger.warning("graph_themes_failed", extra={"event": "graph_themes_failed"})
-            graph_overview = graph_map(pk, graph.data)
+            graph_overview = graph_map(pk, data)
             operations_layer = operations_shown(app, selected, active_graph)
             if operations_layer:
                 # One graph screen: the live operations layer is laid onto the
@@ -1981,6 +2090,7 @@ def graph_view(request, pk):
             "application": app,
             "grant": grant,
             "graph": graph if current else None,
+            "graph_data": data,
             "graph_status": status,
             "selected_revision": selected,
             "code_links_enabled": feature_enabled("code_graph", app),

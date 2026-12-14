@@ -1,6 +1,6 @@
 # Digital Brain — working notes
 
-Django 5.2 / Python 3.12, server-rendered, no JavaScript build step. WSGI under
+Django 6.1 / Python 3.12, server-rendered, no JavaScript build step. WSGI under
 waitress, or under uvicorn with the answer streams on its event loop wherever Redis is
 configured. SQLite locally, PostgreSQL in production.
 
@@ -59,7 +59,8 @@ second because the advisory lane locks, `SKIP LOCKED` claims and full-text index
 exist only there. A `[database]` table (`name`, `user`, `host`, `port`, optional
 `sslrootcert`) in a development config points the process at PostgreSQL, with the
 password in the secret directory's `database_password` file like everything else. To
-run it locally, start a throwaway `postgres:16-alpine`, add that table to a copy of the
+run it locally, start a throwaway `pgvector/pgvector:pg16` (plain `postgres:16-alpine` works too;
+the vector index tests then skip and say so), add that table to a copy of the
 config and set `DIGITAL_BRAIN_CONFIG` to it. Two things it has caught that SQLite
 cannot: `select_for_update` beside a `select_related` on a nullable key must say
 `of=("self",)`, because PostgreSQL refuses to lock the nullable side of an outer join;
@@ -1171,8 +1172,8 @@ is exactly the registry; tests blank it.
 absolute `path` it was downloaded to). Then an application with Embeddings on embeds locally:
 `local_files_only`, no credential, no gateway, no budget, and **no receipt, because nothing is
 billed** - not a paid call recorded as free. Vectors are keyed `local:<model>` at their own
-size. fastembed is not locked; an operator installs it. pgvector is a `graph_scale` trigger
-(`MAX_VECTORS`), not built.
+size, and indexed by pgvector like any other (`vector_index`). fastembed is not locked; an
+operator installs it.
 
 **Owners may define agent profiles of chat's agent** (`profiles.py`, `AgentProfile`,
 migration 0126). A name, instructions, and a subset of chat's tools; chosen when a
@@ -1882,9 +1883,28 @@ and charged to whoever asked (`user=` on `graph_citations`/`retrieve`), and a ca
 no user gets stored vectors only. Vectors are content-addressed per application
 (`models.Embedding`), so nothing is paid for twice and one application never uses
 another's. A failed question embedding answers by words and logs `embedding_unavailable`;
-a failed indexing step warns on the version and keeps the relationships. Search is
-in-process numpy over unit float32 - pgvector was deliberately left out until a library
-outgrows memory, so the production database did not change.
+a failed indexing step warns on the version and keeps the relationships.
+
+**Where pgvector is installed, vectors are searched by its index** (`vector_index.py`,
+`vector_search = "auto"`, the default; `"memory"` never uses it). It used to be in-process
+numpy only, deliberately, until a library outgrew memory; that was traded for a real index,
+with the fallback kept exact. `ensure` - DDL, so the owner's, in `apply_migrations` on every
+deploy (concurrently) and `manage.py vector_index` - creates the extension, an `embedding
+vector` column Django does not know (like `search_vector`) and one partial HNSW index per
+vector size (`vector_ip_ops` on `embedding::vector(N)` where `dimensions = N`; HNSW stops at
+2,000), rebuilding one a failed concurrent build left invalid; with no pgvector it says so and
+makes nothing. New rows are copied into the column as they are stored (`copy_to_index`, never
+failing the store) and older ones by the maintenance lane (`fill_step`). A search asks the
+index only when it can answer what memory would: PostgreSQL, the switch on, an index for that
+size, and **no row of that application, model and kind left uncopied** - else the matrix
+answers, so nothing stored is missed. It runs on the request's connection, under row
+security; pgvector 0.8+ scans the index iteratively so a small application among large ones
+still gets its own rows. Relationships are asked for `RELATION_OVERSAMPLE` times as many and
+narrowed to the version answering. `test_vector_index` holds the index's top ten to the exact
+search's. The compose files build `deploy/postgres/Dockerfile` - `postgres:16-alpine` with
+pgvector added, the same base so an existing data directory's collation is untouched - and CI
+runs `pgvector/pgvector:pg16`. `graph_scale`'s vector limit is `MAX_VECTORS` in memory and
+`MAX_INDEXED_VECTORS` once indexed.
 
 **A monthly AI budget is checked before every paid call** (`budget.py`, `AIBudget`, owner
 sets it in AI settings; no row means no cap). The three choke points are `ai.invoke_ai`,
@@ -2149,15 +2169,36 @@ it is used. `test_redis_streams` runs against fakeredis and again against a real
 when `DIGITAL_BRAIN_TEST_REDIS` names one, which CI's PostgreSQL job does and requires.
 With it, and the migration job below, the web container can be more than one replica.
 
-**Source-system permissions on answers** (`permissions.py`, connector "Enforce source
+**Source-system permissions, on answers and on every screen** (`permissions.py`, connector "Enforce source
 permissions", Jira only). Each record from an enforcing connector carries the platform
 users Jira lets browse it (`access_principals`); every answer path filters by the asker
 with `permissions.permitted`, and **fails closed**: unchecked records, members with no
 matched account, and callers with no user see nothing restricted. Members are matched by
 email (`ExternalIdentity`) or set by `manage.py link_identity`. The benchmark measures as
-`EVERYONE` because it answers nobody. The Sources list and graph explorer still show
-titles to members - this governs answers. ServiceNow and SharePoint are not supported:
-both need delegated per-user access.
+`EVERYONE` because it answers nobody. **It is a confidentiality boundary, not only an
+answer filter**: what a person reads is filtered too, through one queryset method,
+`KnowledgeEntry.objects.visible_to(user)` (the same rule as `permitted`; jsonb `@>` on
+PostgreSQL, a pass over listed rows on SQLite) - Tickets, Documents, Automations, a source's
+page and rules mark (404), the graph's canvas, Map, export, themes and health
+(`graphs.for_viewer`, on a copy: a prepared revision is shared), Check sources
+(`source_map.for_person`, uncached when something is hidden), code-to-requirement links
+(`code_knowledge.references(revision, viewer)`), a review's findings, Code Factory's runs and
+plans about a ticket the person may not open (`code_factory.hidden_tickets`, 404 and left out
+of lists and Attention), a plan item's citations and Learned candidates. A page everyone shares
+(code documentation, a run's picture, a stored benchmark or release report) reads as
+`viewer=None`. Counts are still shown. A new screen that lists or opens a record reads through
+`visible_to`; `documentation/engineering/source-permissions-matrix.md` lists every surface and
+its test. Chat history is not filtered: it is the asker's own, and was permitted when written.
+ServiceNow and SharePoint are not supported:
+both need delegated per-user access. **A check is believed for `EXPIRES_HOURS` (three
+days), then closes the record to everyone**, owners included: the stored list used to
+stand until a sync replaced it, so failing imports left a revoked member reading issues
+indefinitely. A list with no `access_checked_at` is never believed, so a fixture that sets
+a list sets the date too, and a query narrowed with `only()` names `permissions.FIELDS`.
+A sync checks never-checked issues first (stated: PostgreSQL sorts NULL last), and always
+at least one issue, so more members than `MAX_CHECKS` still progress. `permissions.backlog`
+(due, hidden, overdue, unmatched - counts only) is shown under the connector, as an
+Attention item once overdue, and as a line of `queue_status`.
 
 **The operations layer is the one exception, and it is deliberate.** The operations layer
 (incidents, changes and what connects them) is live, not publish-gated: it is rebuilt by rules

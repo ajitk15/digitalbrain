@@ -555,7 +555,7 @@ def requirements(review, user):
     }
     rows, seen = [], set()
     if ids:
-        found, _ = links(revision, review.snapshot, file_ids=ids)
+        found, _ = links(revision, review.snapshot, file_ids=ids, viewer=user)
         for link in found:
             key = (link["entry_id"], link["source_line"], link["path"])
             if key in seen:
@@ -571,7 +571,7 @@ def requirements(review, user):
             })
     named = {item["identifier"] for item in (review.summary or {}).get("named", [])}
     if named:
-        for _, entry, line, quote_text in references(revision):
+        for _, entry, line, quote_text in references(revision, user):
             matched = identifiers(quote_text) & named
             key = (str(entry.pk), line, "")
             if not matched or key in seen:
@@ -781,8 +781,13 @@ def kind_of(source):
     return "knowledge"
 
 
-def live_texts(review, citations):
-    """{evidence id: the text a quote must be in now} - never the excerpt alone."""
+def live_texts(review, citations, viewer=None):
+    """{evidence id: the text a quote must be in now} - never the excerpt alone.
+
+    With a `viewer`, a knowledge source they may not see has no text, so a
+    finding quoting it is not shown to them (`visible_to`). Judging an answer
+    passes none: whoever pressed the button was shown what it quotes.
+    """
     texts = {}
     files = {row.path: row for row in review.files.all()}
     code_ids, knowledge_ids = [], []
@@ -799,9 +804,12 @@ def live_texts(review, citations):
     for code in CodeFile.objects.filter(snapshot=review.snapshot, pk__in=code_ids):
         if digest_of(code.content) == code.digest:
             texts[f"code:{code.pk}"] = code.content
-    for entry in KnowledgeEntry.objects.answerable().filter(
+    entries = KnowledgeEntry.objects.answerable().filter(
         application_id=review.application_id, pk__in=knowledge_ids
-    ).exclude(derived()):
+    ).exclude(derived())
+    if viewer is not None:
+        entries = entries.visible_to(viewer)
+    for entry in entries:
         texts[str(entry.pk)] = entry.content
     return texts
 
@@ -1020,8 +1028,9 @@ def run_ai(review):
     return True
 
 
-def checked_findings(review):
-    """The stored findings whose quotes are all still in their live text."""
+def checked_findings(review, viewer=None):
+    """The stored findings whose quotes are all still in their live text - and,
+    given a `viewer`, in sources they may see."""
     result = review.ai_result or {}
     findings = result.get("findings") or []
     if not findings:
@@ -1029,7 +1038,7 @@ def checked_findings(review):
     citations = [
         {"id": quote_item["source"]} for finding in findings for quote_item in finding["quotes"]
     ]
-    texts = live_texts(review, citations)
+    texts = live_texts(review, citations, viewer)
     kept, gone = [], 0
     for finding in findings:
         if all(q["text"] in texts.get(q["source"], "") for q in finding["quotes"]):
@@ -1204,7 +1213,7 @@ def code_review(request, pk, review_id):
         else:
             messages.success(request, "AI review queued.")
         return redirect("code-review", pk=pk, review_id=review.pk)
-    findings, gone = checked_findings(review)
+    findings, gone = checked_findings(review, request.user)
     revision, passages = (
         requirements(review, request.user) if review.status == "ready" else (None, [])
     )

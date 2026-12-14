@@ -60,7 +60,7 @@ ACME                          organization
 | Runbooks, postmortem, service levels | `documentation/demo/carepathops-runbooks` | CarePathOps |
 | The service itself | https://github.com/ajitk15/carepath | CarePathDev |
 | Tickets | https://ajitk15.atlassian.net · project KAN | CarePathDev |
-| Incidents and changes | https://dev401026.service-now.com · service CAREPATH_OPS | CarePathOps |
+| Incidents and changes | https://dev498411.service-now.com · service CAREPATH_OPS | CarePathOps |
 
 **The short way:** `start-all.cmd -Demo` does the steps below, including the
 connectors and CarePathOps' automations - all but CareBridge and the labelled triage
@@ -256,7 +256,7 @@ Its onboarding is ServiceOps' own:
 
    | Field | Incidents | Changes |
    | --- | --- | --- |
-   | Instance URL | `https://dev401026.service-now.com` | same |
+   | Instance URL | `https://dev498411.service-now.com` | same |
    | User name | `digibrain` | same |
    | Table | `incident` | `change_request` |
    | Encoded query | *blank* | `business_service.name=CAREPATH_OPS^ORDERBYDESCsys_updated_on` |

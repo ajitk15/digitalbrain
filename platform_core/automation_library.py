@@ -75,8 +75,9 @@ DEFAULT_SORT = "title"
 
 def library(app, request):
     """Everything the Automations page shows: the filtered page and its toolbar."""
+    # Only what the source system lets this person open (`visible_to`).
     entries = list(
-        automation_entries(app).order_by("title", "pk").only(
+        automation_entries(app).visible_to(request.user).order_by("title", "pk").only(
             "pk", "title", "content", "source", "created_at", "digest", "sensitivity",
             "personal_data", "personal_marked", "masked", "application_id",
         )

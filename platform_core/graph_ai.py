@@ -35,6 +35,12 @@ MAX_WINDOWS = 8
 #: crossed it was cut short, then paid for again by the next run.
 RELATIONSHIPS_PER_SOURCE = 12
 MAX_RELATIONSHIPS = MAX_EXTRACTION_SOURCES * RELATIONSHIPS_PER_SOURCE
+#: Calls a run that reads every passage again (`enrich_graph`'s `answered_by`)
+#: makes at most. A person asked for the whole library under one model and was
+#: shown how many passages that is, and comparing two models reads best as one
+#: version each - not four drafts, each half one model and half the other. Every
+#: call still passes the gateway and the budget; a larger library is continued.
+READ_AGAIN_CALLS = 100
 #: `DocumentAIResult.task` for one window's extraction.
 EXTRACTION_TASK = "extract"
 #: Longest supporting quote per relationship, in the prompt AND in verification.
@@ -398,17 +404,23 @@ class Asked:
     capped: bool = False
 
 
-def _ask(app_id, config, unanswered, cached, proposals, legacy, domain, should_stop):
+def _ask(
+    app_id, config, unanswered, cached, proposals, legacy, domain, should_stop, limit=None,
+):
     """Ask the model about each window with no cached answer, caching each as it arrives.
 
     Adds what it hears to `proposals` and `cached` in place. `config` None asks
-    nothing. Stops at the run's call limit, at a budget or other refusal once
-    something is kept, or when a person stopped the run (`GenerationStopped`).
+    nothing. Stops at the run's call limit - `limit` calls and proportionate
+    proposals, else `MAX_EXTRACTION_SOURCES` and `MAX_RELATIONSHIPS` - at a budget
+    or other refusal once something is kept, or when a person stopped the run
+    (`GenerationStopped`).
     """
     from .budget import BudgetExceeded
     from .models import DocumentAIResult
 
     run = Asked()
+    calls_at_most = limit or MAX_EXTRACTION_SOURCES
+    proposals_at_most = limit * RELATIONSHIPS_PER_SOURCE if limit else MAX_RELATIONSHIPS
     for entry, key, text in unanswered if config is not None else []:
         if key in cached:
             # The same text in another source, answered earlier in this run.
@@ -419,8 +431,8 @@ def _ask(app_id, config, unanswered, cached, proposals, legacy, domain, should_s
         if should_stop is not None and should_stop():
             raise GenerationStopped
         if (
-            run.calls + len(run.unusable) >= MAX_EXTRACTION_SOURCES
-            or run.fresh >= MAX_RELATIONSHIPS
+            run.calls + len(run.unusable) >= calls_at_most
+            or run.fresh >= proposals_at_most
         ):
             # The run's own limit, not a refusal: `graphs.continue_extraction`
             # arms the next run for what is left.
@@ -592,7 +604,7 @@ class GenerationStopped(Exception):
     """A person stopped the run (`graphs.stop_generation`) between two model calls."""
 
 
-def enrich_graph(app_id, config, entries, data, quality, should_stop=None):
+def enrich_graph(app_id, config, entries, data, quality, should_stop=None, answered_by=None):
     """Typed, quote-checked AI relationships on top of the structural graph.
 
     Every answer is cached per window as soon as it arrives (`DocumentAIResult`,
@@ -610,6 +622,16 @@ def enrich_graph(app_id, config, entries, data, quality, should_stop=None):
     The application's ontology (`ontology.for_application`) writes the prompt,
     judges every proposal and keys the cache: answers given under another pack
     are never carried into this one.
+
+    `answered_by` names a model to read every passage again with
+    (`KnowledgeGraph.read_again_model`): the cache is keyed by what was read,
+    not by who read it, so a run with a second model would otherwise reuse the
+    first model's answers and call nothing. A cached answer counts only when
+    that model gave it; every other passage is asked again, up to
+    `READ_AGAIN_CALLS`, and each new answer replaces the old one in the cache, so
+    later rebuilds carry the new model's answers forward. A passage the run did
+    not reach keeps its old answer in this version, and the version says how
+    many did.
     """
     if config is not None and not config.configured_by_id:
         raise ValidationError("Save graph generation settings as an application owner first.")
@@ -619,10 +641,20 @@ def enrich_graph(app_id, config, entries, data, quality, should_stop=None):
         pieces, unread = windows(entry.content)
         planned.append((entry, [(window_key(entry.title, text), text) for text in pieces], unread))
     cached = cached_answers(app_id, {key for _, items, _ in planned for key, _ in items}, domain)
-    # Sources extracted before the cache existed, read whole in one window.
+    # Read again: another model's answer is to be replaced, not reused.
+    replaced = {}
+    if answered_by:
+        replaced = {
+            key: answer for key, answer in cached.items() if answer[0].get("model") != answered_by
+        }
+        cached = {key: answer for key, answer in cached.items() if key not in replaced}
+    # Sources extracted before the cache existed, read whole in one window. Their
+    # model is not recorded per answer, so a read-again reads them too.
     legacy_edges, legacy_nodes, legacy = reusable(
         app_id,
-        [
+        []
+        if answered_by
+        else [
             entry
             for entry, items, _ in planned
             if len(items) == 1 and items[0][0] not in cached
@@ -653,10 +685,24 @@ def enrich_graph(app_id, config, entries, data, quality, should_stop=None):
         for key, text in items
         if key not in cached
     ]
-    run = _ask(app_id, config, unanswered, cached, proposals, legacy, domain, should_stop)
+    run = _ask(
+        app_id, config, unanswered, cached, proposals, legacy, domain, should_stop,
+        limit=READ_AGAIN_CALLS if answered_by else None,
+    )
     calls, asked, stopped, unusable, capped = (
         run.calls, run.asked, run.stopped, run.unusable, run.capped
     )
+    # Passages a read-again did not reach keep the answer they had, so the
+    # version is never thinner for being part-way; they still count as unread.
+    kept_back = {key: answer for key, answer in replaced.items() if key not in cached}
+    for entry, items, _ in planned:
+        for key, _ in items:
+            if key in kept_back:
+                result, created = kept_back[key]
+                used.append((created, result))
+                proposals.extend(
+                    (item, True, str(entry.pk)) for item in restated(result, str(entry.pk))
+                )
     if unusable and not calls and not proposals and not legacy and not used:
         # Every reply was unreadable: a failed run, as one that raised, never a
         # version that quietly reads as AI-enriched.
@@ -729,7 +775,9 @@ def enrich_graph(app_id, config, entries, data, quality, should_stop=None):
     )
     quality["result"] = "AI review recommended"
     quality["warnings"].append(
-        f"An AI run makes at most {MAX_EXTRACTION_SOURCES} model calls, each reading up to "
+        f"An AI run makes at most "
+        f"{READ_AGAIN_CALLS if answered_by else MAX_EXTRACTION_SOURCES} model calls, "
+        f"each reading up to "
         f"{MAX_SOURCE_CHARACTERS:,} characters ({MAX_WINDOWS} at most from one source), "
         f"with quotes up to {MAX_QUOTE_CHARACTERS} characters. "
         "Quotes are verified; relationship meaning still needs human review."
@@ -739,7 +787,17 @@ def enrich_graph(app_id, config, entries, data, quality, should_stop=None):
             "No model was called for this version: its AI relationships are the ones already "
             "extracted from text that has not changed."
         )
-    if quality["unread_windows"]:
+    if answered_by:
+        left = len({key for key in windowed if key not in cached})
+        quality["read_again"] = {"model": answered_by, "passages": len(windowed), "left": left}
+        quality["warnings"].append(
+            f"Every passage was read again by {answered_by}."
+            if not left
+            else f"{len(windowed) - left} of {len(windowed)} passages are read again by "
+            f"{answered_by} so far; the other {left} keep the answers an earlier model gave"
+            + (", and the next run continues." if capped else ".")
+        )
+    elif quality["unread_windows"]:
         read = quality["windows"] - quality["unread_windows"]
         quality["warnings"].append(
             f"{read} of {quality['windows']} passages are read under the {domain.label} "
@@ -1085,7 +1143,7 @@ class InMemory:
         self.order = []
 
     def ranked(self, question):
-        from .embeddings import fuse, nearest, relation_matrix
+        from .embeddings import fuse, indexed_relations, nearest, relation_matrix
         from .ranking import query_terms
 
         # Relationships holding more of the question's words first, then BM25: a
@@ -1099,8 +1157,11 @@ class InMemory:
             # Hybrid starting points: the relationships nearest the question in
             # meaning, fused with the word ranking. They are candidates like any
             # other - verified below or not cited at all.
-            positions, matrix = relation_matrix(self.app_id, self.model, self.ready)
-            order = fuse(order, [positions[row] for row in nearest(matrix, self.vector)])
+            found = indexed_relations(self.app_id, self.model, self.ready, self.vector)
+            if found is None:
+                positions, matrix = relation_matrix(self.app_id, self.model, self.ready)
+                found = [positions[row] for row in nearest(matrix, self.vector)]
+            order = fuse(order, found)
         self.order = order
         return [self.ready.candidates[position] for position in order]
 

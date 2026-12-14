@@ -75,6 +75,17 @@ class Config:
     model = "claude-sonnet-5"
 
 
+def credential(request):
+    """The one credential a request carries, whichever header the SDK uses."""
+    sent = []
+    if "x-api-key" in request.headers:
+        sent.append(request.headers["x-api-key"])
+    if "authorization" in request.headers:
+        sent.append(request.headers["authorization"].removeprefix("Bearer "))
+    assert len(sent) == 1, sent
+    return sent[0]
+
+
 class MessagesAdapterTests(SimpleTestCase):
     def call(self, transport, **options):
         with patch.object(claude_messages, "_http_client", transport.client):
@@ -93,8 +104,10 @@ class MessagesAdapterTests(SimpleTestCase):
         self.assertEqual(len(transport.requests), 1)
         request = transport.requests[0]
         self.assertEqual(str(request.url), "https://api.anthropic.com/v1/messages")
-        self.assertEqual(request.headers["x-api-key"], KEY)
-        self.assertNotIn("authorization", request.headers)
+        # The application's key and nothing else: anthropic 2 sends it as a bearer
+        # token (1.x sent x-api-key). Neither the operator's key nor their token
+        # from the environment may travel, under either header.
+        self.assertEqual(credential(request), KEY)
         self.assertNotIn("x-leak", request.headers)
         body = json.loads(request.content)
         self.assertEqual(body["model"], "claude-sonnet-5")

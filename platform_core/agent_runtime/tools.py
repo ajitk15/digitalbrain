@@ -492,6 +492,7 @@ def verify_citations(app_id, candidates, viewer=None):
     Generalizes the check graph enrichment already applies to extracted quotes.
     """
     from ..models import KnowledgeEntry
+    from ..permissions import FIELDS as permission_fields
     from ..permissions import permitted
 
     if not candidates:
@@ -515,7 +516,7 @@ def verify_citations(app_id, candidates, viewer=None):
         str(entry.pk): entry
         for entry in KnowledgeEntry.objects.filter(
             application_id=app_id, pk__in=ids
-        ).answerable().only("id", "title", "content", "digest", "access_principals")
+        ).answerable().only("id", "title", "content", "digest", *permission_fields)
         if permitted(entry, viewer)
     }
     verified = []

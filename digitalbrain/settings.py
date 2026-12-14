@@ -141,6 +141,9 @@ SHARED_STREAMS = bool(CONFIG.get("shared_streams", False))
 #: passages for an application only while every active source has current ones
 #: (`chunks.complete`), and sources otherwise.
 RETRIEVAL_CANDIDATES = CONFIG.get("retrieval_candidates", "auto")
+#: "auto" searches embeddings by pgvector's index where it is installed and
+#: holds them all (`vector_index`), else in memory; "memory" never uses it.
+VECTOR_SEARCH = CONFIG.get("vector_search", "auto")
 #: Where graph answers find their candidates: the published version's rows
 #: (`graph_store.RowsGraph`, the default since the scorecard held them to
 #: identical citations), or its JSON prepared in memory. A version not yet

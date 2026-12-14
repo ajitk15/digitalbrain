@@ -124,7 +124,13 @@ def items(user, apps):
         .select_related("plan")
         .order_by("-created_at")
     )
+    # A run names its ticket: not one this person may not open (`hidden_tickets`).
+    from .code_factory import hidden_tickets
+
+    hidden = hidden_tickets(factory_apps, user)
     for run in runs:
+        if (run.application_id, run.ticket_url) in hidden:
+            continue
         app = by_id[run.application_id]
         grant = grants[app.pk]
         url = reverse("run-detail", args=[app.pk, run.pk])
@@ -193,6 +199,33 @@ def items(user, apps):
                     f"{connector.name} import failed",
                     reverse("connectors", args=[app.pk]),
                     "plug",
+                    "See why",
+                    tone="problem",
+                    kind="failure",
+                )
+            )
+
+    # Records an enforcing connector has not checked for `EXPIRES_HOURS`: closed
+    # to every answer, owners' included, until an import checks them again. Only
+    # what has waited that long - a record imported a minute ago is closed too,
+    # correctly, and is no news (`permissions.backlog`).
+    from .permissions import SUPPORTED, backlog
+
+    for connector in Connector.objects.filter(
+        application__in=owned, enabled=True, enforce_permissions=True, kind__in=SUPPORTED
+    ).order_by("name"):
+        app = by_id[connector.application_id]
+        if not feature_enabled("connectors", app):
+            continue
+        overdue = backlog(connector, app)["overdue"]
+        if overdue:
+            found.append(
+                Item(
+                    app,
+                    f"{connector.name}: {overdue} record{'' if overdue == 1 else 's'}"
+                    " hidden from answers, permission check overdue",
+                    reverse("connectors", args=[app.pk]),
+                    "lock",
                     "See why",
                     tone="problem",
                     kind="failure",

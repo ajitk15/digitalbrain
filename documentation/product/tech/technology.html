@@ -16,7 +16,7 @@
 <figure class="figure">
   <div class="fig-title">The stack, bottom to top</div>
   <svg viewBox="0 0 940 330" role="img" aria-labelledby="stk-t">
-    <title id="stk-t">Infrastructure at the bottom: Docker, PostgreSQL, Redis, ClamAV, S3. Runtime: Python 3.12, waitress or uvicorn. Framework: Django 5.2 with axes, Argon2, WhiteNoise. Content: MarkItDown, pypdf, pypdfium2, Tesseract, Graphify. AI: Claude Agent SDK, Anthropic SDK, OpenAI Agents SDK, numpy. Operations: OpenTelemetry, Prometheus. Quality: Playwright, ruff, the scorecard.</title>
+    <title id="stk-t">Infrastructure at the bottom: Docker, PostgreSQL, Redis, ClamAV, S3. Runtime: Python 3.12, waitress or uvicorn. Framework: Django 6.1 with axes, Argon2, WhiteNoise. Content: MarkItDown, pypdf, pypdfium2, Tesseract, Graphify. AI: Claude Agent SDK, Anthropic SDK, OpenAI Agents SDK, numpy. Operations: OpenTelemetry, Prometheus. Quality: Playwright, ruff, the scorecard.</title>
     <rect x="10" y="270" width="920" height="50" rx="10" class="box"/>
     <text x="28" y="300" class="t-zone">Infrastructure</text>
     <text x="180" y="300" class="t-sm">Docker + Compose · PostgreSQL 16 · Redis 7.4 · ClamAV 1.4 · S3 · tini · Coolify proxy</text>
@@ -25,7 +25,7 @@
     <text x="180" y="242" class="t-sm">Python 3.12 · uv (locked) · waitress (WSGI) · uvicorn + a2wsgi (ASGI) · psycopg 3 · redis-py · boto3</text>
     <rect x="10" y="154" width="920" height="50" rx="10" class="box-blue"/>
     <text x="28" y="184" class="t-zone">Framework</text>
-    <text x="180" y="184" class="t-sm">Django 5.2 · django-axes · argon2-cffi · WhiteNoise · cryptography (Fernet) · PyJWT · Pillow</text>
+    <text x="180" y="184" class="t-sm">Django 6.1 · django-axes · argon2-cffi · WhiteNoise · cryptography (Fernet) · PyJWT · Pillow</text>
     <rect x="10" y="96" width="450" height="50" rx="10" class="box-teal"/>
     <text x="28" y="126" class="t-zone">Content</text>
     <text x="120" y="126" class="t-sm">MarkItDown · pypdf · pypdfium2 · Tesseract · defusedxml</text>
@@ -49,7 +49,7 @@
 <div class="table-wrap"><table>
   <tr><th style="width:18%">Technology</th><th style="width:30%">Used for</th><th>Why</th></tr>
   <tr><td><b>Python 3.12</b></td><td>The whole platform</td><td>Both AI SDKs, MarkItDown, Graphify and Tree-sitter are Python-first; one language means one process can index, convert, rank and answer. <code>requires-python</code> allows up to 3.14.</td></tr>
-  <tr><td><b>Django 5.2</b></td><td>Pages, forms, ORM, migrations, sessions, CSRF, authentication</td><td>Server-rendered HTML with real forms is what makes <b>progressive enhancement</b> a contract: every control works with JavaScript off. Django's security middleware (HSTS, SSL redirect, CSRF, clickjacking) and migration system are mature; the expand-then-contract migration rule is enforced by a test.</td></tr>
+  <tr><td><b>Django 6.1</b></td><td>Pages, forms, ORM, migrations, sessions, CSRF, authentication</td><td>Server-rendered HTML with real forms is what makes <b>progressive enhancement</b> a contract: every control works with JavaScript off. Django's security middleware (HSTS, SSL redirect, CSRF, clickjacking) and migration system are mature; the expand-then-contract migration rule is enforced by a test.</td></tr>
   <tr><td><b>No JavaScript build step</b></td><td><code>static/*.js</code>, plain scripts</td><td>A strict CSP (<code>script-src 'self'</code>, no <code>unsafe-inline</code>) is easier to keep when scripts are files served as-is. Browser tests in Playwright run them for real.</td></tr>
   <tr><td><b>waitress</b></td><td>The WSGI server where there is no Redis</td><td>Pure Python, runs on Windows and Linux alike, clears forwarded headers the proxy did not set. Without Redis a process can only follow its own answers, so there is nothing to gain from an event loop.</td></tr>
   <tr><td><b>uvicorn + a2wsgi</b></td><td>The default wherever <code>[redis]</code> is set</td><td>Each open answer stream under waitress held a request thread, so a process followed 12 readers at most. Under uvicorn a reader holds no thread: measured, 100 concurrent readers all received. <code>a2wsgi</code> keeps every non-stream request on the same WSGI app, so views, middleware and the CSP are unchanged. The router itself does the edge work uvicorn does not: trusted-proxy headers, 413 over the body limit, 411 with no length.</td></tr>
@@ -61,7 +61,7 @@
   <tr><th style="width:18%">Technology</th><th style="width:30%">Used for</th><th>Why</th></tr>
   <tr><td><b>PostgreSQL 16</b></td><td>The record: every row the platform keeps</td><td>Five features the platform depends on exist only here: <b>row-level security</b> (the second layer of tenant isolation), <b>advisory locks</b> (one maintenance holder, one migrator), <b><code>FOR UPDATE SKIP LOCKED</code></b> (job claims), <b>stored generated tsvector columns with GIN</b> (keyword search: 51 ms → 10 ms when the expression indexes became stored columns) and <b>declarative partitioning</b> (the audit table, by month). <code>verify-full</code> TLS and SCRAM throughout.</td></tr>
   <tr><td><b>SQLite</b></td><td>Local development without services; the throwaway database the scorecard can use</td><td>Zero setup. The code says plainly what it loses: no row security (the code's scoping is the only layer), no advisory locks (never run a separate worker beside a server that runs its own lanes), substring search instead of full text.</td></tr>
-  <tr><td><b>psycopg 3</b></td><td>PostgreSQL driver</td><td>Current driver for Django 5.2, binary wheels.</td></tr>
+  <tr><td><b>psycopg 3</b></td><td>PostgreSQL driver</td><td>Current driver for Django 6.1, binary wheels.</td></tr>
   <tr><td><b>Redis 7.4</b></td><td>Each answer's events as a stream; Stop; the per-token API rate limit</td><td>Lets an answer outlive its HTTP connection and lets more than one web replica serve the same answer. It holds copies in transit, never a record - so no volume, no persistence, <code>noeviction</code>, TLS and a password file.</td></tr>
   <tr><td><b>S3 (boto3)</b></td><td>Uploaded original files, when <code>[originals] store = "s3"</code></td><td>Originals are the bulkiest data and do not belong on a container volume. Every botocore default an environment variable could change - credentials, profile, endpoint, proxies, CA bundle - is stated explicitly, and a test plants each one to prove it is ignored.</td></tr>
   <tr><td><b>numpy</b></td><td>Vector search over embeddings, in process</td><td>Unit float32 vectors and a dot product are enough at this scale. <b>Rejected: pgvector</b> - deliberately left out until a library outgrows memory, so the production database did not change.</td></tr>

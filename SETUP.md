@@ -140,7 +140,7 @@ Copy anything you want to keep first (for example `.runtime\local.sqlite3` and
 | The code and git history | the project folder | delete the folder after uninstalling |
 | Connector credentials (Jira, GitHub, ServiceNow...) | `C:\DigitalBrain\secrets` (`connector_secret_directory`) | delete the folder; a reinstall then needs them again |
 | Downloaded packages | `.runtime\uv-cache` | delete it; a reinstall downloads them again |
-| Docker images | `postgres:16-alpine`, `redis:7.4-alpine`, `clamav/clamav:1.4`, `alpine:3.20` | `docker image rm postgres:16-alpine redis:7.4-alpine clamav/clamav:1.4 alpine:3.20` |
+| Docker images | `digital-brain-postgres:16-pgvector` (built from `postgres:16-alpine`), `redis:7.4-alpine`, `clamav/clamav:1.4`, `alpine:3.20` | `docker image rm digital-brain-postgres:16-pgvector postgres:16-alpine redis:7.4-alpine clamav/clamav:1.4 alpine:3.20` |
 | `uv` and the Python 3.12 it downloaded | installed for your user by setup | `uv python uninstall 3.12`, then `winget uninstall --id astral-sh.uv -e` |
 | Your Claude Code login | `~\.claude` | not this project's - leave it |
 

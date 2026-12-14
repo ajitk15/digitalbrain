@@ -28,7 +28,7 @@ from platform_core.models import (
 from platform_core.workbench import add_knowledge
 
 from . import test_documents
-from .test_claude_messages import KEY, Transport, sse
+from .test_claude_messages import KEY, Transport, credential, sse
 
 
 def turn(number, text="", tool=None, stop=None, cache=None):
@@ -134,7 +134,7 @@ class MessagesRuntimeTests(TestCase):
         self.assertEqual((reply["type"], reply["tool_use_id"]), ("tool_result", "toolu_01"))
         self.assertIn("Refund policy", reply["content"])
         for request in transport.requests:
-            self.assertEqual(request.headers["x-api-key"], KEY)
+            self.assertEqual(credential(request), KEY)
             self.assertNotIn("x-leak", request.headers)
         self.assertEqual(
             sorted(AIUsage.objects.values_list("request_id", flat=True)), ["msg_01", "msg_02"]

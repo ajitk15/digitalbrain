@@ -287,6 +287,14 @@ class OnboardingScreenTests(TestCase):
         # And it points at one thing rather than leaving eight to choose from.
         self.assertContains(response, "Knowledge published")
 
+    def test_the_welcome_does_not_say_nothing_beside_a_count_of_something(self):
+        """The Code Factory switch counts as done, so "Nothing is configured yet"
+        beside "1 of 9 done" contradicted itself. The words follow the count."""
+        response = self.client.get(reverse("onboarding", args=[self.app.pk]))
+        self.assertGreater(response.context["done"], 0)
+        self.assertNotContains(response, "Nothing is configured yet")
+        self.assertContains(response, "Only the features you chose are switched on so far")
+
     def test_the_welcome_gives_way_once_anything_is_configured(self):
         self.index("acme/widgets")
         response = self.client.get(reverse("onboarding", args=[self.app.pk]))

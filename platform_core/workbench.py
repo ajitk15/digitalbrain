@@ -250,7 +250,14 @@ def retrieve(app, question, user=None, limit=5, candidates=None):
     from django.conf import settings
 
     from .embeddings import digest as text_digest
-    from .embeddings import fuse, nearest, passage_matrix, passage_text, question_vector
+    from .embeddings import (
+        fuse,
+        indexed_passages,
+        nearest,
+        passage_matrix,
+        passage_text,
+        question_vector,
+    )
     from .permissions import only_permitted, permitted
     from .ranking import BM25, query_terms, spread
 
@@ -282,8 +289,10 @@ def retrieve(app, question, user=None, limit=5, candidates=None):
                 counts.append(split[offset // PASSAGE_STEP])
     by_meaning = []
     if vector is not None:
-        rows, matrix = passage_matrix(app.pk, model)
-        hits = [rows[row] for row in nearest(matrix, vector)]
+        hits = indexed_passages(app.pk, model, vector)
+        if hits is None:
+            rows, matrix = passage_matrix(app.pk, model)
+            hits = [rows[row] for row in nearest(matrix, vector)]
         live = {
             entry.pk: entry
             for entry in KnowledgeEntry.objects.filter(
@@ -369,6 +378,7 @@ def conversation_context(conversation, app, user, before=None):
             role="user", sequence__in=[answer.sequence - 1 for answer in answers]
         )
     }
+    from .permissions import FIELDS as permission_fields
     from .permissions import permitted
 
     # Never resend excerpts/answers backed by a removed or changed source. Look up
@@ -379,7 +389,7 @@ def conversation_context(conversation, app, user, before=None):
             str(e.pk): e.digest
             for e in KnowledgeEntry.objects.filter(
                 application=app, pk__in=[c for c in cited if c]
-            ).answerable().only("id", "digest", "access_principals")
+            ).answerable().only("id", "digest", *permission_fields)
             # Nor anything its source system no longer lets this person open.
             if permitted(e, user)
         }

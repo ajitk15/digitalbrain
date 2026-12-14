@@ -80,6 +80,7 @@ def load_config():
         "shared_streams",
         "retrieval_candidates",
         "graph_candidates",
+        "vector_search",
         "ai_gateway",
         "redis",
         "originals",
@@ -127,6 +128,8 @@ def load_config():
         raise ImproperlyConfigured('retrieval_candidates must be "auto", "sources" or "chunks".')
     if config.get("graph_candidates", "rows") not in {"memory", "rows"}:
         raise ImproperlyConfigured('graph_candidates must be "memory" or "rows".')
+    if config.get("vector_search", "auto") not in {"auto", "memory"}:
+        raise ImproperlyConfigured('vector_search must be "auto" or "memory".')
     gateway = config.get("ai_gateway", {})
     if not isinstance(gateway, dict) or set(gateway) - set(AI_GATEWAY_DEFAULTS):
         raise ImproperlyConfigured(

@@ -169,8 +169,12 @@ def describe(entry, fields, connectors):
 def library(app, grant, request):
     """Everything the Tickets page shows: the filtered page of tickets and its toolbar."""
     connectors = ticket_connectors(app)
+    # Only what Jira lets this person open, where the connector enforces it
+    # (`visible_to`): every member used to see every imported issue here.
     entries = list(
-        ticket_entries(app, connectors).order_by("-created_at", "-pk").only(
+        ticket_entries(app, connectors).visible_to(request.user).order_by(
+            "-created_at", "-pk"
+        ).only(
             "pk", "title", "content", "source", "created_at", "digest", "sensitivity",
             "personal_data", "personal_marked", "masked", "application_id",
         )

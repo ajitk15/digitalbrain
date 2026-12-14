@@ -231,6 +231,7 @@ def maintenance_steps():
     from .retention import purge_if_due
     from .sensitivity import rescan_step
     from .slo import read_if_due
+    from .vector_index import fill_step
 
     # Checking a source is maintenance, not intake: it reads one cheap signal,
     # writes a status and touches no document. It shares the lane with the
@@ -254,6 +255,8 @@ def maintenance_steps():
     # minutes, so the Attention count is true without anyone opening the inbox.
     # Scanning sources for personal data that were stored before the scan, or
     # before its rules changed: a batch at a time, catching up like passages.
+    # Copying stored vectors into pgvector's column, where it is installed, the
+    # same way: searches use the memory matrix until an application's are all in.
     return (
         purge_chat_if_due,
         expire_due,
@@ -265,6 +268,7 @@ def maintenance_steps():
         read_if_due,
         backfill_step,
         rescan_step,
+        fill_step,
         record_step,
         slim_step,
         purge_if_due,

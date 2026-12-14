@@ -162,7 +162,9 @@ services:
         echo "certs: generated redis"
 
   postgres:
-    image: postgres:16-alpine
+    # postgres:16-alpine with pgvector added (deploy/postgres/Dockerfile).
+    build: ./deploy/postgres
+    image: digital-brain-postgres:16-pgvector
     restart: unless-stopped
     depends_on:
       postgres-certs:

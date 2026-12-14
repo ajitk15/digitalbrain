@@ -32,7 +32,7 @@ from django.views.decorators.http import require_http_methods
 from .connector_kinds import KINDS, MAX_BODY_CHARACTERS, complete, kind_for
 from .masking import stored_content
 from .models import Application, Connector, KnowledgeEntry
-from .permissions import SUPPORTED, enforce
+from .permissions import EXPIRES_HOURS, SUPPORTED, backlog, enforce
 from .policy import LIVE
 from .services import audit, feature_enabled
 from .workbench import access, add_knowledge
@@ -207,8 +207,8 @@ def sync(user, connector_id, app_id, incremental=False):
             existing.update(active=False)
             entry = add_knowledge(user, app_id, record.title, content, source=record.url)
             if locked.enforce_permissions:
-                # Closed until checked: who could open the last revision, or
-                # nobody, and checked again below.
+                # Closed until checked - with no check date nobody is shown it
+                # (`permissions.expired`) - and checked first below.
                 KnowledgeEntry.objects.filter(pk=entry.pk).update(
                     access_principals=previous if previous is not None else [],
                     access_checked_at=None,
@@ -376,10 +376,13 @@ def connectors(request, pk):
                     "since": (
                         changes_since(row, KINDS[row.kind], now) if row.kind in KINDS else None
                     ),
+                    # Counts and ages only; None where the connector does not enforce.
+                    "permissions": backlog(row, app, now),
                 }
                 for row in rows
             ],
             "kinds": [KINDS[kind] for kind in allowed_kinds(app)],
+            "expires_hours": EXPIRES_HOURS,
         },
     )
 

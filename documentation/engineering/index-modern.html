@@ -519,7 +519,7 @@ change in the same pull request.</p>
 <section id="architecture" data-group="Architecture"><header class="section-head"><span class="kicker">Architecture</span><h1>System architecture</h1></header>
 <p>Audience: product architects, and any developer before their first change.</p>
 <h3 id="architecture--1-shape-of-the-system"><a class="anchor" href="#architecture--1-shape-of-the-system">#</a>1. Shape of the system</h3>
-<p>It is one Django 5.2 application, server-rendered, with no JavaScript build step. It
+<p>It is one Django 6.1 application, server-rendered, with no JavaScript build step. It
 runs as <strong>one Python process</strong> containing the web server&#39;s request threads and seven
 background worker threads. State lives in the database (PostgreSQL in development and in
 production) and in files: uploaded originals and credentials.</p>
@@ -1906,7 +1906,7 @@ plan for new developers.</p>
     MR --&gt; REC[scorecard --record for a release]</pre></figure>
 <h3 id="engineering--stack"><a class="anchor" href="#engineering--stack">#</a>Stack</h3>
 <div class="table-wrap"><table><thead><tr><th>Layer</th><th>Choice</th><th>Why</th></tr></thead><tbody><tr><td>Language</td><td>Python 3.12 (3.12–3.14 supported)</td><td><code>pyproject.toml</code> <code>requires-python</code></td></tr>
-<tr><td>Web framework</td><td>Django 5.2</td><td>Server-rendered; forms work without JavaScript</td></tr>
+<tr><td>Web framework</td><td>Django 6.1</td><td>Server-rendered; forms work without JavaScript</td></tr>
 <tr><td>WSGI server</td><td>waitress 3</td><td>Pure Python, the same on Windows and Linux</td></tr>
 <tr><td>Database</td><td>PostgreSQL 16 in development and production (<code>psycopg</code> 3); SQLite for the first CI job</td><td>Full-text GIN index on PostgreSQL</td></tr>
 <tr><td>Static files</td><td>WhiteNoise, hashed manifest</td><td>No CDN, no external origin (the CSP forbids one)</td></tr>
@@ -2083,7 +2083,7 @@ this project started. The lifecycle scripts refuse production configuration.</p>
 <tr><td>Google Chrome + Playwright</td><td>dev, CI</td><td>Browser tests</td></tr>
 <tr><td>Docker / Docker Compose</td><td>production</td><td>Container deployment</td></tr></tbody></table></div>
 <p>Python dependencies come from <a href="../../pyproject.toml"><code>pyproject.toml</code></a>:</p>
-<div class="table-wrap"><table><thead><tr><th>Package</th><th>Use</th></tr></thead><tbody><tr><td>Django 5.2</td><td>Web framework, ORM, auth, forms</td></tr>
+<div class="table-wrap"><table><thead><tr><th>Package</th><th>Use</th></tr></thead><tbody><tr><td>Django 6.1</td><td>Web framework, ORM, auth, forms</td></tr>
 <tr><td>django-axes</td><td>Login lockout</td></tr>
 <tr><td>argon2-cffi</td><td>Password hashing</td></tr>
 <tr><td>Pillow</td><td>Logo validation and re-encoding</td></tr>

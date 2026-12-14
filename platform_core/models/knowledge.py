@@ -222,6 +222,58 @@ class KnowledgeEntryQuerySet(models.QuerySet):
         """
         return self.filter(active=True).exclude(sensitivity="restricted")
 
+    def visible_to(self, user, now=None):
+        """Sources this person may see on any screen, by the source system's say.
+
+        `permissions.permitted` as a query, so lists page and count correctly: a
+        source no enforcing connector imported (no list) is visible to anyone the
+        application's grants let in; one it did is visible only to a member on its
+        list whose check is younger than `permissions.EXPIRES_HOURS`. No user -
+        a system context building something many people will read - sees only
+        the first kind. Restriction (`sensitivity`) is a different rule: it keeps
+        a source from AI, never from people, and is not read here.
+        """
+        from django.db import connections
+
+        from ..permissions import EVERYONE, expired
+
+        if user is EVERYONE:
+            return self
+        open_to_all = models.Q(access_principals__isnull=True)
+        if user is None:
+            return self.filter(open_to_all)
+        if connections[self.db].vendor == "postgresql":
+            from datetime import timedelta
+
+            from django.utils import timezone
+
+            from ..permissions import EXPIRES_HOURS
+
+            fresh = (now or timezone.now()) - timedelta(hours=EXPIRES_HOURS)
+            return self.filter(
+                open_to_all
+                | models.Q(access_principals__contains=[str(user.pk)], access_checked_at__gt=fresh)
+            )
+        # SQLite cannot ask a JSON list whether it holds a value, so the rows with
+        # a list - only enforcing connectors' - are read and judged here.
+        hidden = [
+            pk
+            for pk, allowed, checked in self.filter(access_principals__isnull=False)
+            .order_by()
+            .values_list("pk", "access_principals", "access_checked_at")
+            if str(user.pk) not in allowed or expired(checked, now)
+        ]
+        return self.exclude(pk__in=hidden) if hidden else self
+
+    def hidden_ids(self, user, now=None):
+        """The ids of these sources this person may not see, as strings."""
+        visible = set(self.visible_to(user, now).values_list("pk", flat=True))
+        return {
+            str(pk)
+            for pk in self.filter(access_principals__isnull=False).values_list("pk", flat=True)
+            if pk not in visible
+        }
+
 
 class KnowledgeEntry(models.Model):
     objects = KnowledgeEntryQuerySet.as_manager()
@@ -440,6 +492,12 @@ class KnowledgeGraph(models.Model):
         on_delete=models.SET_NULL,
         related_name="graph_runs",
     )
+    # "Read every source again with this model" (`graphs.claim_generation`): while
+    # set, a run counts a cached extraction answer only when this model gave it,
+    # asks it for every other passage, and a run that stops at its limit is
+    # continued with it. Cleared once a version has every passage read by it.
+    read_again_provider = models.CharField(max_length=12, blank=True, default="", db_default="")
+    read_again_model = models.CharField(max_length=160, blank=True, default="", db_default="")
     # Progress for a run in flight. `stage` is a short human phrase written at each
     # real transition, never a guess: a provider call is one opaque block, so the
     # page reports the step it is actually in and how long it has been there rather

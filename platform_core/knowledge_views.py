@@ -151,7 +151,11 @@ def mark_personal_data(request, app, grant, entry, action):
 @require_http_methods(["GET", "POST"])
 def knowledge_detail(request, pk, entry_id):
     app, grant = access(request.user, pk, "knowledge")
-    entry = get_object_or_404(KnowledgeEntry, pk=entry_id, application=app, active=True)
+    # A record the source system does not let this person open reads as not
+    # found - the same 404 as an id from another application (`visible_to`).
+    entry = get_object_or_404(
+        KnowledgeEntry.objects.visible_to(request.user), pk=entry_id, application=app, active=True
+    )
     if request.method == "POST":
         access(request.user, pk, "knowledge", write=True)
         action = request.POST.get("action", "archive")

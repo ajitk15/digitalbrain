@@ -726,6 +726,52 @@ def retry_analysis(user, app_id, run_id):
     return run
 
 
+def hidden_tickets(apps, viewer):
+    """{(application id, ticket address)} of imported tickets this person may not open.
+
+    A run copies its ticket's title and key, so a run is hidden wherever its
+    ticket is: on the Code Factory screen, its history, its own pages and
+    Attention. A ticket is judged by its active revision, or its newest when it
+    has none, read through `visible_to` - so a Jira issue someone cannot open is
+    not read off a run about it. One query when no source in these applications
+    has a list, which is every application without an enforcing connector.
+    """
+    from .models import KnowledgeEntry
+
+    apps = list(apps)
+    if not apps:
+        return set()
+    listed = KnowledgeEntry.objects.filter(
+        application__in=apps, access_principals__isnull=False
+    ).exclude(source="")
+    sources = set(listed.values_list("application_id", "source").distinct())
+    if not sources:
+        return set()
+    revisions = KnowledgeEntry.objects.filter(
+        application__in={app_id for app_id, _ in sources},
+        source__in={source for _, source in sources},
+    )
+    hidden = revisions.hidden_ids(viewer)
+    ticket = {}
+    for pk, app_id, source in revisions.order_by("-active", "-created_at").values_list(
+        "pk", "application_id", "source"
+    ):
+        ticket.setdefault((app_id, source), str(pk))
+    return {key for key, pk in ticket.items() if key in sources and pk in hidden}
+
+
+def visible_runs(runs, app, viewer):
+    """`runs` without those whose ticket this person may not open (`hidden_tickets`)."""
+    hidden = [source for _, source in hidden_tickets([app], viewer)]
+    return runs.exclude(ticket_url__in=hidden) if hidden else runs
+
+
+def visible_plans(plans, app, viewer):
+    """`plans` without those whose run's ticket this person may not open."""
+    hidden = [source for _, source in hidden_tickets([app], viewer)]
+    return plans.exclude(runs__ticket_url__in=hidden) if hidden else plans
+
+
 def ticket_choices(app, connector=None, viewer=None):
     """Imported tickets that could be analysed, newest first.
 

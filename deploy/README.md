@@ -131,6 +131,15 @@ signature database (~1 GB) before it starts listening; the healthcheck's start
 period allows for it, and Coolify will not route until it passes. Later deploys
 reuse the volume.
 
+The `postgres` service is **built**, not pulled: `deploy/postgres/Dockerfile` is
+`postgres:16-alpine` with the pgvector extension compiled in, so search embeddings
+get an HNSW index. The base image is unchanged, so an existing `postgres-data`
+volume is read as before. The first deploy after this change builds it (a minute
+or so) and recreates the container; the migrate step then makes the extension, the
+column and the indexes and copies stored vectors in (`Vector index:` lines in its
+log). Without pgvector, or with `vector_search = "memory"`, embeddings are searched
+in memory as they always were.
+
 ## 3. Check it came up honestly
 
 ```bash

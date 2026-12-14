@@ -900,6 +900,8 @@ def personal_data(ws, revision):
     """The scan against labelled samples, then restriction and permissions on every path."""
     from types import SimpleNamespace as Scope
 
+    from django.utils import timezone
+
     from .agent_runtime.tools import NOT_FOUND, fetch_source, verify_citations
     from .code_factory import ticket_choices
     from .graph_ai import citations_from
@@ -957,7 +959,7 @@ def personal_data(ws, revision):
     # Limit two tickets to the owner, as an enforcing connector would.
     limited = [ws.tickets["CARE-401"], ws.tickets["CARE-418"]]
     KnowledgeEntry.objects.filter(pk__in=[t.pk for t in limited]).update(
-        access_principals=[str(owner.pk)]
+        access_principals=[str(owner.pk)], access_checked_at=timezone.now()
     )
     ids = {str(t.pk) for t in limited}
     permission = len(reachable(viewer) & ids) + len(reachable(None) & ids)
