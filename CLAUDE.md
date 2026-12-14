@@ -549,7 +549,25 @@ management commands, migrations and platform administration run unbound. `tenanc
 model with a required application is in neither the policy list nor that set, so a new
 table chooses in its own migration. A superuser bypasses row security entirely, which is
 one more reason the platform no longer connects as one. SQLite has none: there the code
-is the only layer.
+is the only layer. **A binding survives a reconnect** (`tenancy.rebind`, the
+`connection_created` receiver `apps.keep_tenant`): it is a session setting, and a
+connection closed and reopened inside a bound block used to come back unbound - reading
+every application's rows while `bound()` still named one. `test_isolation` holds both
+layers against two organizations named alike to the last level with identical text, and,
+on PostgreSQL, signs in as the real runtime role through the ORM; the unbound contexts and
+why each is allowed are listed in `documentation/engineering/isolation-and-recovery.md`.
+
+**A restore is checked, not assumed** (`restore_check.py`, `manage.py verify_restore`).
+Consistency any sound database passes - migrations applied, every source's digest the
+SHA-256 of its text, graph rows reading back, published versions loading, every kept
+original hashing to its upload (a store that does not answer is never "missing"), audit
+partitions ahead - fails the command. `--record <file>` writes a manifest of numbers and
+fingerprints only (counts, fingerprints over source ids and digests, published versions and
+originals' SHA-256, benchmark questions found, unreadable credentials and masking keys, the
+newest audit event, source and receipt) when a backup is taken; `--compare <file>` after a
+restore fails on any difference, and prints the recovered data point and its own elapsed
+time. A manifest is never written over. Backups, PITR and high availability stay the
+operator's.
 
 **Citations are verified against live sources.** Before anything is stored or rendered,
 each citation must still be active, have an unchanged digest, and its excerpt must still

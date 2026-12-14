@@ -338,7 +338,12 @@ metric: it is drawn on the agent's own page (Settings → AI → Agents).
   every uploaded document's original bytes unless `[originals] store = "s3"`
   puts them in a bucket, which then needs its own versioning or backup.
   `platform-secrets` holds the signing key - lose it and every session is
-  invalidated. Nothing here backs any of them up.
+  invalidated. Nothing here backs any of them up. What the platform does give
+  you is the check after a restore: `manage.py verify_restore --record
+  manifest.json` when a backup is taken, and `manage.py verify_restore
+  --compare manifest.json` on the restored copy, which fails on any
+  inconsistency or loss and prints the recovered data point and the time it
+  took (`documentation/engineering/isolation-and-recovery.md`).
 - **More than one web container** is `docker-compose.scale.yaml`, which runs a
   migration job, web replicas (`DIGITAL_BRAIN_WEB_REPLICAS`), a worker, a
   sandbox for the lanes that hand outside content to other programs, Redis and

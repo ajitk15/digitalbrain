@@ -26,6 +26,14 @@ def tune_sqlite(connection, **kwargs):
         cursor.execute("PRAGMA busy_timeout=20000")
 
 
+@receiver(connection_created)
+def keep_tenant(connection, **kwargs):
+    """A connection bound to an application stays bound across a reconnect."""
+    from .tenancy import rebind
+
+    rebind(connection)
+
+
 class PlatformCoreConfig(AppConfig):
     name = "platform_core"
 
