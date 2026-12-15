@@ -31,7 +31,7 @@ from .models import Connector, KnowledgeEntry
 from .serviceops import incident_url
 from .services import feature_enabled
 from .sorting import Column, key_order, priority_rank
-from .source_library import SCORED_KINDS, graph_usage, imported_label, personal
+from .source_library import SCORED_KINDS, TAG_FIELDS, graph_usage, imported_label, personal
 from .ticket_quality import assess
 
 #: Connector kinds whose every record is a work item.
@@ -178,8 +178,8 @@ def library(app, grant, request):
         ticket_entries(app, connectors).visible_to(request.user).order_by(
             "-created_at", "-pk"
         ).only(
-            "pk", "title", "content", "source", "created_at", "digest", "sensitivity",
-            "personal_data", "personal_marked", "masked", "application_id",
+            "pk", "title", "content", "source", "created_at", "digest", "application_id",
+            *TAG_FIELDS,
         )
     )
     rows = [describe(entry, read_header(entry.content), connectors) for entry in entries]

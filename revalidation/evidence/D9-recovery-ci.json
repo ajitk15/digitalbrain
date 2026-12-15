@@ -1,8 +1,8 @@
 {
  "environment": "containers made for the drill",
  "image": "pgvector/pgvector:pg16",
- "commit": "c5d99ddb5672",
- "at": "2026-12-15T16:20:20+00:00",
+ "commit": "ac9a5ea376e7",
+ "at": "2026-12-15T16:46:24+00:00",
  "outcome": {
   "point_in_time": true,
   "failover": true,
@@ -10,16 +10,16 @@
   "lost_server": true,
   "rollback": true
  },
- "restore_minutes": 0.05,
+ "restore_minutes": 0.06,
  "recovery_point_minutes": 0.34,
  "figures": {
-  "base_backup_seconds": 1.6,
+  "base_backup_seconds": 1.4,
   "point_in_time_restore_seconds": 2.9,
   "failover_seconds": 0.4,
   "failover_lost_seconds": 0,
-  "restart_seconds": 1.2,
-  "lost_server_restore_seconds": 2.8,
-  "lost_server_lost_seconds": 20.5,
+  "restart_seconds": 0.3,
+  "lost_server_restore_seconds": 3.6,
+  "lost_server_lost_seconds": 20.2,
   "previous_release": "8a5c83909b1b"
  },
  "steps": {
@@ -27,7 +27,7 @@
    "command": "apply_migrations",
    "exit": 0,
    "as_expected": true,
-   "seconds": 14.64,
+   "seconds": 12.62,
    "said": [
     "  Applying platform_core.0116_chat_search_purpose... OK",
     "  Applying platform_core.0117_receipt_turns_and_measurement_runtime... OK",
@@ -60,7 +60,7 @@
    "command": "seed",
    "exit": 0,
    "as_expected": true,
-   "seconds": 1.36,
+   "seconds": 1.04,
    "said": [
     "{\"seeded\": true, \"sources\": 6}"
    ]
@@ -69,34 +69,34 @@
    "command": "write Written after the backup",
    "exit": 0,
    "as_expected": true,
-   "seconds": 0.37,
+   "seconds": 0.27,
    "said": [
     "{\"wrote\": 1}"
    ]
   },
   "record_manifest": {
-   "command": "verify_restore --record /home/runner/work/_temp/drill/drill-20261215-162020-zgm0mfyk/manifest.json",
+   "command": "verify_restore --record /home/runner/work/_temp/drill/drill-20261215-164623-3jkg5u5l/manifest.json",
    "exit": 0,
    "as_expected": true,
-   "seconds": 1.33,
+   "seconds": 1.35,
    "said": [
-    "Recorded this system's figures in /home/runner/work/_temp/drill/drill-20261215-162020-zgm0mfyk/manifest.json."
+    "Recorded this system's figures in /home/runner/work/_temp/drill/drill-20261215-164623-3jkg5u5l/manifest.json."
    ]
   },
   "unwanted_change": {
    "command": "write Written by mistake",
    "exit": 0,
    "as_expected": true,
-   "seconds": 0.35,
+   "seconds": 0.28,
    "said": [
     "{\"wrote\": 1}"
    ]
   },
   "restored_matches_the_moment": {
-   "command": "verify_restore --compare /home/runner/work/_temp/drill/drill-20261215-162020-zgm0mfyk/manifest.json",
+   "command": "verify_restore --compare /home/runner/work/_temp/drill/drill-20261215-164623-3jkg5u5l/manifest.json",
    "exit": 0,
    "as_expected": true,
-   "seconds": 1.38,
+   "seconds": 1.43,
    "said": [
     "ok   Every migration applied: The schema is the code's.",
     "ok   Every source's digest matches its text: All 7 sources hash to their stored digest.",
@@ -105,18 +105,18 @@
     "ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.",
     "ok   Every original kept is stored, byte for byte: All 1 originals kept are stored and hash to their upload.",
     "ok   Audit partitions are made ahead: The audit table has months made ahead and an empty default partition.",
-    "Recovered data point (newest rows): audit_event 2026-12-15T16:20:55.421046+00:00, source 2026-12-15T16:20:55.413458+00:00, receipt none",
+    "Recovered data point (newest rows): audit_event 2026-12-15T16:46:55.168871+00:00, source 2026-12-15T16:46:55.162661+00:00, receipt none",
     "Holds 1 applications, 7 sources, 1 graph versions; benchmark found 1 of 1.",
-    "ok   Holds everything the manifest of 2026-12-15T16:20:56.530263+00:00 recorded.",
+    "ok   Holds everything the manifest of 2026-12-15T16:46:56.126132+00:00 recorded.",
     "Queued work: 1 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.",
-    "Elapsed: 0.09 s."
+    "Elapsed: 0.07 s."
    ]
   },
   "restored_holds": {
    "command": "holds Written after the backup Written by mistake",
    "exit": 0,
    "as_expected": true,
-   "seconds": 0.31,
+   "seconds": 0.24,
    "said": [
     "{\"Written after the backup\": true, \"Written by mistake\": false}"
    ]
@@ -125,7 +125,7 @@
    "command": "validate",
    "exit": 0,
    "as_expected": true,
-   "seconds": 1.42,
+   "seconds": 1.29,
    "said": [
     "{\"validate_ok\": true, \"owner_retrieves_restricted\": true, \"viewer_cannot_retrieve_restricted\": true, \"viewer_visible_count\": 6, \"retention_answer_found\": true, \"graph_answers_from_published\": true, \"viewer_tickets_page_status\": 200, \"viewer_tickets_page_leaks\": false, \"original_present\": true, \"queued_jobs\": 1}"
    ]
@@ -134,7 +134,7 @@
    "command": "write Written after the failover",
    "exit": 0,
    "as_expected": true,
-   "seconds": 0.35,
+   "seconds": 0.26,
    "said": [
     "{\"wrote\": 1}"
    ]
@@ -143,7 +143,7 @@
    "command": "verify_restore",
    "exit": 0,
    "as_expected": true,
-   "seconds": 1.43,
+   "seconds": 1.22,
    "said": [
     "ok   Every migration applied: The schema is the code's.",
     "ok   Every source's digest matches its text: All 9 sources hash to their stored digest.",
@@ -152,17 +152,17 @@
     "ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.",
     "ok   Every original kept is stored, byte for byte: All 1 originals kept are stored and hash to their upload.",
     "ok   Audit partitions are made ahead: The audit table has months made ahead and an empty default partition.",
-    "Recovered data point (newest rows): audit_event 2026-12-15T16:22:21.158984+00:00, source 2026-12-15T16:22:21.149201+00:00, receipt none",
+    "Recovered data point (newest rows): audit_event 2026-12-15T16:48:20.409066+00:00, source 2026-12-15T16:48:20.402388+00:00, receipt none",
     "Holds 1 applications, 9 sources, 1 graph versions; benchmark found 1 of 1.",
     "Queued work: 1 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.",
-    "Elapsed: 0.13 s."
+    "Elapsed: 0.1 s."
    ]
   },
   "write_after_restart": {
    "command": "write Written after the restart",
    "exit": 0,
    "as_expected": true,
-   "seconds": 0.35,
+   "seconds": 0.26,
    "said": [
     "{\"wrote\": 1}"
    ]
@@ -171,7 +171,7 @@
    "command": "verify_restore",
    "exit": 0,
    "as_expected": true,
-   "seconds": 1.39,
+   "seconds": 1.22,
    "said": [
     "ok   Every migration applied: The schema is the code's.",
     "ok   Every source's digest matches its text: All 8 sources hash to their stored digest.",
@@ -180,27 +180,27 @@
     "ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.",
     "ok   Every original kept is stored, byte for byte: All 1 originals kept are stored and hash to their upload.",
     "ok   Audit partitions are made ahead: The audit table has months made ahead and an empty default partition.",
-    "Recovered data point (newest rows): audit_event 2026-12-15T16:20:59.177239+00:00, source 2026-12-15T16:20:59.169675+00:00, receipt none",
+    "Recovered data point (newest rows): audit_event 2026-12-15T16:46:58.862461+00:00, source 2026-12-15T16:46:58.855521+00:00, receipt none",
     "Holds 1 applications, 8 sources, 1 graph versions; benchmark found 1 of 1.",
     "Queued work: 1 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.",
-    "Elapsed: 0.09 s."
+    "Elapsed: 0.06 s."
    ]
   },
   "previous_release_static": {
    "command": "collectstatic --noinput",
    "exit": 0,
    "as_expected": true,
-   "seconds": 0.41,
+   "seconds": 0.31,
    "said": [
     "",
-    "19 static files copied to '/home/runner/work/_temp/drill/drill-20261215-162020-zgm0mfyk/previous/staticfiles', 49 post-processed."
+    "19 static files copied to '/home/runner/work/_temp/drill/drill-20261215-164623-3jkg5u5l/previous/staticfiles', 49 post-processed."
    ]
   },
   "previous_release_works": {
    "command": "old_release",
    "exit": 0,
    "as_expected": true,
-   "seconds": 2.67,
+   "seconds": 2.37,
    "said": [
     "{\"old_release_ok\": true, \"migrations_it_does_not_have\": [\"0136_component_identity\"], \"found_what_it_wrote\": true, \"pages\": {\"application\": 200, \"documents\": 200, \"tickets\": 200, \"chat\": 200, \"graph\": 200, \"application-features\": 200}}"
    ]
@@ -209,7 +209,7 @@
    "command": "verify_restore",
    "exit": 0,
    "as_expected": true,
-   "seconds": 1.52,
+   "seconds": 1.37,
    "said": [
     "ok   Every migration applied: The schema is the code's.",
     "ok   Every source's digest matches its text: All 11 sources hash to their stored digest.",
@@ -218,10 +218,10 @@
     "ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.",
     "ok   Every original kept is stored, byte for byte: All 1 originals kept are stored and hash to their upload.",
     "ok   Audit partitions are made ahead: The audit table has months made ahead and an empty default partition.",
-    "Recovered data point (newest rows): audit_event 2026-12-15T16:22:28.896946+00:00, source 2026-12-15T16:22:28.882233+00:00, receipt none",
+    "Recovered data point (newest rows): audit_event 2026-12-15T16:48:27.317470+00:00, source 2026-12-15T16:48:27.307592+00:00, receipt none",
     "Holds 1 applications, 11 sources, 2 graph versions; benchmark found 1 of 1.",
     "Queued work: 1 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.",
-    "Elapsed: 0.22 s."
+    "Elapsed: 0.19 s."
    ]
   }
  },

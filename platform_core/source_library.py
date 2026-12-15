@@ -47,6 +47,11 @@ def file_type(name):
     return FILE_TYPES.get(suffix, suffix[1:].upper() or "File"), suffix[1:]
 
 
+#: What `personal` and `_data_tags.html` read of a source. A list that narrows its
+#: rows with `only()` names these, or each is loaded again, a query a row.
+TAG_FIELDS = ("sensitivity", "screening", "personal_data", "personal_marked", "masked")
+
+
 def personal(entry):
     """The PHI / PII tag for a row: which, and what was found, in words.
 

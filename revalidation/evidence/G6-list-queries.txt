@@ -1,0 +1,22 @@
+Queries for one list page, owner signed in, SQLite, before (ac9a5ea) and after (G6).
+
+platform_core/tests/test_lists_stay_flat.py, 5 rows then 30 of each kind, on the code before:
+  incident queue   37 -> 87
+  tickets          33 -> 58
+  automations      33 -> 58
+After: the same count for 5 rows as for 30, on all three.
+
+The load fixture of manage.py load_mixed (60 incidents, a page of 50), one request in process,
+mean of 40, CPU time of the process:
+  incident queue   125 queries, 37.9 ms  ->  25 queries, 21.9 ms
+  home              49 queries, 31.2 ms  ->  49 queries, 32.4 ms   (not changed)
+  search            27 queries, 24.6 ms  ->  27 queries, 25.0 ms   (not changed)
+  one incident      57 queries, 48.0 ms  ->  57 queries, 48.4 ms   (not changed)
+
+The repeated queries were
+  50 x SELECT id, screening   FROM platform_core_knowledgeentry WHERE id = ?
+  50 x SELECT id, sensitivity FROM platform_core_knowledgeentry WHERE id = ?
+
+Swept after the fix: 23 main screens on the same fixture, counting fields loaded one row at a time
+(Model.refresh_from_db with named fields). None, but the graph page and its Quality tab, which load
+their own version's data once each, on purpose.

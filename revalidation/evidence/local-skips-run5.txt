@@ -1,4 +1,4 @@
-Ran 3988 tests in 638.090s
+Ran 4003 tests in 611.631s
 SKIPPED test_asgi.RealAsyncRedisTests.test_a_malformed_last_event_id_replays_from_the_start: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
 SKIPPED test_asgi.RealAsyncRedisTests.test_a_new_answer_is_started_once_and_read_from_its_first_event: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
 SKIPPED test_asgi.RealAsyncRedisTests.test_a_reader_stops_when_nothing_owns_the_answer_any_more: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.

@@ -910,6 +910,10 @@ took the Overview to 1.5 s at 500 applications (`manage.py bench_overview`, whic
 100 and 500 applications in a throwaway database and reports p50/p95/p99 and queries for an
 owner and a viewer).
 
+**A list costs the same however many rows it draws** (`test_lists_stay_flat`): a list that narrows
+its sources with `only()` names every field its rows read, `source_library.TAG_FIELDS` included. Two
+missing ones made the incident queue 125 queries a page, now 25.
+
 **A home reads its facts once**: `readiness.Facts`, `lifecycle.held` and the request's grant are
 handed down rather than read again by each card, 64 -> 49 queries for an owner and 47 -> 38 for a
 viewer. `test_overview` holds both; a new card takes them, it does not query again.

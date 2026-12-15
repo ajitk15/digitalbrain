@@ -24,7 +24,7 @@ from .connector_kinds import read_header
 from .models import KnowledgeEntry
 from .ops_graph import typed
 from .sorting import Column
-from .source_library import graph_usage, personal
+from .source_library import TAG_FIELDS, graph_usage, personal
 
 PAGE_SIZE = 50
 #: Lowest risk first when sorted up; anything else sorts after these.
@@ -81,8 +81,8 @@ def library(app, request):
     # Only what the source system lets this person open (`visible_to`).
     entries = list(
         automation_entries(app).visible_to(request.user).order_by("title", "pk").only(
-            "pk", "title", "content", "source", "created_at", "digest", "sensitivity",
-            "personal_data", "personal_marked", "masked", "application_id",
+            "pk", "title", "content", "source", "created_at", "digest", "application_id",
+            *TAG_FIELDS,
         )
     )
     rows = [describe(entry, read_header(entry.content)) for entry in entries]

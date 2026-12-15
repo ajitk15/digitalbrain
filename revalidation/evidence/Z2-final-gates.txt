@@ -1,0 +1,103 @@
+Every gate on the final code of the third pass, commit ac9a5ea, 2026-12-15.
+
+== ruff check digitalbrain platform_core scripts manage.py
+All checks passed!
+== manage.py makemigrations --check --dry-run
+No changes detected
+== scripts/production_preflight.py
+exit 0
+== manage.py test, Chrome and Edge required (DIGITAL_BRAIN_REQUIRE_BROWSER=1, DIGITAL_BRAIN_REQUIRE_EDGE=1)
+Ran 4003 tests in 611.631s
+OK (skipped=68)      named in local-skips-run5.txt
+== CI run 49593516840: verify, postgres, desktop, recovery, mixed-load, audit, slo-rules - all success
+verify      4003 tests, OK (skipped=66), coverage 88%; scorecard: no regressions
+postgres    36 role, isolation and vector tests, OK (skipped=1); 4003 tests, OK (skipped=15); scorecard: no regressions
+skips named in C1-ci-skips-run5.txt. mixed-load succeeds when it runs, not when its objectives are met: read G5.
+== manage.py scorecard --check (exit 0)
+
+Retrieval
+  Graph answers: right source found                    16 of 16
+  Graph answers: right source in top 3                 12 of 16
+  Graph answers: ranking quality (MRR)                 0.769
+  Keyword answers: right source found                  13 of 16
+  Keyword answers: right source in top 3               12 of 16
+  Keyword answers: ranking quality (MRR)               0.661
+  Passage answers: right source found                  13 of 16
+  Passage answers: right source in top 3               12 of 16
+  Passage answers: ranking quality (MRR)               0.661
+
+Citation integrity
+  Citations that re-verify against their source        100.0 %
+  Citations still given after their source changed     0
+
+Agentic evidence
+  Planted-bug identifiers in the evidence              100.0 %
+  Tickets whose evidence cites the ticket itself       6 of 6
+  Planted-bug files among the code cited               5 of 7
+  Planted-bug code shown in an excerpt                 5 of 7
+
+Ontology
+  Relationship phrasings typed or refused correctly    100.0 %
+  Types and relations the extraction prompt states     100.0 %
+  Name merges that are right                           100.0 %
+  Same-thing names that merge                          100.0 %
+
+Document types
+  Documents typed as a person would                    100.0 %
+  Typed right with no title or file name to go on      100.0 %
+
+Personal data (PHI/PII)
+  Personal data found by the scan                      100.0 %
+  Scan findings that are real                          100.0 %
+  Restricted sources reaching any AI path              0
+  Records shown to someone their system denies         0
+
+HIPAA safeguards
+  Safeguard probes passing                             100.0 %
+
+AI cost control
+  Model calls re-running unchanged sources             0
+  Model calls after one source changes                 1
+  Model calls started past the monthly budget          0
+  Model calls started past a reservation or a full gateway 0
+
+Graph storage
+  Graph versions read back exactly from rows           100.0 %
+  Rows a version writes after one source changes       1.3 %
+  Graph database limits crossed                        0
+  Graph answers from rows identical to memory          100.0 %
+
+Release check
+  Release check probes passing                         100.0 %
+
+Chat abstention
+  Abstention labels true of the corpus                 100.0 %
+
+Rules
+  Broken rule among those shown for its ticket         100.0 %
+  Broken rule shown first                              100.0 %
+  Rule quotes found in their source                    100.0 %
+  Rules shown for a ticket that breaks none            2.0 per ticket
+
+Capabilities
+  Labelled documents tagged as a person would          92.9 %
+  Labelled documents tagged with another capability    0
+  Graph answers with capability ranking on (MRR)       0.847
+  Keyword answers with capability ranking on (MRR)     0.766
+  Questions ranked worse with capability ranking on    3
+  Answers from rows identical to memory, ranking on    100.0 %
+
+Learning loop
+  Learning loop probes passing                         100.0 %
+
+Agents
+  Agent guardrail probes passing                       100.0 %
+
+Speed
+  Graph answer, median                                 7.6 ms
+  Keyword answer, median                               3.5 ms
+  Passage answer, median                               5.6 ms
+  Graph answer from rows, median                       15.2 ms
+
+42 sources, 16 questions, commit c5d99dd
+No regressions against the baseline.

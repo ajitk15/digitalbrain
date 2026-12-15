@@ -24,7 +24,7 @@ from django.db.models.functions import Substr
 
 from . import agent_catalog, sorting
 from .models import Connector, TriageHypothesis
-from .source_library import personal
+from .source_library import TAG_FIELDS, personal
 
 #: Characters of each record read for its row: title, blank line, header lines.
 HEAD = 6000
@@ -91,9 +91,7 @@ def rows(app, user):
         .visible_to(user)
         .order_by("-created_at", "-pk")
         .annotate(head=Substr("content", 1, HEAD))
-        .only("pk", "title", "source", "created_at", "personal_data", "personal_marked", "masked")[
-            : LIMIT + 1
-        ]
+        .only("pk", "title", "source", "created_at", *TAG_FIELDS)[: LIMIT + 1]
     )
     found = []
     for entry in entries[:LIMIT]:

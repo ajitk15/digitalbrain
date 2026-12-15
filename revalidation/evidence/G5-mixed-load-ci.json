@@ -14,14 +14,14 @@
    "offered": 606,
    "not_sent": 0,
    "unfinished": 0,
-   "sent_late_ms": 2.5,
+   "sent_late_ms": 2.2,
    "kinds": {
     "home": {
      "asked": 180,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 74.7,
-     "p95_ms": 127.2,
+     "p50_ms": 86.9,
+     "p95_ms": 161.2,
      "limit_ms": 1000,
      "met": true
     },
@@ -29,8 +29,8 @@
      "asked": 120,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 74.9,
-     "p95_ms": 129.3,
+     "p50_ms": 89.2,
+     "p95_ms": 172.2,
      "limit_ms": 2000,
      "met": true
     },
@@ -38,8 +38,8 @@
      "asked": 150,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 104.1,
-     "p95_ms": 188.6,
+     "p50_ms": 125.1,
+     "p95_ms": 228.4,
      "limit_ms": 1000,
      "met": true
     },
@@ -47,8 +47,8 @@
      "asked": 120,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 117.4,
-     "p95_ms": 223.8,
+     "p50_ms": 145.5,
+     "p95_ms": 258.9,
      "limit_ms": 1500,
      "met": true
     },
@@ -56,8 +56,8 @@
      "asked": 36,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 71.1,
-     "p95_ms": 150.7,
+     "p50_ms": 99.5,
+     "p95_ms": 166.4,
      "limit_ms": 3000,
      "met": true
     }
@@ -75,7 +75,7 @@
      "ai_call": 0
     },
     "first_failures": [],
-    "ai_wait_p95_ms": 18.8
+    "ai_wait_p95_ms": 22.5
    },
    "longest_graph_wait_seconds": 1.3,
    "checks": {
@@ -96,14 +96,14 @@
    "offered": 1212,
    "not_sent": 0,
    "unfinished": 0,
-   "sent_late_ms": 2.1,
+   "sent_late_ms": 2.3,
    "kinds": {
     "home": {
      "asked": 360,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 82.7,
-     "p95_ms": 143.2,
+     "p50_ms": 106.6,
+     "p95_ms": 194.8,
      "limit_ms": 1000,
      "met": true
     },
@@ -111,8 +111,8 @@
      "asked": 240,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 78.5,
-     "p95_ms": 127.5,
+     "p50_ms": 96.0,
+     "p95_ms": 196.3,
      "limit_ms": 2000,
      "met": true
     },
@@ -120,8 +120,8 @@
      "asked": 300,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 109.8,
-     "p95_ms": 196.0,
+     "p50_ms": 145.4,
+     "p95_ms": 276.7,
      "limit_ms": 1000,
      "met": true
     },
@@ -129,8 +129,8 @@
      "asked": 240,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 122.9,
-     "p95_ms": 202.6,
+     "p50_ms": 160.9,
+     "p95_ms": 288.1,
      "limit_ms": 1500,
      "met": true
     },
@@ -138,8 +138,8 @@
      "asked": 72,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 95.1,
-     "p95_ms": 167.8,
+     "p50_ms": 112.4,
+     "p95_ms": 216.3,
      "limit_ms": 3000,
      "met": true
     }
@@ -157,9 +157,9 @@
      "ai_call": 0
     },
     "first_failures": [],
-    "ai_wait_p95_ms": 21.2
+    "ai_wait_p95_ms": 33.0
    },
-   "longest_graph_wait_seconds": 1.3,
+   "longest_graph_wait_seconds": 1.5,
    "checks": {
     "pages_and_answers": true,
     "failures": true,
@@ -178,52 +178,52 @@
    "offered": 404,
    "not_sent": 0,
    "unfinished": 0,
-   "sent_late_ms": 2.1,
+   "sent_late_ms": 3.8,
    "kinds": {
     "home": {
      "asked": 120,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 121.0,
-     "p95_ms": 252.1,
+     "p50_ms": 2711.8,
+     "p95_ms": 5608.9,
      "limit_ms": 1000,
-     "met": true
+     "met": false
     },
     "search": {
      "asked": 80,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 95.9,
-     "p95_ms": 215.5,
+     "p50_ms": 2345.5,
+     "p95_ms": 5435.7,
      "limit_ms": 2000,
-     "met": true
+     "met": false
     },
     "incidents": {
      "asked": 100,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 165.0,
-     "p95_ms": 482.8,
+     "p50_ms": 4343.7,
+     "p95_ms": 7263.1,
      "limit_ms": 1000,
-     "met": true
+     "met": false
     },
     "incident": {
      "asked": 80,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 158.8,
-     "p95_ms": 339.4,
+     "p50_ms": 3207.5,
+     "p95_ms": 6082.9,
      "limit_ms": 1500,
-     "met": true
+     "met": false
     },
     "chat": {
      "asked": 24,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 159.9,
-     "p95_ms": 251.7,
+     "p50_ms": 2813.6,
+     "p95_ms": 5885.1,
      "limit_ms": 3000,
-     "met": true
+     "met": false
     }
    },
    "failures_percent": 0.0,
@@ -239,16 +239,16 @@
      "ai_call": 0
     },
     "first_failures": [],
-    "ai_wait_p95_ms": 25.9
+    "ai_wait_p95_ms": 339.8
    },
-   "longest_graph_wait_seconds": 1.6,
+   "longest_graph_wait_seconds": 1.0,
    "checks": {
-    "pages_and_answers": true,
+    "pages_and_answers": false,
     "failures": true,
     "graph_keeps_up": true,
     "work_done": true
    },
-   "met": true,
+   "met": false,
    "errors_logged": 0,
    "first_errors": []
   },
@@ -260,14 +260,14 @@
    "offered": 848,
    "not_sent": 0,
    "unfinished": 0,
-   "sent_late_ms": 2.1,
+   "sent_late_ms": 2.2,
    "kinds": {
     "home": {
      "asked": 72,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 102.7,
-     "p95_ms": 160.3,
+     "p50_ms": 146.0,
+     "p95_ms": 246.0,
      "limit_ms": 1000,
      "met": true
     },
@@ -275,8 +275,8 @@
      "asked": 48,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 77.0,
-     "p95_ms": 154.6,
+     "p50_ms": 120.1,
+     "p95_ms": 224.2,
      "limit_ms": 2000,
      "met": true
     },
@@ -284,8 +284,8 @@
      "asked": 60,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 144.7,
-     "p95_ms": 251.0,
+     "p50_ms": 216.3,
+     "p95_ms": 344.3,
      "limit_ms": 1000,
      "met": true
     },
@@ -293,8 +293,8 @@
      "asked": 48,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 153.4,
-     "p95_ms": 286.9,
+     "p50_ms": 203.4,
+     "p95_ms": 391.9,
      "limit_ms": 1500,
      "met": true
     },
@@ -302,8 +302,8 @@
      "asked": 14,
      "failed": 0,
      "statuses": {},
-     "p50_ms": 101.1,
-     "p95_ms": 163.1,
+     "p50_ms": 140.1,
+     "p95_ms": 311.9,
      "limit_ms": 3000,
      "met": true
     }
@@ -321,9 +321,9 @@
      "ai_call": 0
     },
     "first_failures": [],
-    "ai_wait_p95_ms": 18.9
+    "ai_wait_p95_ms": 28.2
    },
-   "longest_graph_wait_seconds": 1.1,
+   "longest_graph_wait_seconds": 1.3,
    "checks": {
     "pages_and_answers": true,
     "failures": true,
@@ -335,5 +335,5 @@
    "first_errors": []
   }
  ],
- "met": true
+ "met": false
 }
