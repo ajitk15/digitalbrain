@@ -55,7 +55,12 @@ Simulated at 10/100/500/1,000/2,000/2,001 members (`test_permission_refresh.py`)
 ### C — PostgreSQL isolation (P0)
 `digitalbrain/test_runner.py` fails a run in which a forbidden PostgreSQL-only test skips when
 `DIGITAL_BRAIN_FORBID_SKIPS` names it; CI's PostgreSQL job sets it (`.github/workflows/ci.yml`).
-The tests themselves could not be run here (no PostgreSQL).
+The tests could not be run on this machine (no PostgreSQL). Their **first CI run**
+(run 49482619239, after the merge of PR #2) applied every migration on PostgreSQL 16 with pgvector
+and ran the 32 PostgreSQL-only tests: 30 passed, 1 correct skip, and 1 error that was a bug in a
+test that had never run on PostgreSQL (`test_isolation`, `KnowledgeChunk` filtered by a foreign key
+it does not have), fixed since. The full suite and scorecard on PostgreSQL run after that step and
+have not run yet (`evidence/C1-postgres-ci-first-run.txt`).
 
 ### D — Backup and recovery (P0)
 An isolated, repeatable drill (`revalidation/tools/restore_drill.py`): seed, record a manifest,
@@ -156,7 +161,7 @@ See `REVALIDATION_TRACKER.md` for every row's tests and evidence. Summary:
 |---|---|---|---|
 | A Confidentiality | A1–A8 | A9 (approved SharePoint/ServiceNow tenant, delegated OAuth), A10 (data/security owner approves the metadata rule, `revalidation/A10-metadata-visibility-rule.md`) | — |
 | B Permission refresh | B1–B8 | B9 (revocation-delay policy), B10 (live Jira at scale) | — |
-| C PostgreSQL | — | C1, C3 (PostgreSQL 16 + pgvector host) | C2 (needs a CI run) |
+| C PostgreSQL | — | — | C1–C3: first CI run 30 of 32 passed (1 test bug fixed, 1 correct skip); a green rerun of the postgres job is the evidence still needed |
 | D Recovery | D1–D3 | D4–D6 (production engine, staging, availability window) | — |
 | E UX | E1–E10 | E11 (human participants) | — |
 | F AI quality | F1, F2, F4, F5 | F3 (≥ 500 reviewed questions), F6 (approved live-model evaluation) | — |

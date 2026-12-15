@@ -223,7 +223,10 @@ class DatabaseLayerTests(Twins):
                     set(KnowledgeEntry.objects.values_list("pk", flat=True)),
                     {self.entry_sibling.pk},
                 )
-                self.assertFalse(KnowledgeChunk.objects.filter(application=self.app).exists())
+                # A plain column, not a foreign key: passages are a copy, keyed by id.
+                self.assertFalse(
+                    KnowledgeChunk.objects.filter(application_id=self.app.pk).exists()
+                )
 
     def test_consecutive_steps_on_one_connection_inherit_nothing(self):
         with self.as_runtime():

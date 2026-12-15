@@ -1,0 +1,43 @@
+GitHub Actions run 49482619239, job 'postgres' (PR #2, head c91eec5 merged into main as 5db27b6)
+Service: pgvector/pgvector:pg16. DIGITAL_BRAIN_FORBID_SKIPS=postgres,pgvector,rowsecurity,roles,superuser
+Steps passed before the tests: uv sync, init_local, apply_migrations (migrations 0001-0131 on PostgreSQL), makemigrations --check, collectstatic
+
+##[group]Run uv run python manage.py test platform_core.tests.test_database_roles platform_core.tests.test_isolation platform_core.tests.test_vector_index
+uv run python manage.py test platform_core.tests.test_database_roles platform_core.tests.test_isolation platform_core.tests.test_vector_index
+shell: /usr/bin/bash -e {0}
+env:
+  UV_PYTHON_INSTALL_DIR: /home/runner/work/_temp/uv-python-dir
+  UV_CACHE_DIR: /home/runner/work/_temp/setup-uv-cache
+  DIGITAL_BRAIN_FORBID_SKIPS: postgres,pgvector,rowsecurity,roles,superuser
+##[endgroup]
+Creating test database for alias 'default'...
+....{"timestamp":"2026-12-15T06:51:15.589689+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+........E......s............
+======================================================================
+ERROR: test_every_secured_table_reads_only_the_bound_application (platform_core.tests.test_isolation.DatabaseLayerTests.test_every_secured_table_reads_only_the_bound_application)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/runner/work/digitalbrain/digitalbrain/platform_core/tests/test_isolation.py", line 226, in test_every_secured_table_reads_only_the_bound_application
+    self.assertFalse(KnowledgeChunk.objects.filter(application=self.app).exists())
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+    return self._filter_or_exclude(False, args, kwargs)
+    clone._filter_or_exclude_inplace(negate, args, kwargs)
+    self._query.add_q(Q(*args, **kwargs))
+    clause, _ = self._add_q(q_object, can_reuse)
+    child_clause, needed_inner = self.build_filter(
+    lookups, parts, reffed_expression = self.solve_lookup_type(arg, summarize)
+    _, field, _, lookup_parts = self.names_to_path(lookup_splitted, self.get_meta())
+    raise FieldError(
+django.core.exceptions.FieldError: Cannot resolve keyword 'application' into field. Choices are: application_id, digest, entry, entry_id, heading, id, offset, ordinal, text
+----------------------------------------------------------------------
+Ran 32 tests in 3.159s
+FAILED (errors=1, skipped=1)
+Destroying test database for alias 'default'...
+Found 32 test(s).
+System check identified no issues (0 silenced).
+##[error]Process completed with exit code 1.
+
+Reading: 32 PostgreSQL-only tests ran: 30 passed, 1 error, 1 skip.
+The error is a test bug (KnowledgeChunk has application_id, not an application FK), in a test added by 37c51cb that had never run on PostgreSQL. Fixed in the next commit.
+The skip (test_vector_index WithoutAnIndexTests: 'pgvector is installed here') is correct on a pgvector host and is not a forbidden category.
+The full suite and scorecard on PostgreSQL did not run: the job stops at the first failing step.
