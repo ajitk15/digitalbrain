@@ -120,6 +120,13 @@ CONTRAST = r"""() => {
   return [...found];
 }"""
 
+SET_FONT = r"""(font) => {
+  for (const el of document.querySelectorAll('*')) {
+    el.style.removeProperty('font-family');
+    if (font) el.style.setProperty('font-family', font, 'important');
+  }
+}"""
+
 GEOMETRY = r"""() => {
   const width = window.innerWidth;
   const overflow = document.scrollingElement.scrollWidth - width;
@@ -448,6 +455,18 @@ class DesktopGeometryTests(BrowserTestCase):
         old_document(self.owner, self.app, "Disaster_recovery_runbook_" + "y" * 60)
         old_document(self.owner, self.app, "How consent changes reach the partner export job")
 
+    def send_out_of_view(self, where, height):
+        """Send is in the window, in this machine's font and in a wide one:
+        Verdana is as wide as what Linux puts in Segoe UI's place."""
+        found = []
+        for font in ("Verdana, 'DejaVu Sans', sans-serif", ""):
+            self.page.evaluate(SET_FONT, font)
+            send = self.page.locator("#chat-send").bounding_box()
+            if send["y"] + send["height"] > height:
+                found.append(f"{where}: Send ends at {send['y'] + send['height']:.0f}"
+                             f" in {font or 'its own font'}")
+        return found
+
     def test_every_screen_fits_is_named_and_is_readable(self):
         problems, rows = [], []
         for size, (width, height) in SIZES.items():
@@ -462,10 +481,6 @@ class DesktopGeometryTests(BrowserTestCase):
                 where = f"{self.browser_name}/{size}/{name}"
                 for wanted in POPULATED.get(name, ()):
                     self.assertEqual(self.page.locator(wanted).count(), 1, (where, wanted))
-                if name == "chat":
-                    send = self.page.locator("#chat-send").bounding_box()
-                    if send["y"] + send["height"] > height:
-                        problems.append(f"{where}: Send ends at {send['y'] + send['height']:.0f}")
                 geometry = self.page.evaluate(GEOMETRY)
                 unnamed = self.page.evaluate(UNNAMED)
                 contrast = self.page.evaluate(CONTRAST)
@@ -480,6 +495,8 @@ class DesktopGeometryTests(BrowserTestCase):
                     )
                 problems += [f"{where}: no name for {html}" for html in unnamed]
                 problems += [f"{where}: contrast {text}" for text in contrast]
+                if name == "chat":
+                    problems += self.send_out_of_view(where, height)
                 folder = evidence_folder()
                 if folder and size in {"laptop-1366x768", "1366x768-at-125"}:
                     shots = Path(folder, "desktop")

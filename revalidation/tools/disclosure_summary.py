@@ -16,7 +16,7 @@ rows = data["rows"]
 people = list(dict.fromkeys(r["person"] for r in rows))
 surfaces = list(dict.fromkeys(r["surface"] for r in rows))
 states = list(dict.fromkeys(r["state"] for r in rows))
-POSITIVE = {"tickets list", "source page", "graph export", "keyword retrieval",
+POSITIVE = {"tickets list", "source page", "source impact", "graph export", "keyword retrieval",
             "chat fetch_source tool", "MCP fetch_source"}
 cell = defaultdict(list)
 for r in rows:

@@ -1,6 +1,6 @@
 # Source confidentiality matrix (generated)
 
-From `revalidation\evidence\A-disclosure-matrix.json`: 392 checks, 344 where the reader may not open KAN-1, **0 disclosures**, 0 permitted reads missing.
+From `revalidation\evidence\A-disclosure-matrix.json`: 560 checks, 494 where the reader may not open KAN-1, **0 disclosures**, 0 permitted reads missing.
 
 States, in order: first read; warm cache; revoked upstream; signed in again; republished; source unreachable; restored.
 
@@ -19,6 +19,12 @@ Each cell lists the outcome per state: `shown` (may open, shown), `hidden` (200,
 | portfolio search | shown x3, hidden x4 | hidden x7 | hidden x7 | hidden x7 |
 | learned | not named here x3, hidden x4 | hidden x7 | 404 x7 | 404 x7 |
 | chat | not named here x3, hidden x4 | hidden x7 | 404 x7 | 404 x7 |
+| knowledge health | not named here x3, hidden x4 | hidden x7 | 404 x7 | 404 x7 |
+| source impact | shown x3, 404 x4 | 404 x7 | 404 x7 | 404 x7 |
+| portfolio health | not named here x3, hidden x4 | hidden x7 | hidden x7 | hidden x7 |
+| dependency impact | not named here x3, hidden x4 | hidden x7 | hidden x7 | hidden x7 |
+| applications list | not named here x3, hidden x4 | hidden x7 | hidden x7 | hidden x7 |
+| serviceops list | not named here x3, hidden x4 | hidden x7 | 404 x7 | 404 x7 |
 | API graph search | shown x3, hidden x4 | hidden x7 | 404 x7 | 404 x7 |
 | graph citations | shown x3, hidden x4 | hidden x7 | n/a | n/a |
 | keyword retrieval | shown x3, hidden x4 | hidden x7 | n/a | n/a |

@@ -5,11 +5,14 @@ remaining dependency). This document says what was done, how it was verified, ho
 roll it back, and what that evidence does and does not support. The review and revalidation
 reports (`DIGITAL_BRAIN_REVIEW.md`, `DIGITAL_BRAIN_REVALIDATION.md`) are unchanged.
 
+Sections 1-4 describe the **first pass** (merged as PR 2, `872fe5b`). Section 8 is the **second
+pass**, the desktop handover. Sections 5-7 are current: they cover both.
+
 ## 1. Environment and method
 
 | | |
 |---|---|
-| Base revision | `e16b2eb` (all changes are uncommitted on `main`'s working tree) |
+| Base revision | `e16b2eb` (the first pass; committed since, and merged to `main` as `872fe5b`) |
 | Machine | Windows 11, Python 3.12.16, 14 CPUs, 15.5 GB RAM |
 | Database | SQLite (local config has no `[database]`); **no PostgreSQL, Docker or WSL available** |
 | Browser | Installed Chrome through Playwright (`DIGITAL_BRAIN_REQUIRE_BROWSER=1`: a browser skip fails the run) |
@@ -59,8 +62,8 @@ The tests could not be run on this machine (no PostgreSQL). Their **first CI run
 (run 49482619239, after the merge of PR #2) applied every migration on PostgreSQL 16 with pgvector
 and ran the 32 PostgreSQL-only tests: 30 passed, 1 correct skip, and 1 error that was a bug in a
 test that had never run on PostgreSQL (`test_isolation`, `KnowledgeChunk` filtered by a foreign key
-it does not have), fixed since. The full suite and scorecard on PostgreSQL run after that step and
-have not run yet (`evidence/C1-postgres-ci-first-run.txt`).
+it does not have), fixed since (`evidence/C1-postgres-ci-first-run.txt`). The green runs that
+followed are in section 8.
 
 ### D — Backup and recovery (P0)
 An isolated, repeatable drill (`revalidation/tools/restore_drill.py`): seed, record a manifest,
@@ -155,39 +158,97 @@ demo's own connectors.
 
 ## 5. Outcome by requirement
 
-See `REVALIDATION_TRACKER.md` for every row's tests and evidence. Summary:
+See `REVALIDATION_TRACKER.md` for every row's tests and evidence. Summary of both passes:
 
-| Workstream | Verified | Blocked (dependency) | Pending |
-|---|---|---|---|
-| A Confidentiality | A1–A8 | A9 (approved SharePoint/ServiceNow tenant, delegated OAuth), A10 (data/security owner approves the metadata rule, `revalidation/A10-metadata-visibility-rule.md`) | — |
-| B Permission refresh | B1–B8 | B9 (revocation-delay policy), B10 (live Jira at scale) | — |
-| C PostgreSQL | — | — | C1–C3: first CI run 30 of 32 passed (1 test bug fixed, 1 correct skip); a green rerun of the postgres job is the evidence still needed |
-| D Recovery | D1–D3 | D4–D6 (production engine, staging, availability window) | — |
-| E UX | E1–E10 | E11 (human participants) | — |
-| F AI quality | F1, F2, F4, F5 | F3 (≥ 500 reviewed questions), F6 (approved live-model evaluation) | — |
-| G Performance | G1 | G2, G3 (PostgreSQL + Redis, pilot peak, objectives) | — |
-| H Product | H1–H4 | H5 (real pilot), H6 (independent security/privacy assessment) | — |
+| Workstream | Verified | Blocked: owner and next action |
+|---|---|---|
+| A Confidentiality | A1-A8, A11 | A9: integration engineering provides an approved SharePoint/ServiceNow test tenant and a delegated OAuth registration. A10: the data owner approves or amends `revalidation/A10-metadata-visibility-rule.md` (three open decisions) |
+| B Permission refresh | B1-B8 | B9: the data owner sets the longest acceptable revocation delay (72 h today). B10: a Jira administrator provides a tenant to measure against |
+| C PostgreSQL | C1-C3, in CI | none. A deployed production database is D4-D5 |
+| D Recovery | D1-D3, D7, D8 | D4: operations restores PostgreSQL with WAL replay in staging (RTO 60 min, RPO 15 min). D5: failover and rollback in staging. D6: availability over an agreed window |
+| E Desktop | E1-E10, E12-E18 | E11: the product owner recruits participants and times them |
+| F AI quality | F1, F2, F4, F5 | F3: subject experts review 500 or more questions. F6: the budget owner approves data, provider and spend |
+| G Performance | G1 | G2: operations provides PostgreSQL, Redis and split roles, with the pilot's expected peak. G3: the product owner agrees objectives |
+| H Product | H1-H4, H7-H9 | H5: the product owner runs the 4-6 week pilot. H6: security and privacy commission an independent assessment |
 
 ## 6. Readiness decisions
 
-These rest on the evidence above and the blockers it leaves, not on a test count.
+These rest on the evidence and the blockers it leaves, not on a green run.
 
-| Scope | Decision | Basis |
+| Scope | Decision | Basis and what would change it |
 |---|---|---|
-| **Restricted pilot** (one organization, 3–5 applications, named users, synthetic or approved data, Jira with enforcement or connectors classified for every member) | **Go, with conditions** | P0 confidentiality verified in code with 0 disclosures over 392 checks; refresh bounded; recovery drilled on SQLite. Conditions: deploy on PostgreSQL only after the CI PostgreSQL job runs green with the skip guard (C1–C3); agree the revocation delay (B9) and the metadata rule (A10) before real data; run the pilot under `H4-pilot-report-template.md` |
-| **Departmental rollout** | **Hold** | Needs C1–C3 green, a production-engine restore within RTO/RPO (D4), mixed-workload results on PostgreSQL (G2), live Jira refresh at department membership (B10), and the pilot's results (H5) |
-| **Unrestricted enterprise rollout** | **Hold** | All of the above plus delegated per-user access for SharePoint/ServiceNow (A9), ≥ 500 reviewed evaluation questions and approved live-model evaluation (F3/F6), twice-peak load (G3), availability evidence (D5/D6) and an independent security and privacy assessment (H6) |
-| **Multi-customer (one deployment, several customers)** | **Hold** | Isolation across organizations is verified in code and by the disclosure matrix on SQLite, but row security and the runtime role (the second layer) are unverified here (C1/C3), and no independent assessment exists (H6) |
+| **Restricted pilot** (one organization, 3-5 applications, named users, approved data) | **Go, with conditions** | Confidentiality, bounded refresh and isolation hold in code and on PostgreSQL in CI. Before real data: B9 and A10 decided; one production-engine restore done (D4, at least once, timed); every connector that cannot check each member classified by its owner; each application has two owners (Handover says which do not) |
+| **Departmental** | **Hold** | Needs the pilot's outcomes (H5), D4 and D5, live Jira at department size (B10), and mixed load on PostgreSQL and Redis (G2) |
+| **Enterprise** | **Hold** | All of the above, A9, F3 and F6, G3, D6 and H6 |
+| **Multi-customer, one deployment** | **Hold** | Row security and the runtime role pass in CI, which is the second layer working as designed, not an assessment of it. Needs H6, and D4 proved for one customer's data without touching another's |
 
 ## 7. Outstanding risks
 
-- **PostgreSQL is unexercised here.** Row security, the runtime role, vector index, `SKIP LOCKED`
-  and advisory locks were not run on this machine; the new skip guard makes CI fail if they skip.
-- **0131 stops imports** for every existing unclassified connector until an owner acts — deliberate,
-  but visible to users the day it deploys.
-- **Revocation delay** is up to `EXPIRES_HOURS` (72 h) for a record not re-checked; the agreed
-  maximum is a policy decision (B9).
-- **Retrieval quality** rests on 16 unreviewed questions; four misses need embeddings.
-- **Performance** figures are one process on SQLite on a laptop; they show the Overview no longer
-  grows in queries, not production capacity.
-- **Usability** targets (time to first answer, setup time, SUS) were not measured with people.
+- **The production engine is proved only in CI.** There, the role, row-security and vector tests pass
+  on PostgreSQL 16; nothing has been measured on deployed hardware, and no PostgreSQL backup has
+  been restored.
+- **Revocation delay** is up to 72 h for a record not re-checked. That is a policy decision (B9).
+- **0131 stops imports** for each connector nobody has classified, the day it deploys.
+- **Accepting a Learned record** built from an incident with a Jira access list makes an ordinary
+  source every member can read. It is a person's audited decision; say so in pilot training.
+- **Retrieval quality** rests on 16 unreviewed questions; four of them miss the first three places,
+  mostly for want of embeddings, which need an approved credential.
+- **Performance** is one process on SQLite on a laptop. The Overview is faster at 10 or more
+  grants and slightly slower at one.
+- **Usability and accessibility** were measured by script - geometry, names, contrast, keyboard -
+  and not with people or a screen reader.
+- **Time saved is unknown** everywhere until somebody times the work. The report says so rather
+  than showing zero.
+
+## 8. Second pass: the desktop handover
+
+Base `872fe5b`, branch `revalidation/desktop-handover`, the same machine. No production write, paid
+call, customer data or external message. Pushing the branch, so that CI could run, is the only
+thing that left this machine.
+
+### What was wrong, and what it does now
+
+| Finding | Before, on 872fe5b | After |
+|---|---|---|
+| Retries escaped the permission budget (B1, B7) | 2,001 calls against 2,000; the supplied test failed | Every request is charged before it is sent; at most 2,000 at each size to 2,001 members, with failures injected, and the work finishes |
+| ServiceOps ignored source permissions (A11, **new**) | 12 tests of its screens, triage, API and tools each showed an incident Jira hides from the reader | None does |
+| The local log lost events (D7) | 5,661 of 6,000 kept by two processes | 6,000 of 6,000 by three, no lock errors |
+| The restore drill deleted the folder it was given (D8) | A sentinel file was removed | It survives; 7 of 7 checks, twice |
+| Desktop (E12-E17) | No way to find an application but scrolling; incidents past the newest 100 unreachable; setup showed every check; Send below the window at 125% scaling | See the tracker. 60 screens in each of Chrome and Edge, 0 problems |
+| Knowledge upkeep (H2, H3, H7-H9) | A command and no page; nobody's job | Health and portfolio pages; documents due a check given to a person with a date; what rests on a source or a component; handover checks; time saved only from a recorded timing |
+
+### Speed
+
+`manage.py bench_overview`, 10 repetitions, median in ms (`evidence/G1-bench-872fe5b.json`,
+`G1-bench-desktop.json`; both after the log fix, so neither carries its errors):
+
+| 500 grants | Before | After | Queries |
+|---|---|---|---|
+| Owner Overview | 340 | 213 | 123 -> 129 |
+| Viewer Overview | 251 | 116 | 112 -> 114 |
+| Owner Home | 75 | 55 | 44 -> 62 |
+| Viewer Home | 77 | 51 | 33 -> 47 |
+
+At one grant the owner's Overview went from 23 to 27 ms, and at 100 its p95 from 128 to 152 ms.
+Portfolio health takes 200 ms and Dependency impact 276 ms at 500 grants.
+
+### Test expectations that changed
+
+Two, both stated here because changed tests deserve a reader. `test_readiness` expected the words
+"connect sources - next, connectors chosen"; the handover asks for "Choose connectors".
+`test_code_repositories` opens its page once before counting queries, since a first visit now
+records the application as recent. No assertion was removed, no threshold moved and the scorecard
+baseline is unchanged.
+
+### Migrations and rollback
+
+| Migration | What it does | Rollback |
+|---|---|---|
+| 0132_application_shortcut | Recent and pinned applications, with row security | `migrate platform_core 0131` drops the table; pins are lost |
+| 0133_source_reviews_and_baselines | Documents given to people to check, and recorded timings, with row security | `migrate platform_core 0132` drops both; assignments and timings are lost, the audit trail keeps who did what |
+
+Both only add tables, so the release before runs against them.
+
+### Final verification
+
+Pending: the CI run on this revision has not ended. Its figures are added here once its logs are read.

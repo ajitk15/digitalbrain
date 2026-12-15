@@ -58,3 +58,13 @@ class ForbiddenSkipTests(SimpleTestCase):
             and "installed here" not in reason
         ]
         self.assertEqual(uncovered, [])
+
+
+class NamedSkipTests(SimpleTestCase):
+    def test_each_skip_is_named_with_its_reason(self):
+        from digitalbrain.test_runner import named_skips
+
+        self.assertEqual(
+            named_skips([(self, "No Edge here."), ("setUpClass (x.Edge)", "Absent.")]),
+            [f"SKIPPED {self.id()}: No Edge here.", "SKIPPED setUpClass (x.Edge): Absent."],
+        )

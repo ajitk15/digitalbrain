@@ -1,6 +1,6 @@
 {
- "checks": 392,
- "denied_checks": 344,
+ "checks": 560,
+ "denied_checks": 494,
  "disclosures": 0,
  "permitted_reads_missing": 0,
  "rows": [
@@ -95,6 +95,54 @@
   {
    "state": "first read",
    "person": "A owner, may open",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "source impact",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
    "surface": "API graph search",
    "status": 200,
    "may_open": true,
@@ -223,6 +271,54 @@
   {
    "state": "first read",
    "person": "B viewer, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
    "surface": "API graph search",
    "status": 200,
    "may_open": false,
@@ -351,6 +447,54 @@
   {
    "state": "first read",
    "person": "C no grant",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "serviceops list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
    "surface": "API graph search",
    "status": 404,
    "may_open": false,
@@ -447,6 +591,54 @@
   {
    "state": "first read",
    "person": "D other organization",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "serviceops list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
    "surface": "API graph search",
    "status": 404,
    "may_open": false,
@@ -536,6 +728,54 @@
    "state": "warm cache",
    "person": "A owner, may open",
    "surface": "chat",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "source impact",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "serviceops list",
    "status": 200,
    "may_open": true,
    "shown": false
@@ -671,6 +911,54 @@
   {
    "state": "warm cache",
    "person": "B viewer, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
    "surface": "API graph search",
    "status": 200,
    "may_open": false,
@@ -799,6 +1087,54 @@
   {
    "state": "warm cache",
    "person": "C no grant",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "serviceops list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
    "surface": "API graph search",
    "status": 404,
    "may_open": false,
@@ -895,6 +1231,54 @@
   {
    "state": "warm cache",
    "person": "D other organization",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "serviceops list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
    "surface": "API graph search",
    "status": 404,
    "may_open": false,
@@ -984,6 +1368,54 @@
    "state": "revoked upstream",
    "person": "A owner, may open",
    "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "serviceops list",
    "status": 200,
    "may_open": false,
    "shown": false
@@ -1119,6 +1551,54 @@
   {
    "state": "revoked upstream",
    "person": "B viewer, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
    "surface": "API graph search",
    "status": 200,
    "may_open": false,
@@ -1247,6 +1727,54 @@
   {
    "state": "revoked upstream",
    "person": "C no grant",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "serviceops list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
    "surface": "API graph search",
    "status": 404,
    "may_open": false,
@@ -1343,6 +1871,54 @@
   {
    "state": "revoked upstream",
    "person": "D other organization",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "serviceops list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
    "surface": "API graph search",
    "status": 404,
    "may_open": false,
@@ -1432,6 +2008,54 @@
    "state": "signed in again",
    "person": "A owner, may open",
    "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "serviceops list",
    "status": 200,
    "may_open": false,
    "shown": false
@@ -1567,6 +2191,54 @@
   {
    "state": "signed in again",
    "person": "B viewer, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
    "surface": "API graph search",
    "status": 200,
    "may_open": false,
@@ -1695,6 +2367,54 @@
   {
    "state": "signed in again",
    "person": "C no grant",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "serviceops list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
    "surface": "API graph search",
    "status": 404,
    "may_open": false,
@@ -1791,6 +2511,54 @@
   {
    "state": "signed in again",
    "person": "D other organization",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "serviceops list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
    "surface": "API graph search",
    "status": 404,
    "may_open": false,
@@ -1880,6 +2648,54 @@
    "state": "republished",
    "person": "A owner, may open",
    "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "serviceops list",
    "status": 200,
    "may_open": false,
    "shown": false
@@ -2015,6 +2831,54 @@
   {
    "state": "republished",
    "person": "B viewer, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
    "surface": "API graph search",
    "status": 200,
    "may_open": false,
@@ -2143,6 +3007,54 @@
   {
    "state": "republished",
    "person": "C no grant",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "serviceops list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
    "surface": "API graph search",
    "status": 404,
    "may_open": false,
@@ -2239,6 +3151,54 @@
   {
    "state": "republished",
    "person": "D other organization",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "serviceops list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
    "surface": "API graph search",
    "status": 404,
    "may_open": false,
@@ -2328,6 +3288,54 @@
    "state": "source unreachable",
    "person": "A owner, may open",
    "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "serviceops list",
    "status": 200,
    "may_open": false,
    "shown": false
@@ -2463,6 +3471,54 @@
   {
    "state": "source unreachable",
    "person": "B viewer, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
    "surface": "API graph search",
    "status": 200,
    "may_open": false,
@@ -2591,6 +3647,54 @@
   {
    "state": "source unreachable",
    "person": "C no grant",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "serviceops list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
    "surface": "API graph search",
    "status": 404,
    "may_open": false,
@@ -2687,6 +3791,54 @@
   {
    "state": "source unreachable",
    "person": "D other organization",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "serviceops list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
    "surface": "API graph search",
    "status": 404,
    "may_open": false,
@@ -2776,6 +3928,54 @@
    "state": "restored",
    "person": "A owner, may open",
    "surface": "chat",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "source impact",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "serviceops list",
    "status": 200,
    "may_open": true,
    "shown": false
@@ -2911,6 +4111,54 @@
   {
    "state": "restored",
    "person": "B viewer, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
    "surface": "API graph search",
    "status": 200,
    "may_open": false,
@@ -3039,6 +4287,54 @@
   {
    "state": "restored",
    "person": "C no grant",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "serviceops list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
    "surface": "API graph search",
    "status": 404,
    "may_open": false,
@@ -3128,6 +4424,54 @@
    "state": "restored",
    "person": "D other organization",
    "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "knowledge health",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "serviceops list",
    "status": 404,
    "may_open": false,
    "shown": false

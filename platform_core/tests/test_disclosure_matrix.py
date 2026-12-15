@@ -52,6 +52,9 @@ from . import test_permissions
 from .evidence import evidence_folder
 
 MARKER = "Consent export audit"
+#: Pages over every application a person holds, so never a 404.
+ACROSS = {"overview", "portfolio search", "portfolio health", "dependency impact",
+          "applications list"}
 STATES = (
     "first read",
     "warm cache",
@@ -137,6 +140,12 @@ class DisclosureMatrixTests(TestCase):
             "portfolio search": reverse("portfolio-search") + "?q=consent+export+audit",
             "learned": reverse("learned", args=[app]),
             "chat": reverse("chat", args=[app]),
+            "knowledge health": reverse("knowledge-health", args=[app]),
+            "source impact": reverse("source-impact", args=[app, self.secret.pk]),
+            "portfolio health": reverse("portfolio-health"),
+            "dependency impact": reverse("component-impact") + "?q=consent+export+audit",
+            "applications list": reverse("applications") + "?q=consent",
+            "serviceops list": reverse("serviceops", args=[app]),
         }
 
     def model_inputs(self, user):
@@ -212,8 +221,8 @@ class DisclosureMatrixTests(TestCase):
     def test_no_unauthorized_disclosure_in_any_state(self):
         rows, disclosures, missing = [], [], []
         secret_id = str(self.secret.pk)
-        positive = {"tickets list", "source page", "graph export", "keyword retrieval",
-                    "chat fetch_source tool", "MCP fetch_source"}
+        positive = {"tickets list", "source page", "source impact", "graph export",
+                    "keyword retrieval", "chat fetch_source tool", "MCP fetch_source"}
         for state in STATES:
             self.enter(state)
             for label, user in self.people.items():
@@ -261,9 +270,14 @@ class DisclosureMatrixTests(TestCase):
         for user in (self.outsider, self.stranger):
             self.client.force_login(user, backend="django.contrib.auth.backends.ModelBackend")
             for surface, url in self.pages().items():
-                if surface in {"overview", "portfolio search"}:
-                    continue
                 with self.subTest(user=user.username, surface=surface):
-                    self.assertEqual(self.client.get(url).status_code, 404)
+                    response = self.client.get(url)
+                    if surface in ACROSS:
+                        # Everyone's own page: it exists, and names nothing here.
+                        self.assertEqual(response.status_code, 200)
+                        self.assertNotIn(str(self.app.pk), response.content.decode())
+                        self.assertNotIn(MARKER, response.content.decode())
+                    else:
+                        self.assertEqual(response.status_code, 404)
 
 

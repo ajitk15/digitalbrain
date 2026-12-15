@@ -4942,7 +4942,12 @@
   }
   /* A laptop at 125-150% scaling has about 600px of height: what is above the
      conversation is kept to a line each, so the box to type in stays in view. */
-  @media (max-height: 700px) and (min-width: 901px) {
+  @media (max-height: 760px) and (min-width: 901px) {
+    /* One row each: where the system font is wide (Linux has no Segoe UI) the
+       top bar wrapped, and every row taken here came off the conversation. */
+    .topbar { flex-wrap: nowrap; }
+    .application-bar { padding-top: 2px; padding-bottom: 2px; }
+    .application-bar .application-menu a { padding: var(--s-1) var(--s-2); }
     .setup-strip { flex-wrap: nowrap; }
     .setup-strip .setup-text { flex-basis: auto; }
     .setup-strip strong, .setup-strip .setup-summary::before { display: none; }
@@ -4955,6 +4960,6 @@
     .answer-settings { margin-top: var(--s-1); }
     .answer-settings > summary { padding-top: 2px; padding-bottom: 2px; }
   }
-  @media (max-width: 1000px) { .switcher { width: 200px; } .switcher kbd { display: none; } }
+  @media (max-width: 1080px) { .switcher { width: 200px; } .switcher kbd { display: none; } }
   @media (max-width: 700px) { .switcher { display: none; } .next-task { flex-wrap: wrap; } }
 }

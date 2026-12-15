@@ -28,6 +28,7 @@ jobs:
           # A missing Playwright or a browser that will not start fails the
           # run instead of skipping browser coverage silently.
           DIGITAL_BRAIN_REQUIRE_BROWSER: "1"
+          DIGITAL_BRAIN_LIST_SKIPS: "1"
       - run: uv run coverage report
       - run: uv run python scripts/production_preflight.py
       - run: uv run python manage.py scorecard --check
@@ -88,6 +89,7 @@ jobs:
       - run: uv run python manage.py test platform_core.tests.test_database_roles platform_core.tests.test_isolation platform_core.tests.test_vector_index
         env:
           DIGITAL_BRAIN_FORBID_SKIPS: "postgres,pgvector,rowsecurity,roles,superuser"
+          DIGITAL_BRAIN_LIST_SKIPS: "1"
       # A superuser is never held to row security, so from here the suite and
       # the scorecard run as an owner that is not one: every request they make
       # passes through the tenant policies (tenancy.py), as production's does.
@@ -104,6 +106,7 @@ jobs:
       - run: uv run python manage.py test
         env:
           DIGITAL_BRAIN_REQUIRE_BROWSER: "1"
+          DIGITAL_BRAIN_LIST_SKIPS: "1"
           DIGITAL_BRAIN_TEST_REDIS: "127.0.0.1:6379"
           DIGITAL_BRAIN_REQUIRE_REDIS: "1"
           # Roles and the superuser-only cases ran in the step above; everything

@@ -13,7 +13,7 @@ filters by the person asking:
 
 **Fail closed.** A record from an enforcing connector starts with nobody
 allowed and stays invisible to AI until its first check. A caller with no user
-(ServiceOps' page-level evidence, the benchmark's automatic run) sees only
+(the operations graph's own rebuild, the benchmark's automatic run) sees only
 records with no list at all. A member is allowed only if their account could
 be found and the system said yes; a lookup that fails, a hidden email address,
 a check past the per-sync cap - each leaves them out, never in.
@@ -21,7 +21,8 @@ a check past the per-sync cap - each leaves them out, never in.
 **And on every screen a member reads** (`KnowledgeEntryQuerySet.visible_to`,
 `documentation/engineering/source-permissions-matrix.md`): Tickets, Documents
 and Automations list only what the person may open, a source's page and its
-rules mark answer 404 as for a missing one, the graph's canvas, Map, export,
+rules mark answer 404 as for a missing one, ServiceOps' incidents, what connects
+them, triage and its API do the same (`ops_graph._live`), the graph's canvas, Map, export,
 themes and health drop the record's nodes and edges (`graphs.for_viewer`, a copy
 - a prepared revision is shared), Check sources reads only what they may see,
 code-to-requirement links (`code_knowledge.references(viewer=)`) and a code

@@ -98,6 +98,14 @@ def forbidden_categories():
     return [name.strip() for name in value.split(",") if name.strip()]
 
 
+def named_skips(skipped):
+    """One line for each skipped test and why, in order: `OK (skipped=15)` says
+    how many did not run, and a reader has to know which."""
+    return sorted(
+        f"SKIPPED {getattr(test, 'id', test.__str__)()}: {reason}" for test, reason in skipped
+    )
+
+
 class HermeticRunner(DiscoverRunner):
     parallel_test_suite = HermeticSuite
 
@@ -107,6 +115,9 @@ class HermeticRunner(DiscoverRunner):
 
     def suite_result(self, suite, result, **kwargs):
         failures = super().suite_result(suite, result, **kwargs)
+        if os.environ.get("DIGITAL_BRAIN_LIST_SKIPS") == "1":
+            for line in named_skips(result.skipped):
+                sys.stderr.write(line + "\n")
         categories = forbidden_categories()
         if categories:
             refused = forbidden_skips(result.skipped, categories)

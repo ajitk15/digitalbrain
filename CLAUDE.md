@@ -149,6 +149,11 @@ On a first start the ClamAV image can keep serving its bundled signatures after 
 replaced them; the platform then refuses every scan as stale, correctly. A restart of the
 `clamd` service loads the new ones.
 
+**The local event log is one file set a process** (`digitalbrain/local_logging.py`,
+`.runtime/events-<pid>.jsonl`): Windows cannot rename a file another process has open, so
+one shared rotating file lost events. `revalidation/tools/restore_drill.py` makes its own
+new folder inside the parent it is given and never removes one it did not make.
+
 ## Invariants — do not weaken these without a deliberate decision
 
 **Deny by default.** Application access is re-checked on every request and on every tool
@@ -894,6 +899,35 @@ that says setup is not finished, since the page shows `MAX_ITEMS` at most. Readi
 took the Overview to 1.5 s at 500 applications (`manage.py bench_overview`, which builds 1, 10,
 100 and 500 applications in a throwaway database and reports p50/p95/p99 and queries for an
 owner and a viewer).
+
+**Finding an application is a list, never the whole tree** (`shortcuts.py`,
+`ApplicationShortcut`, migration 0132, `static/switcher.js`). The topbar's "Find an
+application" (Ctrl+K) is a GET form onto `/applications/`, which the script turns into a
+combobox over that same page; both read `applications_for`, so a revoked grant leaves
+recents, results and counts at once. A visit to a home records it recent; Pin is a plain
+POST. The Overview draws pinned and recent cards and links the rest, and the sidebar tree
+folds a product's applications into one link past `TREE_APPLICATIONS`. The home shows
+freshness (`lifecycle.freshness`) and **one** next task, worded for what the role can do,
+with the cycle folded below. `test_browser_desktop` holds nothing to be wider than the
+window, unnamed, unreadable or cut at five laptop and monitor sizes, in Chrome and, where
+installed, Edge: a new main screen belongs in its `SCREENS`.
+
+**Looking after knowledge is work with a name and a date** (`stewardship.py`, `value.py`,
+`health_views.py`, migration 0133; Knowledge health, linked from the home and Quality). A
+document nobody confirmed or replaced for `REVIEW_DAYS` (180) is due a check: an owner or
+contributor gives it to somebody who can change it **and open it** (`SourceReview`, one
+open a source, audited `knowledge.review_assigned`/`_confirmed`), it is an Attention item
+for them, "Still correct" or a newer version ends it, and offboarding hands it on. Being due
+changes no answer. "What rests on this" (`source-impact`) lists what cites the references a
+source defines, the benchmark questions expecting it and the incidents linked to it;
+`/impact/` finds a component or service across the applications whose ServiceOps a person
+may open, each read under its own tenant. Handover is owners' only. **Unknown is never
+zero and never a pass**: a check with nothing to read says so. **Time saved exists only
+where an owner recorded how long the work took before, now, over how many, and how it was
+measured** (`TaskBaseline`, audited): minutes are outcomes a person accepted - a Helpful
+answer, an accepted idea, an approved plan, each counted once - times that difference, and
+work that takes longer now counts against it. Never estimate one. `/health/` sums the same
+measures over permitted applications, at most `MAX_APPLICATIONS`, and says what it left out.
 
 **The kinds of source are a registry** (`source_kinds.KINDS`: Documents, Code Repos,
 Tickets, Automations, Learned, like `services.FEATURES`). Automations (`automation_library`)
@@ -2237,7 +2271,13 @@ of lists and Attention), a plan item's citations and Learned candidates. A page 
 `viewer=None`. Counts are still shown. A new screen that lists or opens a record reads through
 `visible_to`; `documentation/engineering/source-permissions-matrix.md` lists every surface and
 its test. Chat history is not filtered: it is the asker's own, and was permitted when written.
-ServiceNow and SharePoint are not supported:
+**ServiceOps reads through it as well** - the incident list, its page, the neighbourhood,
+triage's pack and stored runs, the automation log, the triage API, the MCP and agent tools
+and the operations layer on the Map: Jira calls an issue type "Incident", so an enforcing
+connector fills that list too, and a similar incident somebody may not open lends them
+neither its cause nor its number (`ops_graph._live`, `test_serviceops_permissions`). A
+refresh charges **every request it sends, retries included**, to `MAX_CHECKS`, before it is
+sent; a pair the budget cut off resumes next sync. ServiceNow and SharePoint are not supported:
 both need delegated per-user access. **A check is believed for `EXPIRES_HOURS` (three
 days), then closes the record to everyone**, owners included: the stored list used to
 stand until a sync replaced it, so failing imports left a revoked member reading issues
