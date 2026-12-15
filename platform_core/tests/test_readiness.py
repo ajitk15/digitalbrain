@@ -240,8 +240,11 @@ class OnboardingScreenTests(TestCase):
 
     def test_the_screen_lists_both_gates_with_what_to_do(self):
         response = self.client.get(reverse("onboarding", args=[self.app.pk]))
-        self.assertContains(response, "Analyse a ticket")
-        self.assertContains(response, "Open a pull request")
+        # Five guided stages (tracker E1), delivery marked as only for pull requests.
+        for stage in ("Select the application", "Choose what it is for", "Connect sources",
+                      "Process and validate", "Ask or investigate"):
+            self.assertContains(response, stage)
+        self.assertContains(response, "only to open pull requests")
         # Every step is listed, but only the current one opens up with its
         # reason: the page once explained all eleven at once.
         self.assertContains(response, "Knowledge published")
@@ -287,6 +290,14 @@ class OnboardingScreenTests(TestCase):
         # And it points at one thing rather than leaving eight to choose from.
         self.assertContains(response, "Knowledge published")
 
+    def test_the_welcome_does_not_say_nothing_beside_a_count_of_something(self):
+        """The Code Factory switch counts as done, so "Nothing is configured yet"
+        beside "1 of 9 done" contradicted itself. The words follow the count."""
+        response = self.client.get(reverse("onboarding", args=[self.app.pk]))
+        self.assertGreater(response.context["done"], 0)
+        self.assertNotContains(response, "Nothing is configured yet")
+        self.assertContains(response, "Only the features you chose are switched on so far")
+
     def test_the_welcome_gives_way_once_anything_is_configured(self):
         self.index("acme/widgets")
         response = self.client.get(reverse("onboarding", args=[self.app.pk]))
@@ -295,16 +306,21 @@ class OnboardingScreenTests(TestCase):
 
     def test_progress_is_counted(self):
         response = self.client.get(reverse("onboarding", args=[self.app.pk]))
-        # The shared connector question, then Engineering's eight.
-        self.assertContains(response, "of 9</strong> done")
+        # The shared connector question and Engineering's five analysis steps;
+        # the three delivery steps are needed only to open pull requests (E2).
+        self.assertContains(response, "of 6</strong> required steps done")
 
     def test_steps_are_numbered_in_one_sequence_across_both_gates(self):
-        """The number is what somebody says out loud, so there is only one 7."""
+        """The number is what somebody says out loud, so there is only one 7.
+
+        Numbered in the order of the five stages (tracker E1): what it is for,
+        then sources, then processing, then use."""
         response = self.client.get(reverse("onboarding", args=[self.app.pk]))
-        self.assertContains(response, "1. Connectors chosen")
-        self.assertContains(response, "2. Code Factory switched on")
-        self.assertContains(response, "6. Tickets imported")
-        # First step of the delivery gate, and it is 7 rather than 1 again.
+        self.assertContains(response, "1. Code Factory switched on")
+        self.assertContains(response, "2. Connectors chosen")
+        self.assertContains(response, "3. Tickets imported")
+        self.assertContains(response, "4. Knowledge published")
+        # First delivery step, and it is 7 rather than 1 again.
         self.assertContains(response, "7. Code indexed")
         self.assertNotContains(response, "1. Code indexed")
 
@@ -360,11 +376,13 @@ class SetupStripTests(TestCase):
     def test_it_appears_on_a_screen_that_is_not_the_checklist(self):
         response = self.client.get(reverse("documents", args=[self.app.pk]))
         self.assertContains(response, "Setting up")
-        self.assertContains(response, "Back to the checklist")
+        self.assertContains(response, "Continue setup")
 
     def test_it_names_the_next_thing_to_do(self):
         response = self.client.get(reverse("documents", args=[self.app.pk]))
-        self.assertContains(response, "next: connectors chosen")
+        # Stage-ordered (tracker E1): the outcome is chosen, so connecting
+        # sources is the stage, and choosing connectors its first step.
+        self.assertContains(response, "Stage 3 of 5: connect sources - next, connectors chosen")
 
     @override_settings(CLAUDE_USE_HOST_LOGIN=True)
     def test_it_goes_once_the_application_can_analyse_a_ticket(self):
@@ -383,7 +401,9 @@ class SetupStripTests(TestCase):
         deny-by-default keeps off the rest of the screen."""
         ApplicationGrant.objects.filter(application=self.app, user=self.owner).update(role="viewer")
         response = self.client.get(reverse("documents", args=[self.app.pk]))
-        self.assertContains(response, "Setting up")  # a viewer still holds a grant
+        # A viewer still holds a grant, and is told who finishes it (E4).
+        self.assertContains(response, "An owner is setting up")
+        self.assertContains(response, "See progress")
 
         ApplicationGrant.objects.filter(application=self.app, user=self.owner).delete()
         self.assertEqual(self.client.get(reverse("documents", args=[self.app.pk])).status_code, 404)
@@ -401,3 +421,74 @@ class SetupStripTests(TestCase):
         with patch("platform_core.readiness.steps", return_value=[]) as listed:
             prevalidate(run, None)
         listed.assert_called_once_with(self.app)
+
+
+@override_settings(**SETTINGS)
+class GuidedStageTests(TestCase):
+    """Tracker E1-E4: five stages, one setup prompt, a route for non-owners."""
+
+    def setUp(self):
+        ReadinessTests.setUp(self)
+
+    def test_a_connectors_credential_is_part_of_connecting_it(self):
+        from platform_core.readiness import Step, stage_key
+
+        def step(key):
+            return Step(key, "triage", key, False, "", "", "credentials", "key")
+
+        self.assertEqual(stage_key(step("credential_servicenow")), "connect")
+        self.assertEqual(stage_key(step("credential")), "process")
+        self.assertEqual(stage_key(step("something_new")), "use")
+
+    def test_every_step_belongs_to_one_of_five_stages_in_order(self):
+        from platform_core.readiness import STAGE_OF, STAGES, all_steps, setup
+
+        state = setup(self.app)
+        self.assertEqual([s["key"] for s in state.stages],
+                         ["select", "outcome", "connect", "process", "use"])
+        for step in all_steps(self.app):
+            self.assertIn(step.key, STAGE_OF, f"{step.key} has no stage")
+        grouped = [step.key for stage in state.stages for step in stage["steps"]]
+        self.assertEqual(sorted(grouped), sorted(step.key for step in all_steps(self.app)))
+        self.assertEqual(len(STAGES), 5)
+
+    def test_delivery_never_holds_setup_back(self):
+        from platform_core.readiness import required, setup
+
+        state = setup(self.app)
+        delivery = [step for step in state.steps if step.gate == DELIVERY]
+        self.assertTrue(delivery)
+        self.assertFalse([step for step in delivery if required(step)])
+        self.assertNotIn(state.next_step.gate, {DELIVERY})
+        self.assertEqual(state.required_total,
+                         len([s for s in state.steps if s.blocking and s.gate != DELIVERY]))
+        # Its stage counts nothing it waits for from delivery, and is not
+        # shown done while an earlier stage is not.
+        use = state.stages[-1]
+        self.assertTrue(use["delivery"])
+        self.assertEqual(use["count"], 0)
+        self.assertFalse(use["ready"])
+        self.assertTrue(state.stages[0]["ready"])  # Select: you are here
+
+    def test_the_home_page_has_one_setup_prompt(self):
+        home = self.client.get(reverse("application", args=[self.app.pk]))
+        self.assertEqual(home.status_code, 200)
+        body = home.content.decode()
+        self.assertNotIn('class="setup-strip"', body)
+        self.assertEqual(body.count("Continue setup"), 1)
+        self.assertIn("Setup: Stage", body)
+        # Elsewhere the strip still follows the person around.
+        self.assertContains(self.client.get(reverse("documents", args=[self.app.pk])),
+                            'class="setup-strip"')
+
+    def test_a_viewer_is_given_a_route_forward_not_owner_buttons(self):
+        ApplicationGrant.objects.filter(application=self.app, user=self.owner).update(role="viewer")
+        home = self.client.get(reverse("application", args=[self.app.pk]))
+        self.assertContains(home, "an owner finishes it")
+        self.assertContains(home, "See setup progress")
+        self.assertNotContains(home, "Continue setup")
+        page = self.client.get(reverse("onboarding", args=[self.app.pk]))
+        self.assertContains(page, "An owner is setting this application up")
+        self.assertContains(page, "An owner does this.")
+        self.assertNotContains(page, reverse("credentials", args=[self.app.pk]))
+        self.assertNotContains(page, reverse("ai-settings", args=[self.app.pk]))

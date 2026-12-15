@@ -69,18 +69,18 @@ code{font:13px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:
 
 <div class="band"><div class="in">
 <div class="top"><div>
-<h1>Digital Brain now fills 28 of the reference's 29 boxes</h1>
-<p>Since version 1, ten of the eleven partly-there boxes and all three missing guardrails were closed. The one still partly there is the vector store: vectors stay in the main database, with an alarm that says when a dedicated index is due.</p>
+<h1>Digital Brain now fills all 29 of the reference's boxes</h1>
+<p>Since version 1, all eleven partly-there boxes and all three missing guardrails were closed. The last was the vector store: search embeddings now have an HNSW index in PostgreSQL through pgvector, with the exact in-memory search kept as the fallback.</p>
 </div><div>
-<div class="tally"><div class="ok"><b>28</b><span>in place</span></div><div class="wa"><b>1</b><span>partly there</span></div><div class="no"><b>0</b><span>missing</span></div></div>
-<div class="units" id="units" role="img" aria-label="28 in place, 1 partly there, none missing"></div>
+<div class="tally"><div class="ok"><b>29</b><span>in place</span></div><div class="wa"><b>0</b><span>partly there</span></div><div class="no"><b>0</b><span>missing</span></div></div>
+<div class="units" id="units" role="img" aria-label="29 in place, none partly there, none missing"></div>
 </div></div>
-<figure><div class="mapw" tabindex="0" aria-label="Diagram, scrolls sideways on narrow screens"><svg id="map" viewBox="14 0 1284 884" role="img" aria-label="Digital Brain drawn in the reference's layout: interface and API at the top, then security, execution engine and external models, then evaluation, artifacts and guardrails, then retrieval. Every box is in place except the vector store, which is partly there."></svg></div><div id="stack"></div>
+<figure><div class="mapw" tabindex="0" aria-label="Diagram, scrolls sideways on narrow screens"><svg id="map" viewBox="14 0 1284 974" role="img" aria-label="Digital Brain drawn in the reference's layout: interface and API at the top, then security, execution engine and external models, then evaluation, artifacts and guardrails, then retrieval. Every box is in place; the four boxes Digital Brain adds sit in the zones they belong to."></svg></div><div id="stack"></div>
 <figcaption><span>Bold is Digital Brain's part; the grey line under it is the reference box it answers.</span>
 <span class="key ok"><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="var(--c)"/></svg>In place</span>
 <span class="key wa"><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="none" stroke="var(--c)" stroke-width="1.6"/><path d="M7 1.5a5.5 5.5 0 0 1 0 11z" fill="var(--c)"/></svg>Partly there</span>
 <span class="key no"><svg width="14" height="14"><circle cx="7" cy="7" r="5.5" fill="none" stroke="var(--c)" stroke-width="1.6"/></svg>Missing</span>
-<span class="key ex"><svg width="14" height="14"><rect x="1" y="1" width="12" height="12" rx="3" fill="var(--b)" stroke="var(--c)"/></svg>Digital Brain only</span></figcaption></figure>
+<span class="key ex"><svg width="14" height="14"><rect x="1" y="1" width="12" height="12" rx="3" fill="var(--b)" stroke="var(--c)"/></svg>Added by Digital Brain</span></figcaption></figure>
 </div></div>
 
 <div class="band tint"><div class="in">
@@ -88,7 +88,6 @@ code{font:13px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:
 <ol class="acts">
 <li><h3>Measure the new paid steps before production</h3><p>The revise round, answer style, content moderation and local embeddings are built and tested, but not yet measured on real models. Each has its pack: <code>factory_pack</code>, <code>chat_pack</code> with <code>llm_drift</code>, and the benchmark. Production leaves each off until its run clears the bar.</p><em>Do first</em></li>
 <li><h3>Check that answers follow from their quotes</h3><p>Citations still prove a quote is really in the source, not that the sentence beside it follows. An offline model judge would close this, without slowing live answers.</p><em>Do next</em></li>
-<li><h3>A dedicated vector index</h3><p>Vectors are searched in memory. Past 200,000 stored vectors, Operations and the scale check say an index such as pgvector is due. Nothing is near that today.</p><em>When the alarm fires</em></li>
 <li><h3>Outside MCP servers that keep a session</h3><p>Agents can call outside MCP servers an operator names, but only ones that answer without a session. Add session handling when a server needs it.</p><em>When needed</em></li>
 </ol>
 </div></div>
@@ -97,7 +96,7 @@ code{font:13px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:
 <div><h2>Different on purpose: leave these</h2><dl>
 <dt>No GraphQL</dt><dd>REST and MCP cover every current caller. A query language would add a second place to enforce access.</dd>
 <dt>No free-form agent conversation</dt><dd>Agents run in a fixed order with one revise round, and owner profiles only narrow chat's agent. Each stays testable and priced.</dd>
-<dt>No vector database</dt><dd>Vectors sit in the main database, under the same tenant isolation and backups. An alarm says when a library outgrows memory.</dd>
+<dt>No separate vector database</dt><dd>The vector index is pgvector inside the same PostgreSQL, under the same tenant isolation and backups, rather than a second store to secure.</dd>
 </dl></div>
 <div><h2>Where Digital Brain goes further</h2><dl>
 <dt>Publish gate</dt><dd>Chat's graph mode and Code Factory read only a published knowledge version, checked before it goes live.</dd>
@@ -112,7 +111,7 @@ code{font:13px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;color:
 <table class="stack"><thead><tr><th>Reference box</th><th>Digital Brain</th><th>Verdict</th><th>Why</th></tr></thead><tbody id="rows"></tbody></table>
 </div></div>
 
-<div class="band"><div class="in"><p class="small">Version 2, read from the working tree on 13 December 2026, on top of commit 46421b0. All 3,623 tests pass except four from in-progress demo code edits, and the scorecard shows no regression against its baseline on the CarePath demo. Version 1 was read at commit 1180a51 on 10 December 2026. The reference was a photo of a screen: "Project Injection" is read as prompt injection, and the last guardrail row is cut off, so those boxes are not scored.</p></div></div>
+<div class="band"><div class="in"><p class="small">Version 2, read from the code on 13 December 2026, after commit b79752e. All 3,640 tests pass, the vector index tests also on PostgreSQL with pgvector, and the scorecard shows no regression against its baseline on the CarePath demo. Version 1 was read at commit 1180a51 on 10 December 2026. The reference was a photo of a screen: "Project Injection" is read as prompt injection, and the last guardrail row is cut off, so those boxes are not scored.</p></div></div>
 
 <script>{
 const S={ok:'In place',wa:'Partly there',no:'Missing',ex:''};
@@ -120,45 +119,47 @@ const S={ok:'In place',wa:'Partly there',no:'Missing',ex:''};
 const Z=[
 {id:'ui',t:'User interface',f:'sends requests to the API',items:[['Web application','User interface','ok','Server-rendered pages that keep working with JavaScript off.']]},
 {id:'api',t:'API layer',f:'every request is checked',items:[['Pages, REST and MCP','GraphQL API','ok','The same job done with web pages, a versioned REST API and an MCP endpoint. There is no GraphQL.']]},
-{id:'sec',t:'Security',x:16,y:196,w:408,h:112,c:2,f:'checks every request',items:[
+{id:'sec',t:'Security',x:16,y:196,w:408,h:174,c:2,f:'checks every request',items:[
  ['Sign-in and grants','Auth service','ok','Password with an authenticator app, now required for platform administrators; Microsoft sign-in, directory provisioning, and access read again on every request and agent tool call.'],
- ['Secret files','Secrets manager','ok','One protected file per credential and application, never in the database. Each shows its age and is marked Rotate after 90 days; a deploy guide keeps the files filled from Vault, AWS or Azure.','wa']]},
-{id:'exe',t:'Execution engine',x:476,y:196,w:380,h:190,c:2,f:'calls models, reads knowledge',items:[
+ ['Secret files','Secrets manager','ok','One protected file per credential and application, never in the database. Each shows its age and is marked Rotate after 90 days; a deploy guide keeps the files filled from Vault, AWS or Azure.','wa'],
+ ['Tenant isolation','Row security, audit trail','ex','PostgreSQL row security backs up the access checks in code, and changes are audited.']]},
+{id:'exe',t:'Execution engine',x:476,y:196,w:380,h:246,c:2,f:'calls models, reads knowledge',items:[
  ['Agents and profiles','Custom agent','ok','Eight fixed agents, plus profiles: an owner names a variant of chat\'s agent with its own instructions and fewer tools. A profile can only narrow, never add.','wa'],
  ['Code Factory','Autogen agent','ok','Implementation, test and review agents in a fixed order. Files the review rejects go back to implementation once, with its reason. No free-form conversation, on purpose.','wa'],
  ['Six MCP tools','MCP','ok','Serves search, sources, code, incidents, triage and release status, all read-only. An operator can name outside MCP servers; agents read their replies as untrusted text, never as evidence.','wa'],
- ['Agent harness','Guardrails service','ok','Every run that uses tools goes through one harness: fixed read-only tools, turn and budget limits, access checked before and after.']]},
-{id:'ext',t:'External service',x:908,y:196,w:388,h:112,c:1,f:'called through one gateway',items:[
- ['OpenAI and Claude','External integration LLM','ok','Chosen per task, with separate credentials for each application. There is no automatic failover between them.']]},
-{id:'eva',t:'Evals and observability',x:16,y:446,w:408,h:190,c:2,f:'fed by every run',items:[
+ ['Agent harness','Guardrails service','ok','Every run that uses tools goes through one harness: fixed read-only tools, turn and budget limits, access checked before and after.'],
+ ['Human approval','Plans and automations','ex','A person approves every code plan. Automations start only for an application owner, never from an agent.']]},
+{id:'ext',t:'External service',x:908,y:196,w:388,h:102,c:2,f:'called through one gateway',items:[
+ ['OpenAI and Claude','External integration LLM','ok','Chosen per task, with separate credentials for each application. There is no automatic failover between them.'],
+ ['Spend control','Budget before each call','ex','Each paid model call reserves its worst-case cost against a monthly budget before it starts.']]},
+{id:'eva',t:'Evals and observability',x:16,y:496,w:408,h:174,c:2,f:'fed by every run',items:[
  ['Run traces','Agent traces','ok','Each tool call is recorded and OpenTelemetry is built in. Both hold ids and timings only, so a conversation cannot be replayed from a trace.'],
  ['Scorecard','Eval runner, LLM as judge','ok','A scorecard fails the build on any drop, and test packs compare each agent with and without tools. Scoring is by rule; no model acts as judge.'],
  ['Helpful, leaderboard','Feedback and leaderboard','ok','Answers can be marked Helpful or reported wrong. AI settings compares models by helpful share, wrong reports and cost an answer, as numbers only.','wa']]},
-{id:'art',t:'Artifact service',x:476,y:446,w:380,h:190,c:2,f:'passes converted text to RAG',items:[
+{id:'art',t:'Artifact service',x:476,y:496,w:380,h:174,c:2,f:'passes converted text to RAG',items:[
  ['Code and docs','Generated artifacts','ok','Code changes, pull requests, code documentation and graph versions.'],
  ['Scanned intake','Upload service','ok','Virus scan in production, then conversion in a process that cannot reach the network, with text recognition for scanned pages.'],
  ['Postgres, bucket','Artifact storage','ok','Text in PostgreSQL; original files on disk or in an S3 bucket.'],
  ['Originals store','Artifact proxy','ok','One module reads, writes and deletes every original file.']]},
-{id:'rag',t:'RAG memory',x:476,y:690,w:380,h:190,c:2,f:'read-only to agents',items:[
+{id:'rag',t:'RAG memory',x:476,y:724,w:380,h:246,c:2,f:'read-only to agents',items:[
  ['Graph retrieval','Retriever','ok','Knowledge graph, keyword ranking and optional vectors together. The right source is found for 15 of 16 test questions.'],
  ['Convert and chunk','Ingestion and chunking','ok','Files, links, Jira, GitHub, ServiceNow and SharePoint, converted to text and cut into passages.'],
- ['Vectors as rows','Vector store','wa','Still in the main database and searched in memory. An alarm says when 200,000 vectors call for a dedicated index; none is built yet.'],
- ['OpenAI or local','Embedding service','ok','OpenAI, or a local model an operator downloads: no network, no key, no cost. An application with only a Claude key can now search by meaning.','wa']]},
-{id:'pro',t:'Protect guardrails',x:908,y:352,w:388,h:284,c:2,f:'limits each run',items:[
+ ['pgvector index','Vector store','ok','An HNSW index per vector size in PostgreSQL, asked first and checked to choose what the exact search chooses. Where pgvector is absent, or the index is still filling, the exact in-memory search answers.','wa'],
+ ['OpenAI or local','Embedding service','ok','OpenAI, or a local model an operator downloads: no network, no key, no cost. An application with only a Claude key can now search by meaning.','wa'],
+ ['Publish gate','Checks graph versions','ex','Chat\'s graph mode and Code Factory read only a published knowledge version, checked before it goes live.']]},
+{id:'pro',t:'Protect guardrails',x:908,y:342,w:388,h:246,c:2,f:'limits each run',items:[
  ['Injection flags','Prompt injection','ok','Instruction-like text in sources and questions is flagged and counted, and agents still have no tool that writes. An outside tool reply that reads as instructions is withheld.','wa'],
  ['Word list, model','Toxicity','ok','A fixed word list on questions and answers, and an optional moderation model an owner switches on. Both tag and count; neither refuses.','no'],
  ['Answer style','Tonality','ok','An owner picks plain, formal or brief. Every answer is measured by rules: reading ease, sentence length, hedges, and whether it fits the style.','no'],
  ['Caps and budget','Token size','ok','A reply limit per task, with the worst case priced before the call starts.'],
  ['Threat watches','Custom threat metrics','ok','An owner writes a phrase or pattern to watch. Matches are counted daily and raise an Attention item past a threshold.','no'],
  ['Owner filters','Custom content filters','ok','Owners write filters that tag, mask or refuse a question, beside restricting sources and masking personal data on the way in.','wa']]},
-{id:'sg',t:'Security guardrails',x:908,y:690,w:388,h:190,c:2,f:'checks what comes back',items:[
+{id:'sg',t:'Security guardrails',x:908,y:724,w:388,h:174,c:2,f:'checks what comes back',items:[
  ['Citation checks','Hallucinations','ok','Every quote is checked against its live source, and 100% hold on the scorecard. It does not check that the sentence follows from the quote.'],
  ['Question scan','PII detection','ok','Sources, chat questions and answers are scanned; questions are masked under the owner\'s policy and tagged PHI or PII.','wa'],
- ['Used tool calls','Tool selection quality','ok','Each tool call is marked by whether the answer cited what it returned, and the agent page shows the share used.','wa']]},
-{id:'more',t:'Not in the reference',x:16,y:690,w:408,h:190,c:2,f:'added by Digital Brain',items:[
- ['Publish gate','Checks graph versions','ex'],['Human approval','Plans and automations','ex'],['Spend control','Budget before each call','ex'],['Tenant isolation','Row security, audit trail','ex']]}
+ ['Used tool calls','Tool selection quality','ok','Each tool call is marked by whether the answer cited what it returned, and the agent page shows the share used.','wa']]}
 ];
-const scored=Z.filter(z=>z.id!=='more').flatMap(z=>z.items);
+const scored=Z.flatMap(z=>z.items).filter(i=>i[2]!=='ex');
 document.getElementById('units').innerHTML=['ok','wa','no'].flatMap(s=>scored.filter(i=>i[2]===s).map(()=>`<i class="${s}"></i>`)).join('');
 const mark=(s,x,y)=>s==='ok'?`<circle class="dot" cx="${x}" cy="${y}" r="5.5"/>`:s==='wa'?`<circle class="ring" cx="${x}" cy="${y}" r="5.5"/><path class="dot" d="M${x} ${y-5.5}a5.5 5.5 0 0 1 0 11z"/>`:s==='no'?`<circle class="ring" cx="${x}" cy="${y}" r="5.5"/>`:'';
 const B={};
@@ -169,11 +170,11 @@ const A=(d,t,x,y,a='start')=>`<path class="w" d="${d}" marker-end="url(#a)"/>`+(
 let g=Z.filter(z=>z.x).map(zone).join('');
 const dn=(a,b)=>A(`M${B[a].x+B[a].w/2} ${B[a].y+B[a].h}V${B[b].y}`),lf=(a,b)=>A(`M${B[a].x} ${B[a].y+B[a].h/2}H${B[b].x+B[b].w}`),rt=(a,b)=>A(`M${B[a].x+B[a].w} ${B[a].y+B[a].h/2}H${B[b].x}`),up=(a,b,x)=>A(`M${x} ${B[a].y}V${B[b].y+B[b].h}`);
 const inner=rt('eva0','eva1')+up('eva2','eva1',B.eva1.x+B.eva1.w/2)+dn('art0','art2')+dn('art1','art3')+lf('art3','art2')+dn('rag1','rag3')+lf('rag3','rag2')+up('rag2','rag0',B.rag0.x+B.rag0.w/2);
-const wires=A('M666 50V82','requests',676,71)+A('M220 152V196','every request',230,179)+A('M666 152V196','starts a run',676,179)+A('M450 152V541H476','uploads',442,179,'end')
- +A('M856 250H908','calls',881,242,'middle')+A('M476 352H220V446','steps and costs',236,344)+A('M856 369H908','limits',881,361,'middle')
- +A('M800 386V416H882V785H856','reads only',874,668,'end')+A('M600 636V690','converted text',610,668)+A('M1102 636V690','reply checked',1112,668)+A('M424 785H476','gates',450,777,'middle');
+const wires=A('M666 50V82','requests',676,71)+A('M220 152V196','every request',230,179)+A('M666 152V196','starts a run',676,179)+A('M450 152V583H476','uploads',442,179,'end')
+ +A('M856 250H908','calls',881,242,'middle')+A('M476 420H220V496','steps and costs',236,412)+A('M856 400H908','limits',881,392,'middle')
+ +A('M800 442V469H882V787H856','reads only',874,702,'end')+A('M600 670V724','converted text',610,702)+A('M1102 588V724','reply checked',1112,662);
 g+=`<rect class="zone" x="16" y="82" width="1280" height="70" rx="10"/><text class="z" x="28" y="122">API layer</text>`+box(Z[1].items[0],476,90,380,54)+`<rect x="476" y="2" width="380" height="48" rx="8" fill="var(--brand)"/><text x="666" y="31" text-anchor="middle" class="n" style="fill:#fff">Web application</text>`;
 document.getElementById('map').innerHTML=`<defs><marker id="a" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--mute)"/></marker></defs>`+g+wires+inner;
 document.getElementById('stack').innerHTML=Z.map(z=>`<div class="zn"><h3>${z.t}<span>${z.f}</span></h3><ul>${z.items.map(i=>`<li class="${i[2]}">${i[0]}<small>${i[1]}${S[i[2]]?', '+S[i[2]].toLowerCase():''}</small></li>`).join('')}</ul></div>`).join('');
-document.getElementById('rows').innerHTML=Z.filter(z=>z.id!=='more').map(z=>`<tr class="g"><td colspan="4">${z.t}</td></tr>`+z.items.map(i=>`<tr><td>${i[1]}</td><td>${i[0]}</td><td><span class="v ${i[2]}">${S[i[2]]}</span>${i[4]?`<span class="was">was ${S[i[4]].toLowerCase()}</span>`:''}</td><td>${i[3]}</td></tr>`).join('')).join('');
+document.getElementById('rows').innerHTML=Z.map(z=>`<tr class="g"><td colspan="4">${z.t}</td></tr>`+z.items.filter(i=>i[2]!=='ex').map(i=>`<tr><td>${i[1]}</td><td>${i[0]}</td><td><span class="v ${i[2]}">${S[i[2]]}</span>${i[4]?`<span class="was">was ${S[i[4]].toLowerCase()}</span>`:''}</td><td>${i[3]}</td></tr>`).join('')).join('');
 }</script></body></html>

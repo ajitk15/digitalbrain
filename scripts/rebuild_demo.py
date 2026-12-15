@@ -22,6 +22,11 @@
 11. Jira tickets imported into CarePathDev
 12. ServiceNow tickets and the four automations imported into CarePathOps - the
     automations need no credential, so they import when ServiceNow cannot
+13. A second model for Knowledge -> Quality: once each application's version by
+    the saved model is published, automatic AI enrichment is switched off (so no
+    run lands between the two) and `COMPARE_MODEL` reads every passage again
+    ("Read every passage again" on Generate). Its version stays a draft beside
+    the published one. Once per application; `--no-compare` skips it.
 
 Run by `start-all.cmd -Demo`, or directly:
 
@@ -38,7 +43,8 @@ a re-run does not repeat it). At a console the build says who would pay - the
 application's mounted Claude credential, or in development this machine's own
 Claude Code login - and asks. `--ai` answers yes, `--no-ai` no, and with no
 console and neither flag it builds without AI: an unattended run never spends
-by default. Without AI the demo applications' AI tasks are left off, said in the
+by default. The same answer covers step 13's second model, which the question
+names. Without AI the demo applications' AI tasks are left off, said in the
 output, and a later run with `--ai` switches them back on.
 """
 
@@ -59,6 +65,7 @@ django.setup()
 
 from django.conf import settings  # noqa: E402
 from django.core.exceptions import ValidationError  # noqa: E402
+from django.utils import timezone  # noqa: E402
 
 from platform_core.connector_kinds import KINDS  # noqa: E402
 from platform_core.models import (  # noqa: E402
@@ -120,7 +127,7 @@ APPLICATIONS = (
 )
 
 JIRA = "https://ajitk15.atlassian.net"
-SERVICENOW = "https://dev401026.service-now.com"
+SERVICENOW = "https://dev498411.service-now.com"
 
 #: (kind, name, config, sync every n minutes, retire what the filter stops returning)
 #: The runbook's tables, as the connector form stores them.
@@ -197,6 +204,8 @@ CREDENTIAL_FILES = (
 
 #: How long to wait for conversion and indexing before leaving it to the server.
 WAIT_SECONDS = 20 * 60
+#: The model step 13 compares with the saved one, reading every passage again.
+COMPARE_MODEL = "claude-opus-5-5"
 
 
 #: The shared connector-credential folder the demo expects, when none is set.
@@ -307,7 +316,7 @@ def who_pays(app):
     return ""
 
 
-def wants_ai(choice, apps):
+def wants_ai(choice, apps, compare=True):
     """Whether this build may call the model: the flag, else the person at the console.
 
     No console and no flag is no: the build that spent on a sandbox's own login
@@ -327,7 +336,11 @@ def wants_ai(choice, apps):
 
     model = DEFAULT_MODELS["claude"]
     print(f"This build calls {model} to type documents after conversion and to")
-    print("enrich and generate each application's knowledge graph. It is charged to:")
+    print("enrich and generate each application's knowledge graph.")
+    if compare:
+        print(f"Then {COMPARE_MODEL} reads every passage again, for a second version to")
+        print("compare under Knowledge -> Quality (--no-compare skips it).")
+    print("It is charged to:")
     for payer in payers:
         print(f"  - {payer}")
     answer = input("Build with AI? [y/N] ").strip().lower()
@@ -469,7 +482,7 @@ def load_connectors(owner, built):
         for kind, name, config, interval, prune in definitions:
             if callable(config):
                 config = config()
-            _, made = Connector.objects.get_or_create(
+            row, made = Connector.objects.get_or_create(
                 application=app,
                 name=name,
                 defaults={
@@ -479,8 +492,21 @@ def load_connectors(owner, built):
                     "sync_interval_minutes": interval,
                     "prune_missing": prune,
                     "created_by": owner,
+                    # The demo's sources are synthetic and written for every
+                    # member: classified as such, as an owner would (tracker A3).
+                    "shared_approved_by": owner,
+                    "shared_approved_at": timezone.now(),
                 },
             )
+            if not made and not row.enforce_permissions and row.shared_approved_at is None:
+                # A demo built before classification: its connectors were
+                # disabled by migration 0131. Classify and enable them again.
+                Connector.objects.filter(pk=row.pk).update(
+                    shared_approved_by=owner,
+                    shared_approved_at=timezone.now(),
+                    enabled=True,
+                    last_error="",
+                )
             print(f"{'created' if made else 'found  '} {app_name}: connector {name}")
 
 
@@ -694,6 +720,101 @@ def build_graphs(built, ai=True):
         print(f"published {app.name}: graph version {latest.number}{built_with}")
 
 
+def request_comparisons(owner, built, model=COMPARE_MODEL):
+    """Step 13's requests: `model` reads every passage again, beside the published version.
+
+    Through `claim_generation` with `read_again`, exactly as Generate's box asks
+    it - the extraction cache answers for whichever model is asked, so without
+    it the second model would call nothing. Automatic enrichment is switched off
+    first, as an owner switches it, so no version lands between the two being
+    compared. Once: an application already holding a version `model` read whole
+    is not charged again on a re-run.
+    """
+    from platform_core.graphs import claim_generation, published_revision
+    from platform_core.models import KnowledgeGraph
+    from platform_core.services import audit
+
+    requested = []
+    for app in built.values():
+        done = next(
+            (
+                revision
+                for revision in GraphRevision.objects.filter(application=app, model=model)
+                .order_by("-number")
+                if (revision.quality.get("read_again") or {}).get("left") == 0
+            ),
+            None,
+        )
+        if done is not None:
+            print(f"found   {app.name}: graph version {done.number} read again by {model}")
+            continue
+        current = published_revision(app.pk)
+        if current is None or not current.model:
+            print(f"skipped {app.name}: no published version built with a model to compare with")
+            continue
+        if current.model == model or current.provider != "claude":
+            print(f"skipped {app.name}: version {current.number} is not a Claude model to "
+                  f"compare {model} with")
+            continue
+        graph, _ = KnowledgeGraph.objects.get_or_create(application=app)
+        if not graph.auto_refresh_declined:
+            KnowledgeGraph.objects.filter(pk=graph.pk).update(
+                auto_refresh_by=None, auto_refresh_declined=True, auto_refresh_note=""
+            )
+            audit(owner, "graph.auto_refresh_off", app.pk, app.product.portfolio.organization)
+            print(f"set     {app.name}: automatic AI enrichment off, so nothing lands between "
+                  "the two versions")
+        claimed, refusal = claim_generation(owner, app, "claude", model, read_again=True)
+        if not claimed:
+            print(f"skipped {app.name}: {refusal}")
+            continue
+        print(f"requested {app.name}: every passage read again with {model} "
+              f"(charges apply), to compare with version {current.number}")
+        requested.append(app)
+    return requested
+
+
+def compare_models(built, model=COMPARE_MODEL):
+    """Step 13: a draft by `model` beside each published version, for Quality."""
+    from platform_core.document_worker import graph_steps
+    from platform_core.graphs import published_revision
+    from platform_core.models import KnowledgeGraph
+
+    ids = [app.pk for app in built.values()]
+    deadline = time.monotonic() + WAIT_SECONDS
+    width = side_by_side(len(ids))
+
+    def settled():
+        return not KnowledgeGraph.objects.filter(
+            application_id__in=ids, status__in=["queued", "building"]
+        ).exists()
+
+    # An automatic run still finishing - the continuation of one that stopped at
+    # its call limit - would refuse the request; let it land first.
+    if not drive(graph_steps(), settled, deadline, width):
+        print("a graph run is still working; run this again afterwards to compare models.")
+        return
+    owner = User.objects.get(username=DEMO_USER)
+    requested = request_comparisons(owner, built, model)
+    if requested and not drive(graph_steps(), settled, deadline, width):
+        print(f"{model} is still reading; the server's worker will finish it.")
+        return
+    for app in requested:
+        made = GraphRevision.objects.filter(application=app).order_by("-number").first()
+        current = published_revision(app.pk)
+        read = (made.quality.get("read_again") or {}) if made is not None else {}
+        if made is None or made.model != model or not read:
+            reason = KnowledgeGraph.objects.get(application=app).failure_reason
+            print(f"FAILED  {app.name}: reading again with {model}. {reason}")
+            continue
+        left = read.get("left", 0)
+        print(
+            f"built   {app.name}: draft version {made.number} with {model}"
+            + (f" ({left} of {read.get('passages')} passages left to read)" if left else "")
+            + f" - compare it with version {current.number} under Knowledge -> Quality"
+        )
+
+
 def import_tickets(owner, app, missing):
     from platform_core.connectors import sync as sync_connector
 
@@ -720,6 +841,12 @@ def main(argv=None):
     )
     spending.add_argument(
         "--no-ai", dest="ai", action="store_const", const=False, help="Build without it."
+    )
+    parser.add_argument(
+        "--no-compare",
+        dest="compare",
+        action="store_false",
+        help=f"Skip step 13, the second version read again by {COMPARE_MODEL}.",
     )
     # An explicit list, never sys.argv by default: a test calling main() would
     # otherwise hand argparse the test runner's own arguments.
@@ -763,7 +890,7 @@ def main(argv=None):
     for number, (name, purpose, ai_purpose) in zip((4, 5), APPLICATIONS, strict=True):
         step(number, f"{purpose.capitalize()} application")
         built[name] = application(owner, product, name, purpose, ai_purpose)
-    ai = wants_ai(arguments.ai, built.values())
+    ai = wants_ai(arguments.ai, built.values(), arguments.compare)
     if not ai:
         for app in built.values():
             without_ai(app)
@@ -788,6 +915,9 @@ def main(argv=None):
     print("== Building the knowledge graph" + (" (with the model)" if ai else " (structure only)")
           + " and the code graph")
     build_graphs(built, ai=ai)
+    if ai and arguments.compare:
+        step(13, f"A second model to compare: {COMPARE_MODEL} reads every passage again")
+        compare_models(built)
     print()
     print(f"Sign in as {DEMO_USER}. Missing credential files: put them where step 8 says")
     print("and run this again; it imports what it could not before." if missing else "Done.")

@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.utils import timezone
 
 from platform_core import ai
 from platform_core.models import (
@@ -81,6 +82,7 @@ class RebuildDemoTests(TestCase):
             # .env is written beside ROOT; never into the real checkout.
             patch.object(self.demo, "ROOT", Path(scratch.name)),
             patch.object(self.demo, "build_graphs"),
+            patch.object(self.demo, "compare_models"),
             patch("platform_core.connectors.sync", return_value=0),
         ):
             stub.start()
@@ -128,7 +130,14 @@ class RebuildDemoTests(TestCase):
         from platform_core.connector_kinds import automation_list_records
         from platform_core.models import Connector
 
-        with patch("platform_core.connectors.sync", return_value=4) as sync:
+        # An empty folder, not the demo's own C:/DigitalBrain/secrets: on a machine
+        # that has run the demo for real, that one holds working credentials.
+        empty = tempfile.TemporaryDirectory()
+        self.addCleanup(empty.cleanup)
+        with (
+            patch.object(self.demo, "CONNECTOR_FOLDER", Path(empty.name).as_posix()),
+            patch("platform_core.connectors.sync", return_value=4) as sync,
+        ):
             self.build()
         listed = Connector.objects.get(application__name="CarePathOps", kind="automation_list")
         self.assertEqual(listed.name, "carepath-automations")
@@ -238,6 +247,80 @@ class RebuildDemoTests(TestCase):
         )
         owner = User.objects.get(username="acmeadmin")
         self.assertEqual(self.demo.request_ai_graphs(owner, {app.name: app}), [])
+
+    def published_by_the_saved_model(self, app):
+        from platform_core.models import GraphRevision
+
+        return GraphRevision.objects.create(
+            application=app,
+            number=1,
+            fingerprint="f",
+            provider="claude",
+            model=ai.DEFAULT_MODELS["claude"],
+            published_at=timezone.now(),
+        )
+
+    def test_step_13_reads_every_passage_again_with_the_second_model(self):
+        from platform_core.models import AuditEvent, KnowledgeGraph
+
+        built = self.built()
+        app = built["CarePathDev"]
+        self.published_by_the_saved_model(app)
+        owner = User.objects.get(username="acmeadmin")
+        with patch("platform_core.ai.credential_problem", return_value=None):
+            requested = self.demo.request_comparisons(owner, {app.name: app})
+        self.assertEqual(requested, [app])
+        graph = KnowledgeGraph.objects.get(application=app)
+        self.assertEqual(
+            (graph.status, graph.requested_model, graph.read_again_model, graph.requested_by),
+            ("queued", self.demo.COMPARE_MODEL, self.demo.COMPARE_MODEL, owner),
+        )
+        # Switched off as an owner switches it, so nothing lands between the two.
+        self.assertTrue(graph.auto_refresh_declined)
+        self.assertTrue(AuditEvent.objects.filter(action="graph.auto_refresh_off").exists())
+
+    def test_step_13_is_never_paid_for_twice(self):
+        from platform_core.models import GraphRevision
+
+        built = self.built()
+        app = built["CarePathDev"]
+        self.published_by_the_saved_model(app)
+        GraphRevision.objects.create(
+            application=app,
+            number=2,
+            fingerprint="g",
+            provider="claude",
+            model=self.demo.COMPARE_MODEL,
+            quality={"read_again": {"model": self.demo.COMPARE_MODEL, "passages": 4, "left": 0}},
+        )
+        owner = User.objects.get(username="acmeadmin")
+        self.assertEqual(self.demo.request_comparisons(owner, {app.name: app}), [])
+
+    def test_step_13_needs_a_published_version_built_with_a_model(self):
+        built = self.built()
+        owner = User.objects.get(username="acmeadmin")
+        self.assertEqual(self.demo.request_comparisons(owner, built), [])
+
+    def test_step_13_runs_with_ai_and_not_without_it_or_with_no_compare(self):
+        unattended = patch("sys.stdin.isatty", return_value=False)
+        with override_settings(CLAUDE_USE_HOST_LOGIN=True), unattended:
+            self.build()
+            self.demo.compare_models.assert_not_called()
+            self.assertEqual(self.demo.main(["--ai", "--no-compare"]), 0)
+            self.demo.compare_models.assert_not_called()
+            self.assertEqual(self.demo.main(["--ai"]), 0)
+        self.demo.compare_models.assert_called_once()
+
+    def test_the_question_names_the_second_model(self):
+        with (
+            override_settings(CLAUDE_USE_HOST_LOGIN=True),
+            patch("sys.stdin.isatty", return_value=True),
+            patch("builtins.input", return_value="n"),
+            patch("builtins.print") as said,
+        ):
+            self.build()
+        printed = " ".join(str(call.args[0]) for call in said.call_args_list if call.args)
+        self.assertIn(f"Then {self.demo.COMPARE_MODEL} reads every passage again", printed)
 
     def test_an_unattended_build_does_not_spend_on_the_host_login(self):
         """No console and no flag is no: a build nobody agreed to must not charge anyone."""

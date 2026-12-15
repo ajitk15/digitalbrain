@@ -235,6 +235,17 @@ METRICS = {
         "exact",
         0,
     ),
+    # Chat's abstention labels (`benchmarks/chat-abstention.json`, `chat_pack.holds`):
+    # each unanswerable question's terms in no CarePath source, each ambiguous one's
+    # readings each in some source. A label the corpus contradicts would judge chat
+    # wrong for answering a question the sources answer.
+    "abstention_labels_holding": (
+        "Chat abstention",
+        "Abstention labels true of the corpus",
+        "%",
+        "exact",
+        0,
+    ),
     # Application rules (`rules.py`), against `benchmarks/rules-pack.json`.
     "rules_shown_recall": (
         "Rules",
@@ -900,6 +911,8 @@ def personal_data(ws, revision):
     """The scan against labelled samples, then restriction and permissions on every path."""
     from types import SimpleNamespace as Scope
 
+    from django.utils import timezone
+
     from .agent_runtime.tools import NOT_FOUND, fetch_source, verify_citations
     from .code_factory import ticket_choices
     from .graph_ai import citations_from
@@ -957,7 +970,7 @@ def personal_data(ws, revision):
     # Limit two tickets to the owner, as an enforcing connector would.
     limited = [ws.tickets["CARE-401"], ws.tickets["CARE-418"]]
     KnowledgeEntry.objects.filter(pk__in=[t.pk for t in limited]).update(
-        access_principals=[str(owner.pk)]
+        access_principals=[str(owner.pk)], access_checked_at=timezone.now()
     )
     ids = {str(t.pk) for t in limited}
     permission = len(reachable(viewer) & ids) + len(reachable(None) & ids)
@@ -1410,6 +1423,20 @@ def application_rules(ws):
         "rules_quotes_verified": round(100 * verified / quotes, 1) if quotes else 100.0,
         "rules_shown_unlabelled": round(noise / len(pack["unlabelled"]), 2),
     }, details
+
+
+def abstention_labels(ws):
+    """Whether every chat abstention label is true of the workspace's sources, read
+    as `chat_pack` reads them before asking (`holds` over `answerable_texts`)."""
+    from .chat_pack import abstention_items, answerable_texts, holds
+
+    items = abstention_items()
+    texts = answerable_texts(ws.app)
+    wrong = [item["question"] for item in items if not holds(item, texts)]
+    held = len(items) - len(wrong)
+    return {
+        "abstention_labels_holding": round(100 * held / len(items), 1) if items else 100.0,
+    }, {"labels": len(items), "not_holding": wrong}
 
 
 def capability_quality(ws, revision, questions):
@@ -2396,6 +2423,8 @@ def measure():
         found, details["learning_loop"] = learning_loop(ws, revision)
         values.update(found)
         found, details["rules"] = application_rules(ws)
+        values.update(found)
+        found, details["abstention"] = abstention_labels(ws)
         values.update(found)
         found, details["capabilities"] = capability_quality(ws, revision, questions)
         values.update(found)

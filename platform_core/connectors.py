@@ -32,7 +32,15 @@ from django.views.decorators.http import require_http_methods
 from .connector_kinds import KINDS, MAX_BODY_CHARACTERS, complete, kind_for
 from .masking import stored_content
 from .models import Application, Connector, KnowledgeEntry
-from .permissions import SUPPORTED, enforce
+from .permissions import (
+    EXPIRES_HOURS,
+    SUPPORTED,
+    backlog,
+    enforce,
+    require_classified,
+    sharing_mode,
+    why_not_restricted,
+)
 from .policy import LIVE
 from .services import audit, feature_enabled
 from .workbench import access, add_knowledge
@@ -174,6 +182,12 @@ def sync(user, connector_id, app_id, incremental=False):
             f"Mount a credential for this application as {connector.kind}_{app.pk} "
             "in the configured secret directory before importing."
         )
+    # Before any call goes out: an unclassified connector reads nothing.
+    try:
+        require_classified(connector)
+    except ValidationError as refusal:
+        finish(connector, "failed", 0, time.monotonic(), " ".join(refusal.messages))
+        raise
     started = time.monotonic()
     since = changes_since(connector, kind, timezone.now()) if incremental else None
     try:
@@ -191,6 +205,9 @@ def sync(user, connector_id, app_id, incremental=False):
         # the external system was answering.
         if current.role != "owner" or not locked.enabled or locked.config != connector.config:
             raise PermissionDenied
+        # The classification is part of what the run was authorised on.
+        if sharing_mode(locked) != sharing_mode(connector):
+            raise PermissionDenied
         count = 0
         for record in records:
             content = (record.title + "\n\n" + record.body)[:MAX_BODY_CHARACTERS]
@@ -207,8 +224,8 @@ def sync(user, connector_id, app_id, incremental=False):
             existing.update(active=False)
             entry = add_knowledge(user, app_id, record.title, content, source=record.url)
             if locked.enforce_permissions:
-                # Closed until checked: who could open the last revision, or
-                # nobody, and checked again below.
+                # Closed until checked - with no check date nobody is shown it
+                # (`permissions.expired`) - and checked first below.
                 KnowledgeEntry.objects.filter(pk=entry.pk).update(
                     access_principals=previous if previous is not None else [],
                     access_checked_at=None,
@@ -376,10 +393,14 @@ def connectors(request, pk):
                     "since": (
                         changes_since(row, KINDS[row.kind], now) if row.kind in KINDS else None
                     ),
+                    # Counts and ages only; None where the connector does not enforce.
+                    "permissions": backlog(row, app, now),
+                    "sharing": sharing_mode(row),
                 }
                 for row in rows
             ],
             "kinds": [KINDS[kind] for kind in allowed_kinds(app)],
+            "expires_hours": EXPIRES_HOURS,
         },
     )
 
@@ -424,7 +445,15 @@ def connector_form(request, pk, connector_id=None):
             connector.sync_interval_minutes = schedule["interval"]
             connector.prune_missing = schedule["prune"]
             was_enforcing = connector.enforce_permissions
+            was_shared = connector.shared_approved_at is not None
             connector.enforce_permissions = schedule["enforce"] and key in SUPPORTED
+            if schedule["shared"] and not connector.enforce_permissions:
+                if not was_shared:
+                    connector.shared_approved_by = request.user
+                    connector.shared_approved_at = timezone.now()
+            else:
+                connector.shared_approved_by = None
+                connector.shared_approved_at = None
             try:
                 connector.full_clean(exclude=["created_by"])
                 connector.save()
@@ -442,8 +471,19 @@ def connector_form(request, pk, connector_id=None):
                     "kind": key,
                     "name": connector.name,
                     "enforce_permissions": connector.enforce_permissions,
+                    "sharing": sharing_mode(connector),
                 },
             )
+            if (connector.shared_approved_at is not None) != was_shared:
+                audit(
+                    request.user,
+                    "connector.sharing_approved"
+                    if connector.shared_approved_at
+                    else "connector.sharing_withdrawn",
+                    connector.pk,
+                    app.product.portfolio.organization,
+                    details={"kind": key},
+                )
         messages.success(request, f"{connector.name} saved.")
         return redirect("connectors", pk=pk)
     return render(
@@ -458,6 +498,7 @@ def connector_form(request, pk, connector_id=None):
             "name_field": name_field,
             "schedule": schedule,
             "permissions_supported": key in SUPPORTED,
+            "why_not_restricted": why_not_restricted(key),
             "secret_name": f"{key}_{app.pk}",
             "credential": bool(credential(app, key)),
             "location": credential_location(app, key),
@@ -481,11 +522,14 @@ def forms_schedule(request, connector):
             interval = 0
         prune_missing = request.POST.get("prune") == "on"
         enforce = request.POST.get("enforce") == "on"
+        shared = request.POST.get("shared") == "on"
     else:
         interval = connector.sync_interval_minutes if connector else 0
         prune_missing = connector.prune_missing if connector else False
         enforce = connector.enforce_permissions if connector else False
+        shared = bool(connector and connector.shared_approved_at)
     return {
+        "shared": shared,
         "interval": interval,
         "prune": prune_missing,
         "enforce": enforce,

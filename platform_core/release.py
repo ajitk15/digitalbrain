@@ -270,8 +270,12 @@ def _lost(revision, published):
     from .models import KnowledgeEntry
 
     gone = set(_ids(published)) - set(_ids(revision))
+    # Stored on the version and read by every member: only the titles of sources
+    # no enforcing connector imported (`visible_to(None)`); the count says the rest.
     titles = list(
-        KnowledgeEntry.objects.filter(pk__in=list(gone)[:3]).values_list("title", flat=True)
+        KnowledgeEntry.objects.filter(pk__in=list(gone)[:3])
+        .visible_to(None)
+        .values_list("title", flat=True)
     )
     return Check(
         "sources_lost",

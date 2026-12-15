@@ -69,15 +69,21 @@ class Summary:
     moved_code: int
 
 
-def knowledge_count(app):
-    """How many active sources feed the graph, of every kind."""
+def knowledge_count(app, viewer=None):
+    """How many active sources feed the graph, of every kind, that this person
+    may open (`visible_to`; no viewer: only what every member may open)."""
     from .models import KnowledgeEntry
 
-    return KnowledgeEntry.objects.filter(application=app, active=True).count()
+    return KnowledgeEntry.objects.filter(application=app, active=True).visible_to(viewer).count()
 
 
 def moved(app):
-    """(sources, repositories) whose origin has moved on since they were read, in one query.
+    """(sources, repositories) whose origin has moved on since they were read, in one query."""
+    return moved_for([app])[app.pk]
+
+
+def moved_for(apps):
+    """{application id: `moved`} for a list, in one query however long.
 
     The same signals the Documents and Code Repos pages show: a link or folder
     origin marked out of sync by its scheduled check, and a repository whose
@@ -104,15 +110,21 @@ def moved(app):
         .exclude(indexed="")
         .exclude(indexed=F("head_sha"))
     )
-    counts = (
-        Application.objects.filter(pk=app.pk)
+    found = {
+        row["pk"]: row
+        for row in Application.objects.filter(pk__in=[app.pk for app in apps])
         .annotate(stale=counted(stale), drifted=counted(drifted))
-        .values("stale", "drifted")
-        .first()
-        or {}
-    )
-    code = (counts.get("drifted") or 0) if feature_enabled("code_graph", app) else 0
-    return counts.get("stale") or 0, code
+        .values("pk", "stale", "drifted")
+    }
+    return {
+        app.pk: (
+            (found.get(app.pk) or {}).get("stale") or 0,
+            ((found.get(app.pk) or {}).get("drifted") or 0)
+            if feature_enabled("code_graph", app)
+            else 0,
+        )
+        for app in apps
+    }
 
 
 def summary(app):
@@ -147,6 +159,10 @@ def summary(app):
     )
     latest = ordered[-1] if ordered else None
     current = fingerprint(app.pk, for_app(app)) if latest else ""
+    return _summary(published, latest, current, moved(app))
+
+
+def _summary(published, latest, current, moved_now):
     draft = (
         latest
         if latest
@@ -155,12 +171,58 @@ def summary(app):
         else None
     )
     behind = bool(published and draft is None and published.fingerprint != current)
-    stale, code = moved(app)
+    stale, code = moved_now
     return Summary(published, latest, draft, behind, stale, code)
 
 
-def stages(app, state=None):
-    """The six stages for this application, each with where to act on it."""
+def summaries(apps):
+    """{application id: `summary`} for a list, in five queries however long.
+
+    The Overview judges every application a person holds; `summary` is four
+    queries and a read of every source an application, so it grew with both.
+    The same rules, read in bulk (`graphs.fingerprints`, `moved_for`);
+    `test_overview` holds the two equal.
+    """
+    from .graphs import fingerprints
+    from .models import GraphRevision
+
+    apps = list(apps)
+    chosen = {}
+    for app_id, pk, number, published_at in GraphRevision.objects.filter(
+        application__in=apps
+    ).order_by().values_list("application_id", "pk", "number", "published_at"):
+        mine = chosen.setdefault(app_id, {"published": None, "latest": None})
+        if mine["latest"] is None or number > mine["latest"][1]:
+            mine["latest"] = (pk, number)
+        if published_at and (
+            mine["published"] is None or (published_at, number) > mine["published"][1]
+        ):
+            mine["published"] = (pk, (published_at, number))
+    wanted = {
+        row[0] for mine in chosen.values() for row in mine.values() if row is not None
+    }
+    rows = {
+        revision.pk: revision
+        for revision in GraphRevision.objects.filter(pk__in=wanted).defer("data")
+    } if wanted else {}
+    current = fingerprints([app for app in apps if app.pk in chosen]) if chosen else {}
+    moved_now = moved_for(apps)
+    found = {}
+    for app in apps:
+        mine = chosen.get(app.pk, {"published": None, "latest": None})
+        published = rows.get(mine["published"][0]) if mine["published"] else None
+        latest = rows.get(mine["latest"][0]) if mine["latest"] else None
+        found[app.pk] = _summary(
+            published, latest, current.get(app.pk, "") if latest else "", moved_now[app.pk]
+        )
+    return found
+
+
+def stages(app, state=None, viewer=None):
+    """The six stages for this application, each with where to act on it.
+
+    Counts are this person's (`viewer`): a source kept from them is not counted.
+    """
     from .benchmark import latest_runs
     from .models import KnowledgeGraph
     from .ontology import for_application
@@ -168,7 +230,7 @@ def stages(app, state=None):
     from .services import feature_enabled, knowledge_label, purposes
 
     state = state or summary(app)
-    total = knowledge_count(app)
+    total = knowledge_count(app, viewer)
     label = knowledge_label(app)
     found = []
 
@@ -192,7 +254,7 @@ def stages(app, state=None):
     # feeds the graph that no kind lists: notes, articles and other imports.
     from .source_kinds import fed as by_kind
 
-    counted = by_kind(app)
+    counted = by_kind(app, viewer)
     in_kinds = sum(count for kind, count in counted if kind.feeds_graph)
     named = [kind.counted(count) for kind, count in counted]
     other = total - in_kinds
@@ -351,16 +413,43 @@ def attention(app, grant):
     Only for someone who can act on it: publishing and re-reading sources are
     owner and contributor actions, so a viewer is told nothing they could not do.
     """
-    from django.urls import reverse
-
-    from .attention import Item
     from .services import feature_enabled
 
     if grant is None or grant.role not in {"owner", "contributor"}:
         return []
     if not feature_enabled("knowledge", app):
         return []
-    state = summary(app)
+    from .learning import open_count
+
+    return _attention(app, summary(app), open_count(app))
+
+
+def attention_for(apps, grants):
+    """`attention` for a list, in a fixed number of queries: the Overview's."""
+    from .learning import open_counts
+    from .services import feature_enabled
+
+    acting = [
+        app
+        for app in apps
+        if getattr(grants.get(app.pk), "role", "") in {"owner", "contributor"}
+        and feature_enabled("knowledge", app)
+    ]
+    if not acting:
+        return []
+    states = summaries(acting)
+    waiting = open_counts(acting)
+    found = []
+    for app in acting:
+        found += _attention(app, states[app.pk], waiting.get(app.pk, 0))
+    return found
+
+
+def _attention(app, state, waiting):
+    from django.urls import reverse
+
+    from .attention import Item
+
     found = []
     graph = reverse("graph", args=[app.pk])
     if state.draft:
@@ -404,9 +493,6 @@ def attention(app, grant):
                 kind="knowledge",
             )
         )
-    from .learning import open_count
-
-    waiting = open_count(app)
     if waiting:
         found.append(
             Item(

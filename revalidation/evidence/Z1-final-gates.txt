@@ -1,0 +1,25 @@
+revision: e16b2eb + working tree; 2026-12-15T06:29:46Z
+== ruff (rerun after wrapping one docstring line; first run: 1 E501 in that docstring)
+== makemigrations --check --dry-run
+No changes detected
+exit=0
+== check
+System check identified no issues (0 silenced).
+exit=0
+== production_preflight
+Production defaults passed Django checks. Real infrastructure is not validated.
+exit=0
+== scorecard --check
+  Graph answer from rows, median                       14.8 ms
+
+42 sources, 16 questions, commit e16b2eb
+No regressions against the baseline.
+exit=0 33s
+== full suite, final code (DIGITAL_BRAIN_REQUIRE_BROWSER=1, --parallel 10)
+Ran 3779 tests in 233.443s
+OK (skipped=68)
+exit=0 duration=253s
+(68 skips = the baseline's 68: PostgreSQL-, Redis- and pgvector-only tests; see baseline-skips.txt)
+== ruff (final)
+All checks passed!
+exit=0

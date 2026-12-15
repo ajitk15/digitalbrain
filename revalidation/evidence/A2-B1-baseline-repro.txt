@@ -1,0 +1,8 @@
+Ran 62 tests in 5.018s
+OK
+B1 BASELINE: one sync made 2001 issue-permission calls (MAX_CHECKS=2000)
+A2 BASELINE: viewer home contains '2 tickets': True
+FAIL: test_a_past_answer_is_withheld_once_its_source_is_closed (platform_core.tests.test_permissions_new.EveryScreenTests.test_a_past_answer_is_withheld_once_its_source_is_closed)
+AssertionError: 2 != 0 :'GHOST-QUOTE' unexpectedly found in the following response
+Ran 1 test in 0.205s
+FAILED (failures=1)

@@ -16,6 +16,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.utils import timezone
 
 from digitalbrain.configuration import load_config
 from platform_core import chunks
@@ -137,7 +138,9 @@ class ChunkTests(TestCase):
 
     def test_source_permissions_still_apply_on_the_passage_path(self):
         entry = self.source()
-        KnowledgeEntry.objects.filter(pk=entry.pk).update(access_principals=[str(self.owner.pk)])
+        KnowledgeEntry.objects.filter(pk=entry.pk).update(
+            access_principals=[str(self.owner.pk)], access_checked_at=timezone.now()
+        )
         self.assertTrue(retrieve(self.app, "queue routing", self.owner, candidates="chunks"))
         self.assertEqual(retrieve(self.app, "queue routing", self.viewer, candidates="chunks"), [])
         self.assertEqual(retrieve(self.app, "queue routing", None, candidates="chunks"), [])

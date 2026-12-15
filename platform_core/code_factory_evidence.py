@@ -120,7 +120,8 @@ def linked_files(run, app, question):
     ).first()
     if not revision:
         return []
-    linked, _ = links(revision, run.code_snapshot, question=question)
+    # The run's evidence is its requester's, as every other citation it holds.
+    linked, _ = links(revision, run.code_snapshot, question=question, viewer=run.requested_by)
     reasons = {}
     for link in linked:
         reasons.setdefault(link["file_id"], link)

@@ -7,6 +7,7 @@ from unittest.mock import patch
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from platform_core.ai import answer_with_ai
 from platform_core.connector_kinds import GitHubForm
@@ -198,6 +199,7 @@ class WorkbenchTests(TestCase):
             kind="github",
             name="Issues",
             config={"repository": "example/repo"},
+            shared_approved_at=timezone.now(),
         )
         api.return_value = [
             {"number": 1, "title": "Refund feature", "body": "Initial requirement"}

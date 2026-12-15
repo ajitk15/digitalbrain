@@ -1,0 +1,62 @@
+[
+  {
+    "matched_members": 10,
+    "issues": 5,
+    "syncs_to_complete": 1,
+    "max_issue_calls_in_one_sync": 50,
+    "issue_calls": 50,
+    "identity_lookups": 10,
+    "retries": 0,
+    "budget": 2000
+  },
+  {
+    "matched_members": 100,
+    "issues": 5,
+    "syncs_to_complete": 1,
+    "max_issue_calls_in_one_sync": 500,
+    "issue_calls": 500,
+    "identity_lookups": 100,
+    "retries": 0,
+    "budget": 2000
+  },
+  {
+    "matched_members": 500,
+    "issues": 5,
+    "syncs_to_complete": 2,
+    "max_issue_calls_in_one_sync": 2000,
+    "issue_calls": 2500,
+    "identity_lookups": 1000,
+    "retries": 0,
+    "budget": 2000
+  },
+  {
+    "matched_members": 1000,
+    "issues": 5,
+    "syncs_to_complete": 3,
+    "max_issue_calls_in_one_sync": 2000,
+    "issue_calls": 5000,
+    "identity_lookups": 3000,
+    "retries": 0,
+    "budget": 2000
+  },
+  {
+    "matched_members": 2000,
+    "issues": 5,
+    "syncs_to_complete": 5,
+    "max_issue_calls_in_one_sync": 2000,
+    "issue_calls": 10000,
+    "identity_lookups": 10000,
+    "retries": 0,
+    "budget": 2000
+  },
+  {
+    "matched_members": 2001,
+    "issues": 5,
+    "syncs_to_complete": 6,
+    "max_issue_calls_in_one_sync": 2000,
+    "issue_calls": 10005,
+    "identity_lookups": 12006,
+    "retries": 0,
+    "budget": 2000
+  }
+]

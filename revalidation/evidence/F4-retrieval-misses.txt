@@ -1,0 +1,6 @@
+{'question': 'Why can a partner download records of people who said no?', 'expected': 'KAN-4', 'graph_rank': 3, 'keyword_rank': None, 'chunk_rank': None}
+{'question': 'Why did the service fail on 14 August?', 'expected': 'incident-2026-08-14', 'graph_rank': None, 'keyword_rank': 1, 'chunk_rank': 1}
+{'question': 'What should an auditor see when reading a patient record?', 'expected': 'KAN-8', 'graph_rank': 1, 'keyword_rank': 4, 'chunk_rank': 4}
+{'question': 'How is login protected against credential stuffing?', 'expected': 'KAN-9', 'graph_rank': 4, 'keyword_rank': 3, 'chunk_rank': 3}
+{'question': 'How are API tokens issued and rotated?', 'expected': '0002-static-token', 'graph_rank': 8, 'keyword_rank': None, 'chunk_rank': None}
+{'question': 'Which risks are still open?', 'expected': 'risk-register', 'graph_rank': 6, 'keyword_rank': None, 'chunk_rank': None}

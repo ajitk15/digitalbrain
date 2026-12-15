@@ -49,14 +49,19 @@ def identifiers(text):
     return set(IDENTIFIER.findall(text))
 
 
-def references(revision):
-    """Only graph evidence still present in an active, unchanged source."""
+def references(revision, viewer=None):
+    """Only graph evidence still present in an active, unchanged source.
+
+    And only from sources `viewer` may see (`visible_to`). No viewer - what a
+    review, code documentation or a run's picture shows everyone who opens it -
+    reads only sources no enforcing connector imported.
+    """
     edges = revision.data.get("edges", [])
     source_ids = {e.get("knowledge_id") for e in edges if e.get("knowledge_id")}
     entries = {
         str(e.pk): e for e in KnowledgeEntry.objects.filter(
             application_id=revision.application_id, active=True, pk__in=source_ids
-        ).exclude(derived())
+        ).exclude(derived()).visible_to(viewer)
     }
     checked, seen = {}, set()
     source_lines = {key: entry.content.splitlines() for key, entry in entries.items()}
@@ -89,6 +94,7 @@ def links(
     file_id=None,
     file_ids=None,
     limit=MAX_LINKS,
+    viewer=None,
 ):
     if (revision.application_id != snapshot.repository.application_id
             or snapshot.repository.retired_at is not None):
@@ -96,7 +102,7 @@ def links(
     nodes = {n["id"]: n for n in revision.data.get("nodes", [])}
     query_ids = identifiers(question or "")
     refs = []
-    for node, entry, line, quote in references(revision):
+    for node, entry, line, quote in references(revision, viewer):
         if node_id is not None and node != node_id:
             continue
         if question is not None and not (
@@ -187,7 +193,7 @@ def related_code(request, pk, number):
     for repository in repositories[:10]:
         snapshot = CodeSnapshot.objects.filter(repository=repository).first()
         if snapshot:
-            rows, limited = links(revision, snapshot, node_id=node)
+            rows, limited = links(revision, snapshot, node_id=node, viewer=request.user)
             found.extend(rows)
             capped = capped or limited
     return JsonResponse({"links": found[:MAX_LINKS], "limited": capped or len(found) > MAX_LINKS})

@@ -286,6 +286,14 @@
    "tolerance": 0,
    "value": 100.0
   },
+  "abstention_labels_holding": {
+   "aspect": "Chat abstention",
+   "label": "Abstention labels true of the corpus",
+   "unit": "%",
+   "better": "exact",
+   "tolerance": 0,
+   "value": 100.0
+  },
   "rules_shown_recall": {
    "aspect": "Rules",
    "label": "Broken rule among those shown for its ticket",

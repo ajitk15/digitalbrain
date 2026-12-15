@@ -222,6 +222,58 @@ class KnowledgeEntryQuerySet(models.QuerySet):
         """
         return self.filter(active=True).exclude(sensitivity="restricted")
 
+    def visible_to(self, user, now=None):
+        """Sources this person may see on any screen, by the source system's say.
+
+        `permissions.permitted` as a query, so lists page and count correctly: a
+        source no enforcing connector imported (no list) is visible to anyone the
+        application's grants let in; one it did is visible only to a member on its
+        list whose check is younger than `permissions.EXPIRES_HOURS`. No user -
+        a system context building something many people will read - sees only
+        the first kind. Restriction (`sensitivity`) is a different rule: it keeps
+        a source from AI, never from people, and is not read here.
+        """
+        from django.db import connections
+
+        from ..permissions import EVERYONE, expired
+
+        if user is EVERYONE:
+            return self
+        open_to_all = models.Q(access_principals__isnull=True)
+        if user is None:
+            return self.filter(open_to_all)
+        if connections[self.db].vendor == "postgresql":
+            from datetime import timedelta
+
+            from django.utils import timezone
+
+            from ..permissions import EXPIRES_HOURS
+
+            fresh = (now or timezone.now()) - timedelta(hours=EXPIRES_HOURS)
+            return self.filter(
+                open_to_all
+                | models.Q(access_principals__contains=[str(user.pk)], access_checked_at__gt=fresh)
+            )
+        # SQLite cannot ask a JSON list whether it holds a value, so the rows with
+        # a list - only enforcing connectors' - are read and judged here.
+        hidden = [
+            pk
+            for pk, allowed, checked in self.filter(access_principals__isnull=False)
+            .order_by()
+            .values_list("pk", "access_principals", "access_checked_at")
+            if str(user.pk) not in allowed or expired(checked, now)
+        ]
+        return self.exclude(pk__in=hidden) if hidden else self
+
+    def hidden_ids(self, user, now=None):
+        """The ids of these sources this person may not see, as strings."""
+        visible = set(self.visible_to(user, now).values_list("pk", flat=True))
+        return {
+            str(pk)
+            for pk in self.filter(access_principals__isnull=False).values_list("pk", flat=True)
+            if pk not in visible
+        }
+
 
 class KnowledgeEntry(models.Model):
     objects = KnowledgeEntryQuerySet.as_manager()
@@ -299,6 +351,11 @@ class KnowledgeEntry(models.Model):
     #: See `permissions.py`.
     access_principals = models.JSONField(null=True, blank=True)
     access_checked_at = models.DateTimeField(null=True, blank=True)
+    #: A permission check left part-way when a sync's budget ran out: who was
+    #: asked, what they were told, for which membership and since when
+    #: (`permissions.sync_jira`). Never read as who may open the record - only
+    #: a finished check is published to `access_principals`.
+    access_progress = models.JSONField(null=True, blank=True)
     #: The digest its `KnowledgeChunk` rows were cut from. Blank, or behind
     #: `digest`, means the passages are not written yet (`chunks.backfill`).
     chunked_digest = models.CharField(max_length=64, blank=True, default="")
@@ -382,6 +439,20 @@ class Connector(models.Model):
     #: Answers cite a record only for members the source system lets open it.
     #: Opt-in; Jira only for now. See `permissions.py`.
     enforce_permissions = models.BooleanField(default=False)
+    #: An owner's statement that every member of this application may see
+    #: everything this connector imports (`permissions.sharing_mode`). A
+    #: connector that neither enforces permissions nor carries this statement
+    #: is unclassified and does not import: it reads with one service account,
+    #: and that account's reach must not quietly become every member's.
+    shared_approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    shared_approved_at = models.DateTimeField(null=True, blank=True)
+    #: The last permission refresh: when it ran and finished, how many checks it
+    #: asked, how many issues it completed, how many it left part-way, retries
+    #: and the error class if one stopped it. Numbers and times only.
+    permission_run = models.JSONField(null=True, blank=True)
     # blank=True as well as null=True: a connector that has never run has no
     # date, and full_clean refuses a null in a field that is not also blank -
     # which made every new connector unsaveable through the form.
@@ -440,6 +511,12 @@ class KnowledgeGraph(models.Model):
         on_delete=models.SET_NULL,
         related_name="graph_runs",
     )
+    # "Read every source again with this model" (`graphs.claim_generation`): while
+    # set, a run counts a cached extraction answer only when this model gave it,
+    # asks it for every other passage, and a run that stops at its limit is
+    # continued with it. Cleared once a version has every passage read by it.
+    read_again_provider = models.CharField(max_length=12, blank=True, default="", db_default="")
+    read_again_model = models.CharField(max_length=160, blank=True, default="", db_default="")
     # Progress for a run in flight. `stage` is a short human phrase written at each
     # real transition, never a guess: a provider call is one opaque block, so the
     # page reports the step it is actually in and how long it has been there rather

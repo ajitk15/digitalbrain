@@ -210,6 +210,21 @@ def for_application(app_id):
     return result
 
 
+def for_person(app_id, user):
+    """`for_application` as this person may see it: the same, unless the source
+    system hides some of the set from them - then the sources they may see, read
+    together and not cached, so no title, reference or pairing of a hidden one
+    reaches the page."""
+    from .models import KnowledgeEntry
+
+    if not KnowledgeEntry.objects.filter(application_id=app_id).hidden_ids(user):
+        return for_application(app_id)
+    visible = sources_for(app_id).visible_to(user)
+    result = analyse(visible[:MAX_MAPPED].only("id", "title", "content", "digest"))
+    result["total"] = visible.count()
+    return result
+
+
 def summary(app_id):
     """One line's worth for the Sources tab and the Generate dialog."""
     from .models import KnowledgeEntry
@@ -244,7 +259,7 @@ def source_check(request, pk):
     from .workbench import access
 
     app, grant = access(request.user, pk, "knowledge")
-    found = for_application(app.pk)
+    found = for_person(app.pk, request.user)
     documents = KnowledgeEntry.objects.filter(
         pk__in=[row["entry"].pk for row in found["sources"]], document__isnull=False
     ).only("id", "quality", "document_id")

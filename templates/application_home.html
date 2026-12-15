@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% load icons workspace %}{% block title %}{{ application.name }} · Digital Brain{% endblock %}{% block content %}{% application_nav %}{% comment %}`views.application_home`: the Overview narrowed to one application - what is waiting on this person here, where to start, and the knowledge cycle onboarding draws. Read-only; every link goes to the screen that acts, with its own permission check.{% endcomment %}
+<div class="page-heading"><div><p class="eyebrow">APPLICATION</p><h1>{{ application.name }}</h1><p class="muted">Your role: {{ grant.get_role_display }}{% if grant.can_approve %}, may approve plans{% endif %}.{% if purposes %} For {% for purpose in purposes %}{{ purpose.label }}{% if not forloop.last %} and {% endif %}{% endfor %}.{% endif %}</p></div></div>
+<section class="section attention" aria-labelledby="attention-heading"><h2 id="attention-heading">Needs attention{% if attention %} <span class="count">{{ attention|length }}</span>{% endif %}</h2>
+{% if attention %}<ul class="attention-list">{% for item in attention %}{% include '_attention_item.html' %}{% endfor %}</ul>
+{% else %}<p class="attention-clear">{% icon "success" 16 %}<span>Nothing here is waiting on you.</span></p>{% endif %}
+</section>
+{% if actions %}<section class="section" aria-labelledby="start-heading"><h2 id="start-heading">Where to start</h2><ul class="app-actions">{% for action in actions %}<li><a href="{{ action.url }}">{% icon action.icon 14 %}{{ action.label }}</a></li>{% endfor %}</ul></section>{% endif %}
+{% if cycle %}<section class="card section onboard-cycle" aria-labelledby="cycle-heading">
+<div class="card-heading"><h2 id="cycle-heading" class="gate-heading">{% icon "network" 16 %}The knowledge cycle</h2></div>
+<p class="muted">Set up, feed it sources, build a version, check it, publish it - then chat, Code Factory and triage answer from what is published.</p>
+{% include '_knowledge_cycle.html' %}
+</section>{% endif %}
+{% endblock %}

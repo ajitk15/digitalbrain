@@ -250,7 +250,14 @@ def retrieve(app, question, user=None, limit=5, candidates=None):
     from django.conf import settings
 
     from .embeddings import digest as text_digest
-    from .embeddings import fuse, nearest, passage_matrix, passage_text, question_vector
+    from .embeddings import (
+        fuse,
+        indexed_passages,
+        nearest,
+        passage_matrix,
+        passage_text,
+        question_vector,
+    )
     from .permissions import only_permitted, permitted
     from .ranking import BM25, query_terms, spread
 
@@ -282,8 +289,10 @@ def retrieve(app, question, user=None, limit=5, candidates=None):
                 counts.append(split[offset // PASSAGE_STEP])
     by_meaning = []
     if vector is not None:
-        rows, matrix = passage_matrix(app.pk, model)
-        hits = [rows[row] for row in nearest(matrix, vector)]
+        hits = indexed_passages(app.pk, model, vector)
+        if hits is None:
+            rows, matrix = passage_matrix(app.pk, model)
+            hits = [rows[row] for row in nearest(matrix, vector)]
         live = {
             entry.pk: entry
             for entry in KnowledgeEntry.objects.filter(
@@ -369,6 +378,7 @@ def conversation_context(conversation, app, user, before=None):
             role="user", sequence__in=[answer.sequence - 1 for answer in answers]
         )
     }
+    from .permissions import FIELDS as permission_fields
     from .permissions import permitted
 
     # Never resend excerpts/answers backed by a removed or changed source. Look up
@@ -379,7 +389,7 @@ def conversation_context(conversation, app, user, before=None):
             str(e.pk): e.digest
             for e in KnowledgeEntry.objects.filter(
                 application=app, pk__in=[c for c in cited if c]
-            ).answerable().only("id", "digest", "access_principals")
+            ).answerable().only("id", "digest", *permission_fields)
             # Nor anything its source system no longer lets this person open.
             if permitted(e, user)
         }
@@ -792,7 +802,9 @@ def onboarding(request, pk):
     # number is what somebody says out loud - "I am stuck on step 6" - and two
     # sixes on one screen would make that ambiguous. Positional, so a step that
     # only appears once something is indexed does not renumber the ones above it.
-    order = {step.key: index for index, step in enumerate(found, 1)}
+    from .readiness import in_stage_order
+
+    order = {step.key: index for index, step in enumerate(in_stage_order(found), 1)}
     return render(
         request,
         "onboarding.html",
@@ -821,8 +833,21 @@ def onboarding(request, pk):
                 if purpose is None or purpose in serving
             ],
             "serving": serving,
+            # The five guided stages (tracker E1): every step of every gate,
+            # grouped as a person meets them. The gates still decide readiness.
+            "stages": [
+                {**stage, "steps": [(order[step.key], step) for step in stage["steps"]]}
+                for stage in state.stages
+            ],
+            "stage_number": state.stage[0],
+            "required_done": state.required_done,
+            "required_total": state.required_total,
+            # Who may press a step's button: every fix-it screen but Knowledge is
+            # an owner's; a viewer is told who does it rather than sent to a 404.
+            "can_fix": {"owner": "all", "contributor": "graph"}.get(grant.role, ""),
+            "reachable": [key for key in ("chat",) if feature_enabled(key, app)],
             # The knowledge cycle, stage by stage, above each consumer's gates:
             # the gates are what Use needs, the stages what everything needs.
-            "cycle": stages(app),
+            "cycle": stages(app, viewer=request.user),
         },
     )

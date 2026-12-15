@@ -72,6 +72,24 @@ def bind(application_id):
     connection.digitalbrain_tenant = value
 
 
+def rebind(wrapper):
+    """A new session for a connection that was bound starts bound again.
+
+    The binding is the session's (`set_config(..., false)`), and `bound()` reads
+    it from the Django wrapper, which outlives a session: a connection closed
+    and opened again inside a bound block - `close_old_connections`, a failed
+    health check, an explicit close - used to come back as a fresh session
+    with nothing set, so the rest of the block read every application's rows
+    while `bound()` still named one. `connection_created` calls this for every
+    new session; nothing bound, it does nothing.
+    """
+    value = getattr(wrapper, "digitalbrain_tenant", None)
+    if value is None or wrapper.vendor != "postgresql":
+        return
+    with wrapper.cursor() as cursor:
+        cursor.execute("SELECT set_config(%s, %s, false)", [SETTING, value])
+
+
 def clear():
     """Undo `bind`. Cheap when nothing is bound."""
     if not supported() or bound() is None:

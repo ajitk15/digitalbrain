@@ -1,0 +1,229 @@
+{
+ "environment": {
+  "python": "3.12.16",
+  "machine": "AMD64",
+  "system": "Windows",
+  "database": "sqlite",
+  "debug": false
+ },
+ "repetitions": 10,
+ "concurrency": 1,
+ "sizes": {
+  "1": {
+   "applications": 1,
+   "complete": 1,
+   "results": {
+    "owner/dashboard": {
+     "requests": 10,
+     "p50_ms": 21.3,
+     "p95_ms": 22.6,
+     "p99_ms": 22.6,
+     "mean_ms": 21.4,
+     "queries_min": 25,
+     "queries_max": 25,
+     "statuses": [
+      200
+     ]
+    },
+    "owner/application": {
+     "requests": 10,
+     "p50_ms": 29.0,
+     "p95_ms": 31.2,
+     "p99_ms": 31.2,
+     "mean_ms": 29.3,
+     "queries_min": 42,
+     "queries_max": 42,
+     "statuses": [
+      200
+     ]
+    },
+    "viewer/dashboard": {
+     "requests": 10,
+     "p50_ms": 15.8,
+     "p95_ms": 16.6,
+     "p99_ms": 16.6,
+     "mean_ms": 15.9,
+     "queries_min": 14,
+     "queries_max": 14,
+     "statuses": [
+      200
+     ]
+    },
+    "viewer/application": {
+     "requests": 10,
+     "p50_ms": 23.4,
+     "p95_ms": 27.7,
+     "p99_ms": 27.7,
+     "mean_ms": 24.2,
+     "queries_min": 31,
+     "queries_max": 31,
+     "statuses": [
+      200
+     ]
+    }
+   }
+  },
+  "10": {
+   "applications": 10,
+   "complete": 5,
+   "results": {
+    "owner/dashboard": {
+     "requests": 10,
+     "p50_ms": 48.0,
+     "p95_ms": 50.3,
+     "p99_ms": 50.3,
+     "mean_ms": 48.3,
+     "queries_min": 87,
+     "queries_max": 87,
+     "statuses": [
+      200
+     ]
+    },
+    "owner/application": {
+     "requests": 10,
+     "p50_ms": 30.3,
+     "p95_ms": 32.0,
+     "p99_ms": 32.0,
+     "mean_ms": 30.5,
+     "queries_min": 44,
+     "queries_max": 44,
+     "statuses": [
+      200
+     ]
+    },
+    "viewer/dashboard": {
+     "requests": 10,
+     "p50_ms": 42.0,
+     "p95_ms": 46.8,
+     "p99_ms": 46.8,
+     "mean_ms": 42.7,
+     "queries_min": 76,
+     "queries_max": 76,
+     "statuses": [
+      200
+     ]
+    },
+    "viewer/application": {
+     "requests": 10,
+     "p50_ms": 25.3,
+     "p95_ms": 29.4,
+     "p99_ms": 29.4,
+     "mean_ms": 25.8,
+     "queries_min": 33,
+     "queries_max": 33,
+     "statuses": [
+      200
+     ]
+    }
+   }
+  },
+  "100": {
+   "applications": 100,
+   "complete": 50,
+   "results": {
+    "owner/dashboard": {
+     "requests": 10,
+     "p50_ms": 290.6,
+     "p95_ms": 355.0,
+     "p99_ms": 355.0,
+     "mean_ms": 297.9,
+     "queries_min": 0,
+     "queries_max": 627,
+     "statuses": [
+      200
+     ]
+    },
+    "owner/application": {
+     "requests": 10,
+     "p50_ms": 38.0,
+     "p95_ms": 39.9,
+     "p99_ms": 39.9,
+     "mean_ms": 37.5,
+     "queries_min": 0,
+     "queries_max": 0,
+     "statuses": [
+      200
+     ]
+    },
+    "viewer/dashboard": {
+     "requests": 10,
+     "p50_ms": 269.8,
+     "p95_ms": 289.0,
+     "p99_ms": 289.0,
+     "mean_ms": 273.9,
+     "queries_min": 0,
+     "queries_max": 0,
+     "statuses": [
+      200
+     ]
+    },
+    "viewer/application": {
+     "requests": 10,
+     "p50_ms": 34.2,
+     "p95_ms": 36.8,
+     "p99_ms": 36.8,
+     "mean_ms": 34.5,
+     "queries_min": 0,
+     "queries_max": 0,
+     "statuses": [
+      200
+     ]
+    }
+   }
+  },
+  "500": {
+   "applications": 500,
+   "complete": 250,
+   "results": {
+    "owner/dashboard": {
+     "requests": 10,
+     "p50_ms": 1426.7,
+     "p95_ms": 1492.3,
+     "p99_ms": 1492.3,
+     "mean_ms": 1411.8,
+     "queries_min": 0,
+     "queries_max": 0,
+     "statuses": [
+      200
+     ]
+    },
+    "owner/application": {
+     "requests": 10,
+     "p50_ms": 70.7,
+     "p95_ms": 135.2,
+     "p99_ms": 135.2,
+     "mean_ms": 81.8,
+     "queries_min": 0,
+     "queries_max": 0,
+     "statuses": [
+      200
+     ]
+    },
+    "viewer/dashboard": {
+     "requests": 10,
+     "p50_ms": 1394.3,
+     "p95_ms": 1477.8,
+     "p99_ms": 1477.8,
+     "mean_ms": 1404.6,
+     "queries_min": 0,
+     "queries_max": 0,
+     "statuses": [
+      200
+     ]
+    },
+    "viewer/application": {
+     "requests": 10,
+     "p50_ms": 63.5,
+     "p95_ms": 133.5,
+     "p99_ms": 133.5,
+     "mean_ms": 76.5,
+     "queries_min": 0,
+     "queries_max": 0,
+     "statuses": [
+      200
+     ]
+    }
+   }
+  }
+ }
+}

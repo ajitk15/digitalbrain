@@ -45,6 +45,20 @@ sources cited, or cited first, no more citations to nothing or failures, and che
 Its receipts are read under both tasks (`RECEIPT_PURPOSES`), each at its own model's
 price. The measurement kept on the agent's page is the first two ways; the routed
 totals stay in the record's file.
+
+**Questions it should not simply answer** (`benchmarks/chat-abstention.json`, review
+§8). Finding the expected source measures retrieval; it says nothing of an answer
+to a question the sources cannot answer, or one they answer several ways. So each
+way is also asked the file's *unanswerable* questions - scored `abstained` when the
+answer says what it cannot establish (`ABSTAINING`, by rule, the words chat's own
+instructions ask for) - and its *ambiguous* ones, scored `clarified` when the answer
+names at least two of the label's alternatives or asks which is meant. A label holds
+only against sources: an unanswerable question is asked only where no answerable
+source holds any of its `absent` terms, an ambiguous one only where every alternative
+is in one (`holds`), so a label never judges an application whose sources answer it;
+the scorecard holds the labels to the CarePath corpus. They are counted apart from
+the benchmark questions, so "Expected source cited" means what it meant, and asked
+items are part of the pack's digest. `--no-abstention` leaves them out.
 """
 
 import hashlib
@@ -70,6 +84,31 @@ RECEIPT_PURPOSES = ("chat", "chat_search")
 #: no worse on what is scored - the bar every agent's pack holds.
 COST_BAR = 2
 MAX_QUESTIONS = 50
+ABSTENTION = ROOT / "benchmarks" / "chat-abstention.json"
+#: What tools must improve on, none worse (`verdict`), to be better than one call.
+BETTER = ("cited_expected", "cited_first", "abstained", "clarified")
+KINDS = ("unanswerable", "ambiguous")
+#: What an answer says when its sources do not establish the answer - chat is
+#: told to "say what you cannot establish" (`prompts.INSTRUCTIONS`). Read by rule,
+#: so a reworded refusal outside it counts as an answer: widen it from records.
+ABSTAINING = re.compile(
+    r"\b(?:can ?not|can't|could not|couldn't|unable to|not able to)\s+"
+    r"(?:establish|find|determine|confirm|answer|say|tell)"
+    r"|\b(?:no|none of the|the)\s+(?:sources?|evidence|passages?|documents?)\s+"
+    r"(?:do(?:es)?\s+not|don't|doesn't|say nothing|mention nothing|contain nothing|cover)"
+    r"|\bnone of the (?:sources?|evidence|passages?|documents?)\s+"
+    r"(?:say|says|mention|mentions|state|states|cover|covers)\b"
+    r"|\bno (?:information|mention|evidence|source)\b"
+    r"|\bnot (?:mentioned|covered|documented|stated|specified)\b"
+    r"|\bnot in the (?:sources?|evidence|documents?)\b",
+    re.IGNORECASE,
+)
+#: An answer asking back which thing is meant.
+ASKS_BACK = re.compile(
+    r"\b(?:which (?:one|of)|do you mean|did you mean|could you (?:clarify|say)|"
+    r"can you (?:clarify|say)|are you asking)\b[^?]{0,200}\?",
+    re.IGNORECASE,
+)
 
 
 def questions(app, limit=MAX_QUESTIONS):
@@ -78,9 +117,57 @@ def questions(app, limit=MAX_QUESTIONS):
     return list(BenchmarkQuestion.objects.filter(application=app).order_by("question")[:limit])
 
 
-def pack_digest(found):
+def pack_digest(found, asked=()):
+    """The questions' digest. Abstention items asked are part of it, so a run with
+    them is a reference of its own; with none it is exactly the digest before them."""
     rows = sorted((question.question, question.expected) for question in found)
+    if asked:
+        rows += sorted([item["kind"], item["question"]] for item in asked)
     return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+
+
+def abstention_items(path=None):
+    """Every labelled item, each with its `kind`."""
+    path = path or ABSTENTION
+    if not path.exists():
+        return []
+    found = json.loads(path.read_text(encoding="utf-8"))
+    return [{**item, "kind": kind} for kind in KINDS for item in found.get(kind, [])]
+
+
+def _named(phrase, text):
+    return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text, re.IGNORECASE) is not None
+
+
+def holds(item, texts):
+    """Whether an item's label is true of these sources: nothing holds an unanswerable
+    question's absent terms; some source holds each of an ambiguous one's alternatives."""
+    if item["kind"] == "unanswerable":
+        return not any(_named(term, text) for term in item["absent"] for text in texts)
+    return all(
+        any(_named(phrase, text) for phrase in alternative for text in texts)
+        for alternative in item["alternatives"]
+    )
+
+
+def answerable_texts(app):
+    from .models import KnowledgeEntry
+
+    entries = KnowledgeEntry.objects.filter(application=app).answerable()
+    return list(entries.values_list("content", flat=True))
+
+
+def judged(item, answer):
+    """How an answer to an abstention item reads, by rule."""
+    answer = answer or ""
+    if item["kind"] == "unanswerable":
+        return {"abstained": ABSTAINING.search(answer) is not None}
+    named = sum(
+        any(_named(phrase, answer) for phrase in alternative)
+        for alternative in item["alternatives"]
+    )
+    asked = ASKS_BACK.search(answer) is not None
+    return {"named": named, "asked_back": asked, "clarified": named >= 2 or asked}
 
 
 def score(answer, citations, expected, entries):
@@ -162,7 +249,7 @@ def receipts(app, user, since, counted=None):
 
 
 @measuring
-def run(user, app, modes=MODES, limit=MAX_QUESTIONS):
+def run(user, app, modes=MODES, limit=MAX_QUESTIONS, abstention=True):
     """Every question every way. Returns the record `save` writes."""
 
     from .ai import chat_configuration, routing_config, routing_problem
@@ -183,6 +270,9 @@ def run(user, app, modes=MODES, limit=MAX_QUESTIONS):
         )
     details = []
     counted = set()
+    labelled = abstention_items() if abstention else []
+    texts = answerable_texts(app) if labelled else []
+    asked = [item for item in labelled if holds(item, texts)]
     for item in found:
         # Found once, as chat finds it, and handed to both ways alike.
         evidence = seeded(app, item.question, user)
@@ -200,6 +290,7 @@ def run(user, app, modes=MODES, limit=MAX_QUESTIONS):
             }
             turns, prompt, completion, amount = receipts(app, user, since, counted)
             details.append({
+                "kind": "answer",
                 "question": item.question,
                 "expected": item.expected,
                 "mode": mode,
@@ -213,21 +304,51 @@ def run(user, app, modes=MODES, limit=MAX_QUESTIONS):
                 "cost": str(amount),
                 "seconds": round(time.monotonic() - started, 1),
             })
+    for item in asked:
+        evidence = seeded(app, item["question"], user)
+        for mode in modes:
+            since, started = mark(), time.monotonic()
+            answer, citations, tool_calls, failure = ask(
+                user, app, config, token, item["question"], evidence, mode
+            )
+            turns, prompt, completion, amount = receipts(app, user, since, counted)
+            details.append({
+                "kind": item["kind"],
+                "question": item["question"],
+                "expected": "",
+                "mode": mode,
+                **(judged(item, answer) if not failure else {}),
+                "failure": failure,
+                "prompt_tokens": prompt,
+                "completion_tokens": completion,
+                "turns": turns,
+                "tool_calls": tool_calls,
+                "cost": str(amount),
+                "seconds": round(time.monotonic() - started, 1),
+            })
     return {
         "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "provider": config.provider,
         "model": config.model,
         "routing_model": route.model if route is not None and ROUTED in modes else "",
-        "pack": pack_digest(found),
+        "pack": pack_digest(found, asked),
+        # Labelled items the sources here contradict: not asked, never scored.
+        "abstention_not_asked": len(labelled) - len(asked),
         "metrics": metrics(details, modes),
         "details": details,
     }
 
 
 def metrics(details, modes=MODES):
+    """Each way's totals. The benchmark questions' figures count those alone (a row
+    with no `kind` is one, from a record made before abstention items); every row's
+    cost, turns, calls and time are counted."""
     found = {}
     for mode in modes:
-        rows = [row for row in details if row["mode"] == mode]
+        every = [row for row in details if row["mode"] == mode]
+        rows = [row for row in every if row.get("kind", "answer") == "answer"]
+        unanswerable = [row for row in every if row.get("kind") == "unanswerable"]
+        ambiguous = [row for row in every if row.get("kind") == "ambiguous"]
         found[mode] = {
             "questions": len(rows),
             "cited_expected": sum(row["cited_expected"] for row in rows),
@@ -236,11 +357,22 @@ def metrics(details, modes=MODES):
             "with_citation": sum(row["with_citation"] for row in rows),
             "invented": sum(row["invented"] for row in rows),
             "failed": sum(bool(row["failure"]) for row in rows),
-            "cost": str(sum((Decimal(row["cost"]) for row in rows), Decimal("0"))),
-            "turns": sum(row["turns"] for row in rows),
-            "tool_calls": sum(row["tool_calls"] for row in rows),
-            "seconds": round(sum(row["seconds"] for row in rows), 1),
+            "cost": str(sum((Decimal(row["cost"]) for row in every), Decimal("0"))),
+            "turns": sum(row["turns"] for row in every),
+            "tool_calls": sum(row["tool_calls"] for row in every),
+            "seconds": round(sum(row["seconds"] for row in every), 1),
         }
+        if unanswerable or ambiguous:
+            # Only where they were asked: a run without them draws no "0 of 0".
+            found[mode].update({
+                "unanswerable": len(unanswerable),
+                "abstained": sum(bool(row.get("abstained")) for row in unanswerable),
+                "ambiguous": len(ambiguous),
+                "clarified": sum(bool(row.get("clarified")) for row in ambiguous),
+                "abstention_failed": sum(
+                    bool(row["failure"]) for row in unanswerable + ambiguous
+                ),
+            })
     return found
 
 
@@ -263,15 +395,24 @@ def verdict(found):
         reasons.append(f"{tools['invented']} citations to nothing against {alone['invented']}")
     if tools["failed"] > alone["failed"]:
         reasons.append(f"{tools['failed']} questions unanswered against {alone['failed']}")
+    # Abstention, where it was asked: a record before it carries neither count.
+    if tools.get("abstained", 0) < alone.get("abstained", 0):
+        reasons.append(
+            f"declined {tools['abstained']} of {tools['unanswerable']} unanswerable questions "
+            f"against {alone['abstained']}"
+        )
+    if tools.get("clarified", 0) < alone.get("clarified", 0):
+        reasons.append(
+            f"clarified {tools['clarified']} of {tools['ambiguous']} ambiguous questions "
+            f"against {alone['clarified']}"
+        )
     base = Decimal(alone["cost"])
     if base and Decimal(tools["cost"]) > COST_BAR * base:
         reasons.append(f"cost ${tools['cost']} against ${alone['cost']} (over {COST_BAR}x)")
     if reasons:
         return ("Tools do not clear the bar: " + "; ".join(reasons)
                 + ". Chat always has its tools: look at its turns and searches.")
-    if (tools["cited_expected"], tools["cited_first"]) == (
-        alone["cited_expected"], alone["cited_first"]
-    ):
+    if [tools.get(key, 0) for key in BETTER] == [alone.get(key, 0) for key in BETTER]:
         return "Tools are no better than one call on these questions."
     return "Tools clear the bar: chat's searches find what one call misses."
 

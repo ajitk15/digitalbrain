@@ -25,6 +25,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from . import agent_catalog, usage_surface
+from .code_factory import visible_plans, visible_runs
 from .model_catalog import MODEL_CHOICES
 from .models import (
     AIConfiguration,
@@ -79,9 +80,8 @@ def plans(request, pk):
         return ticket_new(request, pk)
     if request.method == "POST":
         return HttpResponseNotAllowed(["GET"])
-    runs_shown = list(
-        FactoryRun.objects.filter(application=app).prefetch_related("phases", "events")[:5]
-    )
+    mine = visible_runs(FactoryRun.objects.filter(application=app), app, request.user)
+    runs_shown = list(mine.prefetch_related("phases", "events")[:5])
     tickets = ticket_choices(app, viewer=request.user)
     return render(
         request,
@@ -112,7 +112,7 @@ def plans(request, pk):
             .exclude(model="")
             .exists(),
             "runs": agent_catalog.mark(list(runs_shown), "run"),
-            "more_runs": FactoryRun.objects.filter(application=app).count() > len(runs_shown),
+            "more_runs": mine.count() > len(runs_shown),
             "active": any(run.in_flight for run in runs_shown),
             "tickets": tickets,
             # With a graph and no ticket the form used to vanish and leave nothing
@@ -388,9 +388,17 @@ def plan_item(request, pk, plan_id, item_id):
     from .models import FactoryRun
 
     app, grant = access(request.user, pk, "code_factory")
-    plan = get_object_or_404(ChangePlan, application=app, pk=plan_id)
+    plan = get_object_or_404(
+        visible_plans(ChangePlan.objects.all(), app, request.user), application=app, pk=plan_id
+    )
     item = get_object_or_404(plan.items, pk=item_id)
     run = FactoryRun.objects.filter(plan=plan).select_related("code_snapshot__repository").first()
+    # A quotation from a source this person may not open is withheld, and said
+    # to be: the requester was shown it, the reader is not (`visible_to`).
+    hidden = KnowledgeEntry.objects.filter(application=app).hidden_ids(request.user)
+    withheld = [c for c in item.citations if str(c.get("id", "")) in hidden]
+    if withheld:
+        item.citations = [c for c in item.citations if str(c.get("id", "")) not in hidden]
     return render(
         request,
         "plan_item.html",
@@ -405,6 +413,7 @@ def plan_item(request, pk, plan_id, item_id):
             # Only a gap the analysis classed as stated in the ticket is pointed
             # back into it; the others are found by comparison, not stated.
             "ticket_passages": ticket_passages(run, item) if item.category == "stated" else [],
+            "withheld": len(withheld),
         },
     )
 
@@ -422,7 +431,9 @@ def runs(request, pk):
 
     app, grant = access(request.user, pk, "code_factory")
     page = Paginator(
-        FactoryRun.objects.filter(application=app).prefetch_related("phases"), 20
+        visible_runs(FactoryRun.objects.filter(application=app), app, request.user)
+        .prefetch_related("phases"),
+        20,
     ).get_page(request.GET.get("page"))
     return render(
         request,
@@ -831,7 +842,11 @@ def run_agent(request, pk, run_id, name):
     from .models import FactoryRun
 
     app, grant = access(request.user, pk, "code_factory")
-    run = get_object_or_404(FactoryRun.objects.select_related("plan"), pk=run_id, application=app)
+    run = get_object_or_404(
+        visible_runs(FactoryRun.objects.select_related("plan"), app, request.user),
+        pk=run_id,
+        application=app,
+    )
     labels = {key: label for key, label, _ in AGENT_ROW}
     if name not in labels:
         raise Http404
@@ -927,8 +942,11 @@ def run_detail(request, pk, run_id):
     from .readiness import setup
 
     app, grant = access(request.user, pk, "code_factory")
+    # A run about a ticket this person may not open reads as not found.
     run = get_object_or_404(
-        FactoryRun.objects.select_related("plan", "code_snapshot"), pk=run_id, application=app
+        visible_runs(FactoryRun.objects.select_related("plan", "code_snapshot"), app, request.user),
+        pk=run_id,
+        application=app,
     )
     if request.method == "POST":
         access(request.user, pk, "code_factory", write=True)
@@ -1140,7 +1158,9 @@ def run_before_after(request, pk, run_id):
     from .models import FactoryRun
 
     app, _ = access(request.user, pk, "code_factory")
-    run = get_object_or_404(FactoryRun, pk=run_id, application=app)
+    run = get_object_or_404(
+        visible_runs(FactoryRun.objects.all(), app, request.user), pk=run_id, application=app
+    )
     shown = before_after(run) if run.refresh_choice == "queued" else None
     if not shown or not shown.get("picture"):
         raise Http404
@@ -1355,7 +1375,12 @@ def code_source_holds(app, source):
         ).select_related("repository").first()
         if not revision or not snapshot:
             return False
-        current, _ = links(revision, snapshot, node_id=link["node_id"], file_id=link["file_id"])
+        from .permissions import EVERYONE
+
+        # Whether the stored link still holds - a check, shown nothing new.
+        current, _ = links(
+            revision, snapshot, node_id=link["node_id"], file_id=link["file_id"], viewer=EVERYONE
+        )
         valid = any(item == link for item in current)
     return valid
 
@@ -1377,7 +1402,11 @@ def review_plan(user, app_id, plan_id, decision, note, chosen=None, declared=Fal
     Without it every item stands, which is what happened before this existed.
     """
     app, grant = access(user, app_id, "code_factory")
-    plan = get_object_or_404(ChangePlan.objects.select_for_update(), pk=plan_id, application=app)
+    plan = get_object_or_404(
+        visible_plans(ChangePlan.objects.select_for_update(), app, user),
+        pk=plan_id,
+        application=app,
+    )
     if not grant.can_approve or (plan.author_id == user.pk and not self_approval_allowed()):
         raise PermissionDenied("A different user with approval permission must review this plan.")
     if decision not in {"approved", "rejected"} or plan.status != "pending":
@@ -1447,7 +1476,9 @@ def plan_detail(request, pk, plan_id):
     from .rules import for_run
 
     app, grant = access(request.user, pk, "code_factory")
-    plan = get_object_or_404(ChangePlan, application=app, pk=plan_id)
+    plan = get_object_or_404(
+        visible_plans(ChangePlan.objects.all(), app, request.user), application=app, pk=plan_id
+    )
     run = plan.runs.first()
     if request.method == "POST" and request.POST.get("action") == "confirm-repository":
         # The repository was guessed - from ticket text, or from this

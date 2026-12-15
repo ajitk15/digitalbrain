@@ -28,10 +28,12 @@ receipt, which is different from a paid call recorded as free. Vectors are kept
 under `local:<model>`, so they never mix with a provider's, and the budget and
 gateway are not asked, since neither has anything to limit.
 
-Search is exact cosine similarity in this process, over unit-length float32
-vectors with numpy: a few thousand vectors of 512 dimensions is a few
-megabytes and well under a millisecond per question. pgvector would replace
-the in-memory matrix once a library outgrows that, and nothing else.
+Search is by pgvector's HNSW index in PostgreSQL where it is installed
+(`vector_index.py`), and otherwise exact cosine similarity in this process over
+unit-length float32 vectors with numpy: a few thousand vectors of 512
+dimensions is a few megabytes and well under a millisecond per question. The
+index answers only when it holds every one of the application's vectors of
+that kind; otherwise the matrix does, so nothing stored is ever missed.
 """
 
 import hashlib
@@ -62,6 +64,9 @@ TIMEOUT = 60
 #: Below the floor a "nearest" text is only the least unrelated one.
 NEAREST = 30
 MIN_SIMILARITY = 0.2
+#: The index is asked this many times NEAREST relationships, since it holds
+#: every version's and only those of the version answering count.
+RELATION_OVERSAMPLE = 4
 #: Reciprocal rank fusion's constant: the usual 60, so a text ranked first by
 #: one signal does not drown a text ranked well by both.
 FUSION_K = 60
@@ -271,7 +276,7 @@ def embed(user, app, items, write=False):
                 estimated=True,
                 authorized=app,
             )
-        Embedding.objects.bulk_create(
+        stored = Embedding.objects.bulk_create(
             [
                 Embedding(
                     application=app,
@@ -287,6 +292,7 @@ def embed(user, app, items, write=False):
             ],
             ignore_conflicts=True,
         )
+        copy_to_index(stored)
         created += len(batch)
     forget(app.pk)
     return created
@@ -299,7 +305,7 @@ def _store_local(app, model, missing):
     for start in range(0, len(missing), BATCH):
         batch = missing[start : start + BATCH]
         vectors = request_local([row[1] for row in batch])
-        Embedding.objects.bulk_create(
+        stored = Embedding.objects.bulk_create(
             [
                 Embedding(
                     application=app,
@@ -315,6 +321,7 @@ def _store_local(app, model, missing):
             ],
             ignore_conflicts=True,
         )
+        copy_to_index(stored)
         created += len(batch)
     forget(app.pk)
     return created
@@ -375,6 +382,64 @@ def question_vector(user, app_id, question):
             return None, None
         vector = stored_vectors(app_id, config.model, [key]).get(key)
     return (vector, config.model) if vector is not None else (None, None)
+
+
+def copy_to_index(stored):
+    """Copy new rows into pgvector's column where there is one. Never fails the
+    store: a row left uncopied makes searches fall back to memory until the
+    maintenance lane copies it (`vector_index.fill_step`)."""
+    from django.db import transaction
+
+    from . import vector_index
+
+    try:
+        with transaction.atomic():
+            vector_index.fill([row.pk for row in stored])
+    except Exception as failure:
+        logger.warning(
+            "vector_index_fill_failed",
+            extra={"event": "vector_index_fill_failed",
+                   "exception_type": type(failure).__name__},
+        )
+
+
+def indexed_passages(app_id, model, vector, limit=NEAREST):
+    """[(entry id, offset, digest)] nearest the question from pgvector's index, or
+    None when it cannot answer and `passage_matrix` must."""
+    from . import vector_index
+
+    hits = vector_index.nearest(app_id, model, "passage", vector, limit, MIN_SIMILARITY)
+    if hits is None:
+        return None
+    return [(entry, offset, key) for key, entry, offset, _ in hits
+            if entry is not None and offset is not None]
+
+
+def indexed_relations(app_id, model, ready, vector, limit=NEAREST):
+    """Candidate positions of a prepared graph nearest the question, from the
+    index, or None. The index holds the application's relationships from every
+    version, so it is asked for more and narrowed to this version's."""
+    from . import vector_index
+
+    hits = vector_index.nearest(
+        app_id, model, "relation", vector, limit * RELATION_OVERSAMPLE, MIN_SIMILARITY
+    )
+    if hits is None:
+        return None
+    with _lock:
+        keys = getattr(ready, "relation_keys", None)
+    if keys is None:
+        keys = {}
+        for position, (_, text) in enumerate(ready.candidates):
+            keys.setdefault(digest(clip(text)), []).append(position)
+        with _lock:
+            ready.relation_keys = keys
+    positions = []
+    for key, _, _, _ in hits:
+        positions += keys.get(key, [])
+        if len(positions) >= limit:
+            break
+    return positions[:limit]
 
 
 def nearest(matrix, vector, limit=NEAREST):

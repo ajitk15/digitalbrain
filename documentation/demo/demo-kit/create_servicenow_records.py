@@ -7,7 +7,7 @@ to an application; this script puts the same records into a live ServiceNow
 instance instead, so the platform imports them through its own ServiceNow
 connector, exactly as a customer's records arrive.
 
-    python create_servicenow_records.py --instance https://dev401026.service-now.com \
+    python create_servicenow_records.py --instance https://dev498411.service-now.com \
         --user digibrain --password-file ../../.runtime/secrets/servicenow_<app id> --dry-run
 
 What to know before running it:

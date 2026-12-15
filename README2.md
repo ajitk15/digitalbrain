@@ -152,7 +152,7 @@ for an administrator sign-in and an AI key, then opens **http://127.0.0.1:8000**
 Docker is optional; without it the platform runs on SQLite. All options are in
 [`SETUP.md`](SETUP.md).
 
-**Built with** Django 5.2, Python 3.12, PostgreSQL 16 or SQLite, optional Redis.
+**Built with** Django 6.1, Python 3.12, PostgreSQL 16 or SQLite, optional Redis.
 
 ## 9. More
 

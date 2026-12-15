@@ -92,6 +92,16 @@ The optional moderation model and tonality (13) are still to do.
 | 12 | Toxicity | Done. The word list tags questions and answers. `moderation.py` is the optional model check (purpose `moderation`, seeded off on the small model, migration 0128): receipted through `invoke_ai`, it only tags, and any failure is no tag. |
 | 13 | Tonality | Done. `tone.py` with the style on Chat conversation (`AIConfiguration.style`) and figures on every answer (`ChatMessage.tone`, migration 0127), shown on AI settings and the chat agent's page rather than Quality by version, because tone belongs to answers and not to a graph version. The paid `chat_pack` and `llm_drift` run for the style is **not yet recorded**. |
 
+### Vector store (2026-12-13)
+
+The one box left partly there after Stage 2. `vector_index.py` gives search embeddings
+an HNSW index through pgvector in the same PostgreSQL, made by the owner on deploy,
+filled as vectors are stored and by the maintenance lane, and asked only when it holds
+every one of the application's vectors of that kind; otherwise the exact in-memory
+search answers. The compose files build `postgres:16-alpine` with pgvector added
+(`deploy/postgres/Dockerfile`); CI runs `pgvector/pgvector:pg16`. Comparison v2 now
+reads 29 of 29 in place.
+
 ## Stage 3: check and republish
 
 Run the five project checks after every step. Once all 13 are done, review each

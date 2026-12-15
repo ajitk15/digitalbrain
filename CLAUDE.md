@@ -1,6 +1,6 @@
 # Digital Brain — working notes
 
-Django 5.2 / Python 3.12, server-rendered, no JavaScript build step. WSGI under
+Django 6.1 / Python 3.12, server-rendered, no JavaScript build step. WSGI under
 waitress, or under uvicorn with the answer streams on its event loop wherever Redis is
 configured. SQLite locally, PostgreSQL in production.
 
@@ -59,7 +59,8 @@ second because the advisory lane locks, `SKIP LOCKED` claims and full-text index
 exist only there. A `[database]` table (`name`, `user`, `host`, `port`, optional
 `sslrootcert`) in a development config points the process at PostgreSQL, with the
 password in the secret directory's `database_password` file like everything else. To
-run it locally, start a throwaway `postgres:16-alpine`, add that table to a copy of the
+run it locally, start a throwaway `pgvector/pgvector:pg16` (plain `postgres:16-alpine` works too;
+the vector index tests then skip and say so), add that table to a copy of the
 config and set `DIGITAL_BRAIN_CONFIG` to it. Two things it has caught that SQLite
 cannot: `select_for_update` beside a `select_related` on a nullable key must say
 `of=("self",)`, because PostgreSQL refuses to lock the nullable side of an outer join;
@@ -494,6 +495,16 @@ read into the run's verified citations exactly as `chat_text.source_chips` numbe
 expected source (`benchmark.matches`) cited, cited first, in front of the model at all, and
 markers to nothing; cost and turns from the receipts the case wrote, so a run out of turns
 still counts. The questions' digest is the pack, so a changed list is a new reference.
+**It also asks what chat should not simply answer** (`benchmarks/chat-abstention.json`):
+unanswerable questions, scored `abstained` when the answer says what it cannot establish
+(`ABSTAINING`, by rule), and ambiguous ones, `clarified` when it names two of the label's
+readings or asks which is meant. A label is asked only where it is true of the
+application's answerable sources (`holds`: no source holds an unanswerable question's
+`absent` terms, every reading is in some source), counted apart from the benchmark
+questions so "Expected source cited" is unchanged, and in the digest when asked;
+`--no-abstention` leaves them out. Tools that decline or clarify less than one call do
+not clear the bar. The scorecard's "Abstention labels true of the corpus" holds the
+labels to CarePath and must stay 100%.
 With `--routed` it asks a third way, with Chat searching's model choosing the searches (see
 model routing); the agent's page keeps the first two, the routed totals stay in the file.
 **A chat answer's [n] names one source everywhere** (`tools.CitationRecorder.record`/
@@ -548,7 +559,25 @@ management commands, migrations and platform administration run unbound. `tenanc
 model with a required application is in neither the policy list nor that set, so a new
 table chooses in its own migration. A superuser bypasses row security entirely, which is
 one more reason the platform no longer connects as one. SQLite has none: there the code
-is the only layer.
+is the only layer. **A binding survives a reconnect** (`tenancy.rebind`, the
+`connection_created` receiver `apps.keep_tenant`): it is a session setting, and a
+connection closed and reopened inside a bound block used to come back unbound - reading
+every application's rows while `bound()` still named one. `test_isolation` holds both
+layers against two organizations named alike to the last level with identical text, and,
+on PostgreSQL, signs in as the real runtime role through the ORM; the unbound contexts and
+why each is allowed are listed in `documentation/engineering/isolation-and-recovery.md`.
+
+**A restore is checked, not assumed** (`restore_check.py`, `manage.py verify_restore`).
+Consistency any sound database passes - migrations applied, every source's digest the
+SHA-256 of its text, graph rows reading back, published versions loading, every kept
+original hashing to its upload (a store that does not answer is never "missing"), audit
+partitions ahead - fails the command. `--record <file>` writes a manifest of numbers and
+fingerprints only (counts, fingerprints over source ids and digests, published versions and
+originals' SHA-256, benchmark questions found, unreadable credentials and masking keys, the
+newest audit event, source and receipt) when a backup is taken; `--compare <file>` after a
+restore fails on any difference, and prints the recovered data point and its own elapsed
+time. A manifest is never written over. Backups, PITR and high availability stay the
+operator's.
 
 **Citations are verified against live sources.** Before anything is stored or rendered,
 each citation must still be active, have an unchanged digest, and its excerpt must still
@@ -846,6 +875,25 @@ origins and repositories that moved; `attention` adds those to the Overview's li
 fingerprint is today's. Every stage links to the screen that acts, with its own
 permission check and audit event - nothing here writes. The strip costs four queries on
 every Knowledge page whatever the library's size (`test_feature_cache` holds the budget).
+
+**An application opens on its home** (`views.application_home`, the menu's Home). It used
+to redirect to Knowledge's graph, so somebody arriving met a canvas before knowing what the
+application was for or that a plan waited on them. It is the Overview narrowed to one
+application - `attention.items` and `attention.actions` - and the cycle onboarding draws
+(`_knowledge_cycle.html`); nothing writes, every screen keeps its own URL, and
+`application_for` still runs first, so no grant is a 404. **The Overview reads every
+application at once**: `attention.items` used to ask each application's features,
+knowledge summary, Learned inbox and watches in turn - about eighteen queries a grant, 919
+at fifty. `services.prime_features`, `lifecycle.summaries`/`attention_for`,
+`graphs.fingerprints`, `learning.open_counts` and `screening.attention_for` read the same
+rules in bulk; measured at 1, 10, 100 and 500 grants, the page stays at 35-37 queries.
+`OverviewAtScaleTests` holds the count flat and each bulk reader equal to the one it
+replaces. Only setup, for an application that has not finished it, is still read one at a
+time - and only for the first `attention.SETUP_DETAIL` such applications; the rest get an item
+that says setup is not finished, since the page shows `MAX_ITEMS` at most. Reading every one
+took the Overview to 1.5 s at 500 applications (`manage.py bench_overview`, which builds 1, 10,
+100 and 500 applications in a throwaway database and reports p50/p95/p99 and queries for an
+owner and a viewer).
 
 **The kinds of source are a registry** (`source_kinds.KINDS`: Documents, Code Repos,
 Tickets, Automations, Learned, like `services.FEATURES`). Automations (`automation_library`)
@@ -1171,8 +1219,8 @@ is exactly the registry; tests blank it.
 absolute `path` it was downloaded to). Then an application with Embeddings on embeds locally:
 `local_files_only`, no credential, no gateway, no budget, and **no receipt, because nothing is
 billed** - not a paid call recorded as free. Vectors are keyed `local:<model>` at their own
-size. fastembed is not locked; an operator installs it. pgvector is a `graph_scale` trigger
-(`MAX_VECTORS`), not built.
+size, and indexed by pgvector like any other (`vector_index`). fastembed is not locked; an
+operator installs it.
 
 **Owners may define agent profiles of chat's agent** (`profiles.py`, `AgentProfile`,
 migration 0126). A name, instructions, and a subset of chat's tools; chosen when a
@@ -1882,9 +1930,28 @@ and charged to whoever asked (`user=` on `graph_citations`/`retrieve`), and a ca
 no user gets stored vectors only. Vectors are content-addressed per application
 (`models.Embedding`), so nothing is paid for twice and one application never uses
 another's. A failed question embedding answers by words and logs `embedding_unavailable`;
-a failed indexing step warns on the version and keeps the relationships. Search is
-in-process numpy over unit float32 - pgvector was deliberately left out until a library
-outgrows memory, so the production database did not change.
+a failed indexing step warns on the version and keeps the relationships.
+
+**Where pgvector is installed, vectors are searched by its index** (`vector_index.py`,
+`vector_search = "auto"`, the default; `"memory"` never uses it). It used to be in-process
+numpy only, deliberately, until a library outgrew memory; that was traded for a real index,
+with the fallback kept exact. `ensure` - DDL, so the owner's, in `apply_migrations` on every
+deploy (concurrently) and `manage.py vector_index` - creates the extension, an `embedding
+vector` column Django does not know (like `search_vector`) and one partial HNSW index per
+vector size (`vector_ip_ops` on `embedding::vector(N)` where `dimensions = N`; HNSW stops at
+2,000), rebuilding one a failed concurrent build left invalid; with no pgvector it says so and
+makes nothing. New rows are copied into the column as they are stored (`copy_to_index`, never
+failing the store) and older ones by the maintenance lane (`fill_step`). A search asks the
+index only when it can answer what memory would: PostgreSQL, the switch on, an index for that
+size, and **no row of that application, model and kind left uncopied** - else the matrix
+answers, so nothing stored is missed. It runs on the request's connection, under row
+security; pgvector 0.8+ scans the index iteratively so a small application among large ones
+still gets its own rows. Relationships are asked for `RELATION_OVERSAMPLE` times as many and
+narrowed to the version answering. `test_vector_index` holds the index's top ten to the exact
+search's. The compose files build `deploy/postgres/Dockerfile` - `postgres:16-alpine` with
+pgvector added, the same base so an existing data directory's collation is untouched - and CI
+runs `pgvector/pgvector:pg16`. `graph_scale`'s vector limit is `MAX_VECTORS` in memory and
+`MAX_INDEXED_VECTORS` once indexed.
 
 **A monthly AI budget is checked before every paid call** (`budget.py`, `AIBudget`, owner
 sets it in AI settings; no row means no cap). The three choke points are `ai.invoke_ai`,
@@ -2149,15 +2216,36 @@ it is used. `test_redis_streams` runs against fakeredis and again against a real
 when `DIGITAL_BRAIN_TEST_REDIS` names one, which CI's PostgreSQL job does and requires.
 With it, and the migration job below, the web container can be more than one replica.
 
-**Source-system permissions on answers** (`permissions.py`, connector "Enforce source
+**Source-system permissions, on answers and on every screen** (`permissions.py`, connector "Enforce source
 permissions", Jira only). Each record from an enforcing connector carries the platform
 users Jira lets browse it (`access_principals`); every answer path filters by the asker
 with `permissions.permitted`, and **fails closed**: unchecked records, members with no
 matched account, and callers with no user see nothing restricted. Members are matched by
 email (`ExternalIdentity`) or set by `manage.py link_identity`. The benchmark measures as
-`EVERYONE` because it answers nobody. The Sources list and graph explorer still show
-titles to members - this governs answers. ServiceNow and SharePoint are not supported:
-both need delegated per-user access.
+`EVERYONE` because it answers nobody. **It is a confidentiality boundary, not only an
+answer filter**: what a person reads is filtered too, through one queryset method,
+`KnowledgeEntry.objects.visible_to(user)` (the same rule as `permitted`; jsonb `@>` on
+PostgreSQL, a pass over listed rows on SQLite) - Tickets, Documents, Automations, a source's
+page and rules mark (404), the graph's canvas, Map, export, themes and health
+(`graphs.for_viewer`, on a copy: a prepared revision is shared), Check sources
+(`source_map.for_person`, uncached when something is hidden), code-to-requirement links
+(`code_knowledge.references(revision, viewer)`), a review's findings, Code Factory's runs and
+plans about a ticket the person may not open (`code_factory.hidden_tickets`, 404 and left out
+of lists and Attention), a plan item's citations and Learned candidates. A page everyone shares
+(code documentation, a run's picture, a stored benchmark or release report) reads as
+`viewer=None`. Counts are still shown. A new screen that lists or opens a record reads through
+`visible_to`; `documentation/engineering/source-permissions-matrix.md` lists every surface and
+its test. Chat history is not filtered: it is the asker's own, and was permitted when written.
+ServiceNow and SharePoint are not supported:
+both need delegated per-user access. **A check is believed for `EXPIRES_HOURS` (three
+days), then closes the record to everyone**, owners included: the stored list used to
+stand until a sync replaced it, so failing imports left a revoked member reading issues
+indefinitely. A list with no `access_checked_at` is never believed, so a fixture that sets
+a list sets the date too, and a query narrowed with `only()` names `permissions.FIELDS`.
+A sync checks never-checked issues first (stated: PostgreSQL sorts NULL last), and always
+at least one issue, so more members than `MAX_CHECKS` still progress. `permissions.backlog`
+(due, hidden, overdue, unmatched - counts only) is shown under the connector, as an
+Attention item once overdue, and as a line of `queue_status`.
 
 **The operations layer is the one exception, and it is deliberate.** The operations layer
 (incidents, changes and what connects them) is live, not publish-gated: it is rebuilt by rules

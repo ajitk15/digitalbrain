@@ -1,0 +1,4 @@
+FAIL: test_counts_follow_the_reader (platform_core.tests.test_knowledge_health.KnowledgeHealthTests.test_counts_follow_the_reader)
+AssertionError: 0 != 1
+Ran 6 tests in 0.323s
+FAILED (failures=1)

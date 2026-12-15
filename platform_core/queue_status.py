@@ -80,6 +80,33 @@ def due_connectors(now):
     return count, oldest
 
 
+def permission_backlog(now=None):
+    """Across every application: records closed to answers until a permission check.
+
+    `hidden` is never checked or checked longer ago than `EXPIRES_HOURS`;
+    `overdue` the part that has waited past that too (`permissions.backlog`, per
+    connector). Counts and the oldest check's age only.
+    """
+    from django.db.models import Q
+
+    from .models import KnowledgeEntry
+    from .permissions import EXPIRES_HOURS
+
+    now = now or timezone.now()
+    limit = now - timedelta(hours=EXPIRES_HOURS)
+    never = Q(access_checked_at__isnull=True)
+    found = KnowledgeEntry.objects.filter(active=True, access_principals__isnull=False).aggregate(
+        hidden=Count("pk", filter=never | Q(access_checked_at__lte=limit)),
+        overdue=Count(
+            "pk", filter=(never & Q(created_at__lte=limit)) | Q(access_checked_at__lte=limit)
+        ),
+        oldest=Min("access_checked_at"),
+    )
+    oldest = found.pop("oldest")
+    found["oldest_seconds"] = int((now - oldest).total_seconds()) if oldest else None
+    return found
+
+
 def lane_status(now=None):
     """One row per lane: waiting, oldest_seconds, dead, owner, heartbeat_seconds, stale.
 

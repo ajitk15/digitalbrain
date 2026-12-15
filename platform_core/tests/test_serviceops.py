@@ -781,7 +781,9 @@ class ServiceOpsViewTests(TestCase):
         self.assertEqual(readable(viewer, self.viewer), (True, True, [True, True]))
 
         # The source system lets the owner open the precedent, not the viewer.
-        KnowledgeEntry.objects.filter(pk=prior.pk).update(access_principals=[str(self.owner.pk)])
+        KnowledgeEntry.objects.filter(pk=prior.pk).update(
+            access_principals=[str(self.owner.pk)], access_checked_at=timezone.now()
+        )
         self.assertEqual(readable(viewer, self.viewer), (False, False, [False, False]))
         refused = self.client.get(brief, headers=viewer)
         self.assertEqual(refused.status_code, 409)

@@ -3,6 +3,7 @@
 from django.core.exceptions import ValidationError
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from platform_core.models import (
     AIConfiguration,
@@ -39,7 +40,9 @@ class OperationsOnboardingTests(TestCase):
     def test_the_page_shows_the_triage_gate_and_not_code_factory(self):
         response = self.client.get(reverse("onboarding", args=[self.app.pk]))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Operations · Triage an incident")
+        # Grouped in the five stages (tracker E1); triage's steps are there.
+        self.assertContains(response, "ServiceOps switched on")
+        self.assertContains(response, "Model for triage")
         self.assertContains(response, "Incidents imported")
         self.assertNotContains(response, "Analyse a ticket")
         self.assertNotContains(response, "Code Factory switched on")
@@ -98,8 +101,11 @@ class OperationsOnboardingTests(TestCase):
         self.assertEqual(response.status_code, 404)  # no grant on the other app
         ApplicationFeature.objects.filter(application=self.app).delete()
         response = self.client.get(reverse("onboarding", args=[self.app.pk]))
-        self.assertContains(response, "Engineering · Analyse a ticket")
-        self.assertContains(response, "Operations · Triage an incident")
+        # Both purposes' steps, grouped in one set of five stages (tracker E1).
+        self.assertContains(response, "Code Factory switched on")
+        self.assertContains(response, "ServiceOps switched on")
+        self.assertContains(response, "Model for plan drafting")
+        self.assertContains(response, "Model for triage")
 
 
 @override_settings(**SETTINGS)
@@ -168,6 +174,7 @@ class ConnectorKindEnforcementTests(TestCase):
             name=kind,
             config={"base_url": "https://acme.atlassian.net", "auth": "cloud", "jql": ""},
             created_by=self.owner,
+            shared_approved_at=timezone.now(),
         )
 
     def test_the_chooser_offers_only_chosen_kinds(self):

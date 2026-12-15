@@ -22,13 +22,19 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import ApplicationGrant, Connector, FactoryRun, TriageHypothesis, TriageRun
-from .services import AREA_ICONS, AREA_LABELS, feature_enabled, purposes
+from .services import AREA_ICONS, AREA_LABELS, feature_enabled, prime_features, purposes
 
 #: How long a failed run stays on the list. After that it is history, and the
 #: run list is where history lives.
 FAILED_RUN_WINDOW = timedelta(days=14)
 #: The Overview shows this many; the rest are on the full list, one click away.
 MAX_ITEMS = 8
+#: Unfinished applications whose setup is read in full for their item: the
+#: rest get an item that says only that setup is not finished. Reading every
+#: one cost about fourteen queries each - 1.4 s for an Overview of 500
+#: applications (`manage.py bench_overview`, tracker G1) - to draw at most
+#: MAX_ITEMS items. An application's own home always reads its own.
+SETUP_DETAIL = MAX_ITEMS
 
 #: What kind of thing is waiting, in the order the full list offers them as
 #: filters. A kind is a fixed label, never data.
@@ -78,6 +84,8 @@ def actions(app):
 
 
 def cards(apps):
+    apps = list(apps)
+    prime_features(apps)
     return [
         {
             "application": app,
@@ -104,6 +112,8 @@ def items(user, apps):
     apps = list(apps)
     if not apps:
         return []
+    # Every rule below asks about features: read them for all at once.
+    prime_features(apps)
     grants = {
         grant.application_id: grant
         for grant in ApplicationGrant.objects.filter(user=user, application__in=apps)
@@ -124,7 +134,13 @@ def items(user, apps):
         .select_related("plan")
         .order_by("-created_at")
     )
+    # A run names its ticket: not one this person may not open (`hidden_tickets`).
+    from .code_factory import hidden_tickets
+
+    hidden = hidden_tickets(factory_apps, user)
     for run in runs:
+        if (run.application_id, run.ticket_url) in hidden:
+            continue
         app = by_id[run.application_id]
         grant = grants[app.pk]
         url = reverse("run-detail", args=[app.pk, run.pk])
@@ -199,6 +215,33 @@ def items(user, apps):
                 )
             )
 
+    # Records an enforcing connector has not checked for `EXPIRES_HOURS`: closed
+    # to every answer, owners' included, until an import checks them again. Only
+    # what has waited that long - a record imported a minute ago is closed too,
+    # correctly, and is no news (`permissions.backlog`).
+    from .permissions import SUPPORTED, backlog
+
+    for connector in Connector.objects.filter(
+        application__in=owned, enabled=True, enforce_permissions=True, kind__in=SUPPORTED
+    ).order_by("name"):
+        app = by_id[connector.application_id]
+        if not feature_enabled("connectors", app):
+            continue
+        overdue = backlog(connector, app)["overdue"]
+        if overdue:
+            found.append(
+                Item(
+                    app,
+                    f"{connector.name}: {overdue} record{'' if overdue == 1 else 's'}"
+                    " hidden from answers, permission check overdue",
+                    reverse("connectors", args=[app.pk]),
+                    "lock",
+                    "See why",
+                    tone="problem",
+                    kind="failure",
+                )
+            )
+
     assessors = [
         app
         for app in apps
@@ -239,17 +282,18 @@ def items(user, apps):
 
     # The knowledge cycle's waiting work (`lifecycle.attention`): a draft ready
     # to publish, a published version behind its sources, origins that moved.
-    from .lifecycle import attention as knowledge_waiting
+    # Read for every application at once (`attention_for`): per application,
+    # the Overview's queries grew with every grant a person held.
+    from .lifecycle import attention_for as knowledge_waiting
 
-    for app in apps:
-        found.extend(knowledge_waiting(app, grants.get(app.pk)))
+    found.extend(knowledge_waiting(apps, grants))
 
     # An owner's threat watches past their daily threshold (`screening`).
-    from .screening import attention as watched
+    from .screening import attention_for as watched
 
-    for app in apps:
-        found.extend(watched(app, grants.get(app.pk)))
+    found.extend(watched(apps, grants))
 
+    detailed = 0
     for app in apps:
         if (
             app.setup_completed_at is None
@@ -258,16 +302,38 @@ def items(user, apps):
         ):
             from .readiness import setup
 
-            state = setup(app)
-            if not state.analysis_ready:
+            owner = getattr(grants.get(app.pk), "role", "") == "owner"
+            if detailed >= SETUP_DETAIL:
+                # True without reading it: setup was never marked finished.
                 found.append(
                     Item(
                         app,
-                        f"Setup: {state.done} of {state.total} done"
-                        + (f" - next, {state.next_step.label.lower()}" if state.next_step else ""),
+                        "Setup not finished" if owner
+                        else "Setup in progress: an owner finishes it.",
                         reverse("onboarding", args=[app.pk]),
                         "empty",
-                        "Continue setup",
+                        "Continue setup" if owner else "See setup progress",
+                        kind="setup",
+                    )
+                )
+                continue
+            detailed += 1
+            state = setup(app)
+            if not state.analysis_ready:
+                # The one setup prompt (tracker E3): the strip is not drawn on
+                # the home page, which carries this item. An owner is told the
+                # next step; anyone else who an owner is waiting on nothing from
+                # is told who finishes it and what already works (E4).
+                found.append(
+                    Item(
+                        app,
+                        f"Setup: {state.summary}"
+                        if owner
+                        else f"Setup in progress ({state.summary.split(' - ')[0].lower()}): "
+                        "an owner finishes it. You can already look around.",
+                        reverse("onboarding", args=[app.pk]),
+                        "empty",
+                        "Continue setup" if owner else "See setup progress",
                         kind="setup",
                     )
                 )

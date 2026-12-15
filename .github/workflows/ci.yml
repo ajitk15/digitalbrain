@@ -39,7 +39,9 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16-alpine
+        # pgvector's own image, so the vector index tests run: a CI database is
+        # made fresh each job, so its Debian base costs nothing here.
+        image: pgvector/pgvector:pg16
         env:
           POSTGRES_USER: brain
           # A throwaway server that lives for this job only.
@@ -80,7 +82,12 @@ jobs:
         run: google-chrome --version
       # Making the runtime role takes the superuser the migrate step runs as;
       # these are the tests that skip once the suite is not one.
-      - run: uv run python manage.py test platform_core.tests.test_database_roles
+      # test_isolation's runtime-role cases need the superuser too: they used to
+      # run only in the later step, as an owner that is not one, and skip there.
+      # Forbidding the categories makes a skip here fail the job, not pass it.
+      - run: uv run python manage.py test platform_core.tests.test_database_roles platform_core.tests.test_isolation platform_core.tests.test_vector_index
+        env:
+          DIGITAL_BRAIN_FORBID_SKIPS: "postgres,pgvector,rowsecurity,roles,superuser"
       # A superuser is never held to row security, so from here the suite and
       # the scorecard run as an owner that is not one: every request they make
       # passes through the tenant policies (tenancy.py), as production's does.
@@ -94,6 +101,9 @@ jobs:
           DIGITAL_BRAIN_REQUIRE_BROWSER: "1"
           DIGITAL_BRAIN_TEST_REDIS: "127.0.0.1:6379"
           DIGITAL_BRAIN_REQUIRE_REDIS: "1"
+          # Roles and the superuser-only cases ran in the step above; everything
+          # else PostgreSQL, pgvector, row security or Redis needs must run here.
+          DIGITAL_BRAIN_FORBID_SKIPS: "postgres,pgvector,rowsecurity,redis"
       - run: uv run python manage.py scorecard --check
 
   # Every locked dependency, development tools included, against the known

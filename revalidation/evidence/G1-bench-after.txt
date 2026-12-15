@@ -1,0 +1,18 @@
+ apps role/page                  p50     p95     p99  queries
+    1 owner/dashboard           23.1    25.2    25.5  25-25  [200]
+    1 owner/application         31.9    33.8    33.8  42-42  [200]
+    1 viewer/dashboard          17.7    20.6    21.3  14-14  [200]
+    1 viewer/application        26.1    29.8    31.5  31-31  [200]
+   10 owner/dashboard           53.6    56.9   127.3  87-87  [200]
+   10 owner/application         33.9    37.8    39.3  44-44  [200]
+   10 viewer/dashboard          46.5    51.2    52.9  76-76  [200]
+   10 viewer/application        27.6    30.9    31.0  33-33  [200]
+  100 owner/dashboard          103.6   162.5   172.7  123-123  [200]
+  100 owner/application         38.1    41.0    41.8  44-44  [200]
+  100 viewer/dashboard          85.8   147.6   151.7  112-112  [200]
+  100 viewer/application        34.6    36.5    42.7  33-33  [200]
+  500 owner/dashboard          341.1   355.7   356.9  123-123  [200]
+  500 owner/application         70.2   132.6   133.0  44-44  [200]
+  500 viewer/dashboard         220.5   297.8   299.3  112-112  [200]
+  500 viewer/application        66.9   123.3   137.8  33-33  [200]
+exit=0 53s

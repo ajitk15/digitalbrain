@@ -184,7 +184,11 @@ def library_context(app, request):
 
     enabled = feature_enabled("knowledge", app)
     documents = Document.objects.filter(application=app).exclude(status="deleted")
-    entries = KnowledgeEntry.objects.filter(application=app, active=True)
+    # Only what the source system lets this person open (`visible_to`), so the
+    # page, its count, its search and the "tickets match" note all agree.
+    entries = KnowledgeEntry.objects.filter(application=app, active=True).visible_to(
+        request.user
+    )
     standalone = entries.filter(document__isnull=True)
     # Tickets are listed on their own tab (`ticket_library`); a record whose
     # connector is gone is claimed by none and stays here as "Imported record".

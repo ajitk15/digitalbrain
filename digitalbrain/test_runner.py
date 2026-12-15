@@ -1,5 +1,9 @@
 """The test runner: Django's own, minus machine-local credentials and services."""
 
+import os
+import re
+import sys
+
 from django.conf import settings
 from django.test.runner import DiscoverRunner, ParallelTestSuite, _init_worker
 
@@ -59,9 +63,59 @@ class HermeticSuite(ParallelTestSuite):
     init_worker = init_worker
 
 
+#: Skip reasons by the environment a test needs. A CI job names the ones it
+#: provides in DIGITAL_BRAIN_FORBID_SKIPS, and a test that still skips for one
+#: of them fails the run: a PostgreSQL job whose role, row-security or pgvector
+#: tests all skipped used to go green, which proved nothing.
+SKIP_CATEGORIES = {
+    "postgres": re.compile(
+        r"Only PostgreSQL|only on PostgreSQL|exist only on PostgreSQL|"
+        r"runs only against PostgreSQL",
+    ),
+    "pgvector": re.compile(r"needs PostgreSQL with the pgvector"),
+    "rowsecurity": re.compile(r"Row security is PostgreSQL"),
+    "roles": re.compile(r"Roles are PostgreSQL"),
+    "superuser": re.compile(r"needs the superuser"),
+    "redis": re.compile(r"DIGITAL_BRAIN_TEST_REDIS"),
+}
+
+
+def forbidden_skips(skipped, categories):
+    """[(test, reason, category)] for each skip in a category the job forbids."""
+    found = []
+    for test, reason in skipped:
+        for name in categories:
+            pattern = SKIP_CATEGORIES.get(name)
+            if pattern is None:
+                raise ValueError(f"Unknown skip category {name!r}: {sorted(SKIP_CATEGORIES)}")
+            if pattern.search(str(reason)):
+                found.append((test, reason, name))
+    return found
+
+
+def forbidden_categories():
+    value = os.environ.get("DIGITAL_BRAIN_FORBID_SKIPS", "")
+    return [name.strip() for name in value.split(",") if name.strip()]
+
+
 class HermeticRunner(DiscoverRunner):
     parallel_test_suite = HermeticSuite
 
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)
         hermetic(settings)
+
+    def suite_result(self, suite, result, **kwargs):
+        failures = super().suite_result(suite, result, **kwargs)
+        categories = forbidden_categories()
+        if categories:
+            refused = forbidden_skips(result.skipped, categories)
+            for test, reason, name in refused:
+                sys.stderr.write(f"FORBIDDEN SKIP [{name}] {test}: {reason}\n")
+            if refused:
+                sys.stderr.write(
+                    f"{len(refused)} test(s) skipped for an environment this job "
+                    f"provides (DIGITAL_BRAIN_FORBID_SKIPS={','.join(categories)}).\n"
+                )
+            failures += len(refused)
+        return failures

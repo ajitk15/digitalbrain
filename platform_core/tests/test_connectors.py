@@ -13,6 +13,7 @@ from urllib.parse import parse_qs, urlsplit
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from platform_core.connector_kinds import (
     KINDS,
@@ -449,6 +450,8 @@ class ConnectorManagementTests(TestCase):
             kind=kind,
             name=name,
             config={"base_url": "https://team.atlassian.net", "auth": "datacenter"},
+            # Classified: these tests are about importing, not sharing (A3).
+            shared_approved_at=timezone.now(),
         )
 
     def test_several_connectors_can_exist_for_one_application(self):
@@ -572,6 +575,7 @@ class ConnectorManagementTests(TestCase):
             application=self.app,
             kind="servicenow",
             name="Incidents",
+            shared_approved_at=timezone.now(),
             config={
                 "base_url": "https://acme.service-now.com",
                 "auth": "basic",

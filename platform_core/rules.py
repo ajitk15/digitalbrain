@@ -189,7 +189,9 @@ def mark_view(request, pk, entry_id):
     app, grant = access(request.user, pk, "knowledge", write=True)
     if grant.role != "owner":
         raise PermissionDenied("Only an owner decides what the work is checked against.")
-    entry = get_object_or_404(KnowledgeEntry, pk=entry_id, application=app, active=True)
+    entry = get_object_or_404(
+        KnowledgeEntry.objects.visible_to(request.user), pk=entry_id, application=app, active=True
+    )
     on = request.POST.get("rules") == "on"
     KnowledgeEntry.objects.filter(pk=entry.pk).update(
         rules_by=request.user if on else None, rules_at=timezone.now() if on else None

@@ -264,7 +264,7 @@ def score(app, revision, questions, reranker=None, data=None):
     entries = {
         str(entry.pk): entry
         for entry in KnowledgeEntry.objects.filter(application=app, pk__in=ids).only(
-            "id", "title", "source"
+            "id", "title", "source", "access_principals"
         )
     }
     results = []
@@ -283,13 +283,25 @@ def score(app, revision, questions, reranker=None, data=None):
                 "question": question.question,
                 "expected": question.expected,
                 "rank": rank,
-                "cited": [entries[s].title for s in sources if s in entries],
+                # Kept on the run and shown to every member: a record an enforcing
+                # connector imported is named by what it is, never its title.
+                "cited": [
+                    entries[s].title
+                    if entries[s].access_principals is None
+                    else RESTRICTED_TITLE
+                    for s in sources
+                    if s in entries
+                ],
                 # Whether meaning took part, so a score can say what produced it.
                 "vector": vector is not None,
                 "reranked": reranker is not None,
             }
         )
     return results
+
+
+#: How a stored run names a cited record whose source system decides who may open it.
+RESTRICTED_TITLE = "A record with source-system permissions"
 
 
 def run(app, revision, user=None, trigger="saved", reranker=None):

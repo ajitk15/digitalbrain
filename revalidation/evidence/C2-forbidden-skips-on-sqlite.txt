@@ -1,0 +1,24 @@
+$ DIGITAL_BRAIN_FORBID_SKIPS=postgres,pgvector,rowsecurity manage.py test test_vector_index test_isolation test_database_roles (SQLite host, revision e16b2eb + working tree)
+Creating test database for alias 'default'...
+sssss....{"timestamp":"2026-12-15T05:19:49.188549+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+......ssss.sss...ssss..
+----------------------------------------------------------------------
+Ran 32 tests in 0.617s
+
+OK (skipped=16)
+Destroying test database for alias 'default'...
+FORBIDDEN SKIP [pgvector] test_an_uncopied_row_sends_the_search_back_to_memory_until_filled (platform_core.tests.test_vector_index.IndexTests.test_an_uncopied_row_sends_the_search_back_to_memory_until_filled): needs PostgreSQL with the pgvector extension available
+FORBIDDEN SKIP [pgvector] test_only_this_model_and_kind_are_searched (platform_core.tests.test_vector_index.IndexTests.test_only_this_model_and_kind_are_searched): needs PostgreSQL with the pgvector extension available
+FORBIDDEN SKIP [pgvector] test_the_index_chooses_what_memory_chooses (platform_core.tests.test_vector_index.IndexTests.test_the_index_chooses_what_memory_chooses): needs PostgreSQL with the pgvector extension available
+FORBIDDEN SKIP [pgvector] test_the_maintenance_step_copies_what_was_stored_before (platform_core.tests.test_vector_index.IndexTests.test_the_maintenance_step_copies_what_was_stored_before): needs PostgreSQL with the pgvector extension available
+FORBIDDEN SKIP [pgvector] test_the_scale_trigger_reads_the_indexed_limit (platform_core.tests.test_vector_index.IndexTests.test_the_scale_trigger_reads_the_indexed_limit): needs PostgreSQL with the pgvector extension available
+FORBIDDEN SKIP [rowsecurity] test_a_write_for_another_application_is_refused_even_by_its_twin (platform_core.tests.test_isolation.DatabaseLayerTests.test_a_write_for_another_application_is_refused_even_by_its_twin): Row security is PostgreSQL's; on SQLite the code is the only layer.
+FORBIDDEN SKIP [rowsecurity] test_consecutive_steps_on_one_connection_inherit_nothing (platform_core.tests.test_isolation.DatabaseLayerTests.test_consecutive_steps_on_one_connection_inherit_nothing): Row security is PostgreSQL's; on SQLite the code is the only layer.
+FORBIDDEN SKIP [rowsecurity] test_every_secured_table_reads_only_the_bound_application (platform_core.tests.test_isolation.DatabaseLayerTests.test_every_secured_table_reads_only_the_bound_application): Row security is PostgreSQL's; on SQLite the code is the only layer.
+FORBIDDEN SKIP [rowsecurity] test_a_failed_step_leaves_the_session_unbound_for_the_next (platform_core.tests.test_isolation.RuntimeRoleIsolationTests.test_a_failed_step_leaves_the_session_unbound_for_the_next): Row security is PostgreSQL's; SQLite has none.
+FORBIDDEN SKIP [rowsecurity] test_a_reconnect_inside_a_bound_block_stays_bound (platform_core.tests.test_isolation.RuntimeRoleIsolationTests.test_a_reconnect_inside_a_bound_block_stays_bound): Row security is PostgreSQL's; SQLite has none.
+FORBIDDEN SKIP [rowsecurity] test_it_reads_and_writes_only_the_bound_application (platform_core.tests.test_isolation.RuntimeRoleIsolationTests.test_it_reads_and_writes_only_the_bound_application): Row security is PostgreSQL's; SQLite has none.
+11 test(s) skipped for an environment this job provides (DIGITAL_BRAIN_FORBID_SKIPS=postgres,pgvector,rowsecurity).
+Found 32 test(s).
+System check identified no issues (0 silenced).
+exit=1

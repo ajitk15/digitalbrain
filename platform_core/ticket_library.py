@@ -93,14 +93,17 @@ def ticket_entries(app, connectors=None):
     return entries.filter(condition) if condition is not None else entries.none()
 
 
-def tab_count(app):
-    """The Tickets tab's count, or None when the application has no tab to show."""
-    if "_ticket_count" not in app.__dict__:
+def tab_count(app, viewer=None):
+    """The Tickets tab's count of tickets this person may open, or None when
+    the application has no tab to show. Kept on the application per viewer."""
+    cache = app.__dict__.setdefault("_ticket_count", {})
+    key = getattr(viewer, "pk", None)
+    if key not in cache:
         connectors = ticket_connectors(app)
-        app.__dict__["_ticket_count"] = (
-            ticket_entries(app, connectors).count() if connectors else None
+        cache[key] = (
+            ticket_entries(app, connectors).visible_to(viewer).count() if connectors else None
         )
-    return app.__dict__["_ticket_count"]
+    return cache[key]
 
 
 def short_label(kind, connector):
@@ -169,8 +172,12 @@ def describe(entry, fields, connectors):
 def library(app, grant, request):
     """Everything the Tickets page shows: the filtered page of tickets and its toolbar."""
     connectors = ticket_connectors(app)
+    # Only what Jira lets this person open, where the connector enforces it
+    # (`visible_to`): every member used to see every imported issue here.
     entries = list(
-        ticket_entries(app, connectors).order_by("-created_at", "-pk").only(
+        ticket_entries(app, connectors).visible_to(request.user).order_by(
+            "-created_at", "-pk"
+        ).only(
             "pk", "title", "content", "source", "created_at", "digest", "sensitivity",
             "personal_data", "personal_marked", "masked", "application_id",
         )

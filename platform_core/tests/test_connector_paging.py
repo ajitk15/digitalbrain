@@ -222,6 +222,7 @@ class HighWaterTests(TestCase):
         self.connector = Connector.objects.create(
             application=self.app, kind="jira", name="Ops board", config=dict(JIRA),
             created_by=self.owner, prune_missing=True, sync_interval_minutes=15,
+            shared_approved_at=timezone.now(),
         )
 
     def import_(self, page, scheduled=False):

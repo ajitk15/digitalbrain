@@ -5,7 +5,7 @@ Documents, tickets, incidents and code become a versioned knowledge graph that a
 questions, plans code fixes and triages incidents - and every citation is re-checked
 against its live source before it is shown.
 
-Django 5.2, Python 3.12, server-rendered. SQLite or PostgreSQL.
+Django 6.1, Python 3.12, server-rendered. SQLite or PostgreSQL.
 
 ## How it helps an enterprise
 

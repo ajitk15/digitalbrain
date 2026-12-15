@@ -4,7 +4,6 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlencode
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -89,7 +88,12 @@ def ready(request):
     return JsonResponse({"status": "ready"})
 
 
-@lru_cache(maxsize=1)
+#: The shipped logo, beside the code that ships it. Not under BASE_DIR, which
+#: names where runtime files (originals) live and is a temporary folder in tests
+#: and drills: read from there, every page showed a broken logo (tracker E7).
+DEFAULT_LOGO = Path(__file__).resolve().parent.parent / "static/brand/default-logo.png"
+
+
 def default_logo():
     """The shipped logo and its digest, read once.
 
@@ -97,13 +101,25 @@ def default_logo():
     deployment has no Branding row - so without the cache each request re-read a
     third of a megabyte off disk and hashed it again. A missing file is answered
     with an empty body rather than a 500: this endpoint is on the sign-in page, and
-    a deployment that lost one static file should still let people sign in.
+    a deployment that lost one static file should still let people sign in - and
+    that failure is not cached, so the file is read again once it is back.
     """
+    found = _read_default_logo()
+    if not found[0]:
+        _read_default_logo.cache_clear()
+    return found
+
+
+@lru_cache(maxsize=1)
+def _read_default_logo():
     try:
-        content = (Path(settings.BASE_DIR) / "static/brand/default-logo.png").read_bytes()
+        content = DEFAULT_LOGO.read_bytes()
     except OSError:
         content = b""
     return content, hashlib.sha256(content).hexdigest()
+
+
+default_logo.cache_clear = _read_default_logo.cache_clear
 
 
 @require_GET
@@ -294,19 +310,36 @@ def server_error(request):
 @login_required
 @require_GET
 def application_home(request, pk):
-    """An application opens on Knowledge; documents are one rail inside it.
+    """Where an application opens: what to do here, and what is waiting on you.
 
-    This stays a redirect rather than a second route onto the graph view so that
-    Knowledge keeps one canonical URL. `application_for` runs first, so a user
-    with no grant still gets 404 here and learns nothing about the application -
-    the redirect must never become a way to probe for existence.
+    It used to redirect to Knowledge's graph (or Documents with Knowledge off),
+    so somebody arriving met a canvas before they knew what the application was
+    for or that a plan was waiting on them (review §8). Every screen keeps its
+    own URL; this only reads what the Overview reads (`attention.items`,
+    `attention.actions`) narrowed to one application, and the knowledge cycle
+    onboarding draws (`lifecycle.stages`). Nothing here writes. `application_for`
+    runs first, so a user with no grant still gets 404 and learns nothing about
+    the application.
     """
-    app, _ = application_for(request.user, pk)
-    if feature_enabled("knowledge", app):
-        return redirect("graph", pk=pk)
-    # With Knowledge switched off there is no graph to show, and the document
-    # list is the only thing the application still has.
-    return redirect("documents", pk=pk)
+    from . import attention
+    from .lifecycle import stages
+
+    app, grant = application_for(request.user, pk)
+    card = attention.cards([app])[0]
+    return render(
+        request,
+        "application_home.html",
+        {
+            "application": app,
+            "grant": grant,
+            "purposes": card["purposes"],
+            "actions": card["actions"],
+            "attention": attention.items(request.user, [app]),
+            "cycle": stages(app, viewer=request.user)
+            if feature_enabled("knowledge", app)
+            else [],
+        },
+    )
 
 
 @login_required

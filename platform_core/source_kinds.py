@@ -38,8 +38,11 @@ class Kind:
     views: tuple
     #: Whether the knowledge graph reads it.
     feeds_graph: bool = True
-    #: How many it holds for an application, or None when the kind has nothing
-    #: to show there (Tickets with no ticket connector); None hides the tab.
+    #: How many it holds for an application *that this person may open*
+    #: (`count(app, viewer)`, through `visible_to`), or None when the kind has
+    #: nothing to show there (Tickets with no ticket connector). A record an
+    #: enforcing connector keeps from someone is not counted for them either:
+    #: "12 tickets" to a member shown 9 says three exist they may not open.
     count: object = field(default=None, compare=False)
     #: Whether its tab shows, beyond the feature: None means always.
     shown: object = field(default=None, compare=False)
@@ -62,15 +65,17 @@ class Kind:
         return f"{count} {self.nouns[0] if count == 1 else self.nouns[1]}"
 
 
-def _documents(app):
+def _documents(app, viewer=None):
     from .models import KnowledgeEntry
 
-    return KnowledgeEntry.objects.filter(
-        application=app, active=True, document__isnull=False
-    ).count()
+    return (
+        KnowledgeEntry.objects.filter(application=app, active=True, document__isnull=False)
+        .visible_to(viewer)
+        .count()
+    )
 
 
-def _code(app):
+def _code(app, viewer=None):
     from .models import CodeRepository
 
     return (
@@ -80,25 +85,27 @@ def _code(app):
     )
 
 
-def _tickets(app):
+def _tickets(app, viewer=None):
     from .ticket_library import tab_count
 
-    return tab_count(app)
+    return tab_count(app, viewer)
 
 
-def _automations(app):
+def _automations(app, viewer=None):
     from .automation_library import tab_count
 
-    return tab_count(app)
+    return tab_count(app, viewer)
 
 
 def _has_automations(app):
     # Shown only where something was imported as one, so an application with no
     # automation connector - every Engineering one - never sees an empty tab.
-    return bool(_automations(app))
+    from .automation_library import automation_entries
+
+    return automation_entries(app).exists()
 
 
-def _learned(app):
+def _learned(app, viewer=None):
     from .learning import learned_entries
 
     return learned_entries(app)
@@ -186,13 +193,15 @@ def visible(app, grant=None):
     ]
 
 
-def fed(app):
-    """[(kind, count)] for the cycle's Feed stage: every visible kind holding something."""
+def fed(app, viewer=None):
+    """[(kind, count)] for the cycle's Feed stage: every visible kind holding
+    something this person may open. No viewer counts only records every member
+    may open, never the hidden ones."""
     found = []
     for kind in KINDS.values():
         if not kind.visible(app):
             continue
-        count = kind.count(app) if kind.count else None
+        count = kind.count(app, viewer) if kind.count else None
         if count:
             found.append((kind, count))
     return found

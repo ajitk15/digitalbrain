@@ -236,6 +236,7 @@ def chat(request, pk):
     message_page = message_pages.get_page(request.GET.get("messages", message_pages.num_pages))
     message_page.object_list = list(message_page.object_list)
     agent_calls = agent_catalog.calls("message", message_page.object_list)
+    withhold(message_page.object_list, app, request.user)
     for message in message_page.object_list:
         message.agent_calls = agent_calls.get(message.pk, 0)
         # An answer still marked streaming that no stream in this process is
@@ -748,7 +749,50 @@ def chat_message(request, pk, message_id):
     app, _ = access(request.user, pk, "chat")
     message = get_object_or_404(ChatMessage, pk=message_id, application=app, user=request.user)
     message.agent_calls = agent_catalog.calls("message", [message]).get(message.pk, 0)
+    withhold([message], app, request.user)
     return render(request, "_chat_message.html", {"message": message, "application": app})
+
+
+def withhold(messages, app, user):
+    """Hide a past answer that cites a source this person may no longer open.
+
+    An answer is checked when it is written; access can end afterwards - a Jira
+    check that now says no, a list nobody renewed for `EXPIRES_HOURS`. Its text
+    may quote the source, so the whole answer and its source chips are held
+    back on every later reading, never only the chips (tracker A4). Nothing is
+    changed in the database: access restored shows it again.
+    """
+    from .models import KnowledgeEntry
+
+    cited = {
+        str(citation.get("id"))
+        for message in messages
+        if message.role == "assistant"
+        for citation in message.citations or []
+        if citation.get("id")
+    }
+    if not cited:
+        return
+    hidden = (
+        KnowledgeEntry.objects.filter(application=app, pk__in=_uuids(cited)).hidden_ids(user)
+    )
+    for message in messages:
+        if message.role != "assistant":
+            continue
+        if any(str(c.get("id")) in hidden for c in message.citations or []):
+            message.withheld = True
+            message.body = ""
+            message.citations = []
+
+
+def _uuids(values):
+    found = []
+    for value in values:
+        try:
+            found.append(uuid.UUID(value))
+        except (ValueError, TypeError):
+            continue
+    return found
 
 
 def owned_conversation(user, app, conversation_id):

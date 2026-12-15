@@ -707,7 +707,9 @@ def code_file(request, pk, file_id):
     else:
         revision = published_revision(app.pk)
         if revision:
-            knowledge_links, links_limited = links(revision, file.snapshot, file_id=file.pk)
+            knowledge_links, links_limited = links(
+                revision, file.snapshot, file_id=file.pk, viewer=request.user
+            )
     return render(
         request,
         "code_file.html",
