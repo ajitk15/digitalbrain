@@ -269,6 +269,12 @@ rows with `triage` (migration 0109). **Turn it on only after `manage.py triage_p
 incident, asked one-shot and with tools over its pack without that confirmation, scored by
 whether and where a kept hypothesis cites the confirmed cause, and cost) clears the same
 bar as Phase 1. The scorecard's agent probes include the triage tools.
+**Its `TOOL_GUIDANCE` asks for the checks, it does not permit them** (prompt v4): Claude
+Sonnet 5.5 read "You may look further" as leave to answer from the pack and never called a
+tool (0 reads in 13 runs) where Sonnet 5 read four times a run; asked to check a prior
+incident and the leading idea's component, it reads about twice a run and cited every
+labelled cause first (`benchmarks/triage/2026-12-04T1529-claude-sonnet-5-5.json`). Other
+agents' guidance written as "may" deserves the same check on Sonnet 5.5.
 **Where no cause was confirmed, triage is measured against labels** (`benchmarks/triage-pack.json`,
 `triage_pack --load-incidents` and `--labelled`, Phase D of `agentic-ai-next-plan.md`).
 Fourteen CarePath incidents and changes, written exactly as `connectors.sync` stores a

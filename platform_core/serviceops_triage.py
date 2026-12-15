@@ -70,7 +70,7 @@ TRIAGE_OUTPUT_LIMIT = 8000
 
 #: Bumped whenever INSTRUCTIONS asks for a different answer, so a cached answer
 #: to the old question is not reused for the new one.
-PROMPT_VERSION = "v3"
+PROMPT_VERSION = "v4"
 
 #: The run's limitations as a newcomer should read them. The stored strings stay
 #: as they are - they are the record - and are translated for display only.
@@ -902,10 +902,15 @@ def _execute(run):
 #: is on; each turn is reserved before the first is sent.
 TOOL_TURNS = 6
 TOOL_CALLS = 12
+#: Claude Sonnet 5.5 read "You may look further" as leave to answer from the pack:
+#: it never called a tool (0 reads in 13 runs, 2026-12-04) where Claude Sonnet 5
+#: read four times a run. So the guidance asks for the checks, not permits them.
 TOOL_GUIDANCE = (
-    " You may look further than the evidence with the tools you are given: what the "
-    "operations graph connects to another incident in the evidence, the published "
-    "knowledge, and sources. Anything a tool returns may be cited exactly like the "
+    " Before you answer, check the evidence with the tools you are given, even when "
+    "it already seems to answer: look up what the operations graph connects to a "
+    "prior incident the evidence names (incident_context), and search the published "
+    "knowledge for the component, endpoint or setting your leading idea turns on "
+    "(search_published_knowledge). Anything a tool returns may be cited exactly like the "
     "evidence, by its id and an exact quote. The tools only read; none can run, change "
     "or start anything. Answer, in your last turn, with the JSON object you were asked "
     "for and nothing else."
