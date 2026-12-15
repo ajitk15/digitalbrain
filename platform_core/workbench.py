@@ -3,7 +3,7 @@
 import hashlib
 import re
 import threading
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from datetime import timedelta
 
 from django import forms
@@ -16,7 +16,14 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from .agent_runtime.runtime import HISTORY_TURNS, HistoryTurn
-from .models import CHAT_MODES, ChatConversation, ChatMessage, Document, KnowledgeEntry
+from .models import (
+    CHAT_MODES,
+    ChatConversation,
+    ChatMessage,
+    Document,
+    KnowledgeChunk,
+    KnowledgeEntry,
+)
 from .policy import application_for
 from .services import audit, feature_enabled
 
@@ -131,8 +138,6 @@ def passage_counts(entry):
     Keyed by the source's digest, title and length together, so an edited
     source is split again rather than ranked by what it used to say.
     """
-    from collections import Counter
-
     from .ranking import terms
 
     key = (entry.pk, entry.digest, entry.title, len(entry.content))
@@ -212,10 +217,28 @@ def candidate_sources(app, question):
     return list(entries.filter(condition)[:CANDIDATE_SOURCES])
 
 
+def counted_passages(rows):
+    """`chunk_counts` for {"pk", "digest", "heading"} rows, in order, reading the
+    text of only the passages not counted before."""
+    with _passage_lock:
+        found = [_passage_terms.get(("chunk", row["digest"], row["heading"])) for row in rows]
+    missing = [row["pk"] for row, counts in zip(rows, found, strict=True) if counts is None]
+    if missing:
+        chunks = KnowledgeChunk.objects.filter(pk__in=missing)
+        read = {
+            chunk.pk: chunk_counts(chunk) for chunk in chunks.only("digest", "heading", "text")
+        }
+        # A source rewritten between the two reads has no such passage any more.
+        nothing = (Counter(), 0)
+        found = [
+            read.get(row["pk"], nothing) if counts is None else counts
+            for row, counts in zip(rows, found, strict=True)
+        ]
+    return found
+
+
 def chunk_counts(chunk):
     """A stored passage's (term counts, length), cached like `passage_counts`."""
-    from collections import Counter
-
     from .ranking import terms
 
     key = ("chunk", chunk.digest, chunk.heading)

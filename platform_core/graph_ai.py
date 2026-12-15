@@ -1130,6 +1130,24 @@ def referenced(question, ready, order, cited=frozenset()):
     return found
 
 
+def passage_order(app_id, question, sources, active):
+    """The version's sources by the passage of each that answers best, best first.
+
+    `sources` is what the version read, {id: digest}, and `active` the ones this
+    person may be shown. A source the version did not read, or that has changed
+    since, is not in the knowledge it published, so its passages say nothing
+    here; nor does anything while some source has no current passages, since a
+    source without them would lose places to the rest.
+    """
+    from .chunks import complete, ranked_sources
+
+    app = SimpleNamespace(pk=app_id)
+    live = {entry.pk for key, entry in active.items() if sources.get(key) == entry.digest}
+    if not live or not complete(app):
+        return []
+    return [str(pk) for pk in ranked_sources(app, question, live)]
+
+
 class InMemory:
     """What `citations_from` asks of a graph, answered from its prepared JSON.
 
@@ -1179,11 +1197,35 @@ class InMemory:
                     found.append((edge, f"{start['label']} {edge['relation']} {end['label']}"))
         return found
 
-    def source_ids(self):
-        return [s["id"] for s in self.data.get("sources", [])]
+    def sources(self):
+        """{source id: the digest this version read}, in its order."""
+        return {str(s["id"]): s.get("digest") for s in self.data.get("sources", [])}
 
     def referenced(self, question, cited):
         return referenced(question, self.ready, self.order, cited)
+
+
+def placed_by_passage(matched, passages):
+    """Direct matches with each source placed by its relationships and its passages.
+
+    A relationship is one line. A question whose words are spread over a
+    paragraph matched no line of it well, and its source lost its place to others
+    holding two of those words in one. So each source has two places - its best
+    relationship's and its best passage's - and reciprocal rank fusion, at equal
+    weight, makes one order of them, as `embeddings.fuse` does for passages.
+
+    It only reorders: every item is a relationship that matched, the one cited
+    for a source is still its best, and each is verified as before. Measured by
+    `revalidation/tools/retrieval_lab.py` on sources it was not chosen by: the
+    right source in the first three for 231 of 288 questions, against 174.
+    """
+    from .embeddings import fuse
+
+    best = {}
+    for item in matched:
+        best.setdefault(item[0].get("knowledge_id"), item)
+    order = fuse(list(best), [source for source in passages if source in best])
+    return [best[source] for source in order] + matched
 
 
 def citations_from(
@@ -1246,20 +1288,26 @@ def citations_from(
     def source_of(item):
         return item[0].get("knowledge_id")
 
-    ordered = (
-        boost([(edge, text, 0, None) for edge, text in ranked], first, source_of)
-        + boost(paths[:MAX_WALKED], first, source_of)
-        + boost([(edge, text, 1, None) for edge, text in graph.touching(seeds)], first, source_of)
-    )
-    source_ids = graph.source_ids()
+    version_sources = graph.sources()
     # Who is asking decides what may be cited, where a source system says so;
     # no viewer sees only sources no system restricts (`permissions.py`).
     active = {
         str(e.pk): e
-        for e in sources_for(app_id).filter(pk__in=source_ids)
+        for e in sources_for(app_id).filter(pk__in=list(version_sources))
         if permitted(e, viewer)
     }
-
+    matched = [(edge, text, 0, None) for edge, text in ranked]
+    # Not for a caller that follows references: Code Factory asks with a whole
+    # ticket, whose words are in every passage, and placing its sources this way
+    # cost it planted evidence (recall 100% to 92%).
+    if not references:
+        passages = passage_order(app_id, question, version_sources, active)
+        matched = placed_by_passage(matched, passages)
+    ordered = (
+        boost(matched, first, source_of)
+        + boost(paths[:MAX_WALKED], first, source_of)
+        + boost([(edge, text, 1, None) for edge, text in graph.touching(seeds)], first, source_of)
+    )
     seen, signatures = set(), {}
 
     def verified(items):

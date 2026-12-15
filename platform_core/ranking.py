@@ -154,10 +154,22 @@ class BM25:
 
     def rank(self, query):
         """(score, index) for every text that matches, best first; ties keep order."""
-        scored = [(self.score(index, query), index) for index in range(self.size)]
-        return sorted(
-            (item for item in scored if item[0] > 0), key=lambda item: (-item[0], item[1])
-        )
+        # `score` for each text, with each term's weight worked out once a question
+        # rather than once a text: the same sums in the same order.
+        weights = [(term, self.idf(term)) for term in query if term in self.frequency]
+        average = self.average or 1
+        scored = []
+        for index, counts in enumerate(self.counts):
+            held = [(weight, counts[term]) for term, weight in weights if term in counts]
+            if not held:
+                continue
+            norm = K1 * (1 - B + B * self.lengths[index] / average)
+            total = 0.0
+            for weight, hits in held:
+                total += weight * hits * (K1 + 1) / (hits + norm)
+            if total > 0:
+                scored.append((total, index))
+        return sorted(scored, key=lambda item: (-item[0], item[1]))
 
     def rank_covering(self, query):
         """Like `rank`, but a text holding more of the question's terms comes first.

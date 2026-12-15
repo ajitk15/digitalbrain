@@ -1,0 +1,62 @@
+{
+ "what": "Graph answers with and without each source placed by its best passage. CarePath, SQLite, no model.",
+ "retrieval": {
+  "graph_found": [
+   15,
+   16
+  ],
+  "graph_mrr": [
+   0.711,
+   0.769
+  ],
+  "capability_graph_mrr": [
+   0.781,
+   0.847
+  ]
+ },
+ "answer_ms_same_machine_back_to_back": {
+  "fe9d799": {
+   "memory_p50": [
+    13.6,
+    13.3
+   ],
+   "rows_p50": [
+    29.7,
+    29.1
+   ]
+  },
+  "run5": {
+   "memory_p50": [
+    19.2,
+    17.9
+   ],
+   "rows_p50": [
+    35.7,
+    35.9
+   ]
+  }
+ },
+ "still_below_top_three": [
+  {
+   "question": "Why did the service fail on 14 August?",
+   "rank": 4,
+   "why": "the postmortem says the day in ISO form and the failure in other words; its passage is first, its best line is not"
+  },
+  {
+   "question": "How is login protected against credential stuffing?",
+   "rank": 4,
+   "why": "the three above it (NFR row, risk row, security design) name credential stuffing too: the label accepts only KAN-9"
+  },
+  {
+   "question": "How are API tokens issued and rotated?",
+   "rank": 6,
+   "why": "the runbook and API specification hold two of the words in a line; the ADR describes both without them"
+  },
+  {
+   "question": "Which risks are still open?",
+   "rank": 7,
+   "why": "the register's open risks are a Status column, not the word open beside risk"
+  }
+ ],
+ "reading": "Words cannot separate these. Two need meaning (embeddings, off here: no credential) and two need a reviewer to say whether other sources answer as well (F3)."
+}

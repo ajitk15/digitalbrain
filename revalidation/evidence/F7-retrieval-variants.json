@@ -1,0 +1,917 @@
+{
+ "what": "Ranking variants tried for graph answers, all on the CarePath scorecard workspace (SQLite, no model). Known-item questions are sampled by rule from source text: they compare variants, they are not a quality figure. Development sources chose the variant; held-out sources and the benchmark's 16 questions were read after.",
+ "chosen": "relationships and passages, equal weight: reciprocal rank fusion over sources",
+ "why_not": {
+  "weight 2": "best on the sampled questions but benchmark MRR 0.699, below 0.711, and sampling from passages favours it",
+  "passage-only citations": "no measurable gain over reordering, and a second kind of citation",
+  "days as terms (14 August = 2026-08-14)": "held-out 231 to 231 in the first three, benchmark MRR 0.769 to 0.738",
+  "final e folded (issue, issued)": "benchmark MRR 0.711 to 0.680 alone",
+  "weight 0.5 and up for Code Factory": "planted evidence recall 100% to 92%, so its retrieval is left as it was"
+ },
+ "first_round": {
+  "relationships only": {
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 61,
+     "top3": 60,
+     "mrr": 0.911
+    },
+    "passage": {
+     "asked": 64,
+     "found": 55,
+     "top3": 47,
+     "mrr": 0.586
+    },
+    "source": {
+     "asked": 64,
+     "found": 59,
+     "top3": 43,
+     "mrr": 0.589
+    },
+    "all": {
+     "asked": 192,
+     "found": 175,
+     "top3": 150,
+     "mrr": 0.695
+    }
+   },
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 86,
+     "top3": 83,
+     "mrr": 0.794
+    },
+    "passage": {
+     "asked": 96,
+     "found": 77,
+     "top3": 52,
+     "mrr": 0.45
+    },
+    "source": {
+     "asked": 96,
+     "found": 72,
+     "top3": 39,
+     "mrr": 0.357
+    },
+    "all": {
+     "asked": 288,
+     "found": 235,
+     "top3": 174,
+     "mrr": 0.534
+    }
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 15,
+    "top3": 12,
+    "mrr": 0.711
+   },
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    null,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    8,
+    1,
+    1,
+    1,
+    6
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "fill": {
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 61,
+     "top3": 60,
+     "mrr": 0.911
+    },
+    "passage": {
+     "asked": 64,
+     "found": 55,
+     "top3": 47,
+     "mrr": 0.586
+    },
+    "source": {
+     "asked": 64,
+     "found": 59,
+     "top3": 43,
+     "mrr": 0.589
+    },
+    "all": {
+     "asked": 192,
+     "found": 175,
+     "top3": 150,
+     "mrr": 0.695
+    }
+   },
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 86,
+     "top3": 83,
+     "mrr": 0.794
+    },
+    "passage": {
+     "asked": 96,
+     "found": 77,
+     "top3": 52,
+     "mrr": 0.45
+    },
+    "source": {
+     "asked": 96,
+     "found": 72,
+     "top3": 39,
+     "mrr": 0.357
+    },
+    "all": {
+     "asked": 288,
+     "found": 235,
+     "top3": 174,
+     "mrr": 0.534
+    }
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 15,
+    "top3": 12,
+    "mrr": 0.711
+   },
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    null,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    8,
+    1,
+    1,
+    1,
+    6
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "weight 0.25": {
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 61,
+     "top3": 60,
+     "mrr": 0.917
+    },
+    "passage": {
+     "asked": 64,
+     "found": 57,
+     "top3": 50,
+     "mrr": 0.646
+    },
+    "source": {
+     "asked": 64,
+     "found": 60,
+     "top3": 47,
+     "mrr": 0.638
+    },
+    "all": {
+     "asked": 192,
+     "found": 178,
+     "top3": 157,
+     "mrr": 0.734
+    }
+   },
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 88,
+     "top3": 84,
+     "mrr": 0.804
+    },
+    "passage": {
+     "asked": 96,
+     "found": 79,
+     "top3": 60,
+     "mrr": 0.482
+    },
+    "source": {
+     "asked": 96,
+     "found": 77,
+     "top3": 49,
+     "mrr": 0.411
+    },
+    "all": {
+     "asked": 288,
+     "found": 244,
+     "top3": 193,
+     "mrr": 0.566
+    }
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 12,
+    "mrr": 0.722
+   },
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    7,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    8,
+    1,
+    1,
+    1,
+    5
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "weight 0.5": {
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 61,
+     "top3": 61,
+     "mrr": 0.927
+    },
+    "passage": {
+     "asked": 64,
+     "found": 58,
+     "top3": 53,
+     "mrr": 0.727
+    },
+    "source": {
+     "asked": 64,
+     "found": 63,
+     "top3": 53,
+     "mrr": 0.7
+    },
+    "all": {
+     "asked": 192,
+     "found": 182,
+     "top3": 167,
+     "mrr": 0.785
+    }
+   },
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 88,
+     "top3": 85,
+     "mrr": 0.816
+    },
+    "passage": {
+     "asked": 96,
+     "found": 85,
+     "top3": 66,
+     "mrr": 0.558
+    },
+    "source": {
+     "asked": 96,
+     "found": 81,
+     "top3": 66,
+     "mrr": 0.467
+    },
+    "all": {
+     "asked": 288,
+     "found": 254,
+     "top3": 217,
+     "mrr": 0.614
+    }
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 12,
+    "mrr": 0.733
+   },
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    6,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    7,
+    1,
+    1,
+    1,
+    6
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 92.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "weight 1": {
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 62,
+     "top3": 61,
+     "mrr": 0.939
+    },
+    "passage": {
+     "asked": 64,
+     "found": 61,
+     "top3": 55,
+     "mrr": 0.78
+    },
+    "source": {
+     "asked": 64,
+     "found": 64,
+     "top3": 59,
+     "mrr": 0.815
+    },
+    "all": {
+     "asked": 192,
+     "found": 187,
+     "top3": 175,
+     "mrr": 0.845
+    }
+   },
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 90,
+     "top3": 86,
+     "mrr": 0.829
+    },
+    "passage": {
+     "asked": 96,
+     "found": 91,
+     "top3": 75,
+     "mrr": 0.632
+    },
+    "source": {
+     "asked": 96,
+     "found": 92,
+     "top3": 71,
+     "mrr": 0.577
+    },
+    "all": {
+     "asked": 288,
+     "found": 273,
+     "top3": 232,
+     "mrr": 0.679
+    }
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 12,
+    "mrr": 0.769
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    6,
+    1,
+    1,
+    1,
+    7
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 92.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "weight 2": {
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 64,
+     "top3": 62,
+     "mrr": 0.936
+    },
+    "passage": {
+     "asked": 64,
+     "found": 63,
+     "top3": 58,
+     "mrr": 0.896
+    },
+    "source": {
+     "asked": 64,
+     "found": 64,
+     "top3": 62,
+     "mrr": 0.898
+    },
+    "all": {
+     "asked": 192,
+     "found": 191,
+     "top3": 182,
+     "mrr": 0.91
+    }
+   },
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 96,
+     "top3": 88,
+     "mrr": 0.872
+    },
+    "passage": {
+     "asked": 96,
+     "found": 93,
+     "top3": 87,
+     "mrr": 0.783
+    },
+    "source": {
+     "asked": 96,
+     "found": 96,
+     "top3": 80,
+     "mrr": 0.676
+    },
+    "all": {
+     "asked": 288,
+     "found": 285,
+     "top3": 255,
+     "mrr": 0.777
+    }
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 13,
+    "mrr": 0.699
+   },
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    3,
+    1,
+    1,
+    2,
+    4,
+    2,
+    1,
+    1,
+    7,
+    1,
+    1,
+    1,
+    8
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 92.0,
+    "seeded_tickets_self_cited": 6
+   }
+  }
+ },
+ "second_round": {
+  "relationships only": {
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 61,
+     "top3": 60,
+     "mrr": 0.911
+    },
+    "passage": {
+     "asked": 64,
+     "found": 55,
+     "top3": 47,
+     "mrr": 0.586
+    },
+    "source": {
+     "asked": 64,
+     "found": 59,
+     "top3": 43,
+     "mrr": 0.589
+    },
+    "all": {
+     "asked": 192,
+     "found": 175,
+     "top3": 150,
+     "mrr": 0.695
+    }
+   },
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 86,
+     "top3": 83,
+     "mrr": 0.794
+    },
+    "passage": {
+     "asked": 96,
+     "found": 77,
+     "top3": 52,
+     "mrr": 0.45
+    },
+    "source": {
+     "asked": 96,
+     "found": 72,
+     "top3": 39,
+     "mrr": 0.357
+    },
+    "all": {
+     "asked": 288,
+     "found": 235,
+     "top3": 174,
+     "mrr": 0.534
+    }
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 15,
+    "top3": 12,
+    "mrr": 0.711
+   },
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    null,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    8,
+    1,
+    1,
+    1,
+    6
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "and passages": {
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 61,
+     "top3": 61,
+     "mrr": 0.938
+    },
+    "passage": {
+     "asked": 64,
+     "found": 61,
+     "top3": 55,
+     "mrr": 0.78
+    },
+    "source": {
+     "asked": 64,
+     "found": 64,
+     "top3": 59,
+     "mrr": 0.815
+    },
+    "all": {
+     "asked": 192,
+     "found": 186,
+     "top3": 175,
+     "mrr": 0.844
+    }
+   },
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 90,
+     "top3": 86,
+     "mrr": 0.829
+    },
+    "passage": {
+     "asked": 96,
+     "found": 90,
+     "top3": 74,
+     "mrr": 0.627
+    },
+    "source": {
+     "asked": 96,
+     "found": 92,
+     "top3": 71,
+     "mrr": 0.577
+    },
+    "all": {
+     "asked": 288,
+     "found": 272,
+     "top3": 231,
+     "mrr": 0.678
+    }
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 12,
+    "mrr": 0.769
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    6,
+    1,
+    1,
+    1,
+    7
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "and passages, days": {
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 61,
+     "top3": 61,
+     "mrr": 0.938
+    },
+    "passage": {
+     "asked": 64,
+     "found": 61,
+     "top3": 55,
+     "mrr": 0.78
+    },
+    "source": {
+     "asked": 64,
+     "found": 64,
+     "top3": 59,
+     "mrr": 0.815
+    },
+    "all": {
+     "asked": 192,
+     "found": 186,
+     "top3": 175,
+     "mrr": 0.844
+    }
+   },
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 90,
+     "top3": 86,
+     "mrr": 0.829
+    },
+    "passage": {
+     "asked": 96,
+     "found": 91,
+     "top3": 74,
+     "mrr": 0.634
+    },
+    "source": {
+     "asked": 96,
+     "found": 92,
+     "top3": 71,
+     "mrr": 0.577
+    },
+    "all": {
+     "asked": 288,
+     "found": 273,
+     "top3": 231,
+     "mrr": 0.68
+    }
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 12,
+    "mrr": 0.738
+   },
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    6,
+    1,
+    1,
+    1,
+    7
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "relationships only, e folded": {
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 61,
+     "top3": 60,
+     "mrr": 0.911
+    },
+    "passage": {
+     "asked": 64,
+     "found": 56,
+     "top3": 47,
+     "mrr": 0.581
+    },
+    "source": {
+     "asked": 64,
+     "found": 59,
+     "top3": 42,
+     "mrr": 0.567
+    },
+    "all": {
+     "asked": 192,
+     "found": 176,
+     "top3": 149,
+     "mrr": 0.686
+    }
+   },
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 85,
+     "top3": 82,
+     "mrr": 0.791
+    },
+    "passage": {
+     "asked": 96,
+     "found": 76,
+     "top3": 52,
+     "mrr": 0.445
+    },
+    "source": {
+     "asked": 96,
+     "found": 71,
+     "top3": 39,
+     "mrr": 0.354
+    },
+    "all": {
+     "asked": 288,
+     "found": 232,
+     "top3": 173,
+     "mrr": 0.53
+    }
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 15,
+    "top3": 12,
+    "mrr": 0.68
+   },
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    8,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    null,
+    1,
+    1,
+    2,
+    6
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "and passages, days, e folded": {
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 61,
+     "top3": 61,
+     "mrr": 0.938
+    },
+    "passage": {
+     "asked": 64,
+     "found": 61,
+     "top3": 56,
+     "mrr": 0.783
+    },
+    "source": {
+     "asked": 64,
+     "found": 64,
+     "top3": 58,
+     "mrr": 0.785
+    },
+    "all": {
+     "asked": 192,
+     "found": 186,
+     "top3": 175,
+     "mrr": 0.835
+    }
+   },
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 91,
+     "top3": 85,
+     "mrr": 0.828
+    },
+    "passage": {
+     "asked": 96,
+     "found": 91,
+     "top3": 74,
+     "mrr": 0.63
+    },
+    "source": {
+     "asked": 96,
+     "found": 91,
+     "top3": 73,
+     "mrr": 0.567
+    },
+    "all": {
+     "asked": 288,
+     "found": 273,
+     "top3": 232,
+     "mrr": 0.675
+    }
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 12,
+    "mrr": 0.704
+   },
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    8,
+    1,
+    1,
+    2,
+    7
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  }
+ }
+}

@@ -22,6 +22,22 @@ class RankingTests(SimpleTestCase):
         best = index.rank(query_terms("patient consent"))[0]
         self.assertEqual(best[1], 8)
 
+    def test_ranking_every_text_scores_each_exactly_as_score_does(self):
+        texts = [
+            "consent export export audit", "", "audit", "nothing here", "consent " * 9,
+            "export consent audit trail of every reader",
+        ]
+        index = BM25([terms(text) for text in texts])
+        index.population, index.average = 40, 7.5
+        query = query_terms("Is consent checked on export, audit and BR-05?")
+        self.assertEqual(
+            index.rank(query),
+            sorted(
+                ((index.score(n, query), n) for n in range(len(texts)) if index.score(n, query)),
+                key=lambda item: (-item[0], item[1]),
+            ),
+        )
+
     def test_a_reference_is_one_term_however_short(self):
         """"C-09" was two fragments under three characters, so it was no term at all."""
         self.assertEqual(

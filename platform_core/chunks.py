@@ -158,27 +158,47 @@ def candidates(app, question):
     The source's text is deferred: ranking needs the passage, and reading every
     candidate's whole document is the cost this exists to avoid.
     """
+    return list(matching(searchable(app).select_related("entry").defer("entry__content"), question))
+
+
+def ranked_sources(app, question, entry_ids):
+    """`entry_ids`' sources by the passage of each that answers best, best first.
+
+    `retrieve`'s candidates and ranking, reading no more than that takes: a
+    passage counted before is known by its digest, so only its key is read.
+    """
+    from .ranking import BM25, query_terms
+    from .workbench import counted_passages
+
+    query = query_terms(question)
+    if not query:
+        return []
+    keys = searchable(app).values("pk", "entry_id", "digest", "heading")
+    rows = [row for row in matching(keys, question) if row["entry_id"] in entry_ids]
+    index = BM25(counts=counted_passages(rows))
+    return list(dict.fromkeys(rows[at]["entry_id"] for _, at in index.rank_covering(query)))
+
+
+def matching(rows, question):
+    """The passages among `rows` a question's words choose, best first on PostgreSQL."""
     from .ranking import term, words
     from .workbench import full_text_query
 
-    rows = searchable(app).select_related("entry").defer("entry__content")
     if connection.vendor == "postgresql":
         query = full_text_query(question)
         if not query:
-            return []
-        return list(
-            rows.extra(
-                select={"text_rank": f"ts_rank_cd({CHUNK_TEXT}, to_tsquery('english', %s))"},
-                select_params=[query],
-                where=[f"{CHUNK_TEXT} @@ to_tsquery('english', %s)"],
-                params=[query],
-                order_by=["-text_rank"],
-            )[:CANDIDATE_PASSAGES]
-        )
+            return rows.none()
+        return rows.extra(
+            select={"text_rank": f"ts_rank_cd({CHUNK_TEXT}, to_tsquery('english', %s))"},
+            select_params=[query],
+            where=[f"{CHUNK_TEXT} @@ to_tsquery('english', %s)"],
+            params=[query],
+            order_by=["-text_rank"],
+        )[:CANDIDATE_PASSAGES]
     condition = Q()
     for word in list(dict.fromkeys(words(question)))[:20]:
         needle = term(word) if word.startswith(term(word)) else word
         condition |= Q(text__icontains=needle) | Q(heading__icontains=needle)
     if not condition:
-        return []
-    return list(rows.filter(condition).order_by("entry__created_at", "ordinal")[:SCAN_LIMIT])
+        return rows.none()
+    return rows.filter(condition).order_by("entry__created_at", "ordinal")[:SCAN_LIMIT]

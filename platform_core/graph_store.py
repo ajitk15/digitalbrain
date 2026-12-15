@@ -543,8 +543,9 @@ class RowsGraph:
             frontier = following
         return reached
 
-    def source_ids(self):
-        return [source["id"] for source in recorded_sources(self.revision)]
+    def sources(self):
+        """{source id: the digest this version read}, in its order."""
+        return {str(s["id"]): s.get("digest") for s in recorded_sources(self.revision)}
 
     def referenced(self, question, cited):
         """`graph_ai.referenced`, reading only the rows that name the question's references."""
