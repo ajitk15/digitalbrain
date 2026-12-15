@@ -8,7 +8,9 @@ file missing, a question nobody reviewed - never reads as a pass.
 import importlib.util
 import json
 import re
+import sys
 import tempfile
+import time
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from io import StringIO
@@ -38,9 +40,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def tool(name):
-    spec = importlib.util.spec_from_file_location(name, ROOT / f"revalidation/tools/{name}.py")
+    folder = ROOT / "revalidation/tools"
+    spec = importlib.util.spec_from_file_location(name, folder / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    with patch.object(sys, "path", [str(folder), *sys.path]):  # As when it is run by name.
+        spec.loader.exec_module(module)
     return module
 
 
@@ -442,6 +446,40 @@ class UsabilityTests(SimpleTestCase):
         low, high = self.tool.interval(9, 10)
         self.assertLess(low, 60)
         self.assertGreater(high, 97)
+
+
+class RecoveryWatchTests(SimpleTestCase):
+    """What the recovery drill calls an outage, with a server that is made up."""
+
+    def setUp(self):
+        self.drill, self.up = tool("recovery_drill"), True
+        held = patch.object(self.drill, "ready", lambda port: self.up)
+        held.start()
+        self.addCleanup(held.stop)
+
+    def test_an_outage_that_ends_before_the_action_returns_is_seen(self):
+        # Promoting a standby returns once it serves: the first CI run waited
+        # 180 seconds for an outage that had been and gone.
+        def fail_over():
+            self.up = False
+            time.sleep(0.5)
+            self.up = True
+            time.sleep(0.2)
+
+        took = self.drill.recover_after(0, fail_over, limit=10)
+        self.assertGreaterEqual(took, 0.4)
+        self.assertLess(took, 5)
+
+    def test_a_server_that_never_noticed_is_not_a_recovery(self):
+        with self.assertRaisesMessage(RuntimeError, "never noticed"):
+            self.drill.recover_after(0, lambda: None, limit=10, notice=0.5)
+
+    def test_a_server_that_stays_down_is_not_a_recovery(self):
+        def lose():
+            self.up = False
+
+        with self.assertRaisesMessage(RuntimeError, "did not become ready again"):
+            self.drill.recover_after(0, lose, limit=1)
 
 
 class GatesTests(SimpleTestCase):

@@ -264,20 +264,40 @@ def ready(port):
         return False
 
 
-def recover_after(port, act):
-    """Seconds the application was not ready, from `act` until it is again."""
-    began = time.monotonic()
-    act()
-    # It must be seen to notice: a check that never failed proves nothing.
-    noticed = False
-    while time.monotonic() - began < 180:
-        if ready(port):
-            if noticed:
-                return round(time.monotonic() - began, 1)
-        else:
-            noticed = True
-        time.sleep(0.1)
-    raise RuntimeError("the application did not become ready again")
+def recover_after(port, act, limit=180, notice=30):
+    """Seconds the application was not ready, from `act` until it is again.
+
+    Watched from before `act`, not after it: promoting a standby returns once the
+    standby is serving, so a watch begun afterwards saw no outage and waited for one.
+    The outage must be seen - a check that never failed proves nothing.
+    """
+    seen, stop = [], threading.Event()
+
+    def watch():
+        while not stop.is_set():
+            good = ready(port)
+            seen.append((time.monotonic(), good))
+            stop.wait(0.1)
+
+    watcher = threading.Thread(target=watch, daemon=True)
+    watcher.start()
+    try:
+        began = time.monotonic()
+        act()
+        done = time.monotonic()
+        while time.monotonic() - done < limit:
+            so_far = [(at, good) for at, good in list(seen) if at >= began]
+            failed = [at for at, good in so_far if not good]
+            if failed and so_far[-1][1] and so_far[-1][0] > done:
+                back = next(at for at, good in so_far if good and at > failed[-1])
+                return round(back - began, 1)
+            if not failed and time.monotonic() - done > notice:
+                raise RuntimeError("the application never noticed the database going away")
+            time.sleep(0.05)
+        raise RuntimeError("the application did not become ready again")
+    finally:
+        stop.set()
+        watcher.join(10)
 
 
 def previous_release():
@@ -430,6 +450,10 @@ def main(argv=None):
         report["stopped_by"] = f"{type(failure).__name__}: {failure}"
     finally:
         servers.remove()
+    if report.get("stopped_by") and (base / "server.log").exists():
+        # Why, from the application's own log: this server and its records are made up.
+        log = (base / "server.log").read_text(encoding="utf-8", errors="replace")
+        report["server_said"] = [line[:400] for line in log.splitlines()[-15:]]
     f = d.figures
     if "lost_server_restore_seconds" in f:
         report["restore_minutes"] = round(

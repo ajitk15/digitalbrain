@@ -16,6 +16,7 @@ django.setup()
 
 from django.contrib.auth import get_user_model  # noqa: E402
 from django.core.files.uploadedfile import SimpleUploadedFile  # noqa: E402
+from django.db import transaction  # noqa: E402
 from django.test import Client  # noqa: E402
 from django.urls import reverse  # noqa: E402
 from django.utils import timezone  # noqa: E402
@@ -77,11 +78,11 @@ def seed():
     assert response.status_code == 302, response.status_code
     entries = list(sources_for(app.pk))
     data, quality = build_graph(entries, len(entries))
-    revision = GraphRevision.objects.create(
-        application=app, number=1, fingerprint="drill", data=data, quality=quality,
-        published_at=timezone.now(),
-    )
-    graph_store.record(revision)
+    with transaction.atomic():
+        graph_store.record(GraphRevision.objects.create(
+            application=app, number=1, fingerprint="drill", data=data, quality=quality,
+            published_at=timezone.now(),
+        ))
     BenchmarkQuestion.objects.create(
         application=app, question="How long are audit events kept?",
         expected="Retention policy", created_by=owner,
@@ -207,10 +208,11 @@ def old_release():
     entries = list(sources_for(app.pk))
     data, quality = build_graph(entries, len(entries))
     number = GraphRevision.objects.filter(application=app).count() + 1
-    graph_store.record(GraphRevision.objects.create(
-        application=app, number=number, fingerprint=f"old-{number}", data=data, quality=quality,
-        published_at=timezone.now(),
-    ))
+    with transaction.atomic():
+        graph_store.record(GraphRevision.objects.create(
+            application=app, number=number, fingerprint=f"old-{number}", data=data,
+            quality=quality, published_at=timezone.now(),
+        ))
     client = Client()
     client.force_login(owner, backend="django.contrib.auth.backends.ModelBackend")
     pages = {

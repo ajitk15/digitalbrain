@@ -46,6 +46,10 @@ adding or updating one there. Wait on selectors, never `wait_for_function`: that
 string, and the CSP refuses it - as it should. Where Chrome is not installed but Playwright's
 Chromium is (a Linux container), run them with `DIGITAL_BRAIN_BROWSER_CHANNEL=chromium` and
 `PLAYWRIGHT_BROWSERS_PATH` naming its folder.
+**A browser that is installed and will not start fails its tests** (`tests/browsers.py`): it used to
+read "not installed" and skip. A missing one skips, or fails where the job requires it
+(`DIGITAL_BRAIN_REQUIRE_BROWSER` for Chrome, `DIGITAL_BRAIN_REQUIRE_EDGE` for Edge). CI's Windows
+`desktop` job requires both and keeps its screenshots.
 
 CI runs the suite under `coverage` (`[tool.coverage]` in `pyproject.toml` holds the floor -
 raise it with the suite, never lower it to pass) and audits every locked dependency with
@@ -584,6 +588,12 @@ restore fails on any difference, and prints the recovered data point and its own
 time. A manifest is never written over. Backups, PITR and high availability stay the
 operator's.
 
+**Recovery on PostgreSQL is drilled in CI** (`revalidation/tools/recovery_drill.py`, job
+`recovery`; needs Docker): point in time against a manifest, a lost server from the archive alone,
+the standby promoted and the server restarted under the running application, and the previous
+release's code on this one's schema. It makes and removes its own servers. **It proves the
+procedure, not a deployment's times**: `revalidation/gates.json` accepts those from staging only.
+
 **Citations are verified against live sources.** Before anything is stored or rendered,
 each citation must still be active, have an unchanged digest, and its excerpt must still
 appear in the source. What the model claims is not evidence. Same discipline as the quote
@@ -900,6 +910,10 @@ took the Overview to 1.5 s at 500 applications (`manage.py bench_overview`, whic
 100 and 500 applications in a throwaway database and reports p50/p95/p99 and queries for an
 owner and a viewer).
 
+**A home reads its facts once**: `readiness.Facts`, `lifecycle.held` and the request's grant are
+handed down rather than read again by each card, 64 -> 49 queries for an owner and 47 -> 38 for a
+viewer. `test_overview` holds both; a new card takes them, it does not query again.
+
 **Finding an application is a list, never the whole tree** (`shortcuts.py`,
 `ApplicationShortcut`, migration 0132, `static/switcher.js`). The topbar's "Find an
 application" (Ctrl+K) is a GET form onto `/applications/`, which the script turns into a
@@ -921,12 +935,17 @@ for them, "Still correct" or a newer version ends it, and offboarding hands it o
 changes no answer. "What rests on this" (`source-impact`) lists what cites the references a
 source defines, the benchmark questions expecting it and the incidents linked to it;
 `/impact/` finds a component or service across the applications whose ServiceOps a person
-may open, each read under its own tenant. Handover is owners' only. **Unknown is never
+may open, each read under its own tenant. Handover is owners' only. **A shared name
+is a possible link, never a fact** (`identity.py`, `ComponentIdentity`, migration 0136): it is
+*confirmed* only when both applications recorded the same repository or catalogue id for it, and
+two different ids say the name means different systems. That decides a label and nothing else. **Unknown is never
 zero and never a pass**: a check with nothing to read says so. **Time saved exists only
 where an owner recorded how long the work took before, now, over how many, and how it was
 measured** (`TaskBaseline`, audited): minutes are outcomes a person accepted - a Helpful
 answer, an accepted idea, an approved plan, each counted once - times that difference, and
-work that takes longer now counts against it. Never estimate one. `/health/` sums the same
+work that takes longer now counts against it. Never estimate one. Each count stands
+beside what it is out of, work nobody timed is named, and a timing older than `BASELINE_DAYS` (180)
+still counts but is marked out of date. `/health/` sums the same
 measures over permitted applications, at most `MAX_APPLICATIONS`, and says what it left out.
 
 **The kinds of source are a registry** (`source_kinds.KINDS`: Documents, Code Repos,
@@ -1850,6 +1869,15 @@ either path. Keyword search keeps each source's passage terms (`workbench.passag
 keyed by digest, title and length) and `term`/`stem` are memoised: 10 ms per question at
 HEAD, 23 ms with BM25 alone, 4.4 ms now.
 
+**A graph answer places a source by its best passage too** (`graph_ai.passage_order`,
+`placed_by_passage`). A relationship is one line, so a question spread over a paragraph matched none
+of it well. Each source's two places - best relationship, best passage - are fused by reciprocal
+rank, and the relationships follow their source. It only reorders what verified; rows and memory
+still agree, and **Code Factory's `evidence_for` does not use it** (its recall is measured apart).
+Benchmark 15 -> 16 of 16, MRR 0.711 -> 0.769; on sampled questions over sources the choice was not
+made on, the right source in the first three for 231 of 288 against 174. The variants tried are in
+`revalidation/evidence/F7-retrieval-variants.json`; `revalidation/tools/retrieval_lab.py` repeats it.
+
 **AI extraction is typed by `ontology.py`**, a closed registry like `services.FEATURES`:
 eight types and twelve relations, each relation with the types allowed at each end and the
 phrasings it absorbs ("uses", "relies on" → `depends on`). The prompt is written from the
@@ -2288,6 +2316,27 @@ at least one issue, so more members than `MAX_CHECKS` still progress. `permissio
 (due, hidden, overdue, unmatched - counts only) is shown under the connector, as an
 Attention item once overdue, and as a line of `queue_status`.
 
+**A deployment may promise a shorter delay, never a longer one** (`[permissions]`,
+`configuration.PERMISSION_HOURS`): `recheck_hours` (24) and `expires_hours` (72), whole hours, the
+second at least twice the first. `manage.py permission_rate` asks a real board's own questions,
+read-only, at most 2,000, stopped at the first "slow down", and says whether it keeps up.
+
+**A version's size is the reader's own** (`graphs.quality_for`, `revision_drift`/`revision_added`
+with `hidden`): sources, coverage, nodes, relationships and drift are counted from what they may
+open, in an export too, and another version's size is "—" to somebody with anything hidden.
+
+**A source written from other records keeps their audience** (`audience.py`, `SourceOrigin`,
+`AudienceRequest`, migrations 0134-0135). Accepting a change record or an incident learning used to
+open a restricted incident to every member. Now the source's list is the intersection of its
+records', dated by the oldest check among them, so `permitted` and `visible_to` need no second rule;
+any write to a record recomputes what was built from it in the same transaction, and the maintenance
+lane does it again for what wrote without saying so. A retired record is read until its check
+expires, then closes; a deleted one that only some people could open closes the source. Showing it
+to everyone takes **two people whatever `allow_self_approval` says**: one asks with the reviewed
+text, an owner who may open every record approves that exact text. A stored benchmark never names a
+question drafted from such a record. **New code that writes a source out of records calls
+`audience.record`.**
+
 **The operations layer is the one exception, and it is deliberate.** The operations layer
 (incidents, changes and what connects them) is live, not publish-gated: it is rebuilt by rules
 from imported records whenever they change, and every edge is re-verified against its records
@@ -2651,6 +2700,19 @@ runs, and the tool's citations survive verification. Token streaming and the age
 loop both work against the real CLI.
 
 ## Known unverified
+
+**Fourteen gates need people or an environment, and no tool here can pass one**
+(`revalidation/P-blocked-gates.md`). `revalidation/gates.json` names each gate's figures and who
+approves it; `revalidation/tools/gates.py <folder>` reads them and says *met*, *not met* or *no
+evidence* - a missing file, figure, name or date is never a pass. The measuring is ready:
+`delegated_access` (each person's own token against SharePoint or ServiceNow), `permission_rate`,
+`recovery_drill.py`, `availability.py` (time nobody watched counts as down), `usability.py`,
+`eval_dataset --sheet/--reviews/--progress` (nobody reviews their own question, a change waits for
+another person), `measure_agents --estimate` (prices a live evaluation, spends nothing), and
+`load_mixed`: people, imports, permission refreshes and paid-call queues together at peak, twice it,
+in a burst and beside a noisy application, against `revalidation/pilot-profile.json` - whose rates
+are **an assumption until `agreed_by` names somebody**. Never fill in an approval or a figure on
+anybody's behalf.
 
 No test makes a real provider call. OpenAI is exercised through the real Agents SDK over a
 mocked HTTP transport; Claude's `query` is replaced outright, so the bundled CLI

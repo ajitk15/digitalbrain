@@ -1,0 +1,195 @@
+# The fourteen gates that wait on people or an environment
+
+What engineering could prepare is prepared. **None of these gates is met, and none can be met from
+this repository alone.** Each section says what exists, what only the enterprise team can supply,
+the command to run, and the file it leaves behind.
+
+Put every file in one folder and read them together:
+
+```
+python revalidation/tools/gates.py <folder>
+```
+
+It answers *met*, *not met* or *no evidence* for each gate and *go* only when all fourteen are met.
+A missing file, a missing figure, an unnamed or future approval is *no evidence*, never a pass. The
+criteria are in [gates.json](gates.json). Approvals go in `approvals.json` in the same folder:
+
+```json
+{"B9": {"by": "full name", "role": "data owner", "on": "2027-01-15", "decision": "approved", "note": "24 hours agreed"}}
+```
+
+Keep that folder out of this repository: it is public, and the folder will name people and systems.
+
+## At a glance
+
+| Gate | Prepared | Only the enterprise team can |
+|---|---|---|
+| A9 Delegated access | `manage.py delegated_access` compares each person's own token with what they should open | Supply a test tenant, an app registration with delegated consent, two or more people's tokens |
+| A10 Metadata rule | [Rule](A10-metadata-visibility-rule.md) written, each line held by a test; version sizes now follow the reader | Approve it, or change it |
+| B9 Revocation delay | `[permissions]` hours may be shortened in configuration, never lengthened | Agree the number |
+| B10 Live Jira rate | `manage.py permission_rate` asks a real board's own questions, read-only and bounded | Approve a Jira to ask |
+| D4 Restore, RTO/RPO | `recovery_drill.py` does it on PostgreSQL 16 in CI | Do it on the deployment's engine, storage and data size |
+| D5 Failover, rollback | The same drill: standby promoted, server restarted, previous release run | Do it in staging |
+| D6 99.9% available | `availability.py watch` and `report` | Run it outside the deployment for the agreed window |
+| E11 People | [Session kit](E11-session-kit.md), `usability.py` scoring | Bring ten or more people |
+| F3 500 questions | Review sheets, two-person rule, progress count | Write and review them |
+| F6 Live model | `measure_agents --estimate` prices it first; every pack and the drift check are ready | Approve the data, provider and budget |
+| G2 Peak load | `manage.py load_mixed` runs in CI on PostgreSQL and Redis | Say what peak is; run it on the pilot's machine |
+| G3 Twice peak | The same run's second phase | Agree the objectives |
+| H5 Pilot | Report template, `pilot_report`, time-saved measures | Run it for four to six weeks |
+| H6 Assessment | [Assurance pack](H6-assurance-pack.md) | Commission the assessor and privacy officer |
+
+## A9 — Delegated access for SharePoint and ServiceNow
+
+Both are read with one service account, so today their records import only where an owner states,
+audited, that every member may see all of them. Reading as each person is **not built**: whether it
+can be relied on depends on the tenant, and this measures that first.
+
+1. In a *test* tenant, register an application with delegated permission (`Files.Read` for
+   SharePoint; a ServiceNow OAuth application) and obtain a token for at least two people.
+2. Mount each as the secret file `delegated_<name>`; names are labels such as `reader-a`.
+3. The tenant's administrator writes the scenario: each record and who may open it. Include records
+   somebody is refused, or the check says it proves nothing.
+4. `manage.py delegated_access scenario.json --json A9-servicenow.json` (and `A9-sharepoint.json`).
+
+It reads one field of each record, stores nothing, and treats an expired token or no answer as a
+failure, not a refusal. **If it passes**, per-member access for that system becomes engineering work
+with a known answer; until then keep those connectors off or classified as shared.
+
+## A10 — Metadata visibility
+
+Read [the rule](A10-metadata-visibility-rule.md) and its open decisions. One exposure listed there
+before is gone: a version's size is now counted from what the reader may open.
+
+## B9 — Maximum revocation delay
+
+Today: a person removed in Jira loses access when the next check runs, at most every 24 hours
+(`recheck_hours`), and at the latest 72 hours after the last successful check (`expires_hours`) even
+if Jira never answers again. Removing somebody in this platform is immediate. To promise less:
+
+```toml
+[permissions]
+recheck_hours = 4
+expires_hours = 12
+```
+
+or `DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS` / `_EXPIRES_HOURS` in the container. Longer is refused.
+Shorter costs more questions to Jira: check the number with B10 before agreeing it.
+
+## B10 — Live Jira throughput
+
+`manage.py permission_rate --project --records 5000 --members 60 --ms 120` works the sums out with no
+request. Against an approved Jira, after one import with permissions enforced:
+
+```
+manage.py permission_rate <connector id> --as <owner> --calls 200 --json B10-permission-rate.json
+```
+
+At most 200 read-only questions (2,000 is the hard limit), stopped at the first "slow down".
+`board.keeps_up` says whether every record is checked again before its access expires.
+
+## D4, D5 — Recovery, failover, restart, rollback
+
+`python revalidation/tools/recovery_drill.py <folder> --json recovery.json` needs Docker. CI runs it
+on every push and keeps `recovery-evidence`. It recovers to a moment and compares with a manifest,
+rebuilds a lost server from the archive, fails over and restarts under the running application, and
+runs the previous release on the new schema.
+
+It proves the procedure, not the time: its database is small and its storage is a CI disk. In
+staging, do the same five things with the engine's own tools - `manage.py verify_restore --record`
+before and `--compare` after - and write `D4-recovery.json` with the same names:
+
+```json
+{"environment": "staging", "passed": true, "restore_minutes": 0, "recovery_point_minutes": 0,
+ "outcome": {"point_in_time": true, "lost_server": true, "failover": true, "restart": true, "rollback": true}}
+```
+
+`restore_minutes` runs from deciding to restore until people can work. The targets are 60 and 15.
+WAL archiving, base backups and a standby are **not** part of `docker-compose.yaml`: the operator
+provides them, or a managed PostgreSQL does.
+
+## D6 — Availability
+
+From a machine outside the deployment's host and network, kept running:
+
+```
+python availability.py watch https://brain.example.com --log up.jsonl
+python availability.py report up.jsonl --days 30 --target 99.9 --maintenance windows.json --json D6-availability.json
+```
+
+Minutes nobody watched count as down, so a watcher that stops cannot help the figure. 99.9% of
+thirty days is 43 minutes.
+
+## E11 — People
+
+[Session kit](E11-session-kit.md). At least ten people, three in each role that takes part. Browser
+tests do not stand in for this.
+
+## F3 — 500 reviewed questions
+
+There are 16, all drafts. For each reviewer:
+
+```
+manage.py eval_dataset questions.json --sheet ben.csv --reviewer ben
+manage.py eval_dataset questions.json --reviews ben.csv --reviewer ben --out questions-2.json
+manage.py eval_dataset questions-2.json --progress > F3-progress.json
+```
+
+The `decision` column takes *accept*, *change* or *reject*. Nobody reviews a question they wrote; a
+change waits for another person; a disagreement is a draft again. The sheet never says which half a
+question is in. At about three minutes a question, 500 is 25 hours of writing and 25 of review:
+split it across domains and say where each question came from.
+
+## F6 — Live-model evaluation
+
+Nothing here has called a model. Before anybody pays:
+
+```
+manage.py measure_agents <app> --as <user> --estimate --repeat 3
+```
+
+gives the worst case of every pack at the prices entered in AI settings. Approve the data (the
+CarePath set is synthetic), the provider, and an amount; enter that amount as the application's
+monthly budget, which is what stops a run. Then `--run --repeat 3`, and write `F6-live-evaluation.json`:
+
+```json
+{"approved_budget": 0, "spent": 0, "agents_not_worse": true, "drift_within_tolerance": true}
+```
+
+`agents_not_worse`: every pack run says its tools way cleared, or that agent's tools stay off.
+`drift_within_tolerance`: `llm_drift` is within its tolerance of the first recorded run.
+
+## G2, G3 — Load
+
+[pilot-profile.json](pilot-profile.json) holds the rates of one busy minute and how long each action
+may take. **They are an engineering assumption** for 50 people in 5 applications, and the report says
+so until `agreed_by` names somebody. Replace them, then on the pilot's own machine:
+
+```
+manage.py load_mixed --redis host:port --json G2-mixed-load.json --check
+```
+
+Throwaway database and a throwaway Redis; no model and no Jira is called. `peak`, `burst` and
+`noisy-neighbour` are G2; `twice-peak` is G3. CI runs it on every push and keeps
+`mixed-load-evidence`; its runner is small and shared, so its times are a trend, not a verdict.
+
+## H5 — The pilot
+
+[Report template](H4-pilot-report-template.md). Before the first week, time at least three tasks the
+old way and enter them under Knowledge health → Time saved: no figure for hours saved exists without
+one. `H5-pilot.json`: `applications`, `people`, `weeks`, `tasks_timed_before_and_after`,
+`disclosures`.
+
+## H6 — Independent assessment
+
+[Assurance pack](H6-assurance-pack.md). The assessor's summary becomes `H6-assurance.json`:
+`open_critical`, `open_high`, `privacy_review_complete`.
+
+## The order that costs least
+
+1. **This week, no environment needed:** B9, A10, and naming peak (G2) and the objectives (G3).
+2. **Access to ask for:** a staging server with PostgreSQL 16 (D4-D6, G2, G3), a test Jira (B10), a
+   test SharePoint or ServiceNow tenant (A9), an evaluation budget (F6).
+3. **Long lead:** the assessor (H6) and question writers (F3). Start both now; F3 also decides what
+   any retrieval or model change is worth.
+4. **Last:** usability sessions (E11), then the pilot (H5), then go or no-go.

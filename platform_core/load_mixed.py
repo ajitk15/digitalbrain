@@ -80,6 +80,7 @@ def load_profile(path=PROFILE):
 def workspace(profile):
     """The profile's applications, each with sources, incidents, a published graph and a board."""
     from django.conf import settings
+    from django.db import transaction
     from django.test import Client
     from django.urls import reverse
     from django.utils import timezone
@@ -151,10 +152,11 @@ def workspace(profile):
         )
         entries = list(sources_for(app.pk))
         data, quality = build_graph(entries, len(entries))
-        graph_store.record(GraphRevision.objects.create(
-            application=app, number=1, fingerprint="load", data=data, quality=quality,
-            published_at=timezone.now(), published_by=owner,
-        ))
+        with transaction.atomic():
+            graph_store.record(GraphRevision.objects.create(
+                application=app, number=1, fingerprint="load", data=data, quality=quality,
+                published_at=timezone.now(), published_by=owner,
+            ))
         client = Client()
         client.force_login(owner, backend="django.contrib.auth.backends.ModelBackend")
         session = client.cookies[settings.SESSION_COOKIE_NAME].value

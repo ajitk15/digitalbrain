@@ -377,7 +377,7 @@ class CompactQueueTests(BrowserTestCase):
             self.assertTrue(first.locator(".incident-priority").is_visible(), size)
             self.assertTrue(first.locator("a:has-text('Preview')").is_visible(), size)
         if evidence_folder():
-            Path(evidence_folder(), f"E12-rows-in-view-{self.channel or 'chrome'}.json").write_text(
+            Path(evidence_folder(), f"E20-rows-in-view-{self.channel or 'chrome'}.json").write_text(
                 json.dumps(seen, indent=1), encoding="utf-8", newline="\n"
             )
 

@@ -1,0 +1,178 @@
+{
+ "steps": {
+  "migrate_source": {
+   "command": "python.exe C:\\workspace\\digitalbrain\\manage.py migrate --noinput",
+   "exit": 0,
+   "seconds": 12.45,
+   "stdout_tail": [
+    "  Applying platform_core.0113_agent_steps_for_docs... OK",
+    "  Applying platform_core.0114_agent_steps_for_document_reviews... OK",
+    "  Applying platform_core.0115_receipt_cache_tokens... OK",
+    "  Applying platform_core.0116_chat_search_purpose... OK",
+    "  Applying platform_core.0117_receipt_turns_and_measurement_runtime... OK",
+    "  Applying platform_core.0118_agent_step_repeat... OK",
+    "  Applying platform_core.0119_personal_data_scanned_and_marked... OK",
+    "  Applying platform_core.0120_business_capabilities... OK",
+    "  Applying platform_core.0121_knowledge_mirror... OK",
+    "  Applying platform_core.0122_usage_count... OK",
+    "  Applying platform_core.0123_screening... OK",
+    "  Applying platform_core.0124_agent_step_used... OK",
+    "  Applying platform_core.0125_chat_rating... OK",
+    "  Applying platform_core.0126_agent_profiles... OK",
+    "  Applying platform_core.0127_answer_tone... OK",
+    "  Applying platform_core.0128_moderation_purpose... OK",
+    "  Applying platform_core.0129_graph_read_again... OK",
+    "  Applying platform_core.0130_permission_batches_and_sharing... OK",
+    "  Applying platform_core.0131_unclassified_connectors_stop... OK",
+    "  Applying platform_core.0132_application_shortcut... OK",
+    "  Applying platform_core.0133_source_reviews_and_baselines... OK",
+    "  Applying platform_core.0134_derived_audience... OK",
+    "  Applying platform_core.0135_learned_sources_keep_their_audience... OK",
+    "  Applying platform_core.0136_component_identity... OK",
+    "  Applying sessions.0001_initial... OK"
+   ],
+   "stderr_tail": []
+  },
+  "seed": {
+   "command": "python.exe C:\\workspace\\digitalbrain\\revalidation\\tools\\drill_steps.py seed",
+   "exit": 0,
+   "seconds": 1.86,
+   "stdout_tail": [
+    "{\"seeded\": true, \"sources\": 6}"
+   ],
+   "stderr_tail": []
+  },
+  "verify_source": {
+   "command": "python.exe C:\\workspace\\digitalbrain\\manage.py verify_restore",
+   "exit": 0,
+   "seconds": 2.14,
+   "stdout_tail": [
+    "ok   Every migration applied: The schema is the code's.",
+    "ok   Every source's digest matches its text: All 6 sources hash to their stored digest.",
+    "ok   Graph versions read back exactly: Every recorded graph version reads back as its JSON.",
+    "ok   Every published version loads: All 1 published versions load.",
+    "ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.",
+    "ok   Every original kept is stored, byte for byte: All 1 originals kept are stored and hash to their upload.",
+    "Recovered data point (newest rows): audit_event 2026-12-15T16:18:36.277975+00:00, source 2026-12-15T16:18:35.254217+00:00, receipt none",
+    "Holds 1 applications, 6 sources, 1 graph versions; benchmark found 1 of 1.",
+    "Queued work: 1 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.",
+    "Elapsed: 0.12 s."
+   ],
+   "stderr_tail": []
+  },
+  "record_manifest": {
+   "command": "python.exe C:\\workspace\\digitalbrain\\manage.py verify_restore --record <scratch>/drill-20261215-214821-a2mkp5fj\\manifest.json",
+   "exit": 0,
+   "seconds": 2.39,
+   "stdout_tail": [
+    "Recorded this system's figures in <scratch>/drill-20261215-214821-a2mkp5fj\\manifest.json."
+   ],
+   "stderr_tail": []
+  },
+  "write_after_backup": {
+   "command": "python.exe C:\\workspace\\digitalbrain\\manage.py shell -c from django.contrib.auth import get_user_model as U; from platform_core.models import Application as A; from platform_core.workbench import add_knowledge as k; k(U().objects.get(username='drill-owner'), A.objects.get().pk, 'Added after backup', 'Written after the backup was taken.')",
+   "exit": 0,
+   "seconds": 0.73,
+   "stdout_tail": [
+    "97 objects imported automatically (use -v 2 for details).",
+    ""
+   ],
+   "stderr_tail": []
+  },
+  "verify_restored_against_manifest": {
+   "command": "python.exe C:\\workspace\\digitalbrain\\manage.py verify_restore --compare <scratch>/drill-20261215-214821-a2mkp5fj\\manifest.json",
+   "exit": 0,
+   "seconds": 2.19,
+   "stdout_tail": [
+    "ok   Every migration applied: The schema is the code's.",
+    "ok   Every source's digest matches its text: All 6 sources hash to their stored digest.",
+    "ok   Graph versions read back exactly: Every recorded graph version reads back as its JSON.",
+    "ok   Every published version loads: All 1 published versions load.",
+    "ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.",
+    "ok   Every original kept is stored, byte for byte: All 1 originals kept are stored and hash to their upload.",
+    "Recovered data point (newest rows): audit_event 2026-12-15T16:18:36.277975+00:00, source 2026-12-15T16:18:35.254217+00:00, receipt none",
+    "Holds 1 applications, 6 sources, 1 graph versions; benchmark found 1 of 1.",
+    "ok   Holds everything the manifest of 2026-12-15T16:18:40.522182+00:00 recorded.",
+    "Queued work: 1 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.",
+    "Elapsed: 0.08 s."
+   ],
+   "stderr_tail": []
+  },
+  "validate_restored": {
+   "command": "python.exe C:\\workspace\\digitalbrain\\revalidation\\tools\\drill_steps.py validate",
+   "exit": 0,
+   "seconds": 2.33,
+   "stdout_tail": [
+    "{\"validate_ok\": true, \"owner_retrieves_restricted\": true, \"viewer_cannot_retrieve_restricted\": true, \"viewer_visible_count\": 5, \"retention_answer_found\": true, \"graph_answers_from_published\": true, \"viewer_tickets_page_status\": 200, \"viewer_tickets_page_leaks\": false, \"original_present\": true, \"queued_jobs\": 1}"
+   ],
+   "stderr_tail": []
+  },
+  "interrupted_job_in_restored": {
+   "command": "python.exe C:\\workspace\\digitalbrain\\revalidation\\tools\\drill_steps.py interrupted_job",
+   "exit": 0,
+   "seconds": 1.86,
+   "stdout_tail": [
+    "{\"job_ok\": true, \"state_after_lease_expired\": \"dead\", \"graph_versions_before\": 1, \"graph_versions_after_first_reconcile\": 2, \"graph_versions_after_second_reconcile\": 2, \"jobs_run\": 2, \"dead_jobs\": 1, \"waiting_jobs\": 0}"
+   ],
+   "stderr_tail": []
+  },
+  "verify_tampered_must_fail": {
+   "command": "python.exe C:\\workspace\\digitalbrain\\manage.py verify_restore --compare <scratch>/drill-20261215-214821-a2mkp5fj\\manifest.json",
+   "exit": 1,
+   "seconds": 2.09,
+   "stdout_tail": [
+    "ok   Every migration applied: The schema is the code's.",
+    "FAIL Every source's digest matches its text: 1 of 6 sources do not hash to their stored digest: their text or digest was not restored as written, and their citations will not verify.",
+    "FAIL Graph versions read back exactly: 1 graph versions do not read back as their JSON.",
+    "ok   Every published version loads: All 1 published versions load.",
+    "ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.",
+    "FAIL Every original kept is stored, byte for byte: Of 1 originals kept: 1 whose bytes differ from the upload.",
+    "Recovered data point (newest rows): audit_event 2026-12-15T16:18:36.277975+00:00, source 2026-12-15T16:18:35.254217+00:00, receipt none",
+    "Holds 1 applications, 6 sources, 1 graph versions; benchmark found 1 of 1.",
+    "ok   Holds everything the manifest of 2026-12-15T16:18:40.522182+00:00 recorded.",
+    "Queued work: 1 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.",
+    "Elapsed: 0.08 s."
+   ],
+   "stderr_tail": [
+    "CommandError: The restore is not whole: see above."
+   ]
+  },
+  "verify_source_after_change_must_differ": {
+   "command": "python.exe C:\\workspace\\digitalbrain\\manage.py verify_restore --compare <scratch>/drill-20261215-214821-a2mkp5fj\\manifest.json",
+   "exit": 1,
+   "seconds": 2.16,
+   "stdout_tail": [
+    "ok   Every migration applied: The schema is the code's.",
+    "ok   Every source's digest matches its text: All 7 sources hash to their stored digest.",
+    "ok   Graph versions read back exactly: Every recorded graph version reads back as its JSON.",
+    "ok   Every published version loads: All 1 published versions load.",
+    "ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.",
+    "ok   Every original kept is stored, byte for byte: All 1 originals kept are stored and hash to their upload.",
+    "Recovered data point (newest rows): audit_event 2026-12-15T16:18:41.521283+00:00, source 2026-12-15T16:18:41.513264+00:00, receipt none",
+    "Holds 1 applications, 7 sources, 1 graph versions; benchmark found 1 of 1.",
+    "FAIL Compared with the manifest of 2026-12-15T16:18:40.522182+00:00:",
+    "     sources_active: 7, was 6",
+    "     sources_all: 7, was 6",
+    "     audit_events: 8, was 7",
+    "     sources are not the same as when the manifest was recorded",
+    "Queued work: 1 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.",
+    "Elapsed: 0.09 s."
+   ],
+   "stderr_tail": [
+    "CommandError: The restore is not whole: see above."
+   ]
+  }
+ },
+ "backup_seconds": 2.42,
+ "restore_and_verify_seconds": 2.2,
+ "outcome": {
+  "seeded": true,
+  "source_consistent": true,
+  "restored_matches_manifest": true,
+  "restored_validates": true,
+  "interrupted_job_recovers_once": true,
+  "tampered_copy_detected": true,
+  "post_backup_change_detected": true
+ },
+ "passed": true
+}
