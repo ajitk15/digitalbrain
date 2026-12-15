@@ -196,7 +196,7 @@ def ask_case(user, app, incident, cause, mode, config, counted=None):
     from .models import AIUsage
     from .serviceops_triage import _parsed_hypotheses, ask_model, evidence_pack
 
-    pack, _ = evidence_pack(app, incident, own_confirmed=False)
+    pack, _ = evidence_pack(app, incident, own_confirmed=False, viewer=user)
     receipt, failure, answer, extra = {}, "", "", []
     started, since = time.monotonic(), mark()
     try:

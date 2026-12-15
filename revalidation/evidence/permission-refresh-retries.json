@@ -1,0 +1,68 @@
+[
+  {
+    "matched_members": 10,
+    "issues": 5,
+    "syncs_to_complete": 1,
+    "max_issue_calls_in_one_sync": 50,
+    "logical_checks": 50,
+    "provider_attempts": 50,
+    "retries": 0,
+    "identity_lookups": 10,
+    "budget": 2000
+  },
+  {
+    "matched_members": 100,
+    "issues": 5,
+    "syncs_to_complete": 1,
+    "max_issue_calls_in_one_sync": 505,
+    "logical_checks": 500,
+    "provider_attempts": 505,
+    "retries": 5,
+    "identity_lookups": 100,
+    "budget": 2000
+  },
+  {
+    "matched_members": 500,
+    "issues": 5,
+    "syncs_to_complete": 2,
+    "max_issue_calls_in_one_sync": 2000,
+    "logical_checks": 2500,
+    "provider_attempts": 2525,
+    "retries": 24,
+    "identity_lookups": 1000,
+    "budget": 2000
+  },
+  {
+    "matched_members": 1000,
+    "issues": 5,
+    "syncs_to_complete": 3,
+    "max_issue_calls_in_one_sync": 2000,
+    "logical_checks": 5000,
+    "provider_attempts": 5050,
+    "retries": 48,
+    "identity_lookups": 3000,
+    "budget": 2000
+  },
+  {
+    "matched_members": 2000,
+    "issues": 5,
+    "syncs_to_complete": 6,
+    "max_issue_calls_in_one_sync": 2000,
+    "logical_checks": 10000,
+    "provider_attempts": 10101,
+    "retries": 96,
+    "identity_lookups": 12000,
+    "budget": 2000
+  },
+  {
+    "matched_members": 2001,
+    "issues": 5,
+    "syncs_to_complete": 6,
+    "max_issue_calls_in_one_sync": 2000,
+    "logical_checks": 10005,
+    "provider_attempts": 10106,
+    "retries": 96,
+    "identity_lookups": 12006,
+    "budget": 2000
+  }
+]

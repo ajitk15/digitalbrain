@@ -22,7 +22,6 @@ the matrix as JSON.
 """
 
 import json
-import os
 from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -50,6 +49,7 @@ from platform_core.models import (
 from platform_core.workbench import retrieve
 
 from . import test_permissions
+from .evidence import evidence_folder
 
 MARKER = "Consent export audit"
 STATES = (
@@ -234,7 +234,7 @@ class DisclosureMatrixTests(TestCase):
                         disclosures.append((state, label, surface))
                     if allowed and surface in positive and not leaked:
                         missing.append((state, label, surface))
-        folder = os.environ.get("REVALIDATION_EVIDENCE")
+        folder = evidence_folder()
         if folder:
             Path(folder, "A-disclosure-matrix.json").write_text(
                 json.dumps(

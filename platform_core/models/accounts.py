@@ -489,6 +489,30 @@ class SignInIdentity(models.Model):
         ]
 
 
+class ApplicationShortcut(models.Model):
+    """One person's way back to an application: when they last opened it, and
+    whether they pinned it (`shortcuts.py`).
+
+    A convenience, never access: every reader intersects these rows with
+    `policy.applications_for`, so a revoked grant takes the application off
+    recents and pins at once, and puts it back if it is granted again.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="application_shortcuts"
+    )
+    application = models.ForeignKey(
+        Application, on_delete=models.CASCADE, related_name="shortcuts"
+    )
+    visited_at = models.DateTimeField(null=True, blank=True)
+    pinned_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "application"], name="unique_shortcut")
+        ]
+
+
 class ProvisionedUser(models.Model):
     """A platform user the directory manages through SCIM (`scim.py`).
 

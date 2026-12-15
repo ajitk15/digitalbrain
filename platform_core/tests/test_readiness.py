@@ -6,6 +6,8 @@ narration and the screen both come from here - because the failure mode being
 designed out is a screen that says green while a run says no.
 """
 
+import re
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -15,7 +17,11 @@ from platform_core.models import (
     ApplicationFeature,
     ApplicationGrant,
     CodeRepository,
+    Document,
     GraphRevision,
+    KnowledgeEntry,
+    OrganizationMember,
+    User,
 )
 from platform_core.readiness import ANALYSIS, DELIVERY, gate_ready, outstanding, steps
 from platform_core.workbench import add_knowledge
@@ -382,7 +388,7 @@ class SetupStripTests(TestCase):
         response = self.client.get(reverse("documents", args=[self.app.pk]))
         # Stage-ordered (tracker E1): the outcome is chosen, so connecting
         # sources is the stage, and choosing connectors its first step.
-        self.assertContains(response, "Stage 3 of 5: connect sources - next, connectors chosen")
+        self.assertContains(response, "Stage 3 of 5: connect sources - Choose connectors")
 
     @override_settings(CLAUDE_USE_HOST_LOGIN=True)
     def test_it_goes_once_the_application_can_analyse_a_ticket(self):
@@ -480,6 +486,59 @@ class GuidedStageTests(TestCase):
         # Elsewhere the strip still follows the person around.
         self.assertContains(self.client.get(reverse("documents", args=[self.app.pk])),
                             'class="setup-strip"')
+
+    def test_only_the_stage_in_progress_is_open_and_the_cycle_is_folded(self):
+        page = self.client.get(reverse("onboarding", args=[self.app.pk])).content.decode()
+        self.assertEqual(page.count('onboard-stage" id="stage-'), 5)
+        self.assertEqual(page.count('onboard-stage" id="stage-connect" open>'), 1)
+        self.assertEqual(len(re.findall(r'id="stage-[a-z]+" open>', page)), 1)
+        self.assertIn('<details class="card section onboard-cycle">', page)
+        # Ready to analyse is said apart from the optional delivery credentials.
+        self.assertIn("Opening pull requests", page)
+        self.assertIn("Analysis does not wait for it.", page)
+
+    def test_setup_resumes_the_same_for_another_owner(self):
+        choose_connectors(self.app, "jira")
+        mine = self.client.get(reverse("onboarding", args=[self.app.pk])).content.decode()
+        other = User.objects.create_user("second-owner")
+        OrganizationMember.objects.create(
+            organization=self.app.product.portfolio.organization, user=other
+        )
+        ApplicationGrant.objects.create(application=self.app, user=other, role="owner")
+        before = KnowledgeEntry.objects.filter(application=self.app).count()
+        self.client.force_login(other)
+        theirs = self.client.get(reverse("onboarding", args=[self.app.pk])).content.decode()
+        stage = re.compile(r"<strong>(Stage \d of 5)</strong> · (\d+ of \d+ required)")
+        self.assertEqual(stage.findall(mine), stage.findall(theirs))
+        self.assertTrue(stage.findall(theirs))
+        # Looking at it again imports nothing: resuming is reading.
+        self.assertEqual(KnowledgeEntry.objects.filter(application=self.app).count(), before)
+
+    def test_a_draft_waiting_to_be_published_is_the_step_it_says(self):
+        from platform_core.readiness import setup
+
+        choose_connectors(self.app, "jira")
+        add_knowledge(self.owner, self.app.pk, "OPS-1", "A ticket",
+                      source="https://team.atlassian.net/browse/OPS-1")
+        GraphRevision.objects.create(application=self.app, number=1, fingerprint="f",
+                                     data={"sources": [], "nodes": [], "edges": []}, quality={})
+        graph = next(s for s in setup(self.app).steps if s.key == "graph")
+        self.assertFalse(graph.ok)
+        self.assertIn("ublish", graph.prompt + graph.action)
+
+    def test_a_document_that_failed_is_on_the_owners_home(self):
+        Document.objects.create(application=self.app, uploaded_by=self.owner, name="bad.pdf",
+                                size=1, sha256="0" * 64, status="failed")
+        home = self.client.get(reverse("application", args=[self.app.pk]))
+        self.assertContains(home, "1 document could not be read")
+        self.assertContains(home, "See why")
+        page = self.client.get(reverse("onboarding", args=[self.app.pk]))
+        self.assertContains(page, "1 document could not be read, so nothing answers from it.")
+        # A viewer can neither retry nor remove it, so it is not their task.
+        self.client.force_login(self.viewer)
+        self.assertNotContains(
+            self.client.get(reverse("application", args=[self.app.pk])), "could not be read"
+        )
 
     def test_a_viewer_is_given_a_route_forward_not_owner_buttons(self):
         ApplicationGrant.objects.filter(application=self.app, user=self.owner).update(role="viewer")

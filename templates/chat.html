@@ -36,7 +36,7 @@
 <form method="post" class="chat-composer" id="chat-composer">{% csrf_token %}<input type="hidden" name="submission" value="{{ submission }}">
 {% if conversation %}<input type="hidden" name="conversation" value="{{ conversation.pk }}">{% endif %}
 {{ form.non_field_errors }}{{ form.question.errors }}<label for="id_question">Message</label>{{ form.question }}
-<div class="composer-actions"><small>{% if ai_enabled or graph_ai_enabled %}AI answers send your question, recent conversation and relevant sources to the selected provider; usage costs are recorded.{% else %}Source search is available. An application owner can enable AI answers in AI settings.{% endif %} Enter to send · Shift+Enter for a new line.</small><button class="button" type="submit" id="chat-send">Send</button></div>
+<div class="composer-actions"><small>{% if ai_enabled or graph_ai_enabled %}AI answers send your question, recent conversation and relevant sources to the selected provider; usage costs are recorded. {% endif %}Enter to send · Shift+Enter for a new line.</small><button class="button" type="submit" id="chat-send">Send</button></div>
 <p id="chat-status" role="status" aria-live="polite" hidden>Preparing your answer…</p>
 </form></section></div><script src="{% static 'chat.js' %}" defer></script>
 {% endblock %}

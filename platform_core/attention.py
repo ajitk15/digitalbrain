@@ -17,11 +17,19 @@ for anyone but a viewer. Read-only: nothing here writes.
 from dataclasses import dataclass
 from datetime import timedelta
 
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Exists, Min, OuterRef, Q
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import ApplicationGrant, Connector, FactoryRun, TriageHypothesis, TriageRun
+from .models import (
+    ApplicationGrant,
+    Connector,
+    Document,
+    FactoryRun,
+    KnowledgeEntry,
+    TriageHypothesis,
+    TriageRun,
+)
 from .services import AREA_ICONS, AREA_LABELS, feature_enabled, prime_features, purposes
 
 #: How long a failed run stays on the list. After that it is history, and the
@@ -69,13 +77,31 @@ class Item:
     kind: str = "review"
 
 
-def actions(app):
-    """Where to start, one per enabled part of the product, most specific first."""
+def actions(app, role=""):
+    """Where to start, one per enabled part of the product, most specific first.
+
+    Named for what `role` may do there: a viewer reads analyses and
+    investigations and starts neither (`policy.CAPABILITIES`), so inviting one
+    to "Triage an incident" opened a page with no such button.
+    """
+    reads = role == ApplicationGrant.Role.VIEWER
     found = []
     if feature_enabled("code_factory", app):
-        found.append(Action("Analyze a ticket", reverse("plans", args=[app.pk]), "code"))
+        found.append(
+            Action(
+                "View ticket analyses" if reads else "Analyze a ticket",
+                reverse("plans", args=[app.pk]),
+                "code",
+            )
+        )
     if feature_enabled("service_ops", app) and feature_enabled("knowledge", app):
-        found.append(Action("Triage an incident", reverse("serviceops", args=[app.pk]), "pulse"))
+        found.append(
+            Action(
+                "View investigations" if reads else "Triage an incident",
+                reverse("serviceops", args=[app.pk]),
+                "pulse",
+            )
+        )
     if feature_enabled("chat", app):
         found.append(Action("Ask a question", reverse("chat", args=[app.pk]), "chat"))
     if feature_enabled("knowledge", app):
@@ -83,8 +109,18 @@ def actions(app):
     return found
 
 
-def cards(apps):
+def cards(apps, user=None):
+    """Each application with what it is for and where this person starts in it."""
     apps = list(apps)
+    roles = (
+        dict(
+            ApplicationGrant.objects.filter(user=user, application__in=apps).values_list(
+                "application_id", "role"
+            )
+        )
+        if user is not None
+        else {}
+    )
     prime_features(apps)
     return [
         {
@@ -93,10 +129,30 @@ def cards(apps):
                 {"key": purpose, "label": AREA_LABELS[purpose], "icon": AREA_ICONS[purpose]}
                 for purpose in purposes(app)
             ],
-            "actions": actions(app),
+            "actions": actions(app, roles.get(app.pk, "")),
         }
         for app in apps
     ]
+
+
+def next_task(found, starts, role):
+    """The one thing this person's home puts first, as (item, start action).
+
+    What waits on them, most pressing first. Setup waits on an owner alone, so
+    anyone else is pointed at their own work instead: the question a viewer can
+    ask, or the first thing a contributor can start.
+    """
+    for item in found:
+        if item.kind != "setup" or role == ApplicationGrant.Role.OWNER:
+            return item, None
+    if role == ApplicationGrant.Role.VIEWER:
+        starts = sorted(starts, key=lambda action: action.icon != "chat")
+    return None, starts[0] if starts else None
+
+
+def writes(grant):
+    """Whether this grant may add, retry or remove a source."""
+    return grant.role in {ApplicationGrant.Role.OWNER, ApplicationGrant.Role.CONTRIBUTOR}
 
 
 def items(user, apps):
@@ -215,6 +271,60 @@ def items(user, apps):
                 )
             )
 
+    # A document that could not be read answers nothing, and only its own page
+    # said so: whoever uploaded it and left never heard. It waits until somebody
+    # retries or removes it, so it has no window.
+    writers = [app for app in apps if app.pk in grants and writes(grants[app.pk])]
+    for app_id, count in (
+        Document.objects.filter(application__in=writers, status="failed")
+        .values_list("application_id")
+        .annotate(count=Count("pk"))
+        .order_by("application_id")
+    ):
+        app = by_id[app_id]
+        if feature_enabled("knowledge", app):
+            found.append(
+                Item(
+                    app,
+                    f"{count} document{'' if count == 1 else 's'} could not be read",
+                    reverse("documents", args=[app.pk]),
+                    "error",
+                    "See why",
+                    tone="problem",
+                    kind="failure",
+                )
+            )
+
+    # Sources this person was asked to check. Read through `visible_to`: one the
+    # source system closes to them is not their work any more.
+    for row in (
+        KnowledgeEntry.objects.filter(
+            application__in=writers,
+            active=True,
+            reviews__assigned_to=user,
+            reviews__confirmed_at__isnull=True,
+        )
+        .visible_to(user)
+        .values("application_id")
+        .annotate(count=Count("pk"), due=Min("reviews__due_on"))
+        .order_by("application_id")
+    ):
+        app = by_id[row["application_id"]]
+        if feature_enabled("knowledge", app):
+            late = row["due"] < timezone.localdate()
+            found.append(
+                Item(
+                    app,
+                    f"{row['count']} source{'' if row['count'] == 1 else 's'} to check, "
+                    f"{'was due' if late else 'due'} {row['due']:%d %b}",
+                    reverse("knowledge-health", args=[app.pk]) + "#stale",
+                    "document",
+                    "Check them",
+                    tone="problem" if late else "attention",
+                    kind="knowledge",
+                )
+            )
+
     # Records an enforcing connector has not checked for `EXPIRES_HOURS`: closed
     # to every answer, owners' included, until an import checks them again. Only
     # what has waited that long - a record imported a minute ago is closed too,
@@ -258,9 +368,17 @@ def items(user, apps):
         number__gt=OuterRef("number"),
     )
     unassessed = TriageHypothesis.objects.filter(run=OuterRef("pk"), verdicts__isnull=True)
+    # Not a run about an incident its source system hides from this person: the
+    # list this opens leaves it out, so counting it would send them to nothing.
+    hidden = (
+        KnowledgeEntry.objects.filter(application__in=assessors).hidden_ids(user)
+        if assessors
+        else set()
+    )
     waiting = dict(
         TriageRun.objects.filter(application__in=assessors, status="completed")
         .filter(~Exists(newer), Exists(unassessed))
+        .exclude(incident__in=hidden)
         .order_by()
         .values("application_id")
         .annotate(count=Count("pk"))

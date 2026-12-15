@@ -16,7 +16,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from .agent_runtime.runtime import HISTORY_TURNS, HistoryTurn
-from .models import CHAT_MODES, ChatConversation, ChatMessage, KnowledgeEntry
+from .models import CHAT_MODES, ChatConversation, ChatMessage, Document, KnowledgeEntry
 from .policy import application_for
 from .services import audit, feature_enabled
 
@@ -841,7 +841,18 @@ def onboarding(request, pk):
             ],
             "stage_number": state.stage[0],
             "required_done": state.required_done,
+            # Opening a pull request needs credentials analysis never does, so
+            # the page says the two apart (`Setup.delivery_steps`).
+            "delivery_steps": state.delivery_steps,
+            "delivery_ready": all(step.ok for step in state.delivery_steps),
+            "delivery_missing": (
+                f"{missing} step{'' if missing == 1 else 's'}"
+                if (missing := sum(1 for step in state.delivery_steps if not step.ok))
+                else ""
+            ),
             "required_total": state.required_total,
+            # A source that failed is not a step, and setup read as finished past it.
+            "failed_documents": Document.objects.filter(application=app, status="failed").count(),
             # Who may press a step's button: every fix-it screen but Knowledge is
             # an owner's; a viewer is told who does it rather than sent to a 404.
             "can_fix": {"owner": "all", "contributor": "graph"}.get(grant.role, ""),

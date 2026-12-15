@@ -11,10 +11,12 @@
 <p class="onboard-progress"><strong>Stage {{ stage_number }} of 5</strong> · {{ required_done }} of {{ required_total }} required steps done</p></div>
 {% endif %}
 
+<ul class="setup-readiness" aria-label="What works today"><li class="{% if setup.analysis_ready %}is-ready{% endif %}">{% if setup.analysis_ready %}{% icon "check" 14 %}{% else %}{% icon "info" 14 %}{% endif %}<span><strong>{% if "engineering" in serving and "operations" in serving %}Analysing tickets and triaging incidents{% elif "operations" in serving %}Triaging incidents{% elif "engineering" in serving %}Analysing tickets{% else %}Answering from knowledge{% endif %}</strong> {% if setup.analysis_ready %}Ready{% else %}{{ required_done }} of {{ required_total }} required steps done{% endif %}</span></li>{% if delivery_steps %}<li class="{% if delivery_ready %}is-ready{% endif %}">{% if delivery_ready %}{% icon "check" 14 %}{% else %}{% icon "info" 14 %}{% endif %}<span><strong>Opening pull requests</strong> <span class="pill">Optional</span> {% if delivery_ready %}Ready{% else %}Needs {{ delivery_missing }} more. Analysis does not wait for it.{% endif %}</span></li>{% endif %}</ul>
+
 {% if next_step and can_fix != "all" %}
-<p class="onboard-start onboard-start-reader">{% icon "info" 15 %}<span><strong>An owner is setting this application up — stage {{ stage_number }} of 5.</strong> Next for them: {{ next_step.label|lower }}. {% if "chat" in reachable %}You can already ask questions in Chat.{% else %}You can look around; what needs a published version answers once it is published.{% endif %}</span>{% if "chat" in reachable %}<a class="button secondary" href="{% url 'chat' application.pk %}">{% icon "chat" 13 %}Open Chat</a>{% endif %}</p>
+<p class="onboard-start onboard-start-reader">{% icon "info" 15 %}<span><strong>An owner is setting this application up — stage {{ stage_number }} of 5.</strong> Next for them: {{ next_step.prompt }}. {% if "chat" in reachable %}You can already ask questions in Chat.{% else %}You can look around; what needs a published version answers once it is published.{% endif %}</span>{% if "chat" in reachable %}<a class="button secondary" href="{% url 'chat' application.pk %}">{% icon "chat" 13 %}Open Chat</a>{% endif %}</p>
 {% elif next_step %}
-<p class="onboard-start">{% icon "arrow-right" 15 %}<span><strong>{% if fresh %}Start with{% else %}Next —{% endif %} step {{ next_number }}: {{ next_step.label|lower }}.</strong> {{ next_step.action }}</span>
+<p class="onboard-start">{% icon "arrow-right" 15 %}<span><strong>{% if fresh %}Start with{% else %}Next —{% endif %} step {{ next_number }}: {{ next_step.prompt }}.</strong> {{ next_step.action }}</span>
 <a class="button" href="{% url next_step.route application.pk %}"{% if next_step.modal %} data-modal{% endif %}>{% icon next_step.icon 13 %}{{ next_step.button }}</a></p>
 {% endif %}
 
@@ -24,17 +26,18 @@
 {% endif %}
 
 
-{% if cycle %}<section class="card section onboard-cycle" aria-labelledby="cycle-heading">
-<div class="card-heading"><h2 id="cycle-heading" class="gate-heading">{% icon "network" 16 %}The knowledge cycle</h2></div>
+{% if failed_documents %}<p class="notice notice-warning" role="status">{{ failed_documents }} document{{ failed_documents|pluralize }} could not be read, so nothing answers from {{ failed_documents|pluralize:"it,them" }}. <a href="{% url 'documents' application.pk %}">{% if can_fix %}See why and retry{% else %}See which{% endif %}</a></p>{% endif %}
+{% if cycle %}<details class="card section onboard-cycle">
+<summary><h2 class="gate-heading">{% icon "network" 16 %}The knowledge cycle</h2><span class="muted">How it works</span></summary>
 <p class="muted">Set up, feed it sources, build a version, check it, publish it - then everything below answers from what is published. When sources change the cycle runs again.</p>
 {% comment %}`lifecycle.stages`: read-only, each opening the screen that acts on it. Done, waiting (worth a look, never a failure) or not started.{% endcomment %}{% include '_knowledge_cycle.html' %}
-</section>{% endif %}
+</details>{% endif %}
 
 <ol class="onboard-stages" aria-label="Setup stages">{% for stage in stages %}<li class="onboard-stage-pill{% if stage.ready %} is-done{% elif forloop.counter == stage_number %} is-current{% endif %}"><span class="onboard-stage-number">{% if stage.ready %}{% icon "check" 12 %}{% else %}{{ forloop.counter }}{% endif %}</span><a href="#stage-{{ stage.key }}">{{ stage.label }}</a><span class="sr-only"> — {% if stage.ready %}done{% elif forloop.counter == stage_number %}current stage{% else %}not yet{% endif %}</span></li>{% endfor %}</ol>
 {% for stage in stages %}
-<section class="card section onboard-gate onboard-stage" id="stage-{{ stage.key }}" aria-labelledby="stage-{{ stage.key }}-heading">
-<div class="card-heading"><h2 class="gate-heading" id="stage-{{ stage.key }}-heading"><span class="onboard-stage-index">{{ forloop.counter }}</span>{{ stage.label }}</h2>
-<span class="pill{% if stage.ready %} status-ready{% endif %}">{% if stage.ready %}Done{% elif stage.count %}{{ stage.done }} of {{ stage.count }}{% else %}After the stages above{% endif %}</span></div>
+<details class="card section onboard-gate onboard-stage" id="stage-{{ stage.key }}"{% if forloop.counter == stage_number %} open{% endif %}>
+<summary class="card-heading"><h2 class="gate-heading" id="stage-{{ stage.key }}-heading"><span class="onboard-stage-index">{{ forloop.counter }}</span>{{ stage.label }}</h2>
+<span class="pill{% if stage.ready %} status-ready{% endif %}">{% if stage.ready %}Done{% elif stage.count %}{{ stage.done }} of {{ stage.count }}{% else %}After the stages above{% endif %}</span></summary>
 <p class="muted">{{ stage.blurb }}</p>
 {% if stage.key == "select" %}<p class="onboard-selected">{% icon "check" 13 %}<span><strong>{{ application.name }}</strong> · your role: {{ grant.get_role_display }}{% if grant.can_approve %}, may approve plans{% endif %}.</span></p>{% endif %}
 {% if stage.steps %}<ol class="onboard-list">{% for number, step in stage.steps %}
@@ -45,7 +48,7 @@
 <span class="onboard-go">{% if step.ok %}{% elif step.key == next_step.key and can_fix == "all" %}<span class="onboard-here">{% icon "arrow-up" 13 %}Next step, above</span>{% elif can_fix == "all" or can_fix == step.route %}{% if step.action %}<a class="button secondary" href="{% url step.route application.pk %}"{% if step.modal %} data-modal{% endif %}>{% icon step.icon 13 %}{{ step.button }}</a>{% endif %}{% else %}<small class="muted">An owner does this.</small>{% endif %}</span>
 </li>
 {% endfor %}</ol>{% endif %}
-</section>
+</details>
 {% endfor %}
 
 {% if grant.role == 'owner' %}

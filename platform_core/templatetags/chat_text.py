@@ -185,6 +185,9 @@ def source_chips(citations, body=None):
                 "id": key,
                 "title": citation_row.get("title", ""),
                 "graph_version": citation_row.get("graph_version"),
+                # How old it is and whether it still stands (`date_sources`).
+                "as_of": citation_row.get("as_of"),
+                "stands": citation_row.get("stands", ""),
                 "numbers": [],
                 "excerpts": [],
             },

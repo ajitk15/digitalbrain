@@ -29,7 +29,14 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 
 from .api_auth import revoke_all
-from .models import ApplicationGrant, Connector, KnowledgeGraph, OrganizationMember, User
+from .models import (
+    ApplicationGrant,
+    Connector,
+    KnowledgeGraph,
+    OrganizationMember,
+    SourceReview,
+    User,
+)
 from .services import audit
 
 
@@ -123,6 +130,10 @@ def offboard(actor, leaver_pk, successor_username):
     connectors = Connector.objects.filter(created_by=leaver, application_id__in=app_ids).update(
         created_by=successor
     )
+    # Sources they were asked to check: work somebody still has to do.
+    reviews = SourceReview.objects.filter(
+        assigned_to=leaver, confirmed_at__isnull=True, application_id__in=app_ids
+    ).update(assigned_to=successor)
     refreshes = KnowledgeGraph.objects.filter(auto_refresh_by=leaver).update(
         auto_refresh_by=None,
         auto_refresh_note=(
@@ -138,6 +149,7 @@ def offboard(actor, leaver_pk, successor_username):
         "applications": len(app_ids),
         "organizations": len(held["organizations"]),
         "connectors": connectors,
+        "source_reviews": reviews,
         "refreshes_stopped": refreshes,
         "tokens": tokens,
     }

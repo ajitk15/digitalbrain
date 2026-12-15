@@ -13,6 +13,7 @@ from .accounts import (  # noqa: F401
     ApplicationFeature,
     ApplicationGrant,
     ApplicationLogo,
+    ApplicationShortcut,
     AuditEvent,
     Authenticator,
     Branding,
@@ -96,6 +97,8 @@ from .knowledge import (  # noqa: F401
     KnowledgeSource,
     LearningCandidate,
     PersonalDataPolicy,
+    SourceReview,
+    TaskBaseline,
 )
 from .operations import (  # noqa: F401
     AutomationConnection,

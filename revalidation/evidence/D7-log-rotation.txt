@@ -1,0 +1,2 @@
+BEFORE shared RotatingFileHandler: wrote 6000, kept 5661, WinError 32 lines 2
+AFTER one file set per process: 3 processes x 2,000 events, maxBytes 20,000: 6,000 kept, 0 errors (test_local_tools.LocalLogTests)

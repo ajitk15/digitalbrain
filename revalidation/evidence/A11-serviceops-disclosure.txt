@@ -1,0 +1,22 @@
+ServiceOps and source permissions: an incident Jira hides from a member.
+BEFORE (872fe5b plus B1/D7/D8 fixes; synthetic fixture, sqlite). Errors not listed are
+tests of signatures the fix adds.
+
+FAIL: test_a_hidden_incident_is_not_found (platform_core.tests.test_serviceops_permissions.ServiceOpsPermissionTests.test_a_hidden_incident_is_not_found)
+AssertionError: 200 != 404 : /applications/21c85525-8004-403c-8197-b4438f248eb0/serviceops/?incident=4866ef45-1b1f-4d1e-ab46-5bd2671c2b81
+FAIL: test_a_hidden_incidents_ideas_are_not_waiting_on_the_reader (platform_core.tests.test_serviceops_permissions.ServiceOpsPermissionTests.test_a_hidden_incidents_ideas
+AssertionError: 'with ideas nobody has assessed' unexpectedly found in '<!doctype html>\n<html lang="en" data-focus-key="digital-brain.focus.77a548bd-87d0-498d-9fdd-46f28
+FAIL: test_a_run_about_a_hidden_incident_is_not_found_or_listed (platform_core.tests.test_serviceops_permissions.ServiceOpsPermissionTests.test_a_run_about_a_hidden_incid
+AssertionError: 'Payroll export timed out' unexpectedly found in '<!doctype html>\n<html lang="en" data-focus-key="digital-brain.focus.0ef55fe2-ffc8-471c-926c-5641999cdeb
+FAIL: test_access_withdrawn_or_expired_closes_it_and_access_restored_opens_it (platform_core.tests.test_serviceops_permissions.ServiceOpsPermissionTests.test_access_withd
+AssertionError: 'Payroll export timed out' unexpectedly found in '<!doctype html>\n<html lang="en" data-focus-key="digital-brain.focus.64999a59-32ff-4293-a3aa-f57e5242a13
+FAIL: test_the_list_holds_only_incidents_the_reader_may_open (platform_core.tests.test_serviceops_permissions.ServiceOpsPermissionTests.test_the_list_holds_only_incidents
+AssertionError: 'Payroll export timed out' unexpectedly found in '<!doctype html>\n<html lang="en" data-focus-key="digital-brain.focus.bb80efdd-4268-4b93-9a75-cd9105f7ad9
+FAIL: test_the_neighbourhood_of_an_open_incident_names_no_hidden_one (platform_core.tests.test_serviceops_permissions.ServiceOpsPermissionTests.test_the_neighbourhood_of_
+AssertionError: 'Payroll export timed out' unexpectedly found in '<!doctype html>\n<html lang="en" data-focus-key="digital-brain.focus.0569fe52-be0a-4789-9a04-c592f1e120c
+FAIL: test_the_triage_api_says_there_is_no_such_incident (platform_core.tests.test_serviceops_permissions.ServiceOpsPermissionTests.test_the_triage_api_says_there_is_no_s
+AssertionError: 409 != 404
+Ran 12 tests in 1.133s
+FAILED (failures=7, errors=5)
+
+AFTER: 12 tests, OK (platform_core.tests.test_serviceops_permissions)

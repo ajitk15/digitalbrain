@@ -7,112 +7,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
-     "visible": true
-    }
-   ],
-   "broken": [],
-   "hidden": [],
-   "stripCut": null,
-   "cycleRows": [
-    2,
-    2,
-    2
-   ],
-   "lonelyTile": false,
-   "setupPrompts": 1
-  },
-  {
-   "state": "empty",
-   "role": "owner",
-   "size": "phone",
-   "page": "dashboard",
-   "status": 200,
-   "overflow": -15,
-   "menu": [],
-   "broken": [],
-   "hidden": [],
-   "stripCut": null,
-   "cycleRows": [],
-   "lonelyTile": false,
-   "setupPrompts": 1
-  },
-  {
-   "state": "empty",
-   "role": "owner",
-   "size": "phone",
-   "page": "onboarding",
-   "status": 200,
-   "overflow": -15,
-   "menu": [
-    {
-     "label": "Home",
-     "left": 8,
-     "right": 68,
-     "visible": true
-    },
-    {
-     "label": "Knowledge",
-     "left": 68,
-     "right": 128,
-     "visible": true
-    },
-    {
-     "label": "Code Factory",
-     "left": 128,
-     "right": 187,
-     "visible": true
-    },
-    {
-     "label": "ServiceOps",
-     "left": 187,
-     "right": 247,
-     "visible": true
-    },
-    {
-     "label": "Chat",
-     "left": 247,
-     "right": 307,
-     "visible": true
-    },
-    {
-     "label": "Settings",
-     "left": 307,
-     "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -131,44 +67,130 @@
    "state": "empty",
    "role": "owner",
    "size": "phone",
-   "page": "chat",
+   "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
+   "menu": [],
+   "broken": [],
+   "hidden": [],
+   "stripCut": null,
+   "cycleRows": [],
+   "lonelyTile": false,
+   "setupPrompts": 1
+  },
+  {
+   "state": "empty",
+   "role": "owner",
+   "size": "phone",
+   "page": "onboarding",
+   "status": 200,
+   "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
+     "visible": true
+    }
+   ],
+   "broken": [],
+   "hidden": [],
+   "stripCut": null,
+   "cycleRows": [
+    2,
+    2,
+    2
+   ],
+   "lonelyTile": false,
+   "setupPrompts": 0
+  },
+  {
+   "state": "empty",
+   "role": "owner",
+   "size": "phone",
+   "page": "chat",
+   "status": 200,
+   "overflow": -15,
+   "widest": null,
+   "menu": [
+    {
+     "label": "Home",
+     "left": 8,
+     "right": 68,
+     "fits": "60/60x44/44",
+     "visible": true
+    },
+    {
+     "label": "Knowledge",
+     "left": 68,
+     "right": 128,
+     "fits": "60/60x44/44",
+     "visible": true
+    },
+    {
+     "label": "Code Factory",
+     "left": 128,
+     "right": 187,
+     "fits": "60/60x44/44",
+     "visible": true
+    },
+    {
+     "label": "ServiceOps",
+     "left": 187,
+     "right": 247,
+     "fits": "60/60x44/44",
+     "visible": true
+    },
+    {
+     "label": "Chat",
+     "left": 247,
+     "right": 307,
+     "fits": "60/60x44/44",
+     "visible": true
+    },
+    {
+     "label": "Settings",
+     "left": 307,
+     "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -186,41 +208,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -238,41 +267,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -290,41 +326,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -342,41 +385,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -388,7 +438,7 @@
     3
    ],
    "lonelyTile": false,
-   "setupPrompts": 1
+   "setupPrompts": 0
   },
   {
    "state": "empty",
@@ -397,6 +447,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -412,41 +463,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -467,41 +525,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -519,41 +584,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -571,41 +643,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -623,41 +702,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -675,41 +761,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -720,7 +813,7 @@
     6
    ],
    "lonelyTile": false,
-   "setupPrompts": 1
+   "setupPrompts": 0
   },
   {
    "state": "empty",
@@ -729,6 +822,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -744,41 +838,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -798,41 +899,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -850,41 +958,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -902,41 +1017,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -954,41 +1076,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -1006,41 +1135,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -1062,6 +1198,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -1077,41 +1214,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -1133,41 +1277,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -1185,41 +1336,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -1237,41 +1395,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -1289,41 +1454,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -1341,41 +1513,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -1396,6 +1575,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -1411,41 +1591,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -1466,41 +1653,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -1518,41 +1712,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -1570,41 +1771,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -1622,41 +1830,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -1674,41 +1889,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -1728,6 +1950,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -1743,41 +1966,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -1797,41 +2027,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -1849,41 +2086,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -1901,41 +2145,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -1953,41 +2204,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -2005,41 +2263,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -2061,6 +2326,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -2076,41 +2342,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -2132,41 +2405,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -2184,41 +2464,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -2236,41 +2523,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -2288,41 +2582,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -2340,41 +2641,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -2395,6 +2703,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -2410,41 +2719,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -2465,41 +2781,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -2517,41 +2840,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -2569,41 +2899,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -2621,41 +2958,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -2673,41 +3017,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -2727,6 +3078,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -2742,41 +3094,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -2796,41 +3155,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -2848,41 +3214,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -2900,41 +3273,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -2952,41 +3332,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -3004,41 +3391,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -3060,6 +3454,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -3075,41 +3470,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -3131,41 +3533,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -3183,41 +3592,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -3235,41 +3651,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -3287,41 +3710,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -3339,41 +3769,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -3394,6 +3831,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -3409,41 +3847,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -3464,41 +3909,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -3516,41 +3968,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -3568,41 +4027,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -3620,41 +4086,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -3672,41 +4145,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -3726,6 +4206,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -3741,41 +4222,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -3795,41 +4283,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -3847,41 +4342,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -3899,41 +4401,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -3951,41 +4460,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -4003,41 +4519,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -4059,6 +4582,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -4074,41 +4598,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -4130,41 +4661,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -4182,41 +4720,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -4234,41 +4779,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -4286,41 +4838,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -4338,41 +4897,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -4393,6 +4959,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -4408,41 +4975,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -4463,41 +5037,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -4515,41 +5096,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -4567,41 +5155,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -4619,41 +5214,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -4671,41 +5273,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -4725,6 +5334,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -4740,41 +5350,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -4794,41 +5411,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -4846,41 +5470,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -4898,41 +5529,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -4950,41 +5588,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -5002,41 +5647,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -5058,6 +5710,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -5073,41 +5726,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -5129,41 +5789,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -5181,41 +5848,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -5233,41 +5907,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -5285,41 +5966,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 8,
      "right": 68,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 68,
      "right": 128,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 128,
      "right": 187,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 187,
      "right": 247,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 247,
      "right": 307,
+     "fits": "60/60x44/44",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 307,
      "right": 367,
+     "fits": "60/60x44/44",
      "visible": true
     }
    ],
@@ -5337,41 +6025,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -5392,6 +6087,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -5407,41 +6103,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -5462,41 +6165,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -5514,41 +6224,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -5566,41 +6283,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -5618,41 +6342,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 406,
      "right": 489,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 493,
      "right": 606,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 406,
      "right": 530,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 534,
      "right": 647,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 406,
      "right": 480,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 484,
      "right": 579,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -5670,41 +6401,48 @@
    "page": "application",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -5724,6 +6462,7 @@
    "page": "dashboard",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [],
    "broken": [],
    "hidden": [],
@@ -5739,41 +6478,48 @@
    "page": "onboarding",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -5793,41 +6539,48 @@
    "page": "chat",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -5845,41 +6598,48 @@
    "page": "serviceops",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -5897,41 +6657,48 @@
    "page": "graph",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],
@@ -5949,41 +6716,48 @@
    "page": "documents",
    "status": 200,
    "overflow": -15,
+   "widest": null,
    "menu": [
     {
      "label": "Home",
      "left": 528,
      "right": 611,
+     "fits": "83/83x36/36",
      "visible": true
     },
     {
      "label": "Knowledge",
      "left": 615,
      "right": 728,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Code Factory",
      "left": 732,
      "right": 857,
+     "fits": "124/124x36/36",
      "visible": true
     },
     {
      "label": "ServiceOps",
      "left": 861,
      "right": 973,
+     "fits": "113/113x36/36",
      "visible": true
     },
     {
      "label": "Chat",
      "left": 977,
      "right": 1051,
+     "fits": "74/74x36/36",
      "visible": true
     },
     {
      "label": "Settings",
      "left": 1055,
      "right": 1150,
+     "fits": "95/95x36/36",
      "visible": true
     }
    ],

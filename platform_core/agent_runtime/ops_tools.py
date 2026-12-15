@@ -55,7 +55,7 @@ def incident_context(scope, args):
     viewer = _viewer(scope)
     if incident is None or not verified(incident) or not permitted(incident, viewer):
         return ToolResult(NOT_AN_INCIDENT, found=False)
-    pack, _ = evidence_pack(app, incident, own_confirmed=False)
+    pack, _ = evidence_pack(app, incident, own_confirmed=False, viewer=viewer)
     shown = [row for row in pack if row["id"] != str(incident.pk)][:CONTEXT_ITEMS]
     if not shown:
         return ToolResult(f"Nothing in the operations graph is connected to {incident.title}.")

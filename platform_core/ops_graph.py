@@ -599,9 +599,17 @@ WALK_LIMITS = {
 }
 
 
-def _live(entry):
-    """A record an edge reaches still holds: active, and its digest unchanged."""
-    return entry is not None and verified(entry)
+def _live(entry, viewer):
+    """A record an edge reaches still holds - active, its digest unchanged - and
+    its source system lets `viewer` open it (`permissions.permitted`).
+
+    Asked of every record as it is read, not of the rows at the end: a similar
+    incident somebody may not open must not lend them its cause, the article
+    that closed it or its number in a path either. No viewer reads only what no
+    source system restricts."""
+    from .permissions import permitted
+
+    return entry is not None and verified(entry) and permitted(entry, viewer)
 
 
 def _name(node):
@@ -612,7 +620,7 @@ def path_text(path):
     return " → ".join(part for part in path if part)
 
 
-def neighbourhood(app, incident):
+def neighbourhood(app, incident, viewer=None):
     """Everything around one incident, found by walking its graph: the one reader.
 
     The incident page's Evidence section and triage's evidence pack both come
@@ -622,7 +630,8 @@ def neighbourhood(app, incident):
     document passages that mention its component or service.
 
     Every row carries the `path` that found it and is verified against its
-    record as it is read: a record retired or edited since the build is skipped.
+    record as it is read: a record retired or edited since the build is skipped,
+    and so is one `viewer` may not open (`_live`).
     """
     from .serviceops import fields_and_description, graph_rows, priority_tone
 
@@ -638,7 +647,7 @@ def neighbourhood(app, incident):
         "articles": [],
         "automations": [],
     }
-    passages, result["graph_available"] = graph_rows(app, incident)
+    passages, result["graph_available"] = graph_rows(app, incident, viewer)
     center = OpsNode.objects.filter(application=app, key=f"incident:{incident.pk}").first()
     if center is None:
         # Past the build cap, or not an incident the graph holds: search only.
@@ -661,7 +670,7 @@ def neighbourhood(app, incident):
             result["entities"].append({"node": node, "relation": edge.relation})
             entities[node.pk] = node
             continue
-        if edge.relation not in {"similar", "duplicate"} or not _live(node.entry):
+        if edge.relation not in {"similar", "duplicate"} or not _live(node.entry, viewer):
             continue
         entry = node.entry
         fields, description = fields_and_description(entry)
@@ -711,7 +720,7 @@ def neighbourhood(app, incident):
             )
     for edge in incoming:
         node = edge.source
-        if not _live(node.entry):
+        if not _live(node.entry, viewer):
             continue
         fields, description = fields_and_description(node.entry)
         result["changes"].append(
@@ -728,18 +737,18 @@ def neighbourhood(app, incident):
     )
     result["related"].sort(key=lambda row: (not row["same_fingerprint"], -row["similarity"]))
     result["changes"].sort(key=lambda row: (row["hours_before"], str(row["entry"].pk)))
-    result["confirmed"] = confirmed_rows(app, center, similar_nodes)
-    result["passages"] = passage_rows(app, entities, passages, me)
-    result["articles"] = article_rows(app, center, entities, similar_nodes, me)
+    result["confirmed"] = confirmed_rows(app, center, similar_nodes, viewer)
+    result["passages"] = passage_rows(app, entities, passages, me, viewer)
+    result["articles"] = article_rows(app, center, entities, similar_nodes, me, viewer)
     result["automations"] = automation_rows(
-        app, center, entities, similar_nodes, result["articles"], me
+        app, center, entities, similar_nodes, result["articles"], me, viewer
     )
     for kind, limit in WALK_LIMITS.items():
         result[kind] = result[kind][:limit]
     return result
 
 
-def confirmed_rows(app, center, similar_nodes):
+def confirmed_rows(app, center, similar_nodes, viewer):
     """What people confirmed caused this incident, or the incidents most like it.
 
     The only evidence here a person asserted rather than a rule derived. Shown
@@ -756,7 +765,7 @@ def confirmed_rows(app, center, similar_nodes):
         .order_by("-created_at")
     ):
         node = edge.target
-        if not _live(node.entry):
+        if not _live(node.entry, viewer):
             continue
         fields, description = fields_and_description(node.entry)
         excerpt = node.data.get("excerpt") or description[:500] or node.entry.title
@@ -788,7 +797,7 @@ def confirmed_rows(app, center, similar_nodes):
     return unique
 
 
-def article_rows(app, center, entities, similar_nodes, me):
+def article_rows(app, center, entities, similar_nodes, me, viewer):
     """Knowledge articles around an incident, the strongest reason first.
 
     Cited by this incident; then cited by a similar resolved one (how it was
@@ -799,7 +808,7 @@ def article_rows(app, center, entities, similar_nodes, me):
     found = {}
 
     def add(node, rank, why, path):
-        if node.kind != "kb" or not _live(node.entry):
+        if node.kind != "kb" or not _live(node.entry, viewer):
             return
         current = found.get(node.pk)
         if current is None or rank < current["rank"]:
@@ -839,7 +848,7 @@ def article_rows(app, center, entities, similar_nodes, me):
     return [row for row in rows if row["excerpt"] in row["entry"].content]
 
 
-def automation_rows(app, center, entities, similar_nodes, articles, me):
+def automation_rows(app, center, entities, similar_nodes, articles, me, viewer):
     """Automations that may help, the strongest reason first.
 
     One that resolved a similar incident before outranks one that merely targets
@@ -858,7 +867,7 @@ def automation_rows(app, center, entities, similar_nodes, articles, me):
     found = {}
 
     def add(node, points, why, path, specific=True):
-        if node.kind != "automation" or not _live(node.entry):
+        if node.kind != "automation" or not _live(node.entry, viewer):
             return
         row = found.get(node.pk)
         if row is None:
@@ -923,7 +932,7 @@ def automation_rows(app, center, entities, similar_nodes, articles, me):
     ]
 
 
-def passage_rows(app, entities, searched, me):
+def passage_rows(app, entities, searched, me, viewer):
     """Document passages: those that name this incident's component or service
     first, reached through the graph, then the knowledge graph's own text search."""
     from .graph_ai import published_version
@@ -937,7 +946,7 @@ def passage_rows(app, entities, searched, me):
         ).select_related("source__entry", "target"):
             node = edge.source
             data = node.data
-            if data.get("graph_version") != version or not _live(node.entry):
+            if data.get("graph_version") != version or not _live(node.entry, viewer):
                 continue
             if data.get("excerpt", "") not in node.entry.content:
                 continue
@@ -1109,17 +1118,18 @@ def _because(edge):
     return ""
 
 
-def explorer_data(app):
+def explorer_data(app, viewer=None):
     """The whole operations graph in the knowledge explorer's shape.
 
-    Current first, and a node whose record no longer verifies is left out with
-    every edge that touches it: the explorer shows what triage would use.
+    Current first, and a node whose record no longer verifies - or that its
+    source system does not let `viewer` open - is left out with every edge that
+    touches it: the explorer shows what triage would use.
     """
     ensure_current(app)
     labels = dict(OpsEdge.RELATIONS)
     nodes = {}
     for node in OpsNode.objects.filter(application=app).select_related("entry"):
-        if node.entry_id and not _live(node.entry):
+        if node.entry_id and not _live(node.entry, viewer):
             continue
         item = {"id": str(node.pk), "label": node.label, "kind": node.kind}
         if node.entry_id:
@@ -1145,7 +1155,7 @@ MAP_RECORDS = {"incident": "Incident", "change": "Change", "automation": "Automa
                "kb": "Knowledge article"}
 
 
-def map_layer(app, payload):
+def map_layer(app, payload, viewer=None):
     """The live operations graph laid onto a version's Map, drawn and never cited.
 
     One screen for both graphs, two stores underneath: the Map is a version of
@@ -1169,7 +1179,7 @@ def map_layer(app, payload):
     line naming both, as the Map draws one line a pair. Nothing
     is written and nothing here is evidence: chat and triage never read the Map.
     """
-    data = explorer_data(app)
+    data = explorer_data(app, viewer)
     nodes = list(payload.get("nodes", []))
     edges = list(payload.get("edges", []))
     by_entry = {

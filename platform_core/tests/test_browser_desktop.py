@@ -1,0 +1,511 @@
+"""The desktop journeys of the handover, in a real browser.
+
+Finding an application at 500 grants from the keyboard; asking, checking the
+evidence and coming back to a draft; an incident past the newest hundred, its
+triage, and the list as it was left; setup folded to the stage it is on. Then
+every main screen at the sizes a Windows laptop and monitor give - 1920x1080
+down to 1093x614, which is 1366x768 at 125% scaling - with names as long as the
+form allows: nothing wider than the window, every control named, text readable
+against what it stands on.
+
+Edge is the same engine with Microsoft's build: the geometry run repeats there
+where it is installed (`EdgeDesktopTests`), and says why where it is not.
+"""
+
+import json
+import os
+from datetime import timedelta
+from pathlib import Path
+from unittest import SkipTest
+
+from django.urls import reverse
+from django.utils import timezone
+
+from platform_core.models import (
+    Application,
+    ApplicationGrant,
+    ApplicationShortcut,
+    Document,
+    KnowledgeEntry,
+    Portfolio,
+    Product,
+    SourceReview,
+)
+from platform_core.workbench import add_knowledge
+
+from .evidence import evidence_folder
+from .test_browser import BrowserTestCase
+
+#: Window sizes, and what each stands for.
+SIZES = {
+    "monitor-1920x1080": (1920, 1080),
+    "laptop-1366x768": (1366, 768),
+    "laptop-1280x720": (1280, 720),
+    "1366x768-at-125": (1093, 614),
+    "1536x864-at-150": (1024, 576),
+}
+SCREENS = (
+    "dashboard", "applications", "application", "onboarding", "chat", "serviceops",
+    "documents", "graph", "connectors", "knowledge-health", "portfolio-health", "component-impact",
+)
+#: Screens over every application, so with no application in their address.
+EVERYWHERE = {"dashboard", "applications", "portfolio-health", "component-impact"}
+#: What must be on a screen, or the run proves nothing about a dense one.
+POPULATED = {
+    "serviceops": ("#peek", ".incident-table"),
+    "knowledge-health": (".stale-table", ".handover-list", "#time-saved table"),
+    "portfolio-health": (".health-sums", ".health-table"),
+    "component-impact": ("main section.card",),
+}
+
+#: Controls a screen reader would announce as nothing.
+UNNAMED = r"""() => [...document.querySelectorAll(
+    'a[href], button, input, select, textarea, summary')]
+  .filter((el) => {
+    if (el.type === 'hidden' || el.closest('[hidden], template, dialog:not([open])')) return false;
+    const box = el.getBoundingClientRect();
+    if (!box.width || !box.height) return false;
+    const named = (el.getAttribute('aria-label') || '').trim() || el.getAttribute('aria-labelledby')
+      || (el.title || '').trim() || [...(el.labels || [])].some((l) => l.textContent.trim())
+      || el.textContent.trim() || el.querySelector('img[alt]:not([alt=""])');
+    return !named;
+  }).map((el) => el.outerHTML.slice(0, 120))"""
+
+#: Text against the nearest painted background, by WCAG's ratio: 4.5, or 3 for
+#: large text. A gradient or an image behind it cannot be judged, and is skipped.
+CONTRAST = r"""() => {
+  const parse = (value) => {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', {willReadFrequently: true});
+    ctx.fillStyle = value; ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data; return [r, g, b, a / 255];
+  };
+  const seen = new Map();
+  const colour = (value) => {
+    if (!seen.has(value)) seen.set(value, parse(value));
+    return seen.get(value);
+  };
+  const light = ([r, g, b]) => {
+    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const found = new Set();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const el = walker.currentNode.parentElement;
+    if (!walker.currentNode.textContent.trim() || !el) continue;
+    if (el.closest('svg, [aria-hidden="true"], .sr-only, option, :disabled')) continue;
+    const box = el.getBoundingClientRect();
+    if (!box.width || !box.height) continue;
+    let back = null, faded = false;
+    for (let at = el; at; at = at.parentElement) {
+      const style = getComputedStyle(at);
+      if (parseFloat(style.opacity) < 1) faded = true;
+      if (style.backgroundImage !== 'none') { faded = true; break; }
+      const c = colour(style.backgroundColor);
+      if (c[3] > 0.99) { back = c; break; }
+      if (c[3] > 0.01) { faded = true; break; }
+    }
+    if (faded) continue;
+    const style = getComputedStyle(el);
+    const a = light(colour(style.color)), b = light(back || [255, 255, 255]);
+    const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    const size = parseFloat(style.fontSize);
+    const large = size >= 24 || (size >= 18.66 && parseInt(style.fontWeight, 10) >= 700);
+    if (ratio < (large ? 3 : 4.5)) {
+      found.add(`${ratio.toFixed(2)} ${el.tagName.toLowerCase()}.${el.className}: `
+        + walker.currentNode.textContent.trim().slice(0, 30));
+    }
+  }
+  return [...found];
+}"""
+
+GEOMETRY = r"""() => {
+  const width = window.innerWidth;
+  const overflow = document.scrollingElement.scrollWidth - width;
+  let widest = '';
+  if (overflow > 1) {
+    let most = width + 1;
+    for (const el of document.body.querySelectorAll('*')) {
+      const right = el.getBoundingClientRect().right;
+      if (right <= most) continue;
+      most = right;
+      widest = `${el.tagName}.${el.className} ends at ${Math.round(right)}`;
+    }
+  }
+  return {overflow, widest};
+}"""
+
+
+#: Text its own box cuts off with nothing to say so (an ellipsis says so).
+CLIPPED = r"""() => [...document.querySelectorAll('main *')].filter((el) => {
+    if (el.closest('.sr-only, svg, [aria-hidden="true"], pre, textarea, select')) return false;
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return false;
+    const style = getComputedStyle(el), box = el.getBoundingClientRect();
+    // A label kept for screen readers alone is a pixel wide, on purpose.
+    return box.width > 2 && style.overflowX === 'hidden' && style.textOverflow !== 'ellipsis'
+      && el.scrollWidth > el.clientWidth + 1;
+  }).map((el) => `${el.tagName}.${el.className}: ${el.textContent.trim().slice(0, 30)}`)"""
+
+
+#: A short word split across two lines: a column squeezed past reading.
+BROKEN_WORDS = r"""() => {
+  const found = [];
+  for (const el of document.querySelectorAll('main td, main th, main button, main a, main .pill')) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.parentElement.closest('.sr-only')) continue;
+      for (const word of node.textContent.matchAll(/[A-Za-z]{2,14}/g)) {
+        const range = document.createRange();
+        range.setStart(node, word.index); range.setEnd(node, word.index + word[0].length);
+        const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+        // Part of a longer unbroken token may break anywhere: there is no choice.
+        const token = node.textContent.slice(0, word.index).split(/\s/).pop()
+          + node.textContent.slice(word.index).split(/\s/)[0];
+        if (tops.size > 1 && token.length < 16) found.push(`"${word[0]}" is broken across lines`);
+      }
+    }
+  }
+  return [...new Set(found)];
+}"""
+
+
+def incident(number, title=None, opened="2026-01-01T00:00:00Z"):
+    title = title or f"Queue {number} timed out"
+    return (
+        title,
+        f"{title}\n\nType: Incident\nNumber: INC{number:07}\nPriority: 3\nState: New\n"
+        "Service: Orders\n"
+        f"CI: api-1\nOpened: {opened}\n\nQueue {number} workers time out.",
+    )
+
+
+def old_document(user, app, title):
+    """A document nobody has confirmed for a year."""
+    document = Document.objects.create(
+        application=app, uploaded_by=user, name=f"{title}.md", size=1, sha256="0" * 64,
+        status="ready",
+    )
+    entry = add_knowledge(user, app.pk, title, f"# {title}\n\nSteps.", document=document)
+    KnowledgeEntry.objects.filter(pk=entry.pk).update(
+        created_at=timezone.now() - timedelta(days=365)
+    )
+    return entry
+
+
+class SwitcherTests(BrowserTestCase):
+    def test_an_application_is_two_actions_away_at_five_hundred_grants(self):
+        portfolio = Portfolio.objects.create(
+            name="Second", organization=self.app.product.portfolio.organization
+        )
+        product = Product.objects.create(name="Claims", portfolio=portfolio)
+        apps = Application.objects.bulk_create(
+            Application(
+                name=f"Claims service {number:03}",
+                slug=f"claims-{number}",
+                product=product,
+                setup_completed_at=timezone.now(),
+            )
+            for number in range(499)
+        )
+        ApplicationGrant.objects.bulk_create(
+            ApplicationGrant(application=app, user=self.owner, role="owner") for app in apps
+        )
+        target = apps[412]
+        home = f"{self.live_server_url}{reverse('application', args=[target.pk])}"
+
+        # Keyboard: open the box and name it; Enter.
+        self.open("dashboard")
+        self.page.keyboard.press("Control+k")
+        self.assertEqual(self.page.evaluate("document.activeElement.id"), "switcher-q")
+        self.page.keyboard.type("service 412")
+        self.page.wait_for_selector("#switcher-results [role=option]:has-text('service 412')")
+        self.assertEqual(self.page.locator("#switcher-results [role=option]").count(), 1)
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_url(home)
+
+        # Having been there, it is the first thing the box offers, unasked.
+        self.open("dashboard")
+        self.page.keyboard.press("Control+k")
+        self.page.wait_for_selector("#switcher-results [role=option]")
+        first = self.page.locator("#switcher-results [role=option]").first
+        self.assertIn("service 412", first.inner_text())
+        # Mouse: press it.
+        first.click()
+        self.page.wait_for_url(home)
+
+        # Escape closes it and keeps the box; arrows move through the rows.
+        self.open("dashboard")
+        self.page.keyboard.press("Control+k")
+        self.page.wait_for_selector("#switcher-results [role=option]")
+        self.page.keyboard.press("ArrowDown")
+        self.page.keyboard.press("ArrowDown")
+        self.assertEqual(
+            self.page.locator("#switcher-q").get_attribute("aria-activedescendant"),
+            "switcher-option-1",
+        )
+        self.page.keyboard.press("Escape")
+        self.assertTrue(self.page.locator("#switcher-results").is_hidden())
+
+        # Revoked: gone from the box at once, recents included.
+        ApplicationGrant.objects.filter(application=target, user=self.owner).delete()
+        self.page.keyboard.type("service 412")
+        self.page.wait_for_selector("#switcher-results p:has-text('No application')")
+        self.assertTrue(ApplicationShortcut.objects.filter(application=target).exists())
+        self.assertNoScriptErrors()
+
+    def test_without_script_the_box_is_a_form_onto_the_list(self):
+        context = self.browser.new_context(java_script_enabled=False)
+        self.addCleanup(context.close)
+        context.add_cookies(self.context.cookies())
+        page = context.new_page()
+        page.goto(f"{self.live_server_url}{reverse('dashboard')}")
+        page.fill("#switcher-q", self.app.name)
+        page.press("#switcher-q", "Enter")
+        page.wait_for_url(f"**{reverse('applications')}?q=*")
+        self.assertEqual(page.locator("a[data-switch]").count(), 1)
+
+
+class IncidentQueueTests(BrowserTestCase):
+    def setUp(self):
+        super().setUp()
+        for number in range(1, 131):
+            title, body = incident(number, opened=f"2026-01-{1 + number % 28:02}T00:00:00Z")
+            add_knowledge(
+                self.owner, self.app.pk, title, body,
+                source=f"https://acme.service-now.com/nav_to.do?uri=incident.do%3Fsys_id%3D{number}",
+            )
+        self.page.set_viewport_size({"width": 1366, "height": 768})
+
+    def test_an_older_incident_is_found_read_and_returned_from(self):
+        self.open("serviceops", self.app.pk)
+        self.assertEqual(self.page.locator(".incident-table tbody tr").count(), 50)
+        # Number 3 is far past the newest hundred.
+        self.page.fill("#incident-q", "INC0000003")
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_selector(".incident-number:has-text('INC0000003')")
+        self.assertEqual(self.page.locator(".incident-table tbody tr").count(), 1)
+
+        # Preview beside the list, without leaving it.
+        self.page.click("a:has-text('Preview')")
+        self.page.wait_for_selector("#peek")
+        self.assertIn("Queue 3 workers time out.", self.page.inner_text("#peek"))
+        table = self.page.locator(".incident-table").bounding_box()
+        peek = self.page.locator("#peek").bounding_box()
+        self.assertGreaterEqual(peek["x"], table["x"] + table["width"])
+        self.assertLess(peek["y"], 768)
+        self.page.click("#peek a:has-text('Open incident')")
+        self.page.wait_for_selector(":is(h1, h2):has-text('Queue 3 timed out')")
+        self.assertGreater(self.page.locator("button:has-text('riage')").count(), 0)
+
+        # Back where it was: same search, and focus on the row just read.
+        entry = KnowledgeEntry.objects.get(title="Queue 3 timed out")
+        self.page.click("main a[href*='#incident-']")
+        self.page.wait_for_selector(".incident-table")
+        self.assertEqual(self.page.input_value("#incident-q"), "INC0000003")
+        self.assertEqual(
+            self.page.evaluate("document.activeElement.id"), f"incident-{entry.pk}"
+        )
+        self.assertNoScriptErrors()
+
+    def test_an_order_stays_chosen_until_it_is_put_back(self):
+        self.open("serviceops", self.app.pk)
+        newest = self.page.locator(".incident-table tbody tr").first.inner_text()
+        self.page.click(".incident-table th a:has-text('Incident')")
+        self.page.wait_for_selector("a:has-text('Newest first')")
+        sorted_first = self.page.locator(".incident-table tbody tr").first.inner_text()
+        self.open("documents", self.app.pk)
+        self.open("serviceops", self.app.pk)
+        self.assertEqual(
+            self.page.locator(".incident-table tbody tr").first.inner_text(), sorted_first
+        )
+        self.page.click("a:has-text('Newest first')")
+        self.page.wait_for_selector("text=you can open, newest first")
+        self.assertEqual(self.page.locator(".incident-table tbody tr").first.inner_text(), newest)
+
+
+class ChatEvidenceTests(BrowserTestCase):
+    def settled(self):
+        """Where the conversation is scrolled to, once its smooth scroll has ended."""
+        at = None
+        for _ in range(50):
+            now = self.page.evaluate("document.getElementById('chat-messages').scrollTop")
+            if now == at:
+                return now
+            at = now
+            self.page.wait_for_timeout(100)
+        self.fail("the conversation never stopped scrolling")
+
+    def test_ask_verify_and_return_from_the_keyboard_keeps_the_draft_and_the_place(self):
+        for number in range(6):
+            add_knowledge(
+                self.owner, self.app.pk, f"Retention policy {number}",
+                f"Audit events are kept for six years under policy {number}.\n\n" + "Detail. " * 80,
+            )
+        self.page.set_viewport_size({"width": 1280, "height": 720})
+        self.open("chat", self.app.pk)
+        # Said once, at the top; the composer does not say it again.
+        self.assertEqual(self.page.locator("text=AI answers are not set up here").count(), 1)
+        self.assertNotIn("Source search is available", self.page.inner_text("main"))
+        self.page.focus("#id_question")
+        self.page.keyboard.type("How long are audit events kept?")
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_selector(".chat-assistant .source-chip")
+        box = self.page.locator("#id_question").bounding_box()
+        self.assertLessEqual(box["y"] + box["height"], 720, "the composer left the window")
+
+        self.page.focus("#id_question")
+        self.page.keyboard.type("A follow-up not sent yet")
+        chip = self.page.locator(".chat-assistant .source-chip").first
+        chip.locator("summary").focus()
+        self.page.keyboard.press("Enter")
+        self.assertIn("ago", chip.inner_text())
+        link = chip.locator("a:has-text('Open source')")
+        link.focus()
+        # Measured with the link in view: reaching it may scroll, reading it must not.
+        place = self.settled()
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_selector("dialog[open] :text('Audit events are kept')")
+        self.page.keyboard.press("Escape")
+        self.page.wait_for_selector("dialog[open]", state="detached")
+        self.assertEqual(self.page.input_value("#id_question"), "A follow-up not sent yet")
+        self.assertEqual(self.settled(), place)
+        self.assertEqual(self.page.evaluate("document.activeElement.textContent"), "Open source")
+
+        # The source is replaced: the kept answer says so, and offers no link to it.
+        KnowledgeEntry.objects.filter(application=self.app).update(active=False)
+        self.page.reload()
+        stale = self.page.locator(".chat-assistant .source-chip").first
+        self.assertIn("replaced or retired since", stale.inner_text())
+        stale.locator("summary").click()
+        self.assertIn("Ask again", stale.inner_text())
+        self.assertEqual(stale.locator("a:has-text('Open source')").count(), 0)
+        self.assertNoScriptErrors()
+
+
+class SetupStagesTests(BrowserTestCase):
+    def test_only_the_stage_in_progress_is_open_and_the_rest_are_a_press_away(self):
+        self.open("onboarding", self.app.pk)
+        self.page.wait_for_selector(".onboard-stage")
+        opened = self.page.locator("details.onboard-stage[open]")
+        self.assertEqual(opened.count(), 1)
+        current = opened.get_attribute("id")
+        self.assertFalse(self.page.locator("details.onboard-cycle").evaluate("(d) => d.open"))
+        self.page.click(".onboard-stages a[href='#stage-use']")
+        self.assertTrue(self.page.locator("#stage-use").evaluate("(d) => d.open"))
+        self.assertTrue(self.page.locator(f"#{current}").evaluate("(d) => d.open"))
+        # And from a link elsewhere.
+        self.page.goto("about:blank")
+        self.open("onboarding", self.app.pk, query="#stage-process")
+        self.page.wait_for_selector("#stage-process[open]")
+        self.assertNoScriptErrors()
+
+
+class SourceUpkeepTests(BrowserTestCase):
+    def test_a_stale_document_is_weighed_assigned_and_confirmed(self):
+        entry = old_document(self.owner, self.app, "Consent runbook")
+        self.open("knowledge-health", self.app.pk)
+        row = self.page.locator(".stale-table tbody tr")
+        self.assertEqual(row.count(), 1)
+        self.page.click(".stale-table a[data-modal]")
+        self.page.wait_for_selector("dialog[open] >> text=What rests on this source")
+        self.page.keyboard.press("Escape")
+        self.page.wait_for_selector("dialog[open]", state="detached")
+        row.locator("summary").click()
+        row.locator("select[name='assigned_to']").select_option("owner")
+        row.locator("form button:has-text('Assign')").click()
+        self.page.wait_for_selector(".stale-table .is-mine")
+        # On their home until they say it is right, then gone from both.
+        self.open("application", self.app.pk)
+        self.page.click("main a[href$='/health/#stale']")
+        self.page.wait_for_selector(".stale-table .is-mine")
+        self.page.click("button:has-text('Still correct')")
+        self.page.wait_for_selector("text=No document is due a check.")
+        self.assertEqual(SourceReview.objects.get(entry=entry).confirmed_by, self.owner)
+        self.assertNoScriptErrors()
+
+
+class DesktopGeometryTests(BrowserTestCase):
+    """Every main screen at every size, with names as long as they come."""
+
+    browser_name = "chrome"
+    maxDiff = None
+
+    def setUp(self):
+        super().setUp()
+        long = "Integrated Member Eligibility, Enrolment and Consent Reconciliation Service"
+        Application.objects.filter(pk=self.app.pk).update(name=long)
+        Product.objects.filter(pk=self.app.product_id).update(name="Care Coordination Platform")
+        for number in range(1, 8):
+            title, body = incident(
+                number,
+                title=f"EligibilityReconciliationBatchProcessor_{number} does not finish before "
+                "the overnight window closes and blocks the enrolment feed for every region",
+            )
+            add_knowledge(self.owner, self.app.pk, title, body, source=f"servicenow://{number}")
+        add_knowledge(self.owner, self.app.pk, "Retention_policy_" + "x" * 60, "Kept six years.")
+        old_document(self.owner, self.app, "Disaster_recovery_runbook_" + "y" * 60)
+        old_document(self.owner, self.app, "How consent changes reach the partner export job")
+
+    def test_every_screen_fits_is_named_and_is_readable(self):
+        problems, rows = [], []
+        for size, (width, height) in SIZES.items():
+            self.page.set_viewport_size({"width": width, "height": height})
+            for name in SCREENS:
+                args = () if name in EVERYWHERE else (self.app.pk,)
+                query = "?peek=" + str(
+                    KnowledgeEntry.objects.filter(title__startswith="Eligibility").first().pk
+                ) if name == "serviceops" else "?q=api-1" if name == "component-impact" else ""
+                self.open(name, *args, query=query)
+                self.page.wait_for_load_state("networkidle")
+                where = f"{self.browser_name}/{size}/{name}"
+                for wanted in POPULATED.get(name, ()):
+                    self.assertEqual(self.page.locator(wanted).count(), 1, (where, wanted))
+                if name == "chat":
+                    send = self.page.locator("#chat-send").bounding_box()
+                    if send["y"] + send["height"] > height:
+                        problems.append(f"{where}: Send ends at {send['y'] + send['height']:.0f}")
+                geometry = self.page.evaluate(GEOMETRY)
+                unnamed = self.page.evaluate(UNNAMED)
+                contrast = self.page.evaluate(CONTRAST)
+                problems += [f"{where}: {text}" for text in self.page.evaluate(BROKEN_WORDS)]
+                clipped = self.page.evaluate(CLIPPED)
+                problems += [f"{where}: cut off {text}" for text in clipped]
+                rows.append({"where": where, **geometry, "unnamed": unnamed,
+                             "contrast": contrast, "clipped": clipped})
+                if geometry["overflow"] > 1:
+                    problems.append(
+                        f"{where}: {geometry['overflow']}px too wide, {geometry['widest']}"
+                    )
+                problems += [f"{where}: no name for {html}" for html in unnamed]
+                problems += [f"{where}: contrast {text}" for text in contrast]
+                folder = evidence_folder()
+                if folder and size in {"laptop-1366x768", "1366x768-at-125"}:
+                    shots = Path(folder, "desktop")
+                    shots.mkdir(exist_ok=True)
+                    self.page.screenshot(path=str(shots / f"{self.browser_name}-{size}-{name}.png"))
+        if evidence_folder():
+            Path(evidence_folder(), f"E-desktop-{self.browser_name}.json").write_text(
+                json.dumps({"screens": len(rows), "problems": problems, "rows": rows}, indent=1),
+                encoding="utf-8",
+            )
+        self.assertEqual(sorted(set(problems)), [])
+        self.assertNoScriptErrors()
+
+
+class EdgeDesktopTests(DesktopGeometryTests):
+    browser_name = "edge"
+
+    @classmethod
+    def setUpClass(cls):
+        if os.environ.get("DIGITAL_BRAIN_BROWSER_TESTS") == "0":
+            raise SkipTest("Browser tests disabled by DIGITAL_BRAIN_BROWSER_TESTS=0.")
+        super().setUpClass()
+        try:
+            edge = cls.driver.chromium.launch(channel="msedge", headless=True)
+        except Exception as failure:
+            cls.tearDownClass()
+            raise SkipTest(f"Edge is not installed: {str(failure).splitlines()[0]}") from failure
+        cls.browser.close()
+        cls.browser = edge

@@ -2081,7 +2081,7 @@ def graph_view(request, pk):
                 from .ops_graph import map_layer
 
                 try:
-                    graph_overview = map_layer(app, graph_overview)
+                    graph_overview = map_layer(app, graph_overview, request.user)
                 except Exception:
                     logger.warning(
                         "operations_layer_failed", extra={"event": "operations_layer_failed"}

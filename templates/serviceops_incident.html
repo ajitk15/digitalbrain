@@ -2,7 +2,7 @@
 {% block title %}{{ number|default:selected.title }} · ServiceOps · {{ application.name }}{% endblock %}
 {% block content %}{% application_nav %}
 {% include "_serviceops_nav.html" %}
-<p class="back-link"><a href="{% url 'serviceops' application.pk %}">{% icon "arrow-left" 13 %}All incidents</a></p>
+<p class="back-link"><a href="{% url 'serviceops' application.pk %}{% if list_state %}?{{ list_state }}#incident-{{ selected.pk }}{% endif %}">{% icon "arrow-left" 13 %}{% if list_state %}Back to the list{% else %}All incidents{% endif %}</a></p>
 
 {% comment %}1. The incident: what was reported, where, and the one thing to do with it - beside it, the latest triage's result in one glance. Nothing below repeats these facts.{% endcomment %}
 <section class="incident-card incident-overview">

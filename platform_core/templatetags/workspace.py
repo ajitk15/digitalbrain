@@ -309,6 +309,10 @@ SETTINGS_GROUPS = {
 }
 
 
+#: Applications the sidebar lists by name; past it, a count for each product.
+TREE_APPLICATIONS = 60
+
+
 @register.inclusion_tag("organization_tree.html", takes_context=True)
 def organization_tree(context):
     request = context["request"]
@@ -426,11 +430,45 @@ def organization_tree(context):
                 "purpose_label": " + ".join(label.title() for label in purpose_list),
             }
         )
+    # Past `TREE_APPLICATIONS` a row each was most of every page this person
+    # opened. Then a product names how many it holds, as a link to them, and
+    # only the branch they are in is open.
+    short = len(listed) > TREE_APPLICATIONS
     for org in tree.values():
         org["portfolios"] = list(org["portfolios"].values())
         for portfolio in org["portfolios"]:
             portfolio["products"] = list(portfolio["products"].values())
+            for product in portfolio["products"]:
+                here = [app for app in product["applications"] if app["current"]]
+                product["open"] = not short or bool(here)
+                if short:
+                    product["more"] = sum(
+                        1 for app in product["applications"] if app["accessible"]
+                    )
+                    product["applications"] = here
+            portfolio["open"] = not short or any(p["open"] for p in portfolio["products"])
     return {"tree": list(tree.values())}
+
+
+@register.filter
+def hours(minutes):
+    """Minutes as hours and minutes: 95 is "1 h 35 min". The sign is kept."""
+    whole, rest = divmod(abs(int(minutes)), 60)
+    parts = [f"{whole} h"] * bool(whole) + [f"{rest} min"] * bool(rest)
+    said = " ".join(parts)
+    return ("-" if minutes < 0 else "") + (said or "0 min")
+
+
+@register.filter
+def words(text):
+    """A space-separated list written in a template, for its loop."""
+    return text.split()
+
+
+@register.simple_tag
+def health_cell(row, key):
+    """One measure of a `knowledge_health` row, or None where it has none."""
+    return next((m for m in row["measures"] if m["key"] == key), None)
 
 
 #: Per-stage wording: (waiting, active, done, failed). A download stage exists

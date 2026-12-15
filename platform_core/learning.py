@@ -551,7 +551,7 @@ def hidden_from(app, user):
     A change record names its run's ticket; a gap or a wrong answer carries the
     answer and its citations. Either is left out of the inbox - and refused if
     posted - for someone the source system does not let open what it rests on
-    (`code_factory.hidden_tickets`, `visible_to`).
+    (`code_factory.hidden_tickets`, `visible_to`), and so is an incident learning.
     """
     from .code_factory import hidden_tickets
     from .models import KnowledgeEntry
@@ -562,6 +562,12 @@ def hidden_from(app, user):
     def hidden(candidate):
         if candidate.run_id and candidate.run.ticket_url in tickets:
             return True
+        # An incident learning names the incident and quotes its cause.
+        if candidate.verdict_id and sources:
+            verdict = candidate.verdict
+            shown = {str(verdict.hypothesis.run.incident_id), str(verdict.actual_cause_id)}
+            if shown & sources:
+                return True
         message = candidate.message if candidate.message_id else None
         return bool(
             message
@@ -592,7 +598,7 @@ def learned_view(request, pk):
             raise PermissionDenied
         posted = (
             LearningCandidate.objects.filter(application=app, pk=candidate_id)
-            .select_related("run", "message")
+            .select_related("run", "message", "verdict__hypothesis__run")
             .first()
         )
         if posted is not None and hidden_from(app, request.user)(posted):
@@ -632,7 +638,9 @@ def learned_view(request, pk):
         except ValidationError as refused:
             error, failed = " ".join(refused.messages), str(candidate_id)
     collect(app)
-    candidates = LearningCandidate.objects.filter(application=app).select_related("run", "message")
+    candidates = LearningCandidate.objects.filter(application=app).select_related(
+        "run", "message", "verdict__hypothesis__run"
+    )
     hidden = hidden_from(app, request.user)
     waiting = [c for c in candidates.filter(state="open")[:100] if not hidden(c)]
     for candidate in waiting:

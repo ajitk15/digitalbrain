@@ -67,7 +67,12 @@ def triage(request, reference):
             raise ApiError("Send a JSON object.") from None
         if not isinstance(body, dict):
             raise ApiError("Send a JSON object.")
-        incident = incident_queryset(app).filter(pk=_uuid(body.get("incident_id"))).first()
+        incident = (
+            incident_queryset(app)
+            .visible_to(user)
+            .filter(pk=_uuid(body.get("incident_id")))
+            .first()
+        )
         if not incident or not verified(incident):
             raise ApiError("No such incident.", status=404, code="not_found")
         run = create_run(user, app.pk, incident, trigger="api")

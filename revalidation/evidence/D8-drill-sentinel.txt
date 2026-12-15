@@ -1,0 +1,2 @@
+BEFORE: sentinel survives the drill's start: False
+AFTER: two real drills in the same parent, sentinel kept, 7/7 checks each (D8-restore-drill-872fe5b-plus.json); test_local_tools.DrillTests

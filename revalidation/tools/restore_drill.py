@@ -1,19 +1,27 @@
 """Isolated backup-and-restore drill on SQLite (tracker D1-D3).
 
-    .venv/Scripts/python.exe revalidation/tools/restore_drill.py C:/dbt/drill
+    .venv/Scripts/python.exe revalidation/tools/restore_drill.py C:/dbt
+    .venv/Scripts/python.exe revalidation/tools/restore_drill.py C:/dbt --sign-off evidence.json
+
+The folder named is a parent: every run makes a new `drill-...` folder inside it
+and removes nothing, whatever it finds there. It used to delete the folder it was
+given. The run's report is `report.json` in that new folder; `--sign-off` also
+keeps it as evidence, in a file that must not exist yet.
 
 Each step is a separate process with DRILL_ROOT naming its own folder, so the
-drill never touches .runtime/. Writes revalidation/evidence/D-restore-drill.json.
+drill never touches .runtime/.
 What it does not show: a PostgreSQL base backup with WAL replay (PITR), failover,
 or a restore's time on production-sized data - those need the staging service.
 """
 
+import argparse
 import json
 import os
 import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -50,10 +58,20 @@ def backup(source, target):
         shutil.copytree(source / ".runtime/documents", target / ".runtime/documents")
 
 
-def main(base):
-    base = Path(base)
-    if base.exists():
-        shutil.rmtree(base)
+def allocate(parent):
+    """A new folder for one run, inside `parent`. Nothing already there is touched."""
+    parent = Path(parent)
+    if parent.exists() and not parent.is_dir():
+        raise SystemExit(f"{parent} is a file. Name a folder to make the drill's own folder in.")
+    parent.mkdir(parents=True, exist_ok=True)
+    return Path(tempfile.mkdtemp(prefix=time.strftime("drill-%Y%m%d-%H%M%S-"), dir=parent))
+
+
+def main(parent, sign_off=None):
+    # Refused before the drill runs, not after it: signed-off evidence is kept.
+    if sign_off is not None and Path(sign_off).exists():
+        raise SystemExit(f"{sign_off} exists. Evidence is never written over; name a new file.")
+    base = allocate(parent)
     source, vault, restored, tampered = (base / n for n in ("source", "backup", "restored", "tampered"))
     source.mkdir(parents=True)
     report = {"steps": {}}
@@ -95,11 +113,19 @@ def main(base):
         "post_backup_change_detected": s["verify_source_after_change_must_differ"]["exit"] != 0,
     }
     report["passed"] = all(report["outcome"].values())
-    out = ROOT / "revalidation/evidence/D-restore-drill.json"
-    out.write_text(json.dumps(report, indent=1), encoding="utf-8")
+    text = json.dumps(report, indent=1)
+    (base / "report.json").write_text(text, encoding="utf-8")
+    if sign_off is not None:
+        with open(sign_off, "x", encoding="utf-8") as kept:
+            kept.write(text)
     print(json.dumps(report["outcome"], indent=1), "passed:", report["passed"])
+    print("Report:", base / "report.json")
     return 0 if report["passed"] else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "C:/dbt/drill"))
+    parser = argparse.ArgumentParser(description="Isolated backup-and-restore drill on SQLite.")
+    parser.add_argument("parent", help="Folder to make this run's own folder in")
+    parser.add_argument("--sign-off", help="Also keep the report here; must not exist")
+    given = parser.parse_args()
+    sys.exit(main(given.parent, given.sign_off))

@@ -116,6 +116,9 @@ class CodeRepositoriesTests(TestCase):
 
     def test_the_list_costs_the_same_however_many_repositories(self):
         self.indexed("acme/one")
+        # The first page opened in an application also notes the visit, once
+        # (`shortcuts.VisitMiddleware`); what is compared is the list's own cost.
+        self.client.get(self.url)
         with CaptureQueriesContext(connection) as one:
             self.client.get(self.url)
         for name in ("acme/two", "acme/three", "acme/four"):

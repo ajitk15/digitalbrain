@@ -40,12 +40,21 @@
     historyToggle.addEventListener("click", () => apply(history.hidden));
     narrow.addEventListener("change", () => { historyToggle.hidden = !narrow.matches; apply(!narrow.matches); });
   }
+  // Setup shows the stage it is on and folds the rest; a link to one opens it.
+  function openStage(hash) {
+    if (!/^#stage-[a-z]+$/.test(hash)) return;
+    const stage = document.getElementById(hash.slice(1));
+    if (stage && stage.matches("details.onboard-stage")) stage.open = true;
+  }
   function revealHash() {
+    openStage(location.hash);
     if (!["#upload", "#add-source"].includes(location.hash)) return;
     const upload = document.getElementById(location.hash.slice(1));
     if (upload && upload.tagName === "DETAILS") upload.open = true;
   }
   document.addEventListener("click", (event) => {
+    const stageLink = event.target.closest("a[href^='#stage-']");
+    if (stageLink) openStage(stageLink.hash);
     const disclosureLink = event.target.closest("a[href='#upload'], a[href='#add-source']");
     if (disclosureLink) {
       const upload = document.getElementById(disclosureLink.hash.slice(1));

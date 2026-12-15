@@ -1,0 +1,77 @@
+Creating test database for alias 'default'...
+F
+======================================================================
+FAIL: test_retry_budget (platform_core.tests.test_permission_refresh.BudgetAtScaleTests.test_retry_budget)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_permission_refresh.py", line 168, in test_retry_budget
+    self.assertLessEqual(actual, permissions.MAX_CHECKS)
+AssertionError: 2001 not less than or equal to 2000
+
+----------------------------------------------------------------------
+Ran 1 test in 0.070s
+
+FAILED (failures=1)
+Destroying test database for alias 'default'...
+Found 1 test(s).
+System check identified no issues (0 silenced).
+ERROR: test_the_backlog_says_how_many_imports_it_needs (platform_core.tests.test_permission_refresh.CapacityTests.test_the_backlog_says_how_many_imports_it_needs)
+KeyError: 'imports_needed'
+ERROR: test_a_rate_limit_while_matching_members_pauses_too (platform_core.tests.test_permission_refresh.LookupTests.test_a_rate_limit_while_matching_members_pauses_too)
+ERROR: test_a_deleted_issue_does_not_block_the_others (platform_core.tests.test_permission_refresh.OneBadIssueTests.test_a_deleted_issue_does_not_block_the_others) (status=404)
+ERROR: test_a_deleted_issue_does_not_block_the_others (platform_core.tests.test_permission_refresh.OneBadIssueTests.test_a_deleted_issue_does_not_block_the_others) (status=410)
+ERROR: test_a_deleted_issue_does_not_block_the_others (platform_core.tests.test_permission_refresh.OneBadIssueTests.test_a_deleted_issue_does_not_block_the_others) (status=400)
+ERROR: test_a_deleted_issue_does_not_block_the_others (platform_core.tests.test_permission_refresh.OneBadIssueTests.test_a_deleted_issue_does_not_block_the_others) (status=None)
+ERROR: test_an_outage_stops_after_a_few_issues_not_the_whole_budget (platform_core.tests.test_permission_refresh.OneBadIssueTests.test_an_outage_stops_after_a_few_issues_not_the_whole_budget)
+AttributeError: module 'platform_core.permissions' has no attribute 'MAX_FAILURES'
+ERROR: test_failing_issues_take_turns_and_open_once_they_answer (platform_core.tests.test_permission_refresh.OneBadIssueTests.test_failing_issues_take_turns_and_open_once_they_answer)
+ERROR: test_a_dead_workers_lease_runs_out (platform_core.tests.test_permission_refresh.OverlapTests.test_a_dead_workers_lease_runs_out)
+AttributeError: <module 'platform_core.permissions' from 'C:\\workspace\\digitalbrain\\platform_core\\permissions.py'> does not have the attribute 'release'
+ERROR: test_a_restart_keeps_the_answers_of_a_large_issue (platform_core.tests.test_permission_refresh.OverlapTests.test_a_restart_keeps_the_answers_of_a_large_issue)
+AttributeError: <module 'platform_core.permissions' from 'C:\\workspace\\digitalbrain\\platform_core\\permissions.py'> does not have the attribute 'CHECKPOINT_EVERY'
+ERROR: test_a_worker_that_lost_its_lease_cannot_restore_access (platform_core.tests.test_permission_refresh.OverlapTests.test_a_worker_that_lost_its_lease_cannot_restore_access)
+AttributeError: module 'platform_core.permissions' has no attribute 'LEASE_SECONDS'
+ERROR: test_two_connectors_on_one_site_do_not_overlap (platform_core.tests.test_permission_refresh.OverlapTests.test_two_connectors_on_one_site_do_not_overlap)
+AttributeError: module 'platform_core.permissions' has no attribute 'claim'
+ERROR: test_every_size_with_failures_respects_the_budget_and_finishes (platform_core.tests.test_permission_refresh.RetryChargingTests.test_every_size_with_failures_respects_the_budget_and_finishes) (members=10)
+KeyError: 'answered'
+ERROR: test_every_size_with_failures_respects_the_budget_and_finishes (platform_core.tests.test_permission_refresh.RetryChargingTests.test_every_size_with_failures_respects_the_budget_and_finishes) (members=100)
+KeyError: 'answered'
+ERROR: test_every_size_with_failures_respects_the_budget_and_finishes (platform_core.tests.test_permission_refresh.RetryChargingTests.test_every_size_with_failures_respects_the_budget_and_finishes) (members=500)
+KeyError: 'answered'
+ERROR: test_every_size_with_failures_respects_the_budget_and_finishes (platform_core.tests.test_permission_refresh.RetryChargingTests.test_every_size_with_failures_respects_the_budget_and_finishes) (members=1000)
+KeyError: 'answered'
+ERROR: test_every_size_with_failures_respects_the_budget_and_finishes (platform_core.tests.test_permission_refresh.RetryChargingTests.test_every_size_with_failures_respects_the_budget_and_finishes) (members=2000)
+KeyError: 'answered'
+ERROR: test_every_size_with_failures_respects_the_budget_and_finishes (platform_core.tests.test_permission_refresh.RetryChargingTests.test_every_size_with_failures_respects_the_budget_and_finishes) (members=2001)
+KeyError: 'answered'
+FAIL: test_retry_budget (platform_core.tests.test_permission_refresh.BudgetAtScaleTests.test_retry_budget)
+AssertionError: 2001 not less than or equal to 2000
+FAIL: test_more_members_than_the_budget_finish_on_a_daily_schedule (platform_core.tests.test_permission_refresh.LargeMembershipTests.test_more_members_than_the_budget_finish_on_a_daily_schedule)
+AssertionError: 3 != 2
+FAIL: test_a_member_already_matched_costs_no_lookup (platform_core.tests.test_permission_refresh.LookupTests.test_a_member_already_matched_costs_no_lookup)
+AssertionError: Tuples differ: (3, 3) != (2, 2)
+FAIL: test_a_refused_credential_stops_at_once (platform_core.tests.test_permission_refresh.OneBadIssueTests.test_a_refused_credential_stops_at_once)
+AssertionError: 2 != 1
+FAIL: test_the_connector_says_some_could_not_be_checked (platform_core.tests.test_permission_refresh.OneBadIssueTests.test_the_connector_says_some_could_not_be_checked)
+AssertionError: '1 issue could not be checked' not found in 'Permission check failed: Jira: refused'
+FAIL: test_a_second_worker_asks_nothing_while_one_runs (platform_core.tests.test_permission_refresh.OverlapTests.test_a_second_worker_asks_nothing_while_one_runs)
+AssertionError: '' != 'busy'
+FAIL: test_enforcement_switched_off_mid_run_is_not_undone (platform_core.tests.test_permission_refresh.OverlapTests.test_enforcement_switched_off_mid_run_is_not_undone)
+AssertionError: '' != 'superseded'
+FAIL: test_a_failure_on_any_call_of_the_budget_keeps_it (platform_core.tests.test_permission_refresh.RetryChargingTests.test_a_failure_on_any_call_of_the_budget_keeps_it) (fails_at=1)
+AssertionError: 21 != 20
+FAIL: test_a_failure_on_any_call_of_the_budget_keeps_it (platform_core.tests.test_permission_refresh.RetryChargingTests.test_a_failure_on_any_call_of_the_budget_keeps_it) (fails_at=2)
+AssertionError: 21 != 20
+FAIL: test_a_failure_on_any_call_of_the_budget_keeps_it (platform_core.tests.test_permission_refresh.RetryChargingTests.test_a_failure_on_any_call_of_the_budget_keeps_it) (fails_at=10)
+AssertionError: 21 != 20
+FAIL: test_a_failure_on_any_call_of_the_budget_keeps_it (platform_core.tests.test_permission_refresh.RetryChargingTests.test_a_failure_on_any_call_of_the_budget_keeps_it) (fails_at=19)
+AssertionError: 21 != 20
+FAIL: test_a_failure_on_any_call_of_the_budget_keeps_it (platform_core.tests.test_permission_refresh.RetryChargingTests.test_a_failure_on_any_call_of_the_budget_keeps_it) (fails_at=20)
+AssertionError: 21 != 20
+FAIL: test_a_retry_the_budget_cannot_pay_for_publishes_nothing (platform_core.tests.test_permission_refresh.RetryChargingTests.test_a_retry_the_budget_cannot_pay_for_publishes_nothing)
+AssertionError: Tuples differ: (5, '') != (4, 'budget')
+FAIL: test_many_transient_failures_stay_inside_the_budget (platform_core.tests.test_permission_refresh.RetryChargingTests.test_many_transient_failures_stay_inside_the_budget)
+AssertionError: 29 not less than or equal to 20
+Ran 34 tests in 17.911s
+FAILED (failures=14, errors=18)

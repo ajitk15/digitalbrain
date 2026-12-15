@@ -22,7 +22,6 @@ screenshot of each page at each size for the owner is kept.
 """
 
 import json
-import os
 from pathlib import Path
 
 from django.urls import reverse
@@ -33,6 +32,7 @@ from platform_core.models import ApplicationGrant, GraphRevision, OrganizationMe
 from platform_core.workbench import add_knowledge
 
 from . import test_browser
+from .evidence import evidence_folder
 
 SIZES = {"phone": (390, 844), "tablet": (768, 1024), "desktop": (1280, 720)}
 PAGES = ("application", "dashboard", "onboarding", "chat", "serviceops", "graph", "documents")
@@ -97,7 +97,7 @@ class JourneyTests(test_browser.BrowserTestCase):
             application=self.app, user=self.contributor, role="contributor"
         )
         self.people = {"owner": self.owner, "contributor": self.contributor, "viewer": self.viewer}
-        self.evidence = os.environ.get("REVALIDATION_EVIDENCE")
+        self.evidence = evidence_folder()
 
     def populate(self):
         for title, text in (

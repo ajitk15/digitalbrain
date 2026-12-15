@@ -51,8 +51,13 @@ check started) and goes first at the next sync; a partial check is never
 published, except that a "no" takes the member out of the published list at once.
 The queue interleaves never-checked and oldest-due issues, so arrivals cannot
 starve re-checks. Jira asking to slow down (429/503) pauses the run with its
-checkpoint; any other failure is retried once. A finished check is published
-only if no later-started check already was, and is dated by when it started.
+checkpoint; another failure is retried once, and **every call that leaves is
+charged to the cap before it does**, the retry included. A finished check is
+published only if no later-started check already was, and is dated by when it
+started. An issue Jira cannot answer for - deleted, or refused twice - costs
+itself: it is set aside and tried again in its turn, where it used to end the
+whole refresh, first in the queue, every time. One refresh of a board runs at a
+time (`claim`), and a worker that lost its turn writes nothing.
 `Connector.permission_run` keeps the last run's figures for the connector list.
 
 **Every connector is classified before it imports** (tracker A3): it checks per
@@ -70,11 +75,15 @@ read as unchecked - closed to everyone - until a sync checks it again, and
 """
 
 import logging
+import math
+import uuid
 from datetime import timedelta
 from urllib.parse import urlencode
 
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Count, Min, Q
+from django.db.models.fields.json import KeyTextTransform
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
@@ -258,14 +267,159 @@ def _stale():
 
 
 class Stopped(Exception):
-    """A refresh stopped by the source system: rate limited or unreachable."""
+    """A refresh stopped before its end. `str()` is the reason kept on the
+    connector: budget, rate_limited, or superseded (another worker has the board)."""
 
 
 #: HTTP answers that mean "slow down", not "no": the batch stops and resumes.
 RATE_LIMITED = {429, 503}
-#: Transient failures retried once before the batch stops (a lookup that
-#: failed twice is a source outage, not a "no").
+#: Answers about the one issue asked of - it is gone, or Jira will not have the
+#: question. Asking again says the same, and they say nothing about the next one.
+ABOUT_THE_ISSUE = {400, 404, 410}
+#: Answers about the credential: every other question would be refused too.
+ABOUT_THE_CREDENTIAL = {401, 403}
+#: Transient failures retried once before the issue is set aside (a lookup that
+#: failed twice is a failure, not a "no").
 RETRIES = 1
+#: Issues in a row that failed for no reason of their own before the source is
+#: taken to be down, rather than asking the rest of the budget of it.
+MAX_FAILURES = 3
+#: Answers gathered on one issue before they are saved part-way, so a worker
+#: killed mid-issue loses at most this many.
+CHECKPOINT_EVERY = 200
+#: How long a worker holds a board without renewing. Two calls at the fetcher's
+#: own limit fit inside a quarter of it, and it renews every quarter.
+LEASE_SECONDS = 240
+
+
+def clock():
+    return timezone.now()
+
+
+# ── One refresh of a board at a time ──────────────────────────────────────────
+#
+# A button press beside a scheduled import, or two connectors with different
+# filters on one site, checked the same issues twice over: twice the budget, and
+# the slower one could publish a "yes" it was given before the other heard "no".
+
+
+def _live_lease(run, now):
+    lease = (run or {}).get("lease") or {}
+    until = parse(lease.get("until"))
+    return lease if until is not None and until > now else None
+
+
+def _lease(token):
+    return {"token": token, "until": (clock() + timedelta(seconds=LEASE_SECONDS)).isoformat()}
+
+
+def claim(connector):
+    """A token for the only refresh of this site's issues here, or None while one runs."""
+    from .connector_kinds import jira_namespace
+    from .models import Connector
+
+    with transaction.atomic():
+        rows = [
+            row
+            for row in Connector.objects.select_for_update()
+            .filter(application_id=connector.application_id, kind=connector.kind)
+            .order_by("pk")
+            if jira_namespace(row.config) == jira_namespace(connector.config)
+        ]
+        if any(_live_lease(row.permission_run, clock()) for row in rows):
+            return None
+        token = uuid.uuid4().hex
+        for row in rows:
+            if row.pk == connector.pk:
+                run = {**(row.permission_run or {}), "lease": _lease(token)}
+                Connector.objects.filter(pk=row.pk).update(permission_run=run)
+                return token
+    return None
+
+
+def holding(connector, token):
+    """The connector's row, locked, if this worker may still write; else `Stopped`.
+
+    Not once its lease ran out or went to another worker, nor once the owner
+    switched enforcement off or pointed the connector elsewhere: what it was
+    told is no longer an answer to the question being asked.
+    """
+    from .models import Connector
+
+    row = Connector.objects.select_for_update().filter(pk=connector.pk).first()
+    lease = _live_lease(row.permission_run, clock()) if row is not None else None
+    if (
+        lease is None
+        or lease.get("token") != token
+        or not row.enforce_permissions
+        or row.config != connector.config
+    ):
+        raise Stopped("superseded")
+    return row
+
+
+def release(connector, token, run=None):
+    """End a refresh, keeping its figures - unless another worker has the board."""
+    from .models import Connector
+
+    with transaction.atomic():
+        row = Connector.objects.select_for_update().filter(pk=connector.pk).first()
+        if row is None or ((row.permission_run or {}).get("lease") or {}).get("token") != token:
+            return
+        kept = {key: value for key, value in row.permission_run.items() if key != "lease"}
+        if run is not None:
+            if "completed" not in run and kept.get("completed"):
+                run["completed"] = kept["completed"]
+            kept = run
+        Connector.objects.filter(pk=row.pk).update(permission_run=kept or None)
+
+
+class Refresh:
+    """One refresh's lease and its counts.
+
+    `asked` is calls that left, which is what `MAX_CHECKS` bounds; `answered` is
+    questions settled; the difference is calls that failed. `lookups` are the
+    account searches, at most one a member a day, counted apart.
+    """
+
+    def __init__(self, connector, token):
+        self.connector = connector
+        self.token = token
+        self.renewed = clock()
+        self.asked = self.answered = self.retries = self.lookups = 0
+        self.checked = self.partial = self.failed = 0
+
+    def charge(self):
+        """Take one call from the budget before it is made, retries included."""
+        if self.asked >= MAX_CHECKS:
+            raise Stopped("budget")
+        if clock() - self.renewed > timedelta(seconds=LEASE_SECONDS / 4):
+            self.renew()
+        self.asked += 1
+
+    def renew(self):
+        with transaction.atomic():
+            row = holding(self.connector, self.token)
+            row.permission_run["lease"] = _lease(self.token)
+            row.save(update_fields=["permission_run"])
+        self.renewed = clock()
+
+    def write(self, change, *args):
+        """Run one database change, only while this worker still has the board."""
+        with transaction.atomic():
+            holding(self.connector, self.token)
+            return change(*args)
+
+    def figures(self):
+        return {
+            "checked": self.checked,
+            "asked": self.asked,
+            "answered": self.answered,
+            "partial": self.partial,
+            "failed": self.failed,
+            "lookups": self.lookups,
+            "retries": self.retries,
+        }
 
 
 def membership(accounts):
@@ -280,13 +434,24 @@ def membership(accounts):
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
-def resumable(progress, fingerprint, now):
-    """Whether a checkpoint may be carried on: same members, not older than a
-    recheck interval (older answers are stale approvals and are asked again)."""
+def resumable(progress, fingerprint, now, hours=RECHECK_HOURS):
+    """Whether a checkpoint may be carried on: same members, not older than
+    `hours` (older answers are stale approvals and are asked again)."""
     if not isinstance(progress, dict) or progress.get("members") != fingerprint:
         return False
     started = parse(progress.get("started"))
-    return started is not None and started > now - timedelta(hours=RECHECK_HOURS)
+    return started is not None and started > now - timedelta(hours=hours)
+
+
+def carried_for(members):
+    """How old a checkpoint may be and still be carried on, in hours.
+
+    A recheck interval where one sync can ask everybody. Where none can, the next
+    daily import always found the checkpoint a day old and began again, so the
+    issue was never published at all; those are carried until they expire. The
+    check is dated by its first answer either way, so nothing is believed longer.
+    """
+    return RECHECK_HOURS if members <= MAX_CHECKS else EXPIRES_HOURS
 
 
 def parse(value):
@@ -295,10 +460,9 @@ def parse(value):
     return parse_datetime(value) if isinstance(value, str) else None
 
 
-def interleaved(first, second):
-    """first[0], second[0], first[1], ...: neither queue can starve the other."""
-    first, second = iter(first), iter(second)
-    pending = [first, second]
+def interleaved(*queues):
+    """One from each queue in turn: none can starve another."""
+    pending = [iter(queue) for queue in queues]
     while pending:
         for queue in list(pending):
             try:
@@ -309,11 +473,12 @@ def interleaved(first, second):
 
 def queue(app, namespace, now, limit):
     """Issues to check, in order: part-way checks first (they hold answers that
-    go stale), then never-checked and oldest-checked taken in turns.
+    go stale), then never-checked, oldest-checked and set-aside taken in turns.
 
     Never-checked first used to be the whole rule, so a board with more new
     issues a day than the budget never re-checked an old one: each expired and
-    stayed closed. Taking turns gives the oldest checks at least half.
+    stayed closed. Taking turns gives the oldest checks their share, and an
+    issue that failed last time its own, without holding up the rest.
     """
     from .models import KnowledgeEntry
 
@@ -321,7 +486,11 @@ def queue(app, namespace, now, limit):
         application=app, active=True, source__startswith=namespace
     ).only("pk", "source", "access_principals", "access_checked_at", "access_progress")
     stale = now - timedelta(hours=RECHECK_HOURS)
-    partway = mine.filter(access_progress__isnull=False).order_by("created_at", "pk")[:limit]
+    begun = mine.filter(access_progress__isnull=False)
+    partway = begun.exclude(access_progress__has_key="failed").order_by("created_at", "pk")[:limit]
+    failed = begun.filter(access_progress__has_key="failed").order_by(
+        KeyTextTransform("failed", "access_progress"), "pk"
+    )[:limit]
     never = (
         mine.filter(access_progress__isnull=True, access_checked_at__isnull=True)
         .order_by("created_at", "pk")[:limit]
@@ -331,26 +500,37 @@ def queue(app, namespace, now, limit):
         .order_by("access_checked_at", "created_at", "pk")[:limit]
     )
     seen = set()
-    for entry in list(partway) + list(interleaved(list(never), list(oldest))):
+    for entry in list(partway) + list(interleaved(list(never), list(oldest), list(failed))):
         if entry.pk not in seen:
             seen.add(entry.pk)
             yield entry
 
 
-def ask(config, headers, key, account, tally):
-    """One "can this account browse this issue", retried once if it fails."""
+def ask(refresh, config, headers, key, account):
+    """One "can this account browse this issue", asked again once if the call failed.
+
+    Each call is charged before it is made. A retry the budget cannot pay for
+    stops the run with the question unanswered: it is the next sync's first.
+    """
     for attempt in range(RETRIES + 1):
+        refresh.charge()
+        if attempt:
+            refresh.retries += 1
         try:
             return jira_can_browse(config, headers, key, account)
         except ValidationError as failure:
             status = getattr(failure, "http_status", None)
             if status in RATE_LIMITED:
-                tally["rate_limited"] = True
-                raise Stopped(failure) from None
-            if attempt == RETRIES:
+                raise Stopped("rate_limited") from None
+            if attempt == RETRIES or status in ABOUT_THE_ISSUE | ABOUT_THE_CREDENTIAL:
                 raise
-            tally["retries"] += 1
-    return False
+
+
+def checkpoint(entry_pk, progress):
+    """Keep a check part-way. Never read as who may open the record."""
+    from .models import KnowledgeEntry
+
+    KnowledgeEntry.objects.filter(pk=entry_pk).update(access_progress=progress)
 
 
 def revoke(entry_pk, user_id):
@@ -380,104 +560,151 @@ def publish(entry_pk, allowed, started):
     ).update(access_principals=sorted(allowed), access_checked_at=started, access_progress=None)
 
 
-def sync_jira(connector, app, secret, now=None):
-    """Check who may open this connector's issues, at most `MAX_CHECKS` questions.
+def matched_accounts(refresh, app, config, headers):
+    """({user id: account}, [usernames with none]): who is asked about, by email.
 
-    Returns {checked, asked, partial, lookups, retries, unmatched, stopped}.
-    Network calls happen here, outside any transaction.
-
-    **Bounded.** No sync asks more than `MAX_CHECKS` issue questions, whatever
-    the membership: it used to finish one whole issue regardless, so 2,001
-    matched members meant 2,001 questions. An issue the budget cuts short keeps
-    its answers in `access_progress` and the next sync carries on from there.
-
-    **Partial answers are never published as a list** - who may open a record
-    is written only when every member has been asked - **except a "no"**, which
-    takes that member off the published list at once.
+    An account found in the last day, or set by hand, is not looked up again, and
+    each is kept as it is found - so a run paused here loses nothing.
     """
-    from .connector_kinds import jira_headers, jira_namespace
-    from .models import ApplicationGrant, Connector, KnowledgeEntry
+    from .models import ApplicationGrant, ExternalIdentity
 
-    now = now or timezone.now()
-    config = connector.config
-    headers = jira_headers(config, secret)
-    namespace = jira_namespace(config)
     members = [
         grant.user
         for grant in ApplicationGrant.objects.filter(application=app, user__is_active=True)
         .select_related("user")
         .order_by("user_id")
     ]
-    tally = {"asked": 0, "lookups": 0, "retries": 0, "rate_limited": False}
+    known = {
+        identity.user_id: identity.account
+        for identity in ExternalIdentity.objects.filter(
+            system="jira",
+            site=config["base_url"],
+            user__in=ApplicationGrant.objects.filter(application=app).values("user"),
+        ).filter(Q(method="manual") | Q(resolved_at__gt=_stale()))
+    }
     accounts, unmatched = {}, []
     for member in members:
-        tally["lookups"] += 1
-        account = jira_account(member, config, headers)
+        account = known.get(member.pk)
+        if account is None:
+            refresh.lookups += 1
+            try:
+                account = jira_account(member, config, headers)
+            except ValidationError as failure:
+                if getattr(failure, "http_status", None) in RATE_LIMITED:
+                    raise Stopped("rate_limited") from None
+                raise
         if account:
             accounts[str(member.pk)] = account
         else:
             unmatched.append(member.username)
+    return accounts, unmatched
+
+
+def check_issue(refresh, entry, key, accounts, config, headers, progress):
+    """Ask about everyone not yet answered for, then publish. Raises to stop."""
+    answers = progress["answers"]
+    unsaved = 0
+    for user_id in [uid for uid in accounts if uid not in answers]:
+        answers[user_id] = bool(ask(refresh, config, headers, key, accounts[user_id]))
+        refresh.answered += 1
+        unsaved += 1
+        if not answers[user_id]:
+            refresh.write(revoke, entry.pk, user_id)
+        if unsaved >= CHECKPOINT_EVERY:
+            refresh.write(checkpoint, entry.pk, progress)
+            unsaved = 0
+    allowed = [uid for uid, yes in answers.items() if yes]
+    if refresh.write(publish, entry.pk, allowed, parse(progress["started"])):
+        refresh.checked += 1
+    else:
+        refresh.write(checkpoint, entry.pk, None)
+
+
+def sync_jira(connector, app, secret, now=None):
+    """Check who may open this connector's issues, at most `MAX_CHECKS` calls.
+
+    Returns {checked, asked, answered, partial, failed, lookups, retries,
+    unmatched, stopped}. Network calls happen here, outside any transaction.
+
+    **Bounded.** No sync makes more than `MAX_CHECKS` issue calls, whatever the
+    membership and however many fail: it used to finish one whole issue
+    regardless, and then to count a retried question once. An issue the budget
+    cuts short keeps its answers in `access_progress` and the next sync carries
+    on from there.
+
+    **Partial answers are never published as a list** - who may open a record
+    is written only when every member has been asked - **except a "no"**, which
+    takes that member off the published list at once.
+    """
+    from .connector_kinds import jira_headers, jira_namespace
+
+    now = now or timezone.now()
+    config = connector.config
+    headers = jira_headers(config, secret)
+    token = claim(connector)
+    if token is None:
+        return {**Refresh(connector, "").figures(), "unmatched": [], "stopped": "busy"}
+    refresh = Refresh(connector, token)
+    run = {"started": now.isoformat(), "members": 0}
+    unmatched, stopped, error = [], "", None
+    try:
+        try:
+            accounts, unmatched = matched_accounts(refresh, app, config, headers)
+            run["members"] = len(accounts)
+            stopped, error = _check_all(
+                refresh, queue(app, jira_namespace(config), now, MAX_CHECKS),
+                accounts, config, headers, now,
+            )
+        except Stopped as reason:
+            stopped = str(reason)
+        except ValidationError as failure:
+            stopped, error = "error", failure
+        # Nothing at all was answered: a source that is down, not a bad issue.
+        if error is not None and not refresh.answered:
+            stopped = "error"
+        run.update(refresh.figures(), stopped=stopped)
+        if not stopped and not refresh.failed:
+            run["completed"] = timezone.now().isoformat()
+        release(connector, token, run)
+    finally:
+        release(connector, token)
+    if stopped == "error":
+        raise error
+    return {**refresh.figures(), "unmatched": unmatched, "stopped": stopped}
+
+
+def _check_all(refresh, entries, accounts, config, headers, now):
+    """Work down the queue. (why it stopped or "", last failure not one issue's own)."""
     fingerprint = membership(accounts)
-    checked = partial = 0
-    stopped = ""
-    run = {"started": now.isoformat(), "members": len(accounts)}
-    for entry in queue(app, namespace, now, MAX_CHECKS):
+    hours = carried_for(len(accounts))
+    in_a_row, error = 0, None
+    for entry in entries:
         key = issue_key(entry.source)
         if not key:
             continue
         progress = entry.access_progress
-        if not resumable(progress, fingerprint, now):
+        if not resumable(progress, fingerprint, now, hours):
             progress = {"members": fingerprint, "started": now.isoformat(), "answers": {}}
-        answers = progress["answers"]
-        remaining = [uid for uid in accounts if uid not in answers]
+        progress.pop("failed", None)
         try:
-            for user_id in remaining:
-                if tally["asked"] >= MAX_CHECKS:
-                    raise Stopped("budget")
-                tally["asked"] += 1
-                answers[user_id] = bool(ask(config, headers, key, accounts[user_id], tally))
-                if not answers[user_id]:
-                    revoke(entry.pk, user_id)
-        except (Stopped, ValidationError) as reason:
-            if answers:
-                KnowledgeEntry.objects.filter(pk=entry.pk).update(access_progress=progress)
-                partial += 1
-            if isinstance(reason, ValidationError):
-                stopped = "error"
-            else:
-                stopped = "rate_limited" if tally["rate_limited"] else "budget"
-            if isinstance(reason, ValidationError):
-                Connector.objects.filter(pk=connector.pk).update(
-                    permission_run={**run, **_figures(tally, checked, partial), "stopped": stopped}
-                )
-                raise
-            break
-        allowed = [uid for uid, yes in answers.items() if yes]
-        if publish(entry.pk, allowed, parse(progress["started"])):
-            checked += 1
-        else:
-            KnowledgeEntry.objects.filter(pk=entry.pk).update(access_progress=None)
-    figures = _figures(tally, checked, partial)
-    run.update(figures, stopped=stopped)
-    if not stopped:
-        run["completed"] = timezone.now().isoformat()
-    else:
-        previous = connector.permission_run or {}
-        if previous.get("completed"):
-            run["completed"] = previous["completed"]
-    Connector.objects.filter(pk=connector.pk).update(permission_run=run)
-    return {**figures, "unmatched": unmatched, "stopped": stopped}
-
-
-def _figures(tally, checked, partial):
-    return {
-        "checked": checked,
-        "asked": tally["asked"],
-        "partial": partial,
-        "lookups": tally["lookups"],
-        "retries": tally["retries"],
-        "rate_limited": tally["rate_limited"],
-    }
+            check_issue(refresh, entry, key, accounts, config, headers, progress)
+            in_a_row = 0
+        except Stopped as reason:
+            if str(reason) != "superseded" and progress["answers"]:
+                refresh.write(checkpoint, entry.pk, progress)
+                refresh.partial += 1
+            return str(reason), error
+        except ValidationError as failure:
+            refresh.failed += 1
+            progress["failed"] = clock().isoformat()
+            refresh.write(checkpoint, entry.pk, progress)
+            status = getattr(failure, "http_status", None)
+            if status not in ABOUT_THE_ISSUE:
+                error = failure
+                in_a_row += 1
+            if status in ABOUT_THE_CREDENTIAL or in_a_row >= MAX_FAILURES:
+                return "error", error
+    return "", error
 
 
 def backlog(connector, app, now=None):
@@ -487,8 +714,11 @@ def backlog(connector, app, now=None):
     never checked, or checked longer ago than `EXPIRES_HOURS`; `overdue` is the
     part of it that has waited past that too, which is what Attention reports
     (a record imported a minute ago is closed, correctly, until its first check).
-    `unmatched` counts members with no Jira account found. None for a connector
-    that does not enforce.
+    `unmatched` counts members with no Jira account found; `failed` issues Jira
+    could not answer for. `imports_needed` is how many imports what is due takes at
+    `MAX_CHECKS` a time, and `cannot_keep_up` says the whole board takes longer
+    than a check is believed, on this schedule: part of it will always be closed.
+    None for a connector that does not enforce.
     """
     from .connector_kinds import KINDS
     from .models import ApplicationGrant, ExternalIdentity, KnowledgeEntry
@@ -512,13 +742,15 @@ def backlog(connector, app, now=None):
             "id", filter=(never & Q(created_at__lte=limit)) | Q(access_checked_at__lte=limit)
         ),
         oldest=Min("access_checked_at"),
-        partial=Count("id", filter=Q(access_progress__isnull=False)),
+        begun=Count("id", filter=Q(access_progress__isnull=False)),
+        failed=Count("id", filter=Q(access_progress__has_key="failed")),
         # The longest any record has waited for its next check: the oldest
         # check still due, else the oldest never-checked import.
         waiting_since=Min(
             "created_at", filter=never
         ),
     )
+    figures["partial"] = figures.pop("begun") - figures["failed"]
     due_since = [
         when for when in (figures["oldest"] if figures["due"] else None, figures["waiting_since"])
         if when is not None
@@ -532,6 +764,10 @@ def backlog(connector, app, now=None):
     figures["last_run"] = parse(run.get("started"))
     figures["last_completed"] = parse(run.get("completed"))
     figures["stopped"] = run.get("stopped", "")
+    members = run.get("members") or 0
+    figures["imports_needed"] = math.ceil(figures["due"] * members / MAX_CHECKS)
+    cycle = math.ceil(figures["records"] * members / MAX_CHECKS) * connector.sync_interval_minutes
+    figures["cannot_keep_up"] = cycle > EXPIRES_HOURS * 60
     figures["unmatched"] = ExternalIdentity.objects.filter(
         system="jira",
         site=connector.config.get("base_url", ""),
@@ -559,10 +795,10 @@ def enforce(connector, app, enabled):
     records = KnowledgeEntry.objects.filter(application=app, source__startswith=namespace)
     if enabled:
         records.filter(access_principals__isnull=True).update(
-            access_principals=[], access_checked_at=None
+            access_principals=[], access_checked_at=None, access_progress=None
         )
     else:
-        records.update(access_principals=None, access_checked_at=None)
+        records.update(access_principals=None, access_checked_at=None, access_progress=None)
 
 
 def check_after_sync(connector, app, secret):
@@ -578,21 +814,28 @@ def check_after_sync(connector, app, secret):
         Connector.objects.filter(pk=connector.pk).update(last_error=message[:500])
         logger.warning("permission_sync_failed", extra={"event": "permission_sync_failed"})
         return None
-    if result.get("stopped") == "rate_limited":
-        Connector.objects.filter(pk=connector.pk).update(
-            last_error=(
-                "Permission check paused: Jira asked this platform to slow down. "
-                "It carries on from where it stopped at the next import; records "
-                "not yet checked stay closed."
-            )
+    notes = []
+    if result["stopped"] == "rate_limited":
+        notes.append(
+            "Permission check paused: Jira asked this platform to slow down. "
+            "It carries on from where it stopped at the next import; records "
+            "not yet checked stay closed."
+        )
+    if result["failed"]:
+        count = result["failed"]
+        notes.append(
+            f"{count} issue{'' if count == 1 else 's'} could not be checked: Jira could "
+            "not say who may open them, which is how it answers for a deleted issue. "
+            "They are tried again at each import and stay closed once their last check "
+            "expires."
         )
     if result["unmatched"]:
-        Connector.objects.filter(pk=connector.pk).update(
-            last_error=(
-                "No Jira account found for "
-                + ", ".join(result["unmatched"][:5])
-                + ("..." if len(result["unmatched"]) > 5 else "")
-                + ": they are not shown these issues in answers."
-            )[:500]
+        notes.append(
+            "No Jira account found for "
+            + ", ".join(result["unmatched"][:5])
+            + ("..." if len(result["unmatched"]) > 5 else "")
+            + ": they are not shown these issues in answers."
         )
+    if notes:
+        Connector.objects.filter(pk=connector.pk).update(last_error=" ".join(notes)[:500])
     return result

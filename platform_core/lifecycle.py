@@ -402,6 +402,57 @@ def stages(app, state=None, viewer=None):
     return found
 
 
+@dataclass(frozen=True)
+class Freshness:
+    """What an application's home says about how current its answers are."""
+
+    published: object
+    behind: bool
+    draft: object
+    #: The newest thing that changed what it knows, as words, and when.
+    change: str
+    changed_at: object
+
+
+def freshness(app, state, viewer=None):
+    """How current this application is: what answers, and what last changed.
+
+    Three kinds of change count, since each changes an answer: a source added
+    or updated (only one this person may open), a version published and code
+    indexed. Named by kind alone, never by title. None where nothing happened:
+    "not yet" is said as that, never as a date.
+    """
+    from .models import CodeSnapshot, KnowledgeEntry
+    from .services import feature_enabled
+
+    source = (
+        KnowledgeEntry.objects.filter(application=app, active=True)
+        .visible_to(viewer)
+        .order_by("-created_at")
+        .values_list("created_at", flat=True)
+        .first()
+    )
+    changes = [("a source was added or updated", source)]
+    if state.published:
+        changes.append(
+            (f"version {state.published.number} was published", state.published.published_at)
+        )
+    if feature_enabled("code_graph", app):
+        changes.append(
+            (
+                "code was indexed",
+                CodeSnapshot.objects.filter(repository__application=app)
+                .order_by("-created_at")
+                .values_list("created_at", flat=True)
+                .first(),
+            )
+        )
+    said, at = max(
+        ((text, when) for text, when in changes if when), key=lambda row: row[1], default=("", None)
+    )
+    return Freshness(state.published, state.behind, state.draft, said, at)
+
+
 def listed(names):
     """"Chat, Code Factory and the API": a list as a sentence says it."""
     return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"

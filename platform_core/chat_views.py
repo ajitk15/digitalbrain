@@ -783,6 +783,45 @@ def withhold(messages, app, user):
             message.withheld = True
             message.body = ""
             message.citations = []
+    date_sources(messages, app)
+
+
+def date_sources(messages, app):
+    """Say how old each cited source is, and whether it still stands.
+
+    A citation is checked as the answer is written, and kept: what it quotes
+    can be superseded the next day, and the chip went on reading as current.
+    Worked out on reading and never stored. A source that is gone is said to be,
+    rather than left undated."""
+    from .models import KnowledgeEntry
+
+    cited = [
+        citation
+        for message in messages
+        if message.role == "assistant"
+        for citation in message.citations or []
+        if citation.get("id")
+    ]
+    if not cited:
+        return
+    entries = {
+        str(row["pk"]): row
+        for row in KnowledgeEntry.objects.filter(
+            application=app, pk__in=_uuids({str(citation["id"]) for citation in cited})
+        ).values("pk", "created_at", "active", "digest", "sensitivity")
+    }
+    for citation in cited:
+        row = entries.get(str(citation["id"]))
+        if row is None:
+            citation["stands"] = "removed since"
+            continue
+        citation["as_of"] = row["created_at"]
+        if not row["active"]:
+            citation["stands"] = "replaced or retired since"
+        elif citation.get("digest") and citation["digest"] != row["digest"]:
+            citation["stands"] = "changed since"
+        elif row["sensitivity"] == "restricted":
+            citation["stands"] = "restricted since"
 
 
 def _uuids(values):

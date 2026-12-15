@@ -1,0 +1,486 @@
+{
+ "screens": 60,
+ "problems": [],
+ "rows": [
+  {
+   "where": "edge/monitor-1920x1080/dashboard",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/monitor-1920x1080/applications",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/monitor-1920x1080/application",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/monitor-1920x1080/onboarding",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/monitor-1920x1080/chat",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/monitor-1920x1080/serviceops",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/monitor-1920x1080/documents",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/monitor-1920x1080/graph",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/monitor-1920x1080/connectors",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/monitor-1920x1080/knowledge-health",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/monitor-1920x1080/portfolio-health",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/monitor-1920x1080/component-impact",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1366x768/dashboard",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1366x768/applications",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1366x768/application",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1366x768/onboarding",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1366x768/chat",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1366x768/serviceops",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1366x768/documents",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1366x768/graph",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1366x768/connectors",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1366x768/knowledge-health",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1366x768/portfolio-health",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1366x768/component-impact",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1280x720/dashboard",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1280x720/applications",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1280x720/application",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1280x720/onboarding",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1280x720/chat",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1280x720/serviceops",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1280x720/documents",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1280x720/graph",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1280x720/connectors",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1280x720/knowledge-health",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1280x720/portfolio-health",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/laptop-1280x720/component-impact",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1366x768-at-125/dashboard",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1366x768-at-125/applications",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1366x768-at-125/application",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1366x768-at-125/onboarding",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1366x768-at-125/chat",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1366x768-at-125/serviceops",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1366x768-at-125/documents",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1366x768-at-125/graph",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1366x768-at-125/connectors",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1366x768-at-125/knowledge-health",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1366x768-at-125/portfolio-health",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1366x768-at-125/component-impact",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1536x864-at-150/dashboard",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1536x864-at-150/applications",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1536x864-at-150/application",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1536x864-at-150/onboarding",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1536x864-at-150/chat",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1536x864-at-150/serviceops",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1536x864-at-150/documents",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1536x864-at-150/graph",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1536x864-at-150/connectors",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1536x864-at-150/knowledge-health",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1536x864-at-150/portfolio-health",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  },
+  {
+   "where": "edge/1536x864-at-150/component-impact",
+   "overflow": -15,
+   "widest": "",
+   "unnamed": [],
+   "contrast": [],
+   "clipped": []
+  }
+ ]
+}

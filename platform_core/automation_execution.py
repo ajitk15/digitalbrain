@@ -23,6 +23,7 @@ from .connector_kinds import https_base
 from .fetching import FetchError
 from .models import Application, AutomationConnection, AutomationRun
 from .ops_graph import automation_queryset, automation_usable
+from .permissions import permitted
 from .serviceops import fields_and_description, incident_queryset, verified
 from .services import audit
 from .workbench import access, add_knowledge
@@ -36,6 +37,24 @@ def owner_access(user, pk):
     if grant.role != "owner":
         raise PermissionDenied("An application owner must invoke real automation.")
     return app, grant
+
+
+def readable_incident(app, user, incident_id):
+    """The incident a run is about, or not found: one its source system does not
+    let `user` open is answered like one that does not exist."""
+    return get_object_or_404(incident_queryset(app).visible_to(user), pk=incident_id)
+
+
+def withhold_results(runs, user):
+    """Blank what a run brought back where its incident is hidden from `user`.
+
+    A controller's output may repeat the incident it was handed. That the run
+    happened, as whom and how it ended stays: it is the application's record."""
+    for run in runs:
+        run.incident_withheld = bool(run.incident_id) and not permitted(run.incident, user)
+        if run.incident_withheld:
+            run.result = {}
+    return runs
 
 
 def connection_digest(connection):
@@ -127,7 +146,7 @@ def queue_execution(user, pk, automation_id, connection_id, key, incident_id=Non
         raise ValidationError("The configured AWX origin is invalid.")
     incident, inputs = None, {}
     if incident_id:
-        incident = get_object_or_404(incident_queryset(app), pk=_uuid(incident_id))
+        incident = readable_incident(app, user, _uuid(incident_id))
         if not verified(incident):
             raise ValidationError("The incident source changed; refresh it before invoking.")
         incident_fields, _ = fields_and_description(incident)
@@ -156,6 +175,9 @@ def approve_execution(user, pk, run_id):
                            pk=run_id, mode="real", status="pending_approval")
     if user.pk == run.requested_by_id:
         raise PermissionDenied("Another application owner must approve this execution.")
+    if run.incident_id:
+        # Nobody approves an action about an incident they may not read.
+        readable_incident(app, user, run.incident_id)
     run.status, run.approved_by = "queued", user
     run.outcome = "Approved and queued for real execution."
     run.save(update_fields=["status", "approved_by", "outcome"])
@@ -173,7 +195,9 @@ def _check_run(run):
         not verified(automation) or automation.digest != run.request["automation_digest"]):
         raise ValidationError("Connection or automation changed; execution was blocked.")
     if run.incident_id:
-        incident = incident_queryset(app).filter(pk=run.incident_id).first()
+        incident = (
+            incident_queryset(app).visible_to(run.requested_by).filter(pk=run.incident_id).first()
+        )
         if (not incident or not verified(incident) or
                 incident.digest != run.request["incident_digest"]):
             raise ValidationError("Incident evidence changed; execution was blocked.")
@@ -313,14 +337,16 @@ def automations(request, pk):
 def _render(request, app, grant, form):
     connections = list(AutomationConnection.objects.filter(application=app))
     entries = available_jobs(app, connections)
-    runs = list(AutomationRun.objects.filter(application=app, mode="real").select_related(
-        "automation", "connection", "requested_by", "approved_by")[:50])
+    runs = withhold_results(list(AutomationRun.objects.filter(
+        application=app, mode="real").select_related(
+        "automation", "connection", "incident", "requested_by", "approved_by")[:50]),
+        request.user)
     return render(request, "serviceops_automations.html", {"application": app, "grant": grant,
         "view": "automations", "form": form, "connections": connections, "entries": entries,
         "runs": runs, "active": any(run.status in ACTIVE for run in runs),
         "watching": any(run.status in ACTIVE | {"pending_approval"} for run in runs),
         "local_enabled": any(c.provider == "local" and c.enabled for c in connections),
-        "incidents": incident_queryset(app).order_by("-created_at")[:100]})
+        "incidents": incident_queryset(app).visible_to(request.user).order_by("-created_at")[:100]})
 
 
 def available_jobs(app, connections):
@@ -353,7 +379,7 @@ def execution_api(request, reference, run_id=None):
         owner_access(user, app.pk)
         if request.method == "GET" and run_id:
             run = get_object_or_404(AutomationRun, application=app, mode="real", pk=run_id)
-            return JsonResponse(run_payload(run))
+            return JsonResponse(run_payload(withhold_results([run], user)[0]))
         if request.method == "GET":
             entries = available_jobs(app, list(AutomationConnection.objects.filter(
                 application=app)))
@@ -378,7 +404,7 @@ def execution_api(request, reference, run_id=None):
         run = queue_execution(user, app.pk, data.get("automation_id"), data.get("connection_id"),
                               data.get("request_key"), data.get("incident_id"))
         usage_surface.count(app.pk, "automation_api", "automation")
-        return JsonResponse(run_payload(run), status=202)
+        return JsonResponse(run_payload(withhold_results([run], user)[0]), status=202)
     except ApiError as exc:
         return JsonResponse({"error": {"code": exc.code, "message": exc.message}},
                             status=exc.status)

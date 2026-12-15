@@ -20,18 +20,17 @@ from django.views.decorators.http import require_http_methods, require_POST
 from . import agent_catalog, sorting, source_systems, triage_record, usage_surface
 from .models import (
     AutomationRun,
-    Connector,
     KnowledgeEntry,
     TriageHypothesis,
     TriageRun,
     TriageVerdict,
 )
+from .permissions import permitted
 from .ranking import stem
 from .services import audit
 from .source_library import personal
 from .workbench import access, add_knowledge
 
-INCIDENT_LIMIT = 100
 CANDIDATE_LIMIT = 500
 #: Words that say nothing about a fault. Two groups: words every incident uses
 #: ("alert", "error", "service"), and English filler. The filler used to count: a
@@ -211,9 +210,22 @@ def incident_queryset(app):
     )
 
 
+def hidden_incidents(app, user):
+    """Ids of this application's records the source system hides from `user`.
+
+    Read over every record, not only today's incidents: a run outlives a change
+    to its incident's type, and still names it."""
+    return KnowledgeEntry.objects.filter(application=app).hidden_ids(user)
+
+
 def fields_and_description(entry):
     """Read connector headers without interpreting arbitrary incident prose."""
-    parts = entry.content.split("\n\n", 2)
+    return read_fields(entry.content)
+
+
+def read_fields(text):
+    """`fields_and_description` over a record's text, or only the head of it."""
+    parts = text.split("\n\n", 2)
     header = parts[1] if len(parts) > 1 else ""
     fields = {}
     for line in header.splitlines():
@@ -221,7 +233,7 @@ def fields_and_description(entry):
         if not separator or key not in STRUCTURED_FIELDS:
             break
         fields[key] = value.strip()[:500]
-    description = parts[2] if fields and len(parts) > 2 else entry.content.partition("\n\n")[2]
+    description = parts[2] if fields and len(parts) > 2 else text.partition("\n\n")[2]
     return fields, description.strip()
 
 
@@ -553,8 +565,9 @@ def related_open_rows(app, incident, limit=5):
     return rows[:limit]
 
 
-def graph_rows(app, incident):
-    """The existing graph function performs live source and quote verification."""
+def graph_rows(app, incident, viewer=None):
+    """The existing graph function performs live source and quote verification,
+    and cites only what `viewer` may be shown. It calls no model."""
     from .graph_ai import graph_citations
 
     fields, _ = fields_and_description(incident)
@@ -562,7 +575,7 @@ def graph_rows(app, incident):
         part for part in (incident.title, fields.get("Service"), fields.get("CI")) if part
     )
     try:
-        citations = graph_citations(app.pk, query)
+        citations = graph_citations(app.pk, query, user=viewer, spend=False)
     except ValidationError:
         return [], False
     # The quote itself as the excerpt: it is what stands in the source, so it
@@ -738,6 +751,12 @@ def latest_runs(app):
     return latest
 
 
+def list_state(params):
+    from .incident_list import state
+
+    return state(params)
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def serviceops(request, pk):
@@ -757,7 +776,9 @@ def serviceops(request, pk):
             incident_uuid = uuid.UUID(request.POST.get("incident", ""))
         except ValueError:
             raise Http404 from None
-        incident = get_object_or_404(incident_queryset(app), pk=incident_uuid)
+        incident = get_object_or_404(
+            incident_queryset(app).visible_to(request.user), pk=incident_uuid
+        )
         from .serviceops_triage import queue_run
 
         # Queued, not run here: the serviceops worker does the steps and this
@@ -767,81 +788,24 @@ def serviceops(request, pk):
         except ValidationError:
             raise Http404 from None
         usage_surface.count(app.pk, "browser", "triage")
-        return redirect(incident_url(app, incident.pk, run.pk))
+        kept = list_state(request.GET)
+        return redirect(
+            incident_url(app, incident.pk, run.pk) + (f"&{kept}" if kept else "")
+        )
 
     incident_id = request.GET.get("incident", "").strip()
     if not incident_id:
-        latest = latest_runs(app)
-        unassessed = set(
-            TriageHypothesis.objects.filter(
-                run__in=[run.pk for run in latest.values() if run.status == "completed"],
-                verdicts__isnull=True,
-            ).values_list("run__incident_id", flat=True)
-        )
-        # Which latest runs an agent read further for, for their Agent tag.
-        agent_catalog.mark(latest.values(), "triage")
-        incidents = []
-        for entry in incident_queryset(app).order_by("-created_at")[:INCIDENT_LIMIT]:
-            incident_fields, _ = fields_and_description(entry)
-            incidents.append(
-                {
-                    "entry": entry,
-                    "number": incident_fields.get("Number", ""),
-                    "priority": incident_fields.get("Priority", ""),
-                    "priority_tone": priority_tone(incident_fields.get("Priority")),
-                    "state": incident_fields.get("State") or incident_fields.get("Status", ""),
-                    "service": incident_fields.get("Service", ""),
-                    "last_run": latest.get(entry.pk),
-                    "needs_assessment": entry.pk in unassessed,
-                    "finished": is_finished(incident_fields),
-                    # The same PHI / PII tag the Tickets tab draws on this record.
-                    "personal": personal(entry),
-                }
-            )
-        priority = request.GET.get("priority", "")
-        counts = {
-            "all": len(incidents),
-            "untriaged": sum(1 for item in incidents if needs_triage(item)),
-            "unassessed": sum(1 for item in incidents if item["needs_assessment"]),
-        }
-        # The list opens on what needs doing: incidents nobody has triaged yet.
-        # "All" is an explicit choice (?show=all). With nothing left to triage
-        # the default shows everything rather than an empty list.
-        show = request.GET.get("show") or ("untriaged" if counts["untriaged"] else "all")
-        priorities = sorted({item["priority_tone"] for item in incidents} - {"unknown"})
-        if show == "untriaged":
-            incidents = [item for item in incidents if needs_triage(item)]
-        elif show == "unassessed":
-            incidents = [item for item in incidents if item["needs_assessment"]]
-        if priority in priorities:
-            incidents = [item for item in incidents if item["priority_tone"] == priority]
-        # Newest first until a heading is clicked, as the list always opened.
-        sort, direction = sorting.choose(request, INCIDENT_COLUMNS)
-        if sort:
-            incidents = sorting.ordered(incidents, INCIDENT_COLUMNS[sort], direction)
+        from .incident_list import listing, peek
+
         return render(
             request,
             "serviceops.html",
             {
                 "application": app,
                 "grant": grant,
-                "incidents": incidents,
                 "view": "incidents",
-                "show": show if show in {"untriaged", "unassessed"} else "all",
-                "priority": priority if priority in priorities else "",
-                "priorities": priorities,
-                "counts": counts,
-                "columns": sorting.headers(request, INCIDENT_COLUMNS, sort, direction),
-                # Only asked when there is nothing to list: it decides the one
-                # thing the empty screen offers an owner - connect a source, or
-                # run the import from the one they have.
-                "incident_sources": (
-                    Connector.objects.filter(
-                        application=app, enabled=True, kind__in=("servicenow", "jira")
-                    ).exists()
-                    if not counts["all"]
-                    else None
-                ),
+                "peek": peek(request, app),
+                **listing(request, app),
             },
         )
 
@@ -849,7 +813,10 @@ def serviceops(request, pk):
         incident_uuid = uuid.UUID(incident_id)
     except ValueError:
         raise Http404 from None
-    selected = get_object_or_404(incident_queryset(app), pk=incident_uuid)
+    # One its source system does not let this person open is not found.
+    selected = get_object_or_404(
+        incident_queryset(app).visible_to(request.user), pk=incident_uuid
+    )
     if not verified(selected):
         raise Http404
     fields, description = fields_and_description(selected)
@@ -857,7 +824,7 @@ def serviceops(request, pk):
     from .serviceops_triage import _date
 
     # The same walk triage makes, so the page shows exactly what a run would use.
-    walk = neighbourhood(app, selected)
+    walk = neighbourhood(app, selected, request.user)
     drawn_map = neighbourhood_map(walk)
     run = pick_run(app, selected, request.GET.get("run", ""), request.user)
     runs = incident_runs(app, selected, fields, request.user, opened=run)
@@ -870,6 +837,8 @@ def serviceops(request, pk):
             "grant": grant,
             "view": "incidents",
             "selected": selected,
+            # Back to the list as it was left: its filters, order and page.
+            "list_state": list_state(request.GET),
             "personal_row": {"personal": personal(selected), "entry": selected},
             "fields": fields,
             "priority_tone": priority_tone(fields.get("Priority")),
@@ -1099,12 +1068,15 @@ def serviceops_runs(request, pk):
         .select_related("incident", "requested_by")
         .prefetch_related("hypotheses")
         .order_by("-number")
+        .exclude(incident__in=hidden_incidents(app, request.user))
     )
     incident_id = request.GET.get("incident", "").strip()
     focus = None
     if incident_id:
         try:
-            focus = get_object_or_404(incident_queryset(app), pk=uuid.UUID(incident_id))
+            focus = get_object_or_404(
+                incident_queryset(app).visible_to(request.user), pk=uuid.UUID(incident_id)
+            )
         except ValueError:
             raise Http404 from None
         runs = runs.filter(incident=focus)
@@ -1138,6 +1110,10 @@ def serviceops_run(request, pk, run_id):
     run = get_object_or_404(
         TriageRun.objects.select_related("incident", "requested_by"), pk=run_id, application=app
     )
+    # Its header alone names the incident, so a run about one this person may
+    # not open is not found, where a run whose evidence changed is only stale.
+    if not permitted(run.incident, request.user):
+        raise Http404
     incident_fields, _ = fields_and_description(run.incident)
     stale = run.status in FINISHED and (
         not run.incident.active or pick_run(app, run.incident, str(run.pk), request.user) is None
@@ -1417,7 +1393,9 @@ def automation_simulate(request, pk, automation_id):
         incident_id = uuid.UUID(request.POST.get("incident", ""))
     except ValueError:
         raise Http404 from None
-    incident = get_object_or_404(incident_queryset(app), pk=incident_id)
+    incident = get_object_or_404(
+        incident_queryset(app).visible_to(request.user), pk=incident_id
+    )
     if not (verified(automation) and verified(incident)):
         raise Http404
     try:

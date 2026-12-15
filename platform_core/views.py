@@ -322,10 +322,15 @@ def application_home(request, pk):
     the application.
     """
     from . import attention
-    from .lifecycle import stages
+    from .lifecycle import freshness, stages, summary
+    from .models import ApplicationShortcut
 
     app, grant = application_for(request.user, pk)
-    card = attention.cards([app])[0]
+    card = attention.cards([app], request.user)[0]
+    waiting = attention.items(request.user, [app])
+    first, start = attention.next_task(waiting, card["actions"], grant.role)
+    knows = feature_enabled("knowledge", app)
+    state = summary(app) if knows else None
     return render(
         request,
         "application_home.html",
@@ -334,10 +339,15 @@ def application_home(request, pk):
             "grant": grant,
             "purposes": card["purposes"],
             "actions": card["actions"],
-            "attention": attention.items(request.user, [app]),
-            "cycle": stages(app, viewer=request.user)
-            if feature_enabled("knowledge", app)
-            else [],
+            "attention": waiting,
+            "next_item": first,
+            "next_action": start,
+            "also_waiting": [item for item in waiting if item is not first],
+            "freshness": freshness(app, state, request.user) if knows else None,
+            "pinned": ApplicationShortcut.objects.filter(
+                application=app, user=request.user, pinned_at__isnull=False
+            ).exists(),
+            "cycle": stages(app, state, viewer=request.user) if knows else [],
         },
     )
 
@@ -392,17 +402,21 @@ def attention_list(request):
 @require_GET
 def dashboard(request):
     """Where to start and what is waiting, rather than how many things exist."""
-    from . import attention
+    from . import attention, shortcuts
 
     applications = list(applications_for(request.user))
     waiting = attention.items(request.user, applications)
+    # Every one while they fit; then the pinned and recent, with the rest one
+    # search away (`shortcuts`). A card each was 1.3 MB of page at 500.
+    shown, more = shortcuts.featured(request.user, applications)
     return render(
         request,
         "dashboard.html",
         {
             "organizations": organizations_for(request.user),
             "applications": applications,
-            "cards": attention.cards(applications),
+            "cards": attention.cards(shown, request.user),
+            "more": more,
             "attention": waiting[: attention.MAX_ITEMS],
             "attention_total": len(waiting),
         },

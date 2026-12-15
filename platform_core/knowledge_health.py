@@ -22,6 +22,8 @@ from dataclasses import asdict, dataclass
 
 #: Ready under the source check: as `source_quality.verdict` rules.
 READY_SCORE = 80
+#: Applications the browser page reads at a time; the command reads them all.
+MAX_APPLICATIONS = 50
 
 
 @dataclass
@@ -224,18 +226,28 @@ def health(app, viewer, role):
     }
 
 
-def portfolio(user):
-    """Every application this person may open Knowledge in, and their sums."""
+def portfolio(user, limit=None):
+    """Every application this person may open Knowledge in, and their sums.
+
+    With `limit`, the first that many by name, and how many were left out: the
+    sums are over the ones read, which the page says."""
     from django.core.exceptions import PermissionDenied
     from django.http import Http404
 
     from . import tenancy
     from .policy import applications_for
-    from .services import FeatureOff
+    from .services import FeatureOff, feature_enabled, prime_features
     from .workbench import access
 
+    candidates = list(applications_for(user).order_by("name", "pk"))
+    if limit is not None:
+        # Which have Knowledge on, read for all at once; `access` below still
+        # decides each one that is opened.
+        prime_features(candidates)
+        candidates = [app for app in candidates if feature_enabled("knowledge", app)]
+    left_out = 0 if limit is None else max(0, len(candidates) - limit)
     rows = []
-    for candidate in applications_for(user).order_by("name"):
+    for candidate in candidates[:limit]:
         try:
             app, grant = access(user, candidate.pk, "knowledge")
         except (Http404, PermissionDenied, FeatureOff):
@@ -263,4 +275,5 @@ def portfolio(user):
         }
     sums["sources"] = {"total": total("sources", "numerator")}
     sums["published"] = {"applications": total("published", "numerator"), "of": len(rows)}
-    return {"applications": len(rows), "sums": sums, "rows": rows}
+    found = {"applications": len(rows), "sums": sums, "rows": rows}
+    return found if limit is None else {**found, "left_out": left_out}

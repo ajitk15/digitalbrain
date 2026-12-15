@@ -267,12 +267,10 @@ class KnowledgeEntryQuerySet(models.QuerySet):
 
     def hidden_ids(self, user, now=None):
         """The ids of these sources this person may not see, as strings."""
-        visible = set(self.visible_to(user, now).values_list("pk", flat=True))
-        return {
-            str(pk)
-            for pk in self.filter(access_principals__isnull=False).values_list("pk", flat=True)
-            if pk not in visible
-        }
+        # Only a listed record can be hidden, so only those are read.
+        listed = self.filter(access_principals__isnull=False)
+        visible = set(listed.visible_to(user, now).values_list("pk", flat=True))
+        return {str(pk) for pk in listed.values_list("pk", flat=True) if pk not in visible}
 
 
 class KnowledgeEntry(models.Model):
@@ -364,6 +362,72 @@ class KnowledgeEntry(models.Model):
     class Meta:
         ordering = ["-created_at", "-id"]
         indexes = [models.Index(fields=["application", "active"])]
+
+
+class SourceReview(models.Model):
+    """A source somebody was asked to check, and whether they confirmed it.
+
+    Open until it is confirmed (`stewardship.confirm`) or its source is replaced
+    or retired, which ends it without a write: every reader asks for an active
+    source. One open review a source: assigning it again moves it.
+    """
+
+    application = models.ForeignKey(
+        Application, on_delete=models.CASCADE, related_name="source_reviews"
+    )
+    entry = models.ForeignKey(KnowledgeEntry, on_delete=models.CASCADE, related_name="reviews")
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="source_reviews"
+    )
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    due_on = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    #: Who said it is still correct, and when: what its age is counted from.
+    confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["entry"],
+                condition=models.Q(confirmed_at__isnull=True),
+                name="one_open_source_review",
+            )
+        ]
+
+
+class TaskBaseline(models.Model):
+    """How long one kind of work took before, and takes now, as people timed it.
+
+    The only place time saved can come from (`value`): with no row, it is
+    unknown. `basis` says how it was measured and `sample` on how many tasks, so
+    a figure built on it can be argued with.
+    """
+
+    TASKS = [
+        ("question", "Answering a question"),
+        ("triage", "Investigating an incident"),
+        ("analysis", "Analysing a ticket"),
+    ]
+    application = models.ForeignKey(
+        Application, on_delete=models.CASCADE, related_name="task_baselines"
+    )
+    task = models.CharField(max_length=12, choices=TASKS)
+    minutes_before = models.PositiveSmallIntegerField()
+    minutes_after = models.PositiveSmallIntegerField()
+    sample = models.PositiveSmallIntegerField()
+    basis = models.CharField(max_length=300)
+    set_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    set_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["application", "task"], name="one_task_baseline")
+        ]
 
 
 class KnowledgeChunk(models.Model):

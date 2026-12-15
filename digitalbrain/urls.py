@@ -19,6 +19,7 @@ from platform_core import (
     documents,
     factory_views,
     graphs,
+    health_views,
     knowledge_views,
     learning,
     mirror,
@@ -29,6 +30,7 @@ from platform_core import (
     secrets,
     serviceops,
     serviceops_testing,
+    shortcuts,
     source_map,
     sso,
     views,
@@ -369,6 +371,8 @@ urlpatterns = [
     ),
     path("", views.dashboard, name="dashboard"),
     path("attention/", views.attention_list, name="attention"),
+    path("applications/", shortcuts.applications, name="applications"),
+    path("applications/<uuid:pk>/pin/", shortcuts.pin, name="application-pin"),
     path("my-access/", views.my_access, name="my-access"),
     path(
         "invitations/<uuid:pk>/<str:secret>/",
@@ -409,6 +413,16 @@ urlpatterns = [
         name="connector-edit",
     ),
     path("organizations/new/", views.create_organization, name="organization-new"),
+    path("health/", health_views.portfolio_health, name="portfolio-health"),
+    path("impact/", health_views.component_impact, name="component-impact"),
+    path(
+        "applications/<uuid:pk>/health/", health_views.application_health, name="knowledge-health"
+    ),
+    path(
+        "applications/<uuid:pk>/knowledge/<uuid:entry_id>/impact/",
+        health_views.source_impact,
+        name="source-impact",
+    ),
     path("search/", portfolio_search.portfolio_search, name="portfolio-search"),
     path("organizations/<uuid:pk>/", views.organization, name="organization"),
     path(

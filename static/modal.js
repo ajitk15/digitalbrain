@@ -26,7 +26,8 @@
     generation += 1;
     request?.abort();
     body.replaceChildren();
-    if (opener?.isConnected) opener.focus();
+    // The page is where it was left: giving focus back must not move it.
+    if (opener?.isConnected) opener.focus({ preventScroll: true });
     opener = null;
   });
   function focusContent() {

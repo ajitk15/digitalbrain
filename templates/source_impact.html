@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% load workspace icons %}{% block title %}What rests on {{ entry.title }} · {{ application.name }}{% endblock %}{% block content %}{% application_nav %}<h1>What rests on this source</h1><p><strong>{{ entry.title }}</strong></p>
+<p class="muted">Within {{ application.name }}, and only what you can open. Look here before changing or retiring it.</p>
+<p>{% if impact.version %}Knowledge v{{ impact.version }}, which answers now, quotes <strong>{{ impact.quoted }}</strong> relationship{{ impact.quoted|pluralize }} from it.{% else %}No knowledge is published, so no answer quotes it.{% endif %}{% if impact.defines %} It defines {{ impact.defines|join:", " }}.{% endif %}</p>
+{% if impact.cited_by %}<h2>Sources that cite what it defines <span class="count">{{ impact.cited_by|length }}</span></h2><ul>{% for row in impact.cited_by %}<li><a href="{% url 'knowledge-detail' application.pk row.entry.pk %}">{{ row.entry.title }}</a> <span class="muted">{{ row.names|join:", " }}</span></li>{% endfor %}</ul>{% endif %}
+{% if impact.questions %}<h2>Benchmark questions that expect it <span class="count">{{ impact.questions|length }}</span></h2><ul>{% for question in impact.questions %}<li>{{ question.question }}</li>{% endfor %}</ul>{% endif %}
+{% if impact.incidents %}<h2>Incidents it is linked to <span class="count">{{ impact.incidents|length }}</span></h2><ul>{% for incident in impact.incidents %}<li><a href="{% url 'serviceops' application.pk %}?incident={{ incident.pk }}">{{ incident.title }}</a></li>{% endfor %}</ul>{% endif %}
+{% if not impact.total %}<p class="muted">Nothing else here names it.</p>{% endif %}
+{% endblock %}

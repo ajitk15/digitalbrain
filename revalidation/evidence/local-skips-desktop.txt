@@ -1,0 +1,15 @@
+     25 skipped 'Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.'
+     11 skipped 'Only PostgreSQL partitions the audit table; SQLite keeps one.'
+      8 skipped "Row security is PostgreSQL's; on SQLite the code is the only layer."
+      5 skipped 'needs PostgreSQL with the pgvector extension available'
+      4 skipped "Roles are PostgreSQL's; SQLite has none."
+      3 skipped "Row security is PostgreSQL's; SQLite has none."
+      2 skipped 'VPS initialization uses Linux flock and symlinks.'
+      2 skipped 'Advisory locks exist only on PostgreSQL; SQLite just migrates.'
+      2 skipped "Row security is PostgreSQL's."
+      1 skipped 'This account cannot create symlinks.'
+      1 skipped 'The stored search vectors exist only on PostgreSQL; this run uses sqlite.'
+      1 skipped 'Tesseract is not installed here; the Dockerfile has it'
+      1 skipped 'PostgreSQL full-text search runs only against PostgreSQL; this run uses sqlite. Run the suite with a PostgreSQL DATABASE to exercise it.'
+      1 skipped 'Permission bits are POSIX; read_secret checks them only there.'
+      1 skipped "Roles are PostgreSQL's; on SQLite the step only migrates."

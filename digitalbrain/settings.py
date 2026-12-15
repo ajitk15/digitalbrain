@@ -241,6 +241,9 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "axes.middleware.AxesMiddleware",
     "platform_core.middleware.ResponsePolicyMiddleware",
+    # Remembers the application a page just opened, for the switcher's recents
+    # (shortcuts.py). Last, so it only sees what the view itself answered.
+    "platform_core.shortcuts.VisitMiddleware",
 ]
 ROOT_URLCONF = "digitalbrain.urls"
 WSGI_APPLICATION = "digitalbrain.wsgi.application"
@@ -411,11 +414,7 @@ LOGGING = {
 }
 
 if not PRODUCTION:
-    # The handler opens its file the moment logging is configured, and that
-    # happens inside django.setup() - before any management command runs. So a
-    # checkout without .runtime does not fail when something logs; it fails on
-    # every manage.py invocation, configuring a logger, with a traceback that
-    # names logging rather than the missing directory.
+    # The database, secrets and logs of a development checkout live here.
     #
     # A fresh clone has no .runtime, and neither does a Docker build context:
     # it holds uploaded documents and the local database, so it is correctly
@@ -423,11 +422,12 @@ if not PRODUCTION:
     # the dependency is introduced. Production configures no file handler at
     # all and reaches none of this, which is why a read-only root filesystem is
     # still fine there.
-    (ROOT / ".runtime").mkdir(parents=True, exist_ok=True)
+    (ROOT / ".runtime/logs").mkdir(parents=True, exist_ok=True)
     LOGGING["handlers"]["rotating"] = {
-        "class": "logging.handlers.RotatingFileHandler",
+        # One set of files a process: see the module for what sharing one lost.
+        "class": "digitalbrain.local_logging.ProcessLogHandler",
         "formatter": "safe_json",
-        "filename": str(ROOT / ".runtime/events.jsonl"),
+        "filename": str(ROOT / ".runtime/logs/events.jsonl"),
         "maxBytes": 5 * 1024 * 1024,
         "backupCount": 3,
         "encoding": "utf-8",

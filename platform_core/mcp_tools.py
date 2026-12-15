@@ -203,7 +203,7 @@ def incident_context(user, app, arguments):
     incident = incident_queryset(app).filter(pk=identity).first() if identity else None
     if incident is None or not verified(incident) or not permitted(incident, user):
         raise ToolError("No such incident.")
-    pack, _ = evidence_pack(app, incident)
+    pack, _ = evidence_pack(app, incident, viewer=user)
     rows = [row for row in pack if row["id"] != str(incident.pk)][:CONTEXT_ITEMS]
     return {
         "incident_id": str(incident.pk),

@@ -13,6 +13,6 @@ from digitalbrain.settings import DATABASES, LOGGING
 _root = Path(os.environ["DRILL_ROOT"])
 BASE_DIR = _root
 DATABASES = {"default": {**DATABASES["default"], "NAME": _root / "db.sqlite3"}}
-LOGGING["handlers"]["rotating"]["filename"] = str(_root / "events.jsonl")
+LOGGING["handlers"]["rotating"]["filename"] = str(_root / "logs/events.jsonl")
 DOCUMENT_AUTO_CONVERT = False
 DOCUMENT_SCAN_REQUIRED = False

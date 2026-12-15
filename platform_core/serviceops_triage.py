@@ -141,7 +141,7 @@ def redact(value):
     return value
 
 
-def evidence_pack(app, incident, walk=None, own_confirmed=True):
+def evidence_pack(app, incident, walk=None, own_confirmed=True, viewer=None):
     """Bounded source-linked evidence, with no provider or external ticket call.
 
     Gathered by walking the operations graph, the same walk the incident page
@@ -150,11 +150,13 @@ def evidence_pack(app, incident, walk=None, own_confirmed=True):
     the excerpt is quotable. `own_confirmed=False` leaves out a cause people
     confirmed on this incident itself, keeping those confirmed on similar ones:
     for the triage agent's look at another incident, and for measuring triage
-    against the answer people gave (`triage_pack`).
+    against the answer people gave (`triage_pack`). `viewer` is who it is for:
+    a record their source system does not let them open is never in it.
     """
     from .ops_graph import neighbourhood, path_text
+    from .permissions import permitted
 
-    walk = walk or neighbourhood(app, incident)
+    walk = walk or neighbourhood(app, incident, viewer)
     pack = []
 
     def add(entry, kind, excerpt, reasons, path, **extra):
@@ -217,7 +219,9 @@ def evidence_pack(app, incident, walk=None, own_confirmed=True):
         )
     for row in walk["passages"]:
         entry = KnowledgeEntry.objects.filter(pk=row["id"], application=app).answerable().first()
-        if entry and verified(entry) and row["excerpt"] in entry.content:
+        if entry is None or not permitted(entry, viewer):
+            continue
+        if verified(entry) and row["excerpt"] in entry.content:
             add(
                 entry,
                 "published_knowledge",
@@ -598,7 +602,7 @@ def queue_run(user, app_id, incident, trigger="manual"):
     access(user, app_id, "knowledge")
     if (
         incident.application_id != app.pk
-        or not incident_queryset(app).filter(pk=incident.pk).exists()
+        or not incident_queryset(app).visible_to(user).filter(pk=incident.pk).exists()
         or not verified(incident)
     ):
         raise ValidationError("Incident is unavailable.")
@@ -675,8 +679,8 @@ def _execute(run):
     _step(run, "evidence", "running")
     from .ops_graph import neighbourhood
 
-    walk = neighbourhood(app, incident)
-    pack, graph_available = evidence_pack(app, incident, walk)
+    walk = neighbourhood(app, incident, user)
+    pack, graph_available = evidence_pack(app, incident, walk, viewer=user)
     counts = Counter(row["kind"] for row in pack)
     found = [
         f"{counts[kind]} {one if counts[kind] == 1 else many}"

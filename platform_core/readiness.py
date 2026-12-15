@@ -172,12 +172,42 @@ class Step:
     place: str = ""
 
     @property
+    def prompt(self):
+        """What to do, as an instruction: the label says what is true once done,
+        and "next, connectors chosen" read as though it already were."""
+        if self.key in PROMPTS:
+            return PROMPTS[self.key]
+        if self.key.startswith("credential_"):
+            return f"Set the {self.label}"
+        return self.label
+
+    @property
     def button(self):
         """What its button says: the screen it opens, not a bare "Open"."""
         if self.route == "onboarding-connectors":
             return "Choose connectors"
         return f"Open {self.place or PLACES.get(self.route, 'the screen')}"
 
+
+#: Each step as an instruction (`Step.prompt`).
+PROMPTS = {
+    "connectors_chosen": "Choose connectors",
+    "code_factory": "Switch on Code Factory",
+    "service_ops": "Switch on ServiceOps",
+    "graph": "Publish knowledge",
+    "runbooks": "Publish runbooks",
+    "tickets": "Import tickets",
+    "incidents": "Import incidents",
+    "changes": "Import changes",
+    "model": "Choose a model for plan drafting",
+    "triage_model": "Choose a model for triage",
+    "credential": "Set the provider credential",
+    "triage_credential": "Set the provider credential",
+    "code_graph": "Index the code",
+    "one_repository": "Keep one repository to read",
+    "github_write": "Set the GitHub write credential",
+    "approver": "Name an approver",
+}
 
 #: What each fix-it screen is called on its button.
 PLACES = {
@@ -707,6 +737,11 @@ class Setup:
         return found
 
     @property
+    def delivery_steps(self):
+        """What opening a pull request takes, apart from setup itself."""
+        return [step for step in self.steps if step.gate == DELIVERY]
+
+    @property
     def stage(self):
         """The first stage with something it needs left, as (number, stage); or (5, Use)."""
         for number, found in enumerate(self.stages, 1):
@@ -720,7 +755,7 @@ class Setup:
         number, current = self.stage
         line = f"Stage {number} of {len(STAGES)}: {current['label'].lower()}"
         if self.next_step is not None and required(self.next_step):
-            line += f" - next, {self.next_step.label.lower()}"
+            line += f" - {self.next_step.prompt}"
         return line
 
 
