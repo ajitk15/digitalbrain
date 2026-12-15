@@ -301,3 +301,34 @@ class ServiceOpsTestRun(models.Model):
             name="one_active_serviceops_test",
         ), models.UniqueConstraint(fields=["status"], condition=models.Q(status="running"),
                                    name="one_running_serviceops_test")]
+
+
+class ComponentIdentity(models.Model):
+    """Which system a component's name means in one application (`identity.py`).
+
+    A person's word, not an import's: it outlives a rebuild of the operations
+    graph, so it is keyed by the name as that graph compares it, never by a node.
+    """
+
+    KINDS = [
+        ("repository", "Repository"),
+        ("catalogue", "CMDB or service catalogue id"),
+    ]
+    application = models.ForeignKey(
+        Application, on_delete=models.CASCADE, related_name="component_identities"
+    )
+    #: `ontology.normalise` of the name, and the name as it was written.
+    key = models.CharField(max_length=300)
+    name = models.CharField(max_length=300)
+    kind = models.CharField(max_length=12, choices=KINDS)
+    identifier = models.CharField(max_length=200)
+    set_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    set_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["application", "key", "kind"], name="one_component_identity"
+            )
+        ]
+        indexes = [models.Index(fields=["kind", "identifier"], name="component_identifier")]

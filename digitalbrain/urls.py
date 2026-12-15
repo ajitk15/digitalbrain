@@ -417,6 +417,11 @@ urlpatterns = [
     path("health/", health_views.portfolio_health, name="portfolio-health"),
     path("impact/", health_views.component_impact, name="component-impact"),
     path(
+        "applications/<uuid:pk>/component-identity/",
+        health_views.component_identity,
+        name="component-identity",
+    ),
+    path(
         "applications/<uuid:pk>/health/", health_views.application_health, name="knowledge-health"
     ),
     path(

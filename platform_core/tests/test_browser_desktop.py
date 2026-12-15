@@ -56,7 +56,7 @@ POPULATED = {
     "serviceops": ("#peek", ".incident-table"),
     "knowledge-health": (".stale-table", ".handover-list", "#time-saved table"),
     "portfolio-health": (".health-sums", ".health-table"),
-    "component-impact": ("main section.card",),
+    "component-impact": (".impact-group .card",),
 }
 
 #: Controls a screen reader would announce as nothing.
@@ -331,6 +331,92 @@ class IncidentQueueTests(BrowserTestCase):
         self.page.click("a:has-text('Newest first')")
         self.page.wait_for_selector("text=you can open, newest first")
         self.assertEqual(self.page.locator(".incident-table tbody tr").first.inner_text(), newest)
+
+
+LONG_TITLE = (
+    "EligibilityReconciliationBatchProcessor {0} does not finish before the overnight window "
+    "closes and blocks the enrolment feed for every region until somebody restarts it"
+)
+#: Rows drawn whole in the window, before anybody scrolls.
+ROWS_IN_VIEW = """() => [...document.querySelectorAll('.incident-table tbody tr')]
+  .filter((row) => row.getBoundingClientRect().bottom <= window.innerHeight).length"""
+
+
+class CompactQueueTests(BrowserTestCase):
+    """A long queue of long titles, one line each when somebody asks for it (E12)."""
+
+    def setUp(self):
+        super().setUp()
+        for number in range(1, 121):
+            title, body = incident(
+                number,
+                title=LONG_TITLE.format(number),
+                opened=f"2026-01-{1 + number % 28:02}T00:00:00Z",
+            )
+            add_knowledge(
+                self.owner, self.app.pk, title, body,
+                source=f"https://acme.service-now.com/nav_to.do?uri=incident.do%3Fsys_id%3D{number}",
+            )
+
+    def test_compact_rows_show_more_and_lose_nothing(self):
+        seen = {}
+        for size, (width, height) in SIZES.items():
+            self.page.set_viewport_size({"width": width, "height": height})
+            self.open("serviceops", self.app.pk, query="?rows=full")
+            full = self.page.evaluate(ROWS_IN_VIEW)
+            self.open("serviceops", self.app.pk, query="?rows=compact")
+            rows = self.page.evaluate(ROWS_IN_VIEW)
+            seen[size] = {"full": full, "compact": rows}
+            self.assertGreater(rows, full, size)
+            self.assertLessEqual(self.page.evaluate(GEOMETRY)["overflow"], 1, size)
+            self.assertEqual(self.page.evaluate(UNNAMED), [], size)
+            self.assertEqual(self.page.evaluate(CONTRAST), [], size)
+            # The title is cut on screen only: the link still says all of it.
+            first = self.page.locator(".incident-table tbody tr").first
+            self.assertIn("until somebody restarts it", first.locator("a").first.text_content())
+            self.assertTrue(first.locator(".incident-priority").is_visible(), size)
+            self.assertTrue(first.locator("a:has-text('Preview')").is_visible(), size)
+        if evidence_folder():
+            Path(evidence_folder(), f"E12-rows-in-view-{self.channel or 'chrome'}.json").write_text(
+                json.dumps(seen, indent=1), encoding="utf-8", newline="\n"
+            )
+
+        # Kept for the session, beside the filters, until it is put back.
+        self.page.set_viewport_size({"width": 1366, "height": 768})
+        self.open("documents", self.app.pk)
+        self.open("serviceops", self.app.pk, query="?show=all&q=processor+7")
+        self.assertEqual(self.page.locator(".incident-table.is-compact").count(), 1)
+
+        # By keyboard alone: the row's own link, then its Preview, whole, and back.
+        entry = KnowledgeEntry.objects.get(title=LONG_TITLE.format(7))
+        row = self.page.locator(f"tr:has(#incident-{entry.pk})")
+        row.locator("a").first.focus()
+        outline = self.page.evaluate(
+            "getComputedStyle(document.activeElement).outlineStyle + ' '"
+            " + getComputedStyle(document.activeElement).outlineWidth"
+        )
+        self.assertNotIn(outline, {"none 0px", "none 3px"})
+        while "Preview" not in self.page.evaluate("document.activeElement.textContent"):
+            self.page.keyboard.press("Tab")
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_selector("#peek")
+        self.assertIn(LONG_TITLE.format(7), self.page.inner_text("#peek h2"))
+        if evidence_folder():
+            shots = Path(evidence_folder(), "desktop")
+            shots.mkdir(exist_ok=True)
+            self.page.screenshot(path=str(shots / "serviceops-compact-1366x768.png"))
+        self.page.locator("#peek a:has-text('Close preview')").focus()
+        self.page.keyboard.press("Enter")
+        self.page.wait_for_selector(".incident-table:not(:has(.is-peeked))")
+        self.assertEqual(
+            self.page.evaluate("document.activeElement.id"), f"incident-{entry.pk}"
+        )
+        self.assertEqual(self.page.input_value("#incident-q"), "processor 7")
+
+        self.page.click("a:has-text('Full rows')")
+        self.page.wait_for_selector(".incident-table:not(.is-compact)")
+        self.assertEqual(self.page.input_value("#incident-q"), "processor 7")
+        self.assertNoScriptErrors()
 
 
 class ChatEvidenceTests(BrowserTestCase):

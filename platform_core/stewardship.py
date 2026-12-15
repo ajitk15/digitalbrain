@@ -21,7 +21,8 @@ Read for one person, as every screen is.
 **What rests on a component or service** (`component_impact`) is asked across
 the applications a person may already open ServiceOps in, each read as itself
 under `tenancy.scoped`. Nothing joins two applications' graphs; a name both use
-is listed under each.
+is listed under each, as a possible link until both recorded the same identifier
+for it (`identity`).
 
 **Handover** (`handover`) is a list of checks an owner can act on, each saying
 what it read. A check with nothing to read is unknown, never passed.
@@ -293,14 +294,67 @@ AFFECTED = (
 )
 
 
+#: Why a record is listed, by the link that joined it; the rest say the link.
+WHY = {"on": "CI: {name}", "in": "Service: {name}", "targets": "It targets {name}",
+       "covers": "It covers {name}"}
+
+
+def why(edge, name):
+    """The record's own words, or the field of it, that name the component."""
+    if edge.relation == "mentions" and edge.detail.get("quote"):
+        return edge.detail["quote"][:300]
+    return WHY.get(edge.relation, edge.get_relation_display()).format(name=name)
+
+
+def _named(app, user, wanted):
+    """This application's row for a name, or None: what names it, and why."""
+    from .ontology import normalise
+    from .ops_graph import _live
+
+    shared = {
+        node.pk: node
+        for node in OpsNode.objects.filter(application=app, kind__in=("component", "service"))
+        if normalise(node.label) == wanted
+    }
+    if not shared:
+        return None
+    near = {}
+    for edge in (
+        OpsEdge.objects.filter(application=app)
+        .filter(Q(source__in=shared) | Q(target__in=shared))
+        .select_related("source__entry", "target__entry")
+        .order_by("relation", "pk")
+    ):
+        name = next(shared[pk].label for pk in (edge.source_id, edge.target_id) if pk in shared)
+        for node in (edge.source, edge.target):
+            if node.entry_id and node.pk not in near and _live(node.entry, user):
+                node.why = why(edge, name)
+                near[node.pk] = node
+    kinds = [
+        (label, sorted((n for n in near.values() if n.kind == kind),
+                       key=lambda n: (n.label, str(n.pk))))
+        for kind, label in AFFECTED
+    ]
+    kinds = [(label, nodes[:LISTED], len(nodes)) for label, nodes in kinds if nodes]
+    # A component only records this person may not open named is not here.
+    if not kinds:
+        return None
+    label = sorted(node.label for node in shared.values())[0]
+    return {"application": app, "name": label, "key": wanted, "kinds": kinds, "identities": []}
+
+
 def component_impact(user, name):
-    """({application, kinds}, how many applications were left unread) for a name.
+    """(rows, how many applications were left unread) for a name.
 
     The name must be a component or service exactly, however it is punctuated:
-    `carepath-api` is not `carepath-api-green`.
+    `carepath-api` is not `carepath-api-green`. A row also carries what people
+    recorded the name to mean there (`identity`), and an application that
+    recorded the same system under another name is read for that name too -
+    asked only of identifiers on rows this person can already see.
     """
+    from .models import ComponentIdentity
     from .ontology import normalise
-    from .ops_graph import _live, ensure_current
+    from .ops_graph import ensure_current
     from .policy import applications_for
     from .services import FeatureOff
     from .workbench import access
@@ -313,39 +367,36 @@ def component_impact(user, name):
     candidates = list(applications_for(user).order_by("name", "pk"))
     prime_features(candidates)
     candidates = [app for app in candidates if feature_enabled("service_ops", app)]
-    rows = []
+    opened, rows = {}, []
     for candidate in candidates[:MAX_APPLICATIONS]:
         try:
-            app, _ = access(user, candidate.pk, "service_ops")
+            app, grant = access(user, candidate.pk, "service_ops")
         except (Http404, PermissionDenied, FeatureOff):
             continue
+        opened[app.pk] = (app, grant.role in {"owner", "contributor"})
         with tenancy.scoped(app.pk):
             ensure_current(app)
-            shared = [
-                node
-                for node in OpsNode.objects.filter(
-                    application=app, kind__in=("component", "service")
-                )
-                if normalise(node.label) == wanted
-            ]
-            if not shared:
-                continue
-            near = {}
-            for edge in OpsEdge.objects.filter(application=app).filter(
-                Q(source__in=shared) | Q(target__in=shared)
-            ).select_related("source__entry", "target__entry"):
-                for node in (edge.source, edge.target):
-                    if node.entry_id and _live(node.entry, user):
-                        near[node.pk] = node
-            kinds = [
-                (label, sorted((n for n in near.values() if n.kind == kind),
-                               key=lambda n: (n.label, str(n.pk))))
-                for kind, label in AFFECTED
-            ]
-            kinds = [(label, nodes[:LISTED], len(nodes)) for label, nodes in kinds if nodes]
-            # A component only records this person may not open named is not here.
-            if kinds:
-                rows.append({"application": app, "kinds": kinds})
+            row = _named(app, user, wanted)
+        if row:
+            rows.append(row)
+    recorded = {}
+    identities = ComponentIdentity.objects.filter(application__in=opened)
+    for identity in identities.select_related("set_by").order_by("kind"):
+        recorded.setdefault((identity.application_id, identity.key), []).append(identity)
+    known = {
+        (identity.kind, identity.identifier)
+        for row in rows
+        for identity in recorded.get((row["application"].pk, wanted), [])
+    }
+    for (app_id, key), identities in recorded.items():
+        if key != wanted and known & {(i.kind, i.identifier) for i in identities}:
+            with tenancy.scoped(app_id):
+                row = _named(opened[app_id][0], user, key)
+            if row:
+                rows.append(row)
+    for row in rows:
+        row["identities"] = recorded.get((row["application"].pk, row["key"]), [])
+        row["can_record"] = opened[row["application"].pk][1]
     return rows, max(0, len(candidates) - MAX_APPLICATIONS)
 
 

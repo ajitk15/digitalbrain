@@ -29,6 +29,7 @@ from platform_core.models import (
     KnowledgeEntry,
     OrganizationMember,
     SourceReview,
+    TaskBaseline,
     TriageHypothesis,
     TriageRun,
     TriageVerdict,
@@ -425,9 +426,18 @@ class TimeSavedTests(Base):
         rows = value.report(self.app, self.owner)
         self.assertEqual({row.task: row.minutes for row in rows},
                          {"question": 50, "triage": None, "analysis": -15})
-        self.assertEqual(value.total(rows), {"minutes": 35, "known": 2, "of": 3})
+        self.assertEqual(
+            value.total(rows),
+            {"minutes": 35, "known": 2, "of": 3, "missing": ["Investigating an incident"],
+             "out_of_date": 0},
+        )
+        # Beside what there was to accept, counted once the same way.
+        self.assertEqual({row.task: row.of for row in rows},
+                         {"question": 3, "triage": 2, "analysis": 1})
         page = self.client.get(self.url)
         self.assertContains(page, "over 2 of 3 kinds of work that were timed")
+        self.assertContains(page, "Not timed, so not in it: investigating an incident.")
+        self.assertContains(page, "<summary>2 of 3</summary>")
         self.assertContains(page, "Timed twelve questions")
         self.assertContains(page, "OPS-1 Fix")
         # What somebody asked stays theirs, even beside a count of it.
@@ -458,6 +468,39 @@ class TimeSavedTests(Base):
         })
         self.assertRedirects(response, self.url + "#time-saved", fetch_redirect_response=False)
         self.assertEqual(AuditEvent.objects.filter(action="value.baseline_set").count(), 1)
+
+    def test_an_old_timing_still_counts_and_says_it_is_old(self):
+        self.ask("How long are events kept?")
+        value.set_baseline(self.owner, self.app.pk, "question", 30, 5, 12, "Timed twelve questions")
+        TaskBaseline.objects.update(set_at=self.now - timedelta(days=value.BASELINE_DAYS))
+        row = next(r for r in value.report(self.app, self.owner) if r.task == "question")
+        self.assertFalse(row.out_of_date)
+        TaskBaseline.objects.update(set_at=self.now - timedelta(days=value.BASELINE_DAYS + 2))
+        rows = value.report(self.app, self.owner)
+        row = next(r for r in rows if r.task == "question")
+        self.assertTrue(row.out_of_date)
+        self.assertEqual((row.minutes, value.total(rows)["out_of_date"]), (25, 1))
+        page = self.client.get(self.url)
+        self.assertContains(page, "Out of date: time it again")
+        self.assertContains(page, "1 timing over 180 days old.")
+
+    def test_the_portfolio_sums_only_what_was_timed_and_can_be_opened(self):
+        second, third = self.second_application("Second"), self.second_application("Third")
+        self.ask("How long are events kept?")
+        value.set_baseline(self.owner, self.app.pk, "question", 30, 45, 4, "Timed four questions")
+        value.set_baseline(self.owner, second.pk, "question", 30, 5, 12, "Timed twelve questions")
+        found = value.portfolio(self.owner, [self.app, second, third])
+        # Work that takes longer now is taken off, and the untimed one is not a zero.
+        self.assertEqual((found["minutes"], found["applications"], found["of"]), (-15, 2, 3))
+        page = self.client.get(reverse("portfolio-health"))
+        self.assertContains(page, "<strong>-15 min</strong>")
+        self.assertContains(page, "from the 2 of 3 applications that timed the work")
+        ApplicationGrant.objects.filter(application=self.app, user=self.owner).delete()
+        page = self.client.get(reverse("portfolio-health"))
+        self.assertContains(page, "from the 1 of 2 applications that timed the work")
+        ApplicationGrant.objects.filter(application=second, user=self.owner).delete()
+        page = self.client.get(reverse("portfolio-health"))
+        self.assertContains(page, "nobody has timed the work in any of these")
 
     def test_hours_are_written_as_hours(self):
         from platform_core.templatetags.workspace import hours

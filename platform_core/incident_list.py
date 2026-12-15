@@ -11,6 +11,10 @@ link carries the filters, the search, the order and the page, its "Back to the
 list" returns to exactly that with the row in focus, and the last order chosen
 is kept for the session. Known keys only, encoded again here - never a URL a
 request supplied.
+
+**Rows may be one line each** (`?rows=compact`, kept for the session): for a
+queue of long titles. The title is cut by the stylesheet alone, so the link
+still says all of it to a screen reader and on hover, and Preview shows it whole.
 """
 
 from urllib.parse import urlencode
@@ -31,6 +35,8 @@ PAGE = 50
 STATE = ("show", "priority", "q", "sort", "dir", "page")
 #: The session's last chosen order, per application.
 ORDER = "incident_order"
+#: The session's last chosen row height, in every application.
+ROWS = "incident_rows"
 SHOWS = {"all", "untriaged", "unassessed"}
 
 
@@ -60,6 +66,14 @@ def order(request, app, columns):
     if sort not in columns or direction not in sorting.DIRECTIONS:
         return None, ""
     return sort, direction
+
+
+def compact(request):
+    """Whether rows are one line: what was just asked for, else this session's last."""
+    asked = request.GET.get("rows", "")
+    if asked in {"compact", "full"} and asked != request.session.get(ROWS, "full"):
+        request.session[ROWS] = asked
+    return request.session.get(ROWS) == "compact"
 
 
 def rows(app, user):
@@ -175,6 +189,7 @@ def listing(request, app):
             {k: v for k, v in here.items() if k not in {"sort", "dir"}} | {"sort": "newest"}
         ),
         "search": urlencode({"q": query}) if query else "",
+        "compact": compact(request),
         # What an incident's link carries, so it can come back to this page.
         "state": urlencode(here | ({"page": page.number} if page.number > 1 else {})),
         "incident_sources": (

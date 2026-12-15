@@ -8,6 +8,7 @@ a plain POST.
 """
 
 from datetime import date, timedelta
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -15,10 +16,10 @@ from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from . import knowledge_health, stewardship, value
-from .models import KnowledgeEntry
+from . import identity, knowledge_health, stewardship, value
+from .models import Application, ComponentIdentity, KnowledgeEntry
 from .workbench import access
 
 
@@ -55,6 +56,7 @@ def application_health(request, pk):
             "saved": saved,
             "saved_total": value.total(saved),
             "saved_days": value.DAYS,
+            "baseline_days": value.BASELINE_DAYS,
         },
     )
 
@@ -134,15 +136,61 @@ def source_impact(request, pk, entry_id):
 def component_impact(request):
     name = request.GET.get("q", "").strip()[:200]
     rows, more = stewardship.component_impact(request.user, name) if name else ([], 0)
+    groups, systems = identity.grouped(rows)
     return render(
         request,
         "component_impact.html",
-        {"name": name, "rows": rows, "more": more, "limit": stewardship.MAX_APPLICATIONS},
+        {
+            "name": name,
+            "rows": rows,
+            "groups": groups,
+            "systems": systems,
+            "kinds": ComponentIdentity.KINDS,
+            "more": more,
+            "limit": stewardship.MAX_APPLICATIONS,
+        },
     )
+
+
+@login_required
+@require_POST
+def component_identity(request, pk):
+    """Record which system a component's name means in one application."""
+    try:
+        saved = identity.record(
+            request.user,
+            pk,
+            request.POST.get("name", "")[:300],
+            request.POST.get("kind", ""),
+            request.POST.get("identifier", ""),
+        )
+        messages.success(
+            request,
+            "Recorded. Applications that recorded the same identifier are linked."
+            if saved
+            else "Removed.",
+        )
+    except ValidationError as failure:
+        messages.error(request, " ".join(failure.messages))
+    asked = urlencode({"q": request.POST.get("q", "")[:200]})
+    return redirect(f"{reverse('component-impact')}?{asked}")
 
 
 @login_required
 @require_GET
 def portfolio_health(request):
     found = knowledge_health.portfolio(request.user, limit=knowledge_health.MAX_APPLICATIONS)
-    return render(request, "portfolio_health.html", {"portfolio": found})
+    apps = list(
+        Application.objects.filter(pk__in=[row["application"] for row in found["rows"]]).order_by(
+            "name", "pk"
+        )
+    )
+    return render(
+        request,
+        "portfolio_health.html",
+        {
+            "portfolio": found,
+            "saved": value.portfolio(request.user, apps),
+            "saved_days": value.DAYS,
+        },
+    )

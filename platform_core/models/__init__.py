@@ -106,6 +106,7 @@ from .knowledge import (  # noqa: F401
 from .operations import (  # noqa: F401
     AutomationConnection,
     AutomationRun,
+    ComponentIdentity,
     IncidentProfile,
     OperationsGraph,
     OpsEdge,
