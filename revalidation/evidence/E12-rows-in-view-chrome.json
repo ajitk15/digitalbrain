@@ -1,0 +1,22 @@
+{
+ "monitor-1920x1080": {
+  "full": 9,
+  "compact": 18
+ },
+ "laptop-1366x768": {
+  "full": 3,
+  "compact": 9
+ },
+ "laptop-1280x720": {
+  "full": 2,
+  "compact": 7
+ },
+ "1366x768-at-125": {
+  "full": 1,
+  "compact": 3
+ },
+ "1536x864-at-150": {
+  "full": 0,
+  "compact": 2
+ }
+}

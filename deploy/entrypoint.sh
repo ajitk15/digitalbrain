@@ -265,6 +265,16 @@ else
             echo "bucket = \"$BUCKET\""
             echo "region = \"$REGION\""
         fi
+        # How soon a member removed in the source system stops seeing its
+        # records: hours a permission check stands (recheck), and the most it
+        # is believed when the source stops answering (expires). Shorter than
+        # the defaults, 24 and 72, or not at all; load_config refuses the rest.
+        if [ -n "${DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS:-}${DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS:-}" ]; then
+            echo ''
+            echo '[permissions]'
+            echo "recheck_hours = ${DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS:-24}"
+            echo "expires_hours = ${DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS:-72}"
+        fi
         if [ -n "$OTEL" ]; then
             # Ids and timings only (telemetry.ATTRIBUTES); a collector's
             # credential, if it needs one, is the mounted otel_authorization.

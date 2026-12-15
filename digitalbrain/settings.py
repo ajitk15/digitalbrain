@@ -5,6 +5,7 @@ from django.core.exceptions import ImproperlyConfigured
 
 from .configuration import (
     AI_GATEWAY_DEFAULTS,
+    PERMISSION_HOURS,
     ROOT,
     admin_identity,
     load_config,
@@ -160,6 +161,8 @@ OTEL = CONFIG.get("otel", {})
 #: How long audit events and usage receipts are kept (platform_core/retention.py).
 #: Empty keeps everything, which is the default.
 RETENTION = CONFIG.get("retention", {})
+#: How long a source-system permission check stands (platform_core/permissions.py).
+PERMISSION_CHECKS = {**PERMISSION_HOURS, **CONFIG.get("permissions", {})}
 #: Limits on paid model calls in flight (`platform_core/gateway.py`).
 AI_GATEWAY = {**AI_GATEWAY_DEFAULTS, **CONFIG.get("ai_gateway", {})}
 # How many files one import may take from a directory - a GitHub /tree/ link or

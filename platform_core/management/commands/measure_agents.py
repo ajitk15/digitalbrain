@@ -2,6 +2,7 @@
 
     manage.py measure_agents <application id> --as <username>
     manage.py measure_agents <application id> --as <username> --load-questions
+    manage.py measure_agents <application id> --as <username> --estimate [--repeat 3]
     manage.py measure_agents <application id> --as <username> --run
     manage.py measure_agents <application id> --as <username> --run --repeat 3
 
@@ -29,6 +30,8 @@ class Command(BaseCommand):
                             metavar="N",
                             help="Run each ready pack N times (1-5) and say whether most "
                                  "of the runs cleared the bar; N times the cost")
+        parser.add_argument("--estimate", action="store_true",
+                            help="The most --run could cost here, pack by pack (free)")
         parser.add_argument("--load-questions", action="store_true",
                             help="Add the demo's benchmark questions if there are none (free)")
 
@@ -45,6 +48,8 @@ class Command(BaseCommand):
             added = measure_agents.load_questions(app, user)
             self.stdout.write(f"Benchmark questions: {added} added." if added
                               else "Benchmark questions: already there, none added.")
+        if options["estimate"]:
+            return self.estimated(app, options["repeat"])
         ready = []
         for check, ok, said in measure_agents.readiness(app):
             self.stdout.write(f"{'ready  ' if ok else 'not yet'} {check.agent} "
@@ -89,6 +94,29 @@ class Command(BaseCommand):
                 ran.append(("llm_drift", "stopped"))
         self.stdout.write("\nRan: " + ", ".join(f"{pack} {state}" for pack, state in ran))
         self.stdout.write("Each verdict is above; recorded ones are on Settings → AI → Agents.")
+
+    def estimated(self, app, repeat):
+        total, unpriced = 0, []
+        for row in measure_agents.estimate(app, repeat):
+            cost = row["cost_at_most"]
+            self.stdout.write(
+                f"{'ready  ' if row['ready'] else 'not yet'} {row['agent']} ({row['pack']}): "
+                f"{row['cases']} case(s), at most {row['calls_at_most']} calls"
+                + (f", ${cost:.2f} on {row['model']}" if cost is not None else ", no model set up")
+            )
+            if row["ready"] and cost is not None:
+                total += cost
+                if not row["priced"]:
+                    unpriced.append(row["model"])
+        self.stdout.write(
+            f"At most ${total:.2f} for the packs that are ready"
+            + (f", {repeat} runs each" if repeat > 1 else "") + ". Nothing was spent."
+        )
+        if unpriced:
+            self.stdout.write(
+                "Not priced, so counted as $0: " + ", ".join(sorted(set(unpriced)))
+                + ". Enter their prices in AI settings before approving this figure."
+            )
 
     def run_pack(self, app, user, pack, seen):
         """One recorded run of `pack`: the state it was kept with, "" when it compared

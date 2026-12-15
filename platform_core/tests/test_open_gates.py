@@ -1,0 +1,718 @@
+"""The tools that answer gates waiting on people or an environment (review gates A9-H6).
+
+None of these can *pass* such a gate. What is held here is the other half: that
+each tool counts what it is shown correctly, and that a gap - nobody watching, a
+file missing, a question nobody reviewed - never reads as a pass.
+"""
+
+import importlib.util
+import json
+import re
+import tempfile
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+from io import StringIO
+from pathlib import Path
+from unittest.mock import patch
+
+from django.core.exceptions import ImproperlyConfigured, ValidationError
+from django.core.management import CommandError, call_command
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
+
+from digitalbrain.configuration import PERMISSION_HOURS, load_config
+from platform_core import (
+    delegated_access,
+    eval_dataset,
+    load_mixed,
+    measure_agents,
+    permission_rate,
+    permissions,
+)
+from platform_core.fetching import FetchError
+from platform_core.models import AIConfiguration, AIUsage, KnowledgeEntry
+
+from . import test_documents, test_permissions
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def tool(name):
+    spec = importlib.util.spec_from_file_location(name, ROOT / f"revalidation/tools/{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class PermissionHoursTests(SimpleTestCase):
+    """B9: a deployment may promise a shorter delay than three days, never a longer one."""
+
+    def config(self, table):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "config.toml"
+            path.write_text(
+                'mode = "development"\nhosts = ["localhost"]\n'
+                f'secret_directory = "{Path(folder).as_posix()}"\n{table}',
+                encoding="utf-8",
+            )
+            with patch.dict("os.environ", {"DIGITAL_BRAIN_CONFIG": str(path)}):
+                return load_config()
+
+    def test_only_shorter_windows_are_accepted(self):
+        for table, good in (
+            ("[permissions]\nrecheck_hours = 4\nexpires_hours = 12\n", True),
+            ("[permissions]\nexpires_hours = 72\n", True),
+            ("[permissions]\nexpires_hours = 73\n", False),
+            ("[permissions]\nrecheck_hours = 25\n", False),
+            ("[permissions]\nrecheck_hours = 0\n", False),
+            ("[permissions]\nrecheck_hours = true\n", False),
+            ("[permissions]\nexpires_hours = 12.5\n", False),
+            # One missed import must not close every record.
+            ("[permissions]\nrecheck_hours = 12\nexpires_hours = 12\n", False),
+            ("[permissions]\nexpires_hours = 24\n", False),  # recheck is still 24
+            ("[permissions]\nforever = 1\n", False),
+        ):
+            with self.subTest(table):
+                if good:
+                    self.config(table)
+                else:
+                    with self.assertRaises(ImproperlyConfigured):
+                        self.config(table)
+
+    def test_the_defaults_are_what_they_were(self):
+        self.assertEqual(PERMISSION_HOURS, {"recheck_hours": 24, "expires_hours": 72})
+        self.assertEqual((permissions.RECHECK_HOURS, permissions.EXPIRES_HOURS), (24, 72))
+
+
+class Board(TestCase):
+    """Two members and a Jira board; the viewer may not open KAN-1."""
+
+    setUp = test_permissions.EnforcementTests.setUp
+    import_board = test_permissions.EnforcementTests.import_board
+    publish = test_permissions.EnforcementTests.publish
+
+    def sign_in(self, user):
+        self.client.force_login(user, backend="django.contrib.auth.backends.ModelBackend")
+
+
+class ReaderSizesTests(Board):
+    """A10: how big a version is counts records; a reader is told of theirs."""
+
+    def page(self, user, view):
+        self.sign_in(user)
+        response = self.client.get(reverse("graph", args=[self.app.pk]), {"view": view})
+        self.assertEqual(response.status_code, 200)
+        return response.context
+
+    def test_a_reader_with_records_hidden_is_told_the_size_of_their_own_copy(self):
+        from platform_core.models import GraphRevision
+
+        self.publish()
+        whole = GraphRevision.objects.get(application=self.app).quality
+        owner, viewer = self.page(self.owner, "map"), self.page(self.viewer, "map")
+        self.assertEqual(owner["source_count"], whole["source_count"])
+        self.assertFalse(owner["sizes_hidden"])
+        self.assertEqual(viewer["source_count"], whole["source_count"] - 1)
+        mine = viewer["graph_quality"]
+        self.assertEqual(mine["processed_sources"], whole["processed_sources"] - 1)
+        self.assertLess(mine["nodes"], whole["nodes"])
+        self.assertEqual(mine["coverage_percent"], 100)
+        # What the version itself records is untouched.
+        self.assertEqual(GraphRevision.objects.get(application=self.app).quality, whole)
+
+    def test_exported_counts_are_the_readers_too(self):
+        self.publish()
+        sizes = {}
+        for user in (self.owner, self.viewer):
+            self.sign_in(user)
+            found = json.loads(
+                self.client.get(reverse("graph", args=[self.app.pk]), {"format": "json"}).content
+            )
+            self.assertEqual(found["quality"]["nodes"], len(found["graph"]["nodes"]))
+            sizes[user.username] = found["quality"]["source_count"]
+        self.assertEqual(sizes[self.viewer.username], sizes[self.owner.username] - 1)
+
+    def test_other_versions_sizes_are_not_shown_to_somebody_with_records_hidden(self):
+        self.publish()
+        self.assertTrue(self.page(self.viewer, "versions")["sizes_hidden"])
+        self.assertFalse(self.page(self.owner, "versions")["sizes_hidden"])
+
+    def test_how_far_a_version_moved_counts_only_what_a_reader_may_open(self):
+        from platform_core.graphs import (
+            hidden_sources,
+            published_revision,
+            revision_added,
+            revision_drift,
+        )
+
+        self.publish()
+        version, hidden = published_revision(self.app.pk), {str(self.secret.pk)}
+        self.assertEqual({str(pk) for pk in hidden_sources(self.app, self.viewer)}, hidden)
+        # The record only the owner may open is retired.
+        KnowledgeEntry.objects.filter(pk=self.secret.pk).update(active=False)
+        self.assertEqual(revision_drift(version, self.app.pk), (1, 2))
+        self.assertEqual(revision_drift(version, self.app.pk, hidden), (0, 1))
+        self.assertEqual(revision_added(version, self.app.pk, hidden), 0)
+
+
+class PermissionRateTests(Board):
+    """B10: what a real board's own questions cost, asked read-only and bounded."""
+
+    def measured(self, calls=200, answer=None):
+        self.jira.calls.clear()
+        with patch("platform_core.connector_kinds.api_json", side_effect=answer or self.jira):
+            return permission_rate.measure(self.connector, self.app, "token", calls)
+
+    def access(self):
+        fields = ("pk", "access_principals", "access_checked_at")
+        return list(KnowledgeEntry.objects.order_by("pk").values_list(*fields))
+
+    def test_it_asks_each_member_about_each_issue_and_writes_nothing(self):
+        before = self.access()
+        found = self.measured()
+        self.assertEqual((found["asked"], found["answered"], found["failed"]), (4, 4, 0))
+        self.assertEqual((found["board"]["records"], found["board"]["members"]), (2, 2))
+        self.assertTrue(found["board"]["keeps_up"])
+        self.assertFalse(found["scheduled"])
+        self.assertEqual(before, self.access())
+
+    def test_it_stops_at_the_number_asked_for(self):
+        self.assertEqual(self.measured(calls=3)["asked"], 3)
+        self.assertEqual(len(self.jira.calls), 3)
+
+    def test_it_stops_at_the_first_slow_down(self):
+        def slow(url, headers, *, label):
+            if len(self.jira.calls) == 2:
+                refused = ValidationError("Jira said to slow down.")
+                refused.http_status = 429
+                raise refused
+            return self.jira(url, headers, label=label)
+
+        found = self.measured(answer=slow)
+        self.assertEqual((found["slowed_down_at"], found["answered"]), (3, 2))
+        self.assertEqual(len(self.jira.calls), 2)
+
+    def test_what_a_board_of_any_size_needs(self):
+        small = permission_rate.project(400, 10, 100)
+        self.assertTrue(small["keeps_up"] and small["within_recheck"])
+        large = permission_rate.project(100000, 200, 200)
+        self.assertFalse(large["keeps_up"])
+        self.assertEqual(large["questions"], 20000000)
+
+    def test_only_an_owner_measures(self):
+        board, out = str(self.connector.pk), StringIO()
+        with self.assertRaisesMessage(CommandError, "Only an owner"):
+            call_command("permission_rate", board, "--as", self.viewer.username, stdout=out)
+        with (
+            patch("platform_core.connectors.credential", return_value="token"),
+            patch("platform_core.connector_kinds.api_json", side_effect=self.jira),
+        ):
+            call_command("permission_rate", board, "--as", self.owner.username, stdout=out)
+        self.assertEqual(json.loads(out.getvalue())["answered"], 4)
+        self.assertNotIn("KAN-", out.getvalue())
+
+
+class DelegatedAccessTests(SimpleTestCase):
+    """A9: every person's own token against every record, and no benefit of the doubt."""
+
+    scenario = {
+        "system": "servicenow",
+        "site": "https://acme.service-now.com",
+        "people": ["reader-a", "reader-b"],
+        "records": [
+            {"table": "kb_knowledge", "id": "a1", "may_open": ["reader-a"]},
+            {"table": "kb_knowledge", "id": "b2", "may_open": ["reader-a", "reader-b"]},
+        ],
+    }
+
+    def run_as(self, opens, scenario=None, tokens=None):
+        """`opens(token, record id)` is an HTTP status, or None for no answer."""
+        asked = []
+
+        def fetch(url, *, headers):
+            token, record = headers["Authorization"].split()[1], re.search(r"/(\w+)\?", url)[1]
+            asked.append(url)
+            status = opens(token, record)
+            if status != 200:
+                raise FetchError("refused", status=status)
+
+        with tempfile.TemporaryDirectory() as folder:
+            for name in ("reader-a", "reader-b"):
+                path = Path(folder) / f"delegated_{name}"
+                path.write_text((tokens or {}).get(name, f"token-{name}"), encoding="utf-8")
+                path.chmod(0o600)
+            with (
+                override_settings(SECRET_DIRECTORY=Path(folder)),
+                patch("platform_core.delegated_access.fetch", side_effect=fetch),
+            ):
+                return delegated_access.run(scenario or self.scenario), asked
+
+    def test_a_grant_that_behaves_passes(self):
+        def opens(token, record):
+            return 404 if (token, record) == ("token-reader-b", "a1") else 200
+
+        found, asked = self.run_as(opens)
+        self.assertTrue(found["passed"])
+        self.assertEqual(len(asked), 4)
+        self.assertTrue(asked[0].startswith("https://acme.service-now.com/api/now/table/"))
+        self.assertNotIn("token-reader", json.dumps(found))
+
+    def test_a_grant_that_opens_everything_fails(self):
+        found, _ = self.run_as(lambda token, record: 200)
+        self.assertEqual((found["passed"], found["opened_wrongly"]), (False, 1))
+
+    def test_an_expired_token_or_no_answer_is_not_a_refusal(self):
+        for status in (401, 500, None):
+            with self.subTest(status):
+
+                def opens(token, record, status=status):
+                    return status if (token, record) == ("token-reader-b", "a1") else 200
+
+                found, _ = self.run_as(opens)
+                self.assertEqual((found["passed"], found["unclear"]), (False, 1))
+
+    def test_a_scenario_that_could_not_fail_does_not_pass(self):
+        everyone = [{**row, "may_open": ["reader-a", "reader-b"]}
+                    for row in self.scenario["records"]]
+        found, _ = self.run_as(lambda token, record: 200, {**self.scenario, "records": everyone})
+        self.assertEqual((found["passed"], found["proves_something"]), (False, False))
+
+    def test_two_people_with_one_token_compare_nothing(self):
+        same = {"reader-a": "same", "reader-b": "same"}
+        with self.assertRaisesMessage(ValidationError, "same token"):
+            self.run_as(lambda token, record: 200, tokens=same)
+
+    def test_a_scenario_cannot_name_another_path_or_host(self):
+        for change in (
+            {"site": "http://acme.service-now.com"},
+            {"records": [{"table": "../admin", "id": "a1", "may_open": []}]},
+            {"records": [{"table": "kb", "id": "a/b", "may_open": []}]},
+            {"records": [{"table": "kb", "id": "a1", "may_open": ["somebody-else"]}]},
+            {"people": ["../../etc/passwd", "reader-b"]},
+            {"system": "confluence"},
+        ):
+            with self.subTest(change), self.assertRaises(ValidationError):
+                delegated_access.checked({**self.scenario, **change})
+
+
+class AvailabilityTests(SimpleTestCase):
+    """D6: time nobody watched is unknown, and unknown is never up."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.tool = tool("availability")
+
+    def log(self, hours, every=60, down=(), missing=()):
+        start, rows = datetime(2027, 1, 1, tzinfo=UTC), []
+        for number in range(hours * 3600 // every + 1):
+            minute = number * every / 60
+            if any(a <= minute < b for a, b in missing):
+                continue
+            rows.append({
+                "at": (start + timedelta(minutes=minute)).isoformat(),
+                "up": not any(a <= minute < b for a, b in down), "ms": 5, "every": every,
+            })
+        return rows
+
+    def test_a_day_up_throughout_meets_its_target(self):
+        found = self.tool.report(self.log(24), 1, 99.9)
+        self.assertTrue(found["met"])
+        self.assertEqual((found["up_with_unknown_as_down"], found["outages"]), (100, 0))
+
+    def test_an_outage_is_counted_once_and_by_its_length(self):
+        found = self.tool.report(self.log(24, down=[(60, 63), (600, 601)]), 1, 99.9)
+        self.assertFalse(found["met"])
+        self.assertEqual((found["down_minutes"], found["outages"]), (4, 2))
+        self.assertEqual(found["longest_outage_minutes"], 3)
+
+    def test_an_hour_nobody_watched_is_not_up(self):
+        found = self.tool.report(self.log(24, missing=[(60, 120)]), 1, 99.9)
+        self.assertEqual(found["up_of_time_watched"], 100)
+        self.assertLess(found["up_with_unknown_as_down"], 97)
+        self.assertFalse(found["met"])
+
+    def test_a_short_watch_meets_nothing(self):
+        found = self.tool.report(self.log(24), 30, 99.9)
+        self.assertFalse(found["met"])
+        self.assertIn("less than 30 days", found["why"])
+        self.assertFalse(self.tool.report([], 30, 99.9)["met"])
+
+    def test_agreed_maintenance_leaves_the_window(self):
+        rows = self.log(24, down=[(60, 120)])
+        window = [["2027-01-01T01:00:00+00:00", "2027-01-01T02:00:00+00:00"]]
+        self.assertFalse(self.tool.report(rows, 1, 99.9)["met"])
+        self.assertTrue(self.tool.report(rows, 1, 99.9, window)["met"])
+
+    def test_a_cut_line_in_the_log_is_not_an_answer(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "up.jsonl"
+            path.write_text(json.dumps(self.log(1)[0]) + '\n{"at": "2027-01', encoding="utf-8")
+            self.assertEqual(len(self.tool.read(path)), 1)
+
+    def test_only_this_services_own_answer_is_up(self):
+        class Opener:
+            """An opener and its own answer: `with opener.open(...) as answer`."""
+
+            status = 200
+
+            def __init__(self, body):
+                self.body = body
+
+            def open(self, url, timeout):
+                if isinstance(self.body, Exception):
+                    raise self.body
+                return self
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def read(self, most):
+                return self.body
+
+        for body, up in (
+            (b'{"status": "ready"}', True),
+            (b'{"status": "unavailable"}', False),
+            (b"<html>Sign in</html>", False),
+            (b"[]", False),
+            (TimeoutError(), False),
+        ):
+            with self.subTest(body):
+                self.assertEqual(self.tool.probe("https://x.example", Opener(body))["up"], up)
+
+
+class UsabilityTests(SimpleTestCase):
+    """E11: enough people, alone, in time - and nobody's average hides who gave up."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.tool = tool("usability")
+
+    def sessions(self, people=12, **changes):
+        rows = []
+        for number in range(people):
+            for task in self.tool.TASKS:
+                rows.append({
+                    "participant": f"P{number:02}",
+                    "role": ("owner", "viewer", "operator")[number % 3],
+                    "task": task, "completed": "y", "helped": "n", "seconds": "120", **changes,
+                })
+            best = {q: "5" if n % 2 else "1" for n, q in enumerate(self.tool.QUESTIONS, 1)}
+            rows[-1].update(best)
+        return rows
+
+    def test_good_sessions_meet_it(self):
+        found = self.tool.score(self.sessions())
+        self.assertTrue(found["met"], found["checks"])
+        self.assertEqual(found["usability_scale"]["average"], 100)
+
+    def test_too_few_people_never_do(self):
+        found = self.tool.score(self.sessions(people=4))
+        self.assertEqual((found["met"], found["checks"]["enough_people"]), (False, False))
+        self.assertFalse(self.tool.score([])["met"])
+
+    def test_giving_up_quickly_is_not_fast(self):
+        rows = self.sessions()
+        for row in rows:
+            if row["task"] == "first_answer" and row["participant"] < "P08":
+                row.update(completed="n", seconds="20")
+        found = self.tool.score(rows)
+        self.assertIsNone(found["tasks"]["first_answer"]["median_seconds"])
+        self.assertFalse(found["checks"]["first_answer_time"] or found["checks"]["unassisted"])
+
+    def test_help_is_not_unassisted(self):
+        self.assertEqual(self.tool.score(self.sessions(helped="y"))["unassisted_percent"], 0)
+
+    def test_the_scale_is_scored_as_published(self):
+        self.assertEqual(self.tool.sus([3] * 10), 50)
+        self.assertEqual(self.tool.sus([4, 2] * 5), 75)
+
+    def test_a_bad_row_is_named_and_fails_the_file(self):
+        rows = self.sessions()
+        rows[0]["seconds"] = "fast"
+        rows.append(dict(rows[1]))
+        found = self.tool.score(rows)
+        self.assertEqual((found["met"], len(found["wrong"])), (False, 2))
+
+    def test_a_rate_carries_its_interval(self):
+        low, high = self.tool.interval(9, 10)
+        self.assertLess(low, 60)
+        self.assertGreater(high, 97)
+
+
+class GatesTests(SimpleTestCase):
+    """H5, H6: what is missing is never met."""
+
+    gate = [{
+        "id": "X1", "title": "T", "approval": "Data owner",
+        "evidence": [{"file": "x.json", "tool": "a tool", "checks": [
+            ["ok", "is", True], ["a.minutes", "<=", 60], ["phase:peak.met", "is", True],
+        ]}],
+    }]
+    person = {"by": "Sam", "role": "Data owner", "on": "2027-01-10", "decision": "approved"}
+    good = {"ok": True, "a": {"minutes": 12}, "phases": [{"phase": "peak", "met": True}]}
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.tool = tool("gates")
+
+    def state(self, evidence, approval):
+        with tempfile.TemporaryDirectory() as folder:
+            if evidence is not None:
+                (Path(folder) / "x.json").write_text(json.dumps(evidence), encoding="utf-8")
+            if approval is not None:
+                (Path(folder) / "approvals.json").write_text(
+                    json.dumps({"X1": approval}), encoding="utf-8")
+            found = self.tool.judge(self.gate, folder, date(2027, 2, 1))
+        return found["gates"][0]["state"], found["go"]
+
+    def test_everything_there_and_good_is_met(self):
+        self.assertEqual(self.state(self.good, self.person), ("met", True))
+
+    def test_anything_missing_is_no_evidence(self):
+        for evidence, approval in (
+            (None, self.person),
+            (self.good, None),
+            (self.good, {**self.person, "by": " "}),
+            (self.good, {**self.person, "on": "2027-03-01"}),
+            (self.good, {**self.person, "on": "soon"}),
+            ({**self.good, "a": {}}, self.person),
+            ({**self.good, "a": {"minutes": None}}, self.person),
+            ({**self.good, "phases": []}, self.person),
+        ):
+            with self.subTest(evidence=evidence, approval=approval):
+                self.assertEqual(self.state(evidence, approval), ("no evidence", False))
+
+    def test_a_bad_figure_or_a_refusal_is_not_met(self):
+        for evidence, approval in (
+            ({**self.good, "ok": False}, self.person),
+            ({**self.good, "ok": 1}, self.person),  # not the same as true
+            ({**self.good, "a": {"minutes": 61}}, self.person),
+            (self.good, {"decision": "declined", "by": "Sam"}),
+        ):
+            with self.subTest(evidence=evidence, approval=approval):
+                self.assertEqual(self.state(evidence, approval), ("not met", False))
+
+    def test_every_open_gate_is_listed_and_nothing_committed_meets_one(self):
+        gates = json.loads(self.tool.GATES.read_text(encoding="utf-8"))["gates"]
+        self.assertEqual(
+            [gate["id"] for gate in gates],
+            ["A9", "A10", "B9", "B10", "D4", "D5", "D6", "E11", "F3", "F6", "G2", "G3", "H5",
+             "H6"],
+        )
+        found = self.tool.judge(gates, ROOT / "revalidation/evidence")
+        self.assertEqual((found["met"], found["go"]), (0, False))
+
+
+class ReviewSheetTests(SimpleTestCase):
+    """F3: two people agree on a question before it counts, and neither wrote it."""
+
+    def data(self):
+        return {"version": 1, "items": [
+            {"id": f"q{n}", "question": f"Question {n}?", "expected": ["Retention"],
+             "domain": "ops", "split": "dev", "author": "ana",
+             "review": {"state": "draft", "reviewer": "", "reviewed_at": ""}}
+            for n in range(1, 4)
+        ]}
+
+    def decide(self, data, reviewer, **rows):
+        rows = [{"id": key, **value} for key, value in rows.items()]
+        return eval_dataset.apply_reviews(data, rows, reviewer, "2027-01-10")
+
+    def test_accepting_somebody_elses_question_reviews_it(self):
+        data = self.data()
+        self.assertEqual(self.decide(data, "ben", q1={"decision": "Accept"}), (1, []))
+        self.assertEqual(data["items"][0]["review"]["reviewer"], "ben")
+        self.assertTrue(eval_dataset.check(data).ok)
+        self.assertEqual(eval_dataset.progress(data)["reviewed"], 1)
+
+    def test_nobody_reviews_their_own(self):
+        data = self.data()
+        done, refused = self.decide(data, "ana", q1={"decision": "accept"})
+        self.assertEqual((done, len(refused)), (0, 1))
+        self.assertEqual(eval_dataset.sheet(data, "ana"), [])
+
+    def test_a_change_waits_for_another_person(self):
+        data = self.data()
+        self.decide(data, "ben", q1={"decision": "change", "new_expected": "Audit | Receipts"})
+        item = data["items"][0]
+        self.assertEqual((item["expected"], item["author"]), (["Audit", "Receipts"], "ben"))
+        self.assertEqual(item["review"]["state"], "draft")
+        self.assertEqual(item["superseded"][-1]["was"], ["Retention"])
+        self.assertEqual(self.decide(data, "ben", q1={"decision": "accept"})[0], 0)
+        self.assertEqual(self.decide(data, "cal", q1={"decision": "accept"})[0], 1)
+        self.assertEqual(item["review"]["state"], "reviewed")
+
+    def test_a_disagreement_is_a_draft_again(self):
+        data = self.data()
+        self.decide(data, "ben", q1={"decision": "accept"}, q2={"decision": "accept"})
+        rows = eval_dataset.sheet(data, "cal")
+        self.assertEqual([row["id"] for row in rows], ["q3"])  # settled ones are not asked again
+        self.decide(data, "cal", q1={"decision": "reject"}, q2={"decision": "accept"})
+        self.assertEqual(data["items"][0]["review"]["state"], "draft")
+        found = eval_dataset.progress(data)
+        self.assertEqual((found["reviewed"], found["disputed"]), (1, 1))
+        self.assertEqual((found["judged_twice"], found["agreed"]), (2, 1))
+
+    def test_what_cannot_be_read_is_refused_by_name(self):
+        done, refused = self.decide(
+            self.data(), "ben",
+            q9={"decision": "accept"}, q1={"decision": "maybe"}, q2={"decision": "change"},
+            q3={"decision": "accept", "question": "Another?"},
+        )
+        self.assertEqual((done, len(refused)), (0, 4))
+
+    def test_a_question_cannot_be_a_formula(self):
+        data = self.data()
+        data["items"][0]["question"] = "=HYPERLINK(1)"
+        self.assertEqual(eval_dataset.sheet(data, "ben")[0]["question"], "'=HYPERLINK(1)")
+
+    def test_a_round_trip_through_a_spreadsheet(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            (folder / "set.json").write_text(json.dumps(self.data()), encoding="utf-8")
+            sheet, new = folder / "review.csv", folder / "new.json"
+
+            def command(*args):
+                out = StringIO()
+                call_command("eval_dataset", str(folder / "set.json"), *args, stdout=out)
+                return out.getvalue()
+
+            self.assertIn("3 question(s)", command("--sheet", str(sheet), "--reviewer", "ben"))
+            text = sheet.read_text(encoding="utf-8-sig")
+            self.assertNotIn("dev", text)  # A reviewer is not told which half it is in.
+            sheet.write_text(text.replace("ops,ana,,", "ops,ana,accept,"), encoding="utf-8")
+            back = ("--reviews", str(sheet), "--reviewer", "ben", "--out", str(new))
+            self.assertIn("3 decision(s)", command(*back))
+            kept = json.loads(new.read_text(encoding="utf-8"))
+            self.assertEqual(eval_dataset.progress(kept)["left"], 497)
+            with self.assertRaisesMessage(CommandError, "exists"):
+                command(*back)
+
+
+class MixedLoadTests(SimpleTestCase):
+    """G2, G3: the arithmetic over a run; the run itself is `manage.py load_mixed`."""
+
+    def found(self, slow=0, failed=0, not_sent=0):
+        results = [
+            [kind, 1, 200, 100.0 + (slow if kind == "home" else 0)]
+            for kind in load_mixed.PEOPLE
+            for _ in range(20)
+        ] + [["home", 1, 503, None]] * failed
+        return {
+            "offered": len(results) + not_sent, "not_sent": not_sent, "unfinished": 0,
+            "sent_late_ms": 1, "results": results,
+        }
+
+    def judged(self, found, wait=5, broken=0, noisy=False):
+        work = {
+            "done": dict.fromkeys(load_mixed.WORK, 3),
+            "failed": {**dict.fromkeys(load_mixed.WORK, 0), "import": broken},
+        }
+        limits = {
+            **dict.fromkeys(load_mixed.PEOPLE, 1000),
+            "failures_percent": 0.5, "graph_wait_seconds": 60,
+        }
+        return load_mixed.judged(found, work, wait, limits, noisy)
+
+    def test_each_objective_can_be_missed(self):
+        self.assertTrue(self.judged(self.found())["met"])
+        for check, found, more in (
+            ("pages_and_answers", self.found(slow=2000), {}),
+            ("failures", self.found(failed=2), {}),
+            ("failures", self.found(not_sent=2), {}),
+            ("graph_keeps_up", self.found(), {"wait": 61}),
+            ("work_done", self.found(), {"broken": 1}),
+        ):
+            with self.subTest(check):
+                result = self.judged(found, **more)
+                self.assertFalse(result["met"] or result["checks"][check])
+
+    def test_beside_a_noisy_application_the_others_are_judged(self):
+        found = self.found()
+        found["results"] += [["home", 0, 200, 9000.0]] * 50
+        self.assertTrue(self.judged(found, noisy=True)["met"])
+        self.assertFalse(self.judged(found)["met"])
+
+    def test_a_kind_nobody_was_answered_for_is_missed(self):
+        found = self.found()
+        found["results"] = [row for row in found["results"] if row[0] != "chat"]
+        self.assertFalse(self.judged(found)["kinds"]["chat"]["met"])
+
+    def test_the_timetable_offers_the_rates_it_was_given(self):
+        rates, offered = dict.fromkeys((*load_mixed.PEOPLE, *load_mixed.WORK), 30), {}
+        for kind, _tenant, every, _offset in load_mixed.timetable(rates, 5, 2):
+            offered[kind] = offered.get(kind, 0) + 60 / every
+        self.assertEqual(
+            {kind: round(rate) for kind, rate in offered.items()},
+            dict.fromkeys(load_mixed.PEOPLE, 60),
+        )
+        noisy = {
+            tenant: every
+            for kind, tenant, every, _ in load_mixed.timetable(rates, 5, 1, noisy=True)
+            if kind == "home"
+        }
+        self.assertAlmostEqual(noisy[1] / noisy[0], load_mixed.NOISY)
+
+    def test_the_committed_profile_is_usable_and_says_it_is_assumed(self):
+        profile = load_mixed.load_profile()
+        self.assertEqual(profile["agreed_by"], "")
+        self.assertEqual(
+            {phase["name"] for phase in profile["phases"]},
+            {"peak", "twice-peak", "burst", "noisy-neighbour"},
+        )
+
+    def test_a_profile_that_leaves_something_out_is_refused(self):
+        good = json.loads(load_mixed.PROFILE.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "p.json"
+            for change in (
+                {"per_minute": {"home": 1}}, {"objectives": {}}, {"phases": []},
+                {"applications": 1}, {"phases": [{"name": "x", "seconds": 0}]},
+            ):
+                path.write_text(json.dumps({**good, **change}), encoding="utf-8")
+                with self.subTest(change), self.assertRaises(ValueError):
+                    load_mixed.load_profile(path)
+
+
+class LiveEvaluationEstimateTests(TestCase):
+    """F6: what to approve before a paid run, worked out without one."""
+
+    def setUp(self):
+        test_documents.DocumentTests.setUp(self)
+
+    def configure(self, *purposes, model="claude-sonnet-5", rates=(3, 15)):
+        for purpose in purposes:
+            AIConfiguration.objects.create(
+                application=self.app, purpose=purpose, provider="claude", model=model,
+                input_rate=Decimal(rates[0]), output_rate=Decimal(rates[1]),
+                configured_by=self.owner,
+            )
+        measure_agents.load_questions(self.app, self.owner)
+
+    def said(self):
+        out = StringIO()
+        call_command("measure_agents", str(self.app.pk), "--as", self.owner.username,
+                     "--estimate", stdout=out)
+        return out.getvalue()
+
+    def test_every_pack_is_priced_and_nothing_is_spent(self):
+        self.configure("chat", "plan_drafting", "code_review", "document_review", "code_docs",
+                       "serviceops_triage")
+        rows = {row["pack"]: row for row in measure_agents.estimate(self.app)}
+        self.assertEqual(rows["chat_pack"]["cases"], 16)
+        self.assertEqual(rows["review_pack"]["cases"], 10)
+        self.assertTrue(all(row["cost_at_most"] > 0 for row in rows.values()))
+        thrice = {row["pack"]: row["cost_at_most"] for row in measure_agents.estimate(self.app, 3)}
+        self.assertEqual(thrice["chat_pack"], 3 * rows["chat_pack"]["cost_at_most"])
+        self.assertIn("Nothing was spent", self.said())
+        self.assertFalse(AIUsage.objects.exists())
+
+    def test_a_model_with_no_price_is_said(self):
+        self.configure("chat", model="unpriced-model", rates=(0, 0))
+        self.assertIn("Not priced, so counted as $0: unpriced-model", self.said())

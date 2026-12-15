@@ -571,6 +571,25 @@ def for_viewer(data, hidden):
     return shown
 
 
+def quality_for(quality, data, hidden, source_count):
+    """A version's counts as this person's copy of it holds them.
+
+    How many sources a version read counts records they may not open, so a
+    reader with some hidden is told the size of what they can see instead.
+    """
+    if not hidden or not quality:
+        return quality
+    read = len(data.get("sources", []))
+    return {
+        **quality,
+        "processed_sources": read,
+        "source_count": max(source_count, read),
+        "coverage_percent": round(100 * read / max(source_count, read, 1), 1),
+        "nodes": len(data.get("nodes", [])),
+        "edges": len(data.get("edges", [])),
+    }
+
+
 def graph_map(app_id, data):
     """The Map view: one node per source, joined through what they share.
 
@@ -1628,17 +1647,20 @@ def continue_extraction(app_id):
     return True
 
 
-def revision_added(revision, app_id):
-    """Sources added since this revision was saved: `revision_drift`'s blind spot."""
+def revision_added(revision, app_id, hidden=frozenset()):
+    """Sources added since this revision was saved: `revision_drift`'s blind spot.
+
+    `hidden` - what this reader may not open - is counted by neither."""
     from .graph_store import recorded_sources
 
     recorded = {source["id"] for source in recorded_sources(revision)}
+    known = recorded | set(hidden)
     return sum(
-        1 for pk in sources_for(app_id).values_list("id", flat=True) if str(pk) not in recorded
+        1 for pk in sources_for(app_id).values_list("id", flat=True) if str(pk) not in known
     )
 
 
-def revision_drift(revision, app_id):
+def revision_drift(revision, app_id, hidden=frozenset()):
     """How far a revision has moved from its sources: (changed, recorded).
 
     Counts the sources this revision recorded whose digest has since changed
@@ -1653,7 +1675,7 @@ def revision_drift(revision, app_id):
     from .graph_store import recorded_sources
 
     current = {str(pk): digest for pk, digest in sources_for(app_id).values_list("id", "digest")}
-    recorded = recorded_sources(revision)
+    recorded = [source for source in recorded_sources(revision) if source["id"] not in hidden]
     # A record with no digest cannot be shown to still read, so it counts as
     # drifted rather than raising - older revisions may predate the field.
     changed = sum(1 for source in recorded if current.get(source["id"]) != source.get("digest"))
@@ -2006,7 +2028,10 @@ def graph_view(request, pk):
     if selected is None and current:
         selected = GraphRevision.objects.filter(pk=graph.version, application=app).first()
     # Everything drawn or exported below is this person's copy (`for_viewer`).
-    data = for_viewer(graph.data, hidden_sources(app, request.user)) if graph and current else None
+    hidden = hidden_sources(app, request.user)
+    data = for_viewer(graph.data, hidden) if graph and current else None
+    readable = sources_for(pk).exclude(pk__in=hidden) if hidden else sources_for(pk)
+    quality = quality_for(graph.quality, data, hidden, readable.count()) if data else None
     if request.GET.get("format") == "json":
         if not current:
             return JsonResponse({"status": status}, status=409)
@@ -2018,7 +2043,7 @@ def graph_view(request, pk):
                     "version_number": selected.number if selected else None,
                     "fingerprint": graph.fingerprint,
                     "graph": data,
-                    "quality": graph.quality,
+                    "quality": quality,
                 }
             ),
             content_type="application/json",
@@ -2029,8 +2054,10 @@ def graph_view(request, pk):
     latest_revision = GraphRevision.objects.filter(application=app).first()
     # Drift on the revision that is actually answering. Display only - the
     # answer still comes from the snapshot, which is the point of publishing.
-    published_changed, published_total = revision_drift(published, pk) if published else (0, 0)
-    published_added = revision_added(published, pk) if published else 0
+    published_changed, published_total = (
+        revision_drift(published, pk, hidden) if published else (0, 0)
+    )
+    published_added = revision_added(published, pk, hidden) if published else 0
     # The Sources rail reuses the documents screen's own gating rather than
     # reimplementing it, so one set of rules governs both places.
     from .documents import LinkForm, intake_enabled
@@ -2063,7 +2090,7 @@ def graph_view(request, pk):
     if graph and current:
         from .graph_quality import health_report, node_themes
 
-        health = health_report(data, graph.quality)
+        health = health_report(data, quality)
         if tab == "graph":
             # The canvas colours by the same Graphify themes the Quality table
             # lists. A clustering failure falls back to colouring by kind; it is
@@ -2104,8 +2131,8 @@ def graph_view(request, pk):
         from .graph_quality import ai_reading, at_a_glance, notes, quality_overview, source_map
 
         scored = latest_runs(app, [selected]).get(selected.pk) if selected else None
-        glance = at_a_glance(health, graph.quality, sources_for(pk).count(), scored)
-        quality_summary = quality_overview(health, glance, graph.quality)
+        glance = at_a_glance(health, quality, readable.count(), scored)
+        quality_summary = quality_overview(health, glance, quality)
         quality_notes = notes(graph.quality.get("warnings"))
         reading = ai_reading(graph.quality)
         sources_drawn = source_map(health["documents"])
@@ -2137,7 +2164,10 @@ def graph_view(request, pk):
             "capability_coverage": capability_coverage,
             "active_version": active_graph.version if active_graph else None,
             "versions": versions,
-            "source_count": sources_for(pk).count(),
+            "source_count": readable.count(),
+            "graph_quality": quality,
+            # Another version's size counts records this person may not open.
+            "sizes_hidden": bool(hidden),
             "published": published,
             "latest_revision": latest_revision,
             "published_changed": published_changed,

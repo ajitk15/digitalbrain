@@ -25,6 +25,12 @@ AI_GATEWAY_DEFAULTS = {
 }
 
 
+#: The longest a source-system permission check stands before it is asked again,
+#: and before the record is closed to everyone (platform_core/permissions.py).
+#: Also the defaults. What the data owner agrees is written in `[permissions]`
+#: and can only be shorter.
+PERMISSION_HOURS = {"recheck_hours": 24, "expires_hours": 72}
+
 #: The least a retention window may be, in days (platform_core/retention.py):
 #: six years of audit trail, leap days included, for HIPAA's documentation rule
 #: (164.316(b)(2)), and 400 days of usage receipts - the budget's month, a
@@ -86,6 +92,7 @@ def load_config():
         "originals",
         "otel",
         "retention",
+        "permissions",
         "entra_tenant",
         "entra_client_id",
         "entra_create_users",
@@ -339,6 +346,24 @@ def load_config():
                 f"retention.{name} must be 0 (keep everything) or at least "
                 f"{RETENTION_FLOORS[name]} days."
             )
+    checked = config.get("permissions", {})
+    if not isinstance(checked, dict) or set(checked) - set(PERMISSION_HOURS):
+        raise ImproperlyConfigured(
+            "permissions takes " + " and ".join(sorted(PERMISSION_HOURS)) + " only."
+        )
+    for name, hours in checked.items():
+        if type(hours) is not int or not 1 <= hours <= PERMISSION_HOURS[name]:
+            raise ImproperlyConfigured(
+                f"permissions.{name} must be a whole number of hours from 1 to "
+                f"{PERMISSION_HOURS[name]}: a deployment may ask for a shorter delay than "
+                "the default, never a longer one."
+            )
+    hours = {**PERMISSION_HOURS, **checked}
+    if hours["expires_hours"] < 2 * hours["recheck_hours"]:
+        raise ImproperlyConfigured(
+            "permissions.expires_hours must be at least twice recheck_hours, or one missed "
+            "import would close every checked record to everyone."
+        )
     redis = config.get("redis", {})
     if not isinstance(redis, dict) or set(redis) - {
         "host", "port", "db", "tls", "ca_certificate", "username"

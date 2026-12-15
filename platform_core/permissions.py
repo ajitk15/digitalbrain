@@ -81,6 +81,7 @@ import uuid
 from datetime import timedelta
 from urllib.parse import urlencode
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Count, Min, Q
@@ -97,11 +98,13 @@ MAX_CHECKS = 2000
 #: How long a check stands before it is asked again. Someone removed from a
 #: Jira project stops seeing its issues in answers within a day while imports
 #: succeed, and within `EXPIRES_HOURS` whatever happens to them.
-RECHECK_HOURS = 24
+#: 24 unless the deployment's `[permissions]` asks for sooner (tracker B9).
+RECHECK_HOURS = settings.PERMISSION_CHECKS["recheck_hours"]
 #: How long a check is believed when no sync has checked it again: three missed
-#: days. Past it the record is closed to everyone, owners included - the
-#: platform no longer knows who may open it.
-EXPIRES_HOURS = 3 * RECHECK_HOURS
+#: days (72), or what `[permissions]` says, never longer. Past it the record is
+#: closed to everyone, owners included - the platform no longer knows who may
+#: open it. This is the maximum revocation delay.
+EXPIRES_HOURS = settings.PERMISSION_CHECKS["expires_hours"]
 
 
 # ── Sharing modes ─────────────────────────────────────────────────────────────

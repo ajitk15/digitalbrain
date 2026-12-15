@@ -122,7 +122,7 @@ def validate():
         and found["retention_answer_found"] and found["graph_answers_from_published"]
         and found["viewer_tickets_page_status"] == 200 and not found["viewer_tickets_page_leaks"]
         and found["original_present"] and found["queued_jobs"] == 1
-        and found["viewer_visible_count"] == len(SOURCES)
+        and found["viewer_visible_count"] == len(SOURCES) + int(os.environ.get("DRILL_ADDED", 0))
     )
     print(json.dumps({"validate_ok": ok, **found}))
     sys.exit(0 if ok else 1)
@@ -172,6 +172,63 @@ def interrupted_job():
     sys.exit(0 if ok else 1)
 
 
+def write(title):
+    """One more source, as a person would add it: the database must accept it."""
+    app = Application.objects.get(name="Drill App")
+    owner = get_user_model().objects.get(username="drill-owner")
+    entry = add_knowledge(owner, app.pk, title, f"{title}: written by the drill.")
+    print(json.dumps({"wrote": KnowledgeEntry.objects.filter(pk=entry.pk).count()}))
+
+
+def holds(*titles):
+    """Which of these sources this database has."""
+    print(json.dumps({t: KnowledgeEntry.objects.filter(title=t).exists() for t in titles}))
+
+
+def old_release():
+    """This step runs the *previous* release's code on the schema this one made.
+
+    It must be that code: an applied migration it does not have is the proof.
+    Then it does a day's work - add, find, build and publish, open the screens -
+    and leaves rows the new release reads afterwards.
+    """
+    from django.db import connection
+    from django.db.migrations.loader import MigrationLoader
+
+    loader = MigrationLoader(connection)
+    newer = sorted(
+        name for app, name in loader.applied_migrations
+        if app == "platform_core" and (app, name) not in loader.disk_migrations
+    )
+    app = Application.objects.get(name="Drill App")
+    owner = get_user_model().objects.get(username="drill-owner")
+    add_knowledge(owner, app.pk, "Written by the previous release", "Tokens rotate yearly here.")
+    hits = [e.title for _, e, _ in retrieve(app, "tokens rotate yearly", owner)]
+    entries = list(sources_for(app.pk))
+    data, quality = build_graph(entries, len(entries))
+    number = GraphRevision.objects.filter(application=app).count() + 1
+    graph_store.record(GraphRevision.objects.create(
+        application=app, number=number, fingerprint=f"old-{number}", data=data, quality=quality,
+        published_at=timezone.now(),
+    ))
+    client = Client()
+    client.force_login(owner, backend="django.contrib.auth.backends.ModelBackend")
+    pages = {
+        name: client.get(reverse(name, args=[app.pk])).status_code
+        for name in ("application", "documents", "tickets", "chat", "graph", "application-features")
+    }
+    ok = (bool(newer) and "Written by the previous release" in hits
+          and set(pages.values()) == {200})
+    print(json.dumps({"old_release_ok": ok, "migrations_it_does_not_have": newer,
+                      "found_what_it_wrote": "Written by the previous release" in hits,
+                      "pages": pages}))
+    sys.exit(0 if ok else 1)
+
+
+STEPS = {"seed": seed, "validate": validate, "interrupted_job": interrupted_job,
+         "write": write, "holds": holds, "old_release": old_release}
+
 if __name__ == "__main__":
-    {"seed": seed, "validate": validate, "interrupted_job": interrupted_job}[sys.argv[1]]()
+    STEPS[sys.argv[1]](*sys.argv[2:])
+    sys.stdout.flush()
     os._exit(0)

@@ -94,7 +94,7 @@ def chat(request, pk):
         application=app, purpose="graph_retrieval", enabled=True
     ).exists()
     graph_versions = graph_version_choices(app.pk) if graph_ai_enabled else []
-    from .graphs import published_revision, revision_added, revision_drift
+    from .graphs import hidden_sources, published_revision, revision_added, revision_drift
 
     published = published_revision(app.pk)
     published_graph = published.number if published else None
@@ -117,8 +117,12 @@ def chat(request, pk):
     answering_graph = answering.number if answering else None
     # How far that revision has moved from its sources. Shown, never
     # enforced: reproducibility is why answers come from a snapshot.
-    published_changed, published_total = revision_drift(answering, app.pk) if answering else (0, 0)
-    published_added = revision_added(answering, app.pk) if answering else 0
+    # Counted over what this person may open, like every other count they are shown.
+    hidden = hidden_sources(app, request.user) if answering else frozenset()
+    published_changed, published_total = (
+        revision_drift(answering, app.pk, hidden) if answering else (0, 0)
+    )
+    published_added = revision_added(answering, app.pk, hidden) if answering else 0
     # Mode is a property of the conversation. A new conversation may be started in a
     # chosen mode; sending a message can never change it, so a paid mode is never
     # entered by accident.

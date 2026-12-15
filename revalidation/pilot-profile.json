@@ -1,0 +1,23 @@
+{
+ "name": "pilot-assumed",
+ "agreed_by": "",
+ "agreed_on": "",
+ "note": "An engineering assumption for 50 people in 5 applications at their busiest minute: each person does about four things a minute between them all. Replace the rates with the pilot's own peak and the limits with the agreed ones, then name who agreed them.",
+ "applications": 5,
+ "size": {"members": 8, "sources": 40, "incidents": 60, "issues": 40},
+ "answer_seconds": 6,
+ "per_minute": {
+  "home": 60, "search": 40, "incidents": 50, "incident": 40, "chat": 12,
+  "import": 10, "permission_refresh": 2, "ai_call": 20
+ },
+ "objectives": {
+  "home": 1000, "search": 2000, "incidents": 1000, "incident": 1500, "chat": 3000,
+  "failures_percent": 0.5, "graph_wait_seconds": 60
+ },
+ "phases": [
+  {"name": "peak", "times": 1, "seconds": 180},
+  {"name": "twice-peak", "times": 2, "seconds": 180},
+  {"name": "burst", "times": 4, "seconds": 30},
+  {"name": "noisy-neighbour", "times": 1, "seconds": 90, "noisy": true}
+ ]
+}

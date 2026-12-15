@@ -229,6 +229,78 @@ def readiness(app):
     return found
 
 
+def _counted(app, pack):
+    """How many cases a pack asks here."""
+    from . import (
+        analysis_pack,
+        chat_pack,
+        document_review_pack,
+        factory_pack,
+        replay_pack,
+        review_pack,
+        triage_pack,
+    )
+
+    if pack == "factory_pack":
+        return len(factory_pack.load_pack()["tickets"])
+    if pack == "review_pack":
+        return len(review_pack.load_pack()["changes"])
+    if pack == "document_review_pack":
+        return len(document_review_pack.load_pack()["items"])
+    if pack == "analysis_pack":
+        return len(analysis_pack.load_key())
+    if pack == "chat_pack":
+        return len(chat_pack.questions(app))
+    if pack == "triage_pack":
+        return len(triage_pack.cases(app)) or len(triage_pack.load_pack()["cases"])
+    if pack.startswith("replay-"):
+        return len(replay_pack.cases_of(replay_pack.load_pack(), pack.partition("-")[2]))
+    return 1  # docs_pack asks about every component in one question.
+
+
+def estimate(app, repeat=1):
+    """What a live evaluation could cost here at worst, pack by pack, spending nothing.
+
+    Each case is asked once in one call and once with tools; both are priced as
+    admission prices them (`gateway.turn_costs`): every prompt character a third
+    of a token, every turn re-reading all before it, every reply its whole cap.
+    The first prompt is the agent's usual size (`Agent.prompt_estimate`), so it
+    is a forecast to approve a budget with; a real run costs a fraction of it,
+    and what stops one that does not is `AIBudget`, never this figure.
+    """
+    from . import agent_catalog, agent_measurements, gateway
+    from .agent_runtime.tools import RESULT_CHARACTERS
+    from .ai import output_limits, reply_cap
+    from .models import AIConfiguration
+
+    rows = []
+    for check, ready, said in readiness(app):
+        config = AIConfiguration.objects.filter(
+            application=app, purpose=check.purpose, enabled=True
+        ).exclude(model="").first()
+        pack = agent_measurements.EVERY_PACK[check.pack]
+        agent = agent_catalog.get(pack.agent)
+        row = {"pack": check.pack, "agent": check.agent, "ready": ready, "said": said,
+               "model": config.model if config else "", "cases": _counted(app, check.pack),
+               "calls_at_most": 0, "cost_at_most": None}
+        if config is not None:
+            tokens = (
+                reply_cap(app.pk, check.purpose, config)
+                if check.purpose in output_limits()
+                else agent.reply_tokens
+            )
+            tools = agent.tool_calls * RESULT_CHARACTERS
+            # The turn kept back (`wrap_up`) is one more, reserved as the rest are.
+            turns = agent.turns + (1 if agent.kept_back else 0)
+            one = gateway.estimate(config, agent.prompt_estimate, tokens)
+            every = gateway.turn_costs(config, agent.prompt_estimate, tokens, turns, tools)[-1]
+            row["calls_at_most"] = row["cases"] * (1 + turns) * repeat
+            row["priced"] = bool(config.input_rate and config.output_rate)
+            row["cost_at_most"] = row["cases"] * (one + every) * repeat
+        rows.append(row)
+    return rows
+
+
 def drift_ready(app):
     return configured(app, "graph_generation") and configured(app, "graph_retrieval")
 

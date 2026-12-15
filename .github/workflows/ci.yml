@@ -141,6 +141,73 @@ jobs:
           path: desktop-evidence
           if-no-files-found: warn
 
+  # Point-in-time recovery, failover, restart and rollback on PostgreSQL, with
+  # the previous release's code from this repository's history: what the restore
+  # drill on SQLite cannot show. It makes and removes its own containers.
+  recovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.1.0
+        with:
+          version: "0.9.13"
+      - run: uv sync --frozen --python 3.12
+      - run: uv run python scripts/init_local.py
+      - run: uv run python manage.py collectstatic --noinput
+      - run: uv run python revalidation/tools/recovery_drill.py "$RUNNER_TEMP/drill" --json recovery.json
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: recovery-evidence
+          path: recovery.json
+          if-no-files-found: warn
+
+  # A pilot's mixed load, twice it, a burst and a noisy neighbour, on PostgreSQL
+  # and a real Redis. The profile is an assumption until somebody agrees it and
+  # this runner is not the pilot's machine, so missed objectives are reported
+  # and kept, and only a harness that cannot run fails the job.
+  mixed-load:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: brain
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: digitalbrain
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U brain"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.1.0
+        with:
+          version: "0.9.13"
+      - run: uv sync --frozen --python 3.12
+      - run: uv run python scripts/init_local.py
+      - name: Point the configuration at PostgreSQL
+        run: |
+          secrets=$(uv run python -c "import tomllib; print(tomllib.load(open('config/local.toml', 'rb'))['secret_directory'])")
+          (umask 077 && printf '%s' ci-only > "$secrets/database_password")
+          printf '\n[database]\nname = "digitalbrain"\nuser = "brain"\nhost = "127.0.0.1"\nport = 5432\n' >> config/local.toml
+      - run: uv run python manage.py collectstatic --noinput
+      - run: uv run python manage.py load_mixed --redis 127.0.0.1:6379 --json mixed-load.json
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mixed-load-evidence
+          path: mixed-load.json
+          if-no-files-found: warn
+
   # Every locked dependency, development tools included, against the known
   # vulnerability advisories. Exported from uv.lock with its hashes, so pip-audit
   # checks exactly what `uv sync --frozen` installs and resolves nothing itself.
