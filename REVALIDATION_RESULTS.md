@@ -211,6 +211,7 @@ thing that left this machine.
 | Finding | Before, on 872fe5b | After |
 |---|---|---|
 | Retries escaped the permission budget (B1, B7) | 2,001 calls against 2,000; the supplied test failed | Every request is charged before it is sent; at most 2,000 at each size to 2,001 members, with failures injected, and the work finishes |
+| Disclosure matrix reads more (A8) | 392 checks, 16 surfaces | 560 checks, 22 surfaces, 494 denials, 0 disclosures |
 | ServiceOps ignored source permissions (A11, **new**) | 12 tests of its screens, triage, API and tools each showed an incident Jira hides from the reader | None does |
 | The local log lost events (D7) | 5,661 of 6,000 kept by two processes | 6,000 of 6,000 by three, no lock errors |
 | The restore drill deleted the folder it was given (D8) | A sentinel file was removed | It survives; 7 of 7 checks, twice |
@@ -251,4 +252,29 @@ Both only add tables, so the release before runs against them.
 
 ### Final verification
 
-Pending: the CI run on this revision has not ended. Its figures are added here once its logs are read.
+CI run 49549338373 on `944774c`, read from its logs. Commits after it change documents only.
+
+| Job | Result |
+|---|---|
+| verify (SQLite, Chrome and Edge, coverage) | 3,879 tests OK, 66 skipped; 88% coverage; scorecard: no regressions |
+| postgres (PostgreSQL 16, pgvector, Redis) | 36 role, isolation and vector tests OK, 1 skipped; then 3,879 tests OK, 15 skipped; scorecard: no regressions |
+| audit | No known vulnerabilities |
+| slo-rules | 34 rules valid; alert tests pass |
+
+On this machine: ruff clean, no missing migration, 3,879 tests OK with 68 skipped and browsers
+required, `production_preflight` and `scorecard --check` exit 0. A last change to the search box's
+width and the geometry test followed that run; the 74 browser tests and CI cover it.
+
+`evidence/C1-ci-skips-944774c.txt` names every skip. On PostgreSQL, 7 role tests skip in the full
+suite because it runs without a superuser; they ran in the step before it. Four are SQLite's own
+cases, 2 need a server without pgvector or repeat that skip, 2 need git history a shallow clone
+lacks, and 1 needs Tesseract. **Not covered by CI**: OCR through real Tesseract, and the 2 history tests (they pass here).
+
+**What CI caught.** The run before it, 49543193714 on `dc8e63a`, failed both test jobs: Linux fonts
+are wider than Segoe UI, the top bar wrapped, and Send ended below a 1280x720 and a 1024x576
+window. The bars now keep one row on a short window, and the geometry test measures a wide font too.
+
+**One failure not explained.** A local full run stopped when
+`test_the_filter_panel_opens_inside_the_pane_where_the_toolbar_wraps` waited 15 s for the Map to
+settle. That test was not changed here, and it passed in every run since, local and CI. Load from
+ten parallel workers is likely, and not proved.
