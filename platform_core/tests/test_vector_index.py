@@ -128,3 +128,72 @@ class IndexTests(Base):
         trigger = next(t for t in graph_scale.measure().triggers if t.key == "vectors")
         self.assertEqual(trigger.limit, graph_scale.MAX_INDEXED_VECTORS)
         self.assertIn("pgvector", trigger.note)
+
+
+class Scripted:
+    """A PostgreSQL connection whose catalogue answers as a server would."""
+
+    vendor = "postgresql"
+    in_atomic_block = True
+    alias = "default"
+
+    def __init__(self, installed, may_create):
+        self.installed = installed
+        self.may_create = may_create
+        self.sent = []
+
+    def cursor(self):
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def execute(self, sql, params=None):
+        self.sent.append(sql)
+        if sql.startswith("CREATE EXTENSION") and not self.may_create:
+            raise AssertionError("tried CREATE EXTENSION without the right to")
+        if "rolsuper" in sql:
+            self.row = (self.may_create,)
+        elif sql.startswith("SELECT 1 FROM pg_extension"):
+            self.row = (1,) if self.installed else None
+        elif sql.startswith("SELECT 1 FROM pg_available_extensions"):
+            self.row = (1,)
+        else:
+            self.row = None
+
+    def fetchall(self):
+        return []
+
+    def fetchone(self):
+        return self.row
+
+
+class OwnerTests(TestCase):
+    """`ensure` as an owner that is not a superuser, where the extension is missing."""
+
+    def test_an_owner_that_cannot_create_it_makes_nothing_and_says_why(self):
+        conn = Scripted(installed=False, may_create=False)
+        lines = vector_index.ensure(using=conn)
+        self.assertIn("cannot create it", " ".join(lines))
+        self.assertIn("CREATE EXTENSION vector", " ".join(lines))
+        self.assertFalse(any(sql.startswith(("CREATE", "ALTER")) for sql in conn.sent))
+
+    def test_an_owner_that_may_create_it_does(self):
+        conn = Scripted(installed=False, may_create=True)
+        with patch.object(vector_index, "fill_all", return_value=0), patch.object(
+            vector_index, "status", return_value=(True, "0.8.0", frozenset())
+        ):
+            vector_index.ensure(using=conn)
+        self.assertIn("CREATE EXTENSION IF NOT EXISTS vector", conn.sent)
+
+    def test_an_extension_already_made_is_never_created_again(self):
+        conn = Scripted(installed=True, may_create=False)
+        with patch.object(vector_index, "fill_all", return_value=0), patch.object(
+            vector_index, "status", return_value=(True, "0.8.0", frozenset())
+        ):
+            vector_index.ensure(using=conn)
+        self.assertFalse(any(sql.startswith("CREATE EXTENSION") for sql in conn.sent))
+        self.assertTrue(any(sql.startswith("ALTER TABLE") for sql in conn.sent))

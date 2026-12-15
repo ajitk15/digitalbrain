@@ -95,6 +95,11 @@ jobs:
         run: |
           PGPASSWORD=ci-only psql -h 127.0.0.1 -U brain -d digitalbrain -v ON_ERROR_STOP=1 \
             -c "CREATE ROLE brain_owner LOGIN CREATEDB NOSUPERUSER PASSWORD 'ci-only'"
+          # pgvector is not a trusted extension, so only a superuser creates it -
+          # once, as an operator would. In template1, every database this owner
+          # makes for the suite and the scorecard starts with it.
+          PGPASSWORD=ci-only psql -h 127.0.0.1 -U brain -d template1 -v ON_ERROR_STOP=1 \
+            -c "CREATE EXTENSION IF NOT EXISTS vector"
           sed -i 's/^user = "brain"$/user = "brain_owner"/' config/local.toml
       - run: uv run python manage.py test
         env:

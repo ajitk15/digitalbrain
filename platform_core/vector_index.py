@@ -130,7 +130,16 @@ def ensure(using=None, concurrently=False):
         if cursor.fetchone() is None:
             forget()
             return ["Vector index: pgvector is not installed here; searching in memory."]
-        cursor.execute("CREATE EXTENSION IF NOT EXISTS vector")
+        if not _extension_ready(cursor):
+            # An owner that is not a superuser cannot create an untrusted
+            # extension: say so and make nothing, as with no pgvector at all,
+            # rather than fail every migration after it.
+            forget()
+            return [
+                "Vector index: pgvector is available but not created in this database, "
+                "and this owner cannot create it; searching in memory. A superuser "
+                "runs CREATE EXTENSION vector once."
+            ]
         cursor.execute(f"ALTER TABLE {TABLE} ADD COLUMN IF NOT EXISTS {COLUMN} vector")
         cursor.execute(f"SELECT DISTINCT dimensions FROM {TABLE}")
         sizes = {int(size) for (size,) in cursor.fetchall()} | set(DEFAULT_DIMENSIONS)
@@ -166,6 +175,29 @@ def ensure(using=None, concurrently=False):
     if copied:
         lines.append(f"Vector index: copied {copied} stored vectors into the column.")
     return lines
+
+
+def _extension_ready(cursor):
+    """True once the extension exists here, creating it when this role may."""
+    cursor.execute("SELECT 1 FROM pg_extension WHERE extname = 'vector'")
+    if cursor.fetchone() is not None:
+        return True
+    # Asked first, never tried: a refused CREATE would abort the transaction
+    # the caller is in. A superuser may; anyone else only a trusted extension,
+    # with CREATE on the database.
+    cursor.execute(
+        "SELECT r.rolsuper OR (COALESCE(v.trusted, false) "
+        "AND has_database_privilege(current_database(), 'CREATE')) "
+        "FROM pg_roles r LEFT JOIN pg_available_extension_versions v "
+        "ON v.name = 'vector' AND v.version = "
+        "(SELECT default_version FROM pg_available_extensions WHERE name = 'vector') "
+        "WHERE r.rolname = current_user"
+    )
+    row = cursor.fetchone()
+    if not (row and row[0]):
+        return False
+    cursor.execute("CREATE EXTENSION IF NOT EXISTS vector")
+    return True
 
 
 def fill(ids, using=None):

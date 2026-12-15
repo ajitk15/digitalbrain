@@ -8,9 +8,10 @@ from pathlib import Path
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.db import connection
 from django.test import TestCase
 
-from platform_core import originals, restore_check
+from platform_core import originals, partitions, restore_check
 from platform_core.models import Document, KnowledgeEntry
 from platform_core.workbench import add_knowledge
 
@@ -22,6 +23,9 @@ SECRET_TITLE = "Refund window for the Northstar pilot"
 class RestoreCheckTests(TestCase):
     def setUp(self):
         test_documents.DocumentTests.setUp(self)
+        # What every deploy does as the owner (apply_migrations): the test
+        # database is made by migrate alone, with fewer months made ahead.
+        partitions.ensure()
         self.entry = add_knowledge(self.owner, self.app.pk, SECRET_TITLE, "Thirty days.")
         self.assertEqual(test_documents.DocumentTests.upload(self).status_code, 302)
         self.document = Document.objects.get()
@@ -31,9 +35,10 @@ class RestoreCheckTests(TestCase):
 
     def test_a_sound_database_passes_every_check(self):
         found = self.by_key()
-        self.assertEqual(
-            set(found), {"migrations", "source_digests", "graph_rows", "published", "originals"}
-        )
+        expected = {"migrations", "source_digests", "graph_rows", "published", "originals"}
+        if connection.vendor == "postgresql":
+            expected.add("partitions")
+        self.assertEqual(set(found), expected)
         for check in found.values():
             self.assertTrue(check.ok, check.detail)
         self.assertEqual(found["originals"].counts["originals"], 1)

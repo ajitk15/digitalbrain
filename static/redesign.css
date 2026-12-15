@@ -3739,7 +3739,7 @@
   .app-purposes .pill { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-11); }
   .app-purposes .purpose-engineering { background: #edf0ff; color: #344a9d; }
   .app-purposes .purpose-operations { background: #e6f5f1; color: #185f58; }
-  .onboarding-appearance { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+  .onboarding-appearance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
   .onboarding-appearance h2 { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-1); }
   .onboarding-appearance p { margin: 0; }
   .identity-preview { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-4); }
@@ -4833,10 +4833,12 @@
   @media (max-width: 700px) {
     .onboard-stages { grid-template-columns: minmax(0, 1fr); }
     /* One row with every section on screen (revalidation E6, and PhoneHeaderTests'
-       one row): a tab bar of equal columns, each an icon over its label, which
-       may take two short lines inside its own cell rather than scroll away. */
+       one row): a tab bar, each an icon over its label, which may take two short
+       lines inside its own cell rather than scroll away. A column is never
+       narrower than its longest word: equal shares clipped "ServiceOps" in
+       Linux Chrome's wider fallback font, which fits Windows' Segoe UI. */
     .application-bar .application-menu {
-      display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+      display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr);
       overflow-x: visible; gap: 0;
     }
     .application-bar .application-menu a {

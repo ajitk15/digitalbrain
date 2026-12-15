@@ -43,9 +43,26 @@ MEASURE = r"""() => {
   const menu = [...document.querySelectorAll('.application-menu a')].map((a) => {
     const r = a.getBoundingClientRect();
     return {label: a.textContent.trim(), left: Math.round(r.left), right: Math.round(r.right),
+            fits: `${a.scrollWidth}/${a.clientWidth}x${a.scrollHeight}/${a.clientHeight}`,
             visible: r.width > 0 && r.left >= -1 && r.right <= width + 1
               && a.scrollWidth <= a.clientWidth + 1 && a.scrollHeight <= a.clientHeight + 1};
   });
+  // What sticks out furthest past the window's right edge, named by tag and class,
+  // so a failure in another browser's fonts says what to fix.
+  let widest = null;
+  if (overflow > 1) {
+    let most = width + 1;
+    for (const el of document.body.querySelectorAll('*')) {
+      const right = el.getBoundingClientRect().right;
+      if (right > most) {
+        most = right;
+        const parent = el.parentElement.className || el.parentElement.tagName;
+        const name = [el.tagName.toLowerCase(), ...el.classList].join('.');
+        const text = el.textContent.trim().slice(0, 40);
+        widest = `${parent} > ${name} "${text}" ends at ${Math.round(right)}px`;
+      }
+    }
+  }
   const strip = document.querySelector('.setup-text');
   const stripCut = strip ? strip.scrollWidth > strip.clientWidth + 1 : null;
   const tiles = [...document.querySelectorAll('.cycle .cycle-stage')];
@@ -56,7 +73,8 @@ MEASURE = r"""() => {
   const lonely = perRow.length > 1 && perRow[perRow.length - 1] === 1;
   const broken = [...document.images].filter((i) => i.complete && i.naturalWidth === 0)
     .map((i) => i.getAttribute('src'));
-  return {overflow, menu, broken, hidden: menu.filter((m) => !m.visible).map((m) => m.label),
+  return {overflow, widest, menu, broken,
+          hidden: menu.filter((m) => !m.visible).map((m) => `${m.label} (${m.fits})`),
           stripCut, cycleRows: perRow, lonelyTile: lonely,
           setupPrompts: document.querySelectorAll('.setup-strip').length
             + [...document.querySelectorAll('.attention-list a')]
@@ -65,6 +83,10 @@ MEASURE = r"""() => {
 
 
 class JourneyTests(test_browser.BrowserTestCase):
+    # Every problem, not the first: a font another platform draws wider has
+    # failed more than one page at once.
+    maxDiff = None
+
     def setUp(self):
         super().setUp()
         self.contributor = User.objects.create_user("contributor")
@@ -128,7 +150,9 @@ class JourneyTests(test_browser.BrowserTestCase):
             if row["status"] >= 500:
                 found.append(f"{where}: HTTP {row['status']}")
             if row["overflow"] > 1:
-                found.append(f"{where}: page {row['overflow']}px wider than the window")
+                found.append(
+                    f"{where}: page {row['overflow']}px wider than the window ({row['widest']})"
+                )
             if row["hidden"]:
                 found.append(f"{where}: menu items off screen {row['hidden']}")
             if row["stripCut"]:

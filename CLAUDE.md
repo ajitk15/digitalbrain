@@ -1939,10 +1939,11 @@ with the fallback kept exact. `ensure` - DDL, so the owner's, in `apply_migratio
 deploy (concurrently) and `manage.py vector_index` - creates the extension, an `embedding
 vector` column Django does not know (like `search_vector`) and one partial HNSW index per
 vector size (`vector_ip_ops` on `embedding::vector(N)` where `dimensions = N`; HNSW stops at
-2,000), rebuilding one a failed concurrent build left invalid; with no pgvector it says so and
-makes nothing. New rows are copied into the column as they are stored (`copy_to_index`, never
-failing the store) and older ones by the maintenance lane (`fill_step`). A search asks the
-index only when it can answer what memory would: PostgreSQL, the switch on, an index for that
+2,000), rebuilding one a failed concurrent build left invalid; with no pgvector, or an owner that
+is not a superuser where nobody has created the extension, it says so and makes nothing. New
+rows are copied into the column as they are stored (`copy_to_index`, never failing the store)
+and older ones by the maintenance lane (`fill_step`). A search asks the index only when it can
+answer what memory would: PostgreSQL, the switch on, an index for that
 size, and **no row of that application, model and kind left uncopied** - else the matrix
 answers, so nothing stored is missed. It runs on the request's connection, under row
 security; pgvector 0.8+ scans the index iteratively so a small application among large ones
