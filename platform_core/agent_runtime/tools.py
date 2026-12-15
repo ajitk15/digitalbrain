@@ -493,7 +493,7 @@ def verify_citations(app_id, candidates, viewer=None):
     """
     from ..models import KnowledgeEntry
     from ..permissions import FIELDS as permission_fields
-    from ..permissions import permitted
+    from ..permissions import permitted, quoted_sources
 
     if not candidates:
         return []
@@ -501,15 +501,12 @@ def verify_citations(app_id, candidates, viewer=None):
     # not a UUID cannot name a source, and passing it to the ORM raises rather
     # than returning nothing - which turned one bad citation into a failed run.
     ids = set()
-    for candidate in candidates:
-        value = candidate.get("id")
-        if not value:
-            continue
+    for value in set().union(*map(quoted_sources, candidates)):
         try:
-            uuid.UUID(str(value))
-        except (ValueError, AttributeError, TypeError):
+            uuid.UUID(value)
+        except ValueError:
             continue
-        ids.add(str(value))
+        ids.add(value)
     if not ids:
         return []
     entries = {
@@ -524,6 +521,10 @@ def verify_citations(app_id, candidates, viewer=None):
     for candidate in candidates:
         entry = entries.get(candidate.get("id"))
         if entry is None or entry.digest != candidate.get("digest"):
+            continue
+        # A path quotes the sources it came through: one of them withdrawn from
+        # this person, or from AI, takes the citation with it.
+        if not quoted_sources(candidate) <= entries.keys():
             continue
         excerpt = candidate.get("excerpt") or ""
         # A graph citation's excerpt is "Graph vN: <relationship> ... Source
@@ -545,6 +546,8 @@ def verify_citations(app_id, candidates, viewer=None):
         }
         if candidate.get("quote"):
             citation["quote"] = quote
+        if "via" in candidate:
+            citation["via"] = candidate["via"]
         verified.append(citation)
     return verified
 

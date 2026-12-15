@@ -32,6 +32,7 @@ from django.db import connection
 from django.db.models import F, Q
 
 from .models import KnowledgeChunk, KnowledgeEntry
+from .permissions import EVERYONE
 
 logger = logging.getLogger(__name__)
 
@@ -152,13 +153,20 @@ def searchable(app):
     ).exclude(entry__sensitivity="restricted")
 
 
-def candidates(app, question):
+def candidates(app, question, viewer=EVERYONE):
     """The passages keyword search ranks for a question, with their sources.
 
     The source's text is deferred: ranking needs the passage, and reading every
-    candidate's whole document is the cost this exists to avoid.
+    candidate's whole document is the cost this exists to avoid. Only `viewer`'s
+    own: chosen before the limit, or what is hidden from somebody takes the places
+    of what is not.
     """
-    return list(matching(searchable(app).select_related("entry").defer("entry__content"), question))
+    rows = searchable(app)
+    if viewer is not EVERYONE:
+        rows = rows.filter(
+            entry__in=KnowledgeEntry.objects.filter(application_id=app.pk).visible_to(viewer)
+        )
+    return list(matching(rows.select_related("entry").defer("entry__content"), question))
 
 
 def ranked_sources(app, question, entry_ids):
@@ -173,8 +181,9 @@ def ranked_sources(app, question, entry_ids):
     query = query_terms(question)
     if not query:
         return []
-    keys = searchable(app).values("pk", "entry_id", "digest", "heading")
-    rows = [row for row in matching(keys, question) if row["entry_id"] in entry_ids]
+    # Only these before the limit, not after it: another's passages take no place.
+    keys = searchable(app).filter(entry_id__in=entry_ids)
+    rows = list(matching(keys.values("pk", "entry_id", "digest", "heading"), question))
     index = BM25(counts=counted_passages(rows))
     return list(dict.fromkeys(rows[at]["entry_id"] for _, at in index.rank_covering(query)))
 
@@ -193,7 +202,9 @@ def matching(rows, question):
             select_params=[query],
             where=[f"{CHUNK_TEXT} @@ to_tsquery('english', %s)"],
             params=[query],
-            order_by=["-text_rank"],
+            # Equal ranks by when the source was added: without it they come back
+            # in storage order, which any write to the table moves.
+            order_by=["-text_rank", "entry__created_at", "entry_id", "ordinal"],
         )[:CANDIDATE_PASSAGES]
     condition = Q()
     for word in list(dict.fromkeys(words(question)))[:20]:
@@ -201,4 +212,4 @@ def matching(rows, question):
         condition |= Q(text__icontains=needle) | Q(heading__icontains=needle)
     if not condition:
         return rows.none()
-    return rows.filter(condition).order_by("entry__created_at", "ordinal")[:SCAN_LIMIT]
+    return rows.filter(condition).order_by("entry__created_at", "entry_id", "ordinal")[:SCAN_LIMIT]

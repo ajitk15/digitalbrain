@@ -189,6 +189,7 @@ def origin_sets(app, candidates):
     held by Code Graph's own switch. A fixed number of queries for a page.
     """
     from .models import KnowledgeEntry, PlanItem
+    from .permissions import path_unrecorded, quoted_sources
 
     candidates = list(candidates)
     runs = [c.run for c in candidates if c.run_id]
@@ -207,6 +208,23 @@ def origin_sets(app, candidates):
         .values_list("pk", "source")
     ):
         tickets.setdefault(source, str(pk))
+    listed = None
+
+    def quoted(citations):
+        """Every source these quote; the whole restricted library for one whose
+        path was kept before its sources were, since any of it may be in there."""
+        nonlocal listed
+        ids = set().union(*map(quoted_sources, citations or []))
+        if any(map(path_unrecorded, citations or [])):
+            if listed is None:
+                listed = set(
+                    KnowledgeEntry.objects.filter(
+                        application=app, access_principals__isnull=False
+                    ).values_list("pk", flat=True)
+                )
+            ids |= listed
+        return ids
+
     named, lost = {}, {}
     for candidate in candidates:
         found, missing = set(), 0
@@ -217,15 +235,15 @@ def origin_sets(app, candidates):
                     found.add(tickets[run.ticket_url])
                 else:
                     missing += 1
-            found |= {c.get("id") for c in plans.get(run.plan_id, [])}
+            found |= quoted(plans.get(run.plan_id, []))
         if candidate.verdict_id:
             verdict = candidate.verdict
             run = verdict.hypothesis.run
             found |= {run.incident_id, verdict.actual_cause_id}
             found |= {row.get("id") for row in run.evidence or []}
-            found |= {c.get("id") for c in verdict.hypothesis.citations or []}
+            found |= quoted(verdict.hypothesis.citations)
         if candidate.message_id:
-            found |= {c.get("id") for c in candidate.message.citations or []}
+            found |= quoted(candidate.message.citations)
         named[candidate.pk] = {str(pk) for pk in map(_uuid, found) if pk}
         lost[candidate.pk] = missing
     held = {

@@ -20,7 +20,7 @@ transaction (`KnowledgeEntryQuerySet.update`, `triggers.entry_saved`). A record 
 found by its address, so a re-import is followed; one that was retired goes on
 being read until its check expires, then closes; one that was deleted closes the
 source if only some people could open it, and is ignored if everyone could.
-`reconcile_if_due` does it again for everything, for what wrote without saying so.
+`recompute_if_due` does it again for everything, for what wrote without saying so.
 
 **Reaching more people takes two.** `ask` puts forward the text as it would be
 shown, after `findings` has read it for what the restricted records say, with who
@@ -806,7 +806,7 @@ def backfill():
 
 def wider_than_records():
     """Derived sources readable by somebody their records are not: always empty.
-    `verify_restore` and the tests ask; `reconcile_if_due` puts one right."""
+    `verify_restore` and the tests ask; `recompute_if_due` puts one right."""
     from .models import KnowledgeEntry, SourceOrigin
 
     links = {}
@@ -828,7 +828,7 @@ def wider_than_records():
     return wide
 
 
-def reconcile_if_due():
+def recompute_if_due():
     """The maintenance lane's step: every derived source again, every
     `RECONCILE_SECONDS`, for a write that said nothing - a restore, a release
     before this one still serving while this one starts."""

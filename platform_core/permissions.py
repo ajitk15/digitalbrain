@@ -198,6 +198,32 @@ def only_permitted(entries, viewer):
     return [entry for entry in entries if permitted(entry, viewer, now)]
 
 
+def quoted_sources(citation):
+    """The ids of every source a citation's words come from: its own, and each one
+    its path was reached through (`via`) - "Reached by:" is a sentence from them."""
+    return {str(pk) for pk in (citation.get("id"), *(citation.get("via") or ())) if pk}
+
+
+def path_unrecorded(citation):
+    """Whether it quotes a path from before `via` was kept, so from who knows where.
+
+    A path that only names a reference ("names C-09") quotes no other source.
+    """
+    _, marker, path = str(citation.get("excerpt") or "").partition("\nReached by: ")
+    return bool(marker) and "via" not in citation and not path.startswith(
+        ("names ", "evidence names ")
+    )
+
+
+def withheld(citation, hidden):
+    """Whether somebody `hidden` is kept from may not read this citation again.
+
+    `hidden` is their `hidden_ids` over the application. A path nobody recorded
+    the sources of is kept from anybody anything is hidden from.
+    """
+    return bool(quoted_sources(citation) & hidden) or (bool(hidden) and path_unrecorded(citation))
+
+
 #: The fields `permitted` reads, for a query narrowed with `only()`.
 FIELDS = ("access_principals", "access_checked_at")
 

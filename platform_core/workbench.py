@@ -24,6 +24,7 @@ from .models import (
     KnowledgeChunk,
     KnowledgeEntry,
 )
+from .permissions import EVERYONE
 from .policy import application_for
 from .services import audit, feature_enabled
 
@@ -181,19 +182,21 @@ def full_text_query(question):
     return " | ".join(needles)
 
 
-def candidate_sources(app, question):
+def candidate_sources(app, question, viewer=EVERYONE):
     """The sources keyword search ranks: the best 100 by full text on PostgreSQL.
 
     On PostgreSQL the GIN index chooses them, ordered by its own rank, so a
     library of thousands still offers the hundred most likely - the cap used
     to be the first hundred that matched any word. SQLite keeps the substring
-    scan, which is what local development and the tests run.
+    scan, which is what local development and the tests run. Only sources
+    `viewer` may open, chosen before the cap: what is hidden from somebody must
+    not take the places of what is not.
     """
     from django.db import connection
 
     from .ranking import term, words
 
-    entries = KnowledgeEntry.objects.filter(application=app).answerable()
+    entries = KnowledgeEntry.objects.filter(application=app).answerable().visible_to(viewer)
     if connection.vendor == "postgresql":
         query = full_text_query(question)
         if not query:
@@ -204,7 +207,7 @@ def candidate_sources(app, question):
                 select_params=[query],
                 where=[f"{FULL_TEXT} @@ to_tsquery('english', %s)"],
                 params=[query],
-                order_by=["-text_rank"],
+                order_by=["-text_rank", "-created_at", "-id"],
             )[:CANDIDATE_SOURCES]
         )
     # The database narrows by the term where it is a prefix of the word, so
@@ -272,8 +275,8 @@ def retrieve(app, question, user=None, limit=5, candidates=None):
     """
     from django.conf import settings
 
-    from .embeddings import digest as text_digest
     from .embeddings import (
+        beyond_hidden,
         fuse,
         indexed_passages,
         nearest,
@@ -281,6 +284,7 @@ def retrieve(app, question, user=None, limit=5, candidates=None):
         passage_text,
         question_vector,
     )
+    from .embeddings import digest as text_digest
     from .permissions import only_permitted, permitted
     from .ranking import BM25, query_terms, spread
 
@@ -297,13 +301,13 @@ def retrieve(app, question, user=None, limit=5, candidates=None):
     if query and candidates == "chunks":
         from .chunks import candidates as chunk_candidates
 
-        for chunk in chunk_candidates(app, question):
+        for chunk in chunk_candidates(app, question, user):
             if permitted(chunk.entry, user):
                 passages.append((chunk.entry, chunk.offset))
                 texts.append(chunk.text)
                 counts.append(chunk_counts(chunk))
     elif query:
-        entries = only_permitted(candidate_sources(app, question), user)
+        entries = only_permitted(candidate_sources(app, question, user), user)
         for entry in entries:
             split = passage_counts(entry)
             for offset in range(0, len(entry.content), PASSAGE_STEP):
@@ -312,16 +316,22 @@ def retrieve(app, question, user=None, limit=5, candidates=None):
                 counts.append(split[offset // PASSAGE_STEP])
     by_meaning = []
     if vector is not None:
-        hits = indexed_passages(app.pk, model, vector)
-        if hits is None:
-            rows, matrix = passage_matrix(app.pk, model)
-            hits = [rows[row] for row in nearest(matrix, vector)]
-        live = {
-            entry.pk: entry
-            for entry in KnowledgeEntry.objects.filter(
-                application=app, pk__in={entry_id for entry_id, _, _ in hits}
-            ).answerable()
-        }
+        live = {}
+
+        def ask(limit):
+            hits = indexed_passages(app.pk, model, vector, limit)
+            if hits is None:
+                rows, matrix = passage_matrix(app.pk, model)
+                hits = [rows[row] for row in nearest(matrix, vector, limit)]
+            wanted = {entry_id for entry_id, _, _ in hits} - live.keys()
+            found = KnowledgeEntry.objects.filter(application=app, pk__in=wanted)
+            live.update((entry.pk, entry) for entry in found.answerable())
+            return hits
+
+        def hidden(hit):
+            return hit[0] in live and not permitted(live[hit[0]], user)
+
+        hits = beyond_hidden(ask, hidden)
         known = {(entry.pk, offset): position for position, (entry, offset) in enumerate(passages)}
         for entry_id, offset, key in hits:
             entry = live.get(entry_id)
@@ -402,16 +412,16 @@ def conversation_context(conversation, app, user, before=None):
         )
     }
     from .permissions import FIELDS as permission_fields
-    from .permissions import permitted
+    from .permissions import path_unrecorded, permitted, quoted_sources
 
     # Never resend excerpts/answers backed by a removed or changed source. Look up
     # only the cited sources rather than every source in the application.
-    cited = {c.get("id") for answer in answers for c in answer.citations}
+    cited = {pk for answer in answers for c in answer.citations for pk in quoted_sources(c)}
     active = (
         {
             str(e.pk): e.digest
             for e in KnowledgeEntry.objects.filter(
-                application=app, pk__in=[c for c in cited if c]
+                application=app, pk__in=cited
             ).answerable().only("id", "digest", *permission_fields)
             # Nor anything its source system no longer lets this person open.
             if permitted(e, user)
@@ -419,11 +429,20 @@ def conversation_context(conversation, app, user, before=None):
         if cited
         else {}
     )
+    # A path kept before its sources were is resent only where nothing is hidden.
+    hidden = any(path_unrecorded(c) for answer in answers for c in answer.citations) and bool(
+        KnowledgeEntry.objects.filter(application=app).hidden_ids(user)
+    )
     return [
         HistoryTurn(question=questions[answer.sequence - 1], answer=answer.body)
         for answer in reversed(answers)
         if answer.sequence - 1 in questions
-        and all(active.get(c.get("id")) == c.get("digest") for c in answer.citations)
+        and all(
+            active.get(c.get("id")) == c.get("digest")
+            and quoted_sources(c) <= active.keys()
+            and not (hidden and path_unrecorded(c))
+            for c in answer.citations
+        )
     ]
 
 

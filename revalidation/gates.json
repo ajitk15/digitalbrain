@@ -19,7 +19,7 @@
   {"id": "F3", "title": "500 independently reviewed questions", "approval": "Knowledge owners",
    "evidence": [{"file": "F3-progress.json", "tool": "manage.py eval_dataset --progress", "checks": [["reviewed", ">=", 500], ["disputed", "<=", 0], ["reviewers", ">=", 2], ["by_split.heldout", ">=", 80]]}]},
   {"id": "F6", "title": "Live-model evaluation within its approved budget", "approval": "Whoever approves the data, the provider and the spend",
-   "evidence": [{"file": "F6-live-evaluation.json", "tool": "filled in from manage.py measure_agents --run", "checks": [["spent", "<=", "approved_budget"], ["agents_not_worse", "is", true], ["drift_within_tolerance", "is", true]]}]},
+   "evidence": [{"file": "F6-live-evaluation.json", "tool": "filled in from manage.py measure_agents --run", "checks": [["spent", "<=", "approved_budget"], ["questions", ">=", 500], ["top_three_share", ">=", 0.9], ["claim_support_share", ">=", 0.95], ["disclosures", "<=", 0], ["agents_not_worse", "is", true], ["drift_within_tolerance", "is", true]]}]},
   {"id": "G2", "title": "Mixed work at the pilot's peak", "approval": "Whoever agreed the profile",
    "evidence": [{"file": "G2-mixed-load.json", "tool": "manage.py load_mixed --json", "checks": [["assumption", "is", false], ["database", "is", "postgresql"], ["redis", "is", "real"], ["phase:peak.met", "is", true], ["phase:burst.met", "is", true], ["phase:noisy-neighbour.met", "is", true]]}]},
   {"id": "G3", "title": "Twice the pilot's peak", "approval": "Whoever agreed the profile",

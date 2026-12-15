@@ -1033,7 +1033,7 @@ MAX_FANOUT = 25
 MAX_WALKED = 6
 
 
-def walk(data, ranked):
+def walk(data, ranked, usable=None):
     """Typed relationships reached from the best matches, nearest first.
 
     Breadth-first over AI relationships only - the ones the ontology typed and
@@ -1041,7 +1041,13 @@ def walk(data, ranked):
     sections, a record's field values) are not walked: a value such as
     "Status: Done" joins hundreds of records, and walking through it would
     reach everything. Each result is (edge, text, hop, path), where path is the
-    relationships that led to it, so a citation can say how it was found.
+    relationships that led to it, each with the source that says it, so a
+    citation can say how it was found and whose words those are (`via`).
+
+    `usable(edge)`, when given, is whether this answer may read a relationship.
+    One it may not is not walked at all, rather than left out at the end: the path
+    is quoted, so a step through it would be a sentence from a source the asker
+    may not open, or one AI may not read.
     """
     nodes = {n["id"]: n for n in data.get("nodes", [])}
     typed_edges = [
@@ -1050,6 +1056,7 @@ def walk(data, ranked):
         if edge.get("inferred")
         and nodes.get(edge["source"], {}).get("kind") == "entity"
         and nodes.get(edge["target"], {}).get("kind") == "entity"
+        and (usable is None or usable(edge))
     ]
     if not typed_edges:
         return []
@@ -1067,7 +1074,7 @@ def walk(data, ranked):
     frontier = {}
     for edge in starts:
         for end in (edge["source"], edge["target"]):
-            frontier.setdefault(end, [text(edge)])
+            frontier.setdefault(end, [(text(edge), edge.get("knowledge_id"))])
     reached, visited = [], set(frontier)
     for hop in range(1, MAX_HOPS + 1):
         following = {}
@@ -1079,7 +1086,7 @@ def walk(data, ranked):
                 if id(edge) in used:
                     continue
                 used.add(id(edge))
-                step = path + [text(edge)]
+                step = path + [(text(edge), edge.get("knowledge_id"))]
                 reached.append((edge, text(edge), hop, step))
                 other = edge["target"] if edge["source"] == node_id else edge["source"]
                 if other not in visited:
@@ -1126,7 +1133,9 @@ def referenced(question, ready, order, cited=frozenset()):
     found = []
     for *_, position, shared in hits:
         edge, text = ready.candidates[position]
-        found.append((edge, text, 1, [f"names {', '.join(sorted(n.upper() for n in shared))}"]))
+        # Named by the question, so there is no source to say it came from.
+        names = f"names {', '.join(sorted(n.upper() for n in shared))}"
+        found.append((edge, text, 1, [(names, None)]))
     return found
 
 
@@ -1160,8 +1169,14 @@ class InMemory:
         self.vector, self.model = vector, model
         self.order = []
 
-    def ranked(self, question):
-        from .embeddings import fuse, indexed_relations, nearest, relation_matrix
+    def ranked(self, question, usable=None):
+        from .embeddings import (
+            beyond_hidden,
+            fuse,
+            indexed_relations,
+            nearest,
+            relation_matrix,
+        )
         from .ranking import query_terms
 
         # Relationships holding more of the question's words first, then BM25: a
@@ -1175,16 +1190,24 @@ class InMemory:
             # Hybrid starting points: the relationships nearest the question in
             # meaning, fused with the word ranking. They are candidates like any
             # other - verified below or not cited at all.
-            found = indexed_relations(self.app_id, self.model, self.ready, self.vector)
-            if found is None:
-                positions, matrix = relation_matrix(self.app_id, self.model, self.ready)
-                found = [positions[row] for row in nearest(matrix, self.vector)]
-            order = fuse(order, found)
+            def ask(limit):
+                found = indexed_relations(
+                    self.app_id, self.model, self.ready, self.vector, limit
+                )
+                if found is None:
+                    positions, matrix = relation_matrix(self.app_id, self.model, self.ready)
+                    found = [positions[row] for row in nearest(matrix, self.vector, limit)]
+                return found
+
+            def hidden(position):
+                return usable is not None and not usable(self.ready.candidates[position][0])
+
+            order = fuse(order, beyond_hidden(ask, hidden))
         self.order = order
         return [self.ready.candidates[position] for position in order]
 
-    def walk(self, ranked):
-        return walk(self.data, ranked)
+    def walk(self, ranked, usable=None):
+        return walk(self.data, ranked, usable)
 
     def touching(self, seeds):
         nodes, found = self.ready.nodes, []
@@ -1265,11 +1288,28 @@ def citations_from(
     if graph is None:
         graph = InMemory(app_id, data, ready or prepare(data), vector, model)
     version = number
-    ranked = graph.ranked(question)
+    version_sources = graph.sources()
+    # Who is asking decides what may be cited, where a source system says so;
+    # no viewer sees only sources no system restricts (`permissions.py`).
+    active = {
+        str(e.pk): e
+        for e in sources_for(app_id).filter(pk__in=list(version_sources))
+        if permitted(e, viewer)
+    }
+
+    def usable(edge):
+        """Whether its source is one this answer may read, and still says it."""
+        entry = active.get(edge.get("knowledge_id"))
+        return entry is not None and entry.digest == edge.get("digest")
+
+    # Before anything is ranked against it or reached through it: leaving a hidden
+    # source out of the citations alone still let it start the walk and the
+    # expansion, and be quoted as how another source was reached.
+    ranked = [item for item in graph.ranked(question, usable) if usable(item[0])]
     # Multi-hop: from the best typed matches, along typed relationships, so a
     # question about a ticket can reach the requirement it breaks and the code
     # that implements it without either sharing a word with the question.
-    paths = graph.walk(ranked)
+    paths = graph.walk(ranked, usable)
     # Every direct match first, then the walk's nearest finds. The walk used to
     # take places ahead of weaker direct matches; measured on the CarePath
     # benchmark with an AI-enriched version, that pushed three expected sources
@@ -1288,14 +1328,6 @@ def citations_from(
     def source_of(item):
         return item[0].get("knowledge_id")
 
-    version_sources = graph.sources()
-    # Who is asking decides what may be cited, where a source system says so;
-    # no viewer sees only sources no system restricts (`permissions.py`).
-    active = {
-        str(e.pk): e
-        for e in sources_for(app_id).filter(pk__in=list(version_sources))
-        if permitted(e, viewer)
-    }
     matched = [(edge, text, 0, None) for edge, text in ranked]
     # Not for a caller that follows references: Code Factory asks with a whole
     # ticket, whose words are in every passage, and placing its sources this way
@@ -1324,7 +1356,8 @@ def citations_from(
             ):
                 continue
             seen.add(signature)
-            found = f"\nReached by: {' -> '.join(path)}" if path else ""
+            steps = " -> ".join(step for step, _ in path or ())
+            found = f"\nReached by: {steps}" if path else ""
             citation = {
                 "id": str(entry.pk),
                 "title": entry.title,
@@ -1337,6 +1370,11 @@ def citations_from(
                 "relation": text,
                 "hops": hop,
             }
+            if path:
+                # Whose words the path quotes, so whoever reads this again later
+                # is held to them too (`permissions.quoted_sources`).
+                others = dict.fromkeys(str(source) for _, source in path if source)
+                citation["via"] = [source for source in others if source != citation["id"]]
             signatures[id(citation)] = signature
             yield citation
 
@@ -1379,7 +1417,7 @@ def citations_from(
         if len(followed) >= follow:
             break
         second = (
-            (edge, text, 2, [f"evidence {path[0]}"])
+            (edge, text, 2, [(f"evidence {path[0][0]}", None)])
             for edge, text, _, path in graph.referenced(name, cited)
         )
         best = next(

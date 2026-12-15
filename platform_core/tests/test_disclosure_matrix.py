@@ -51,7 +51,7 @@ from platform_core.models import (
     Product,
     User,
 )
-from platform_core.workbench import retrieve
+from platform_core.workbench import add_knowledge, retrieve
 
 from . import test_learning, test_permissions
 from .evidence import evidence_folder
@@ -91,6 +91,11 @@ class DisclosureMatrixTests(TestCase):
             application=self.app, user=self.contributor, role="contributor"
         )
         self.derived = self.learn_from_the_secret()
+        # Open to every member, and reached from KAN-1 alone: the walk between
+        # them used to quote KAN-1's relationship as how this was found.
+        self.beyond = add_knowledge(
+            self.owner, self.app.pk, "Where it runs", "The Ledger API is implemented in ledger.py."
+        )
         BenchmarkQuestion.objects.create(
             application=self.app, created_by=self.owner, expected=MARKER,
             question=f"Who can read the {MARKER}?",
@@ -145,6 +150,7 @@ class DisclosureMatrixTests(TestCase):
         self.publish_number += 1
         entries = list(sources_for(self.app.pk))
         data, quality = build_graph(entries, len(entries))
+        self.relate(data)
         GraphRevision.objects.filter(application=self.app).update(published_at=None)
         GraphRevision.objects.create(
             application=self.app,
@@ -154,6 +160,28 @@ class DisclosureMatrixTests(TestCase):
             quality=quality,
             published_at=timezone.now(),
         )
+
+    def relate(self, data):
+        """As AI extraction would: KAN-1 affects a component an open source names."""
+        secret = KnowledgeEntry.objects.get(pk=self.secret.pk)
+        if not secret.active:
+            return
+        line = next(line for line in secret.content.splitlines() if line.strip())
+        ids = {}
+        for label, kind, entry in (
+            (MARKER, "Ticket", secret), ("Ledger API", "Component", self.beyond),
+            ("ledger.py", "Code", self.beyond),
+        ):
+            ids[label] = f"entity:{label}"
+            data["nodes"].append({"id": ids[label], "kind": "entity", "type": kind,
+                                  "label": label, "knowledge_id": str(entry.pk)})
+        for start, relation, end, entry, quote in (
+            (MARKER, "affects", "Ledger API", secret, line),
+            ("Ledger API", "implemented in", "ledger.py", self.beyond, self.beyond.content),
+        ):
+            data["edges"].append({"source": ids[start], "target": ids[end], "relation": relation,
+                                  "knowledge_id": str(entry.pk), "digest": entry.digest,
+                                  "evidence": quote, "inferred": True})
 
     # ── what each person reads ───────────────────────────────────────────────
 
@@ -260,7 +288,7 @@ class DisclosureMatrixTests(TestCase):
         secret_id = str(self.secret.pk)
         positive = {"tickets list", "source page", "derived source page", "learned",
                     "test questions", "chat fetch_source tool, derived",
-                    "source impact", "graph export",
+                    "source impact", "graph export", "graph citations",
                     "keyword retrieval", "chat fetch_source tool", "MCP fetch_source"}
         for state in STATES:
             self.enter(state)
@@ -299,6 +327,10 @@ class DisclosureMatrixTests(TestCase):
             )
         self.assertEqual(disclosures, [])
         self.assertEqual(missing, [])
+        # And the walk ran: whoever may open KAN-1 is told it led there.
+        self.assertIn(f"Reached by: {MARKER} affects Ledger API",
+                      json.dumps(graph_citations(self.app.pk, "consent export audit",
+                                                 user=self.owner)))
         # The matrix really exercised both sides of each state that has two.
         allowed_states = {row["state"] for row in rows if row["may_open"]}
         self.assertEqual(

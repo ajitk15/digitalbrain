@@ -481,7 +481,7 @@ class RowsGraph:
     def edges(self):
         return in_version(self.revision, "edges").exclude(text="")
 
-    def ranked(self, question):
+    def ranked(self, question, usable=None):
         from .ranking import BM25, query_terms
 
         query = query_terms(question)
@@ -507,7 +507,7 @@ class RowsGraph:
             for pk, key, body, text in rows.order_by("key").values_list("pk", "key", "body", "text")
         ]
 
-    def walk(self, ranked):
+    def walk(self, ranked, usable=None):
         """`graph_ai.walk`, reading the typed edges around each hop's nodes."""
         from .graph_ai import MAX_FANOUT, MAX_HOPS, WALK_SEEDS
 
@@ -516,12 +516,14 @@ class RowsGraph:
         frontier = {}
         for edge, text in starts:
             for end in (edge["source"], edge["target"]):
-                frontier.setdefault(end, [text])
+                frontier.setdefault(end, [(text, edge.get("knowledge_id"))])
         reached, visited = [], set(frontier)
         for hop in range(1, MAX_HOPS + 1):
             around = {}
             if frontier:
                 for edge, text in self.touching(list(frontier), typed=True):
+                    if usable is not None and not usable(edge):
+                        continue
                     # Both ends, as `graph_ai.walk` builds it - a loop is listed twice there too.
                     around.setdefault(edge["source"], []).append((edge, text))
                     around.setdefault(edge["target"], []).append((edge, text))
@@ -534,7 +536,7 @@ class RowsGraph:
                     if edge.row in used:
                         continue
                     used.add(edge.row)
-                    step = path + [text]
+                    step = path + [(text, edge.get("knowledge_id"))]
                     reached.append((edge, text, hop, step))
                     other = edge["target"] if edge["source"] == node_id else edge["source"]
                     if other not in visited:
@@ -564,6 +566,6 @@ class RowsGraph:
                 hits.append((-len(shared), again, rank, key, edge_of(pk, key, body), text, shared))
         hits.sort(key=lambda hit: hit[:4])
         return [
-            (edge, text, 1, [f"names {', '.join(sorted(n.upper() for n in shared))}"])
+            (edge, text, 1, [(f"names {', '.join(sorted(n.upper() for n in shared))}", None)])
             for *_, edge, text, shared in hits
         ]

@@ -153,8 +153,16 @@ CarePath set is synthetic), the provider, and an amount; enter that amount as th
 monthly budget, which is what stops a run. Then `--run --repeat 3`, and write `F6-live-evaluation.json`:
 
 ```json
-{"approved_budget": 0, "spent": 0, "agents_not_worse": true, "drift_within_tolerance": true}
+{"approved_budget": 0, "spent": 0, "questions": 0, "top_three_share": 0, "claim_support_share": 0,
+ "disclosures": 0, "agents_not_worse": true, "drift_within_tolerance": true}
 ```
+
+Measured on the reviewed questions of F3, held-out ones reported apart. `top_three_share` (at least
+0.90): the right source among the first three cited; today, with no model, 12 of 16 (0.75) on
+unreviewed drafts. `claim_support_share` (at least 0.95): sentences their cited passage supports,
+graded by a person, or by `claim_support.py` once a person has checked it against enough of their own
+grades - it reads words, not meaning. `disclosures`: answers showing the asker anything their source
+system keeps from them; it must be 0.
 
 `agents_not_worse`: every pack run says its tools way cleared, or that agent's tools stay off.
 `drift_within_tolerance`: `llm_drift` is within its tolerance of the first recorded run.

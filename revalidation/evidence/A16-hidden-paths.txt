@@ -1,0 +1,31 @@
+The disclosure matrix with a relationship path through the hidden record (A16), before and after the fix.
+
+Before (c5d99dd): 875 checks, 54 disclosures
+  API graph search / A owner, may open: in 4 of 7 states
+  API graph search / B contributor, may not: in 7 of 7 states
+  API graph search / B viewer, may not: in 7 of 7 states
+  graph citations / A owner, may open: in 4 of 7 states
+  graph citations / B contributor, may not: in 7 of 7 states
+  graph citations / B viewer, may not: in 7 of 7 states
+  portfolio search / A owner, may open: in 4 of 7 states
+  portfolio search / B contributor, may not: in 7 of 7 states
+  portfolio search / B viewer, may not: in 7 of 7 states
+
+After: 875 checks, 794 where the person may not open the record, 0 disclosures, 0 permitted reads missing
+
+Unit tests on the code before the fix (test_hidden_sources_steer_nothing):
+
+FAIL: test_hidden_passages_take_no_place (platform_core.tests.test_hidden_sources_steer_nothing.CandidateTests.test_hidden_passages_take_no_place) (path='chunks')
+AssertionError: Lists differ: [] != ['Front desk']
+FAIL: test_hidden_passages_take_no_place (platform_core.tests.test_hidden_sources_steer_nothing.CandidateTests.test_hidden_passages_take_no_place)
+AssertionError: Lists differ: [] != [UUID('0bc7d035-7463-41c5-9134-990abb87675c')]
+FAIL: test_a_path_never_quotes_the_ticket_it_started_from (platform_core.tests.test_hidden_sources_steer_nothing.WalkTests.test_a_path_never_quotes_the_ticket_it_started_from)
+AssertionError: 'CARE-425' unexpectedly found in 'Graph v1: Referrals API implemented in referrals.py\nReached by: CARE-425 affects Referrals API -> Referrals API implemented in referrals.py\nSource evidence: Referrals API is implemented in referrals.py\nGraph v1: NFR-03 implemented in referrals.py\nReached by: CARE-425 affects Referrals API -> Referrals API implemented in referrals.py -> NFR-03 i
+FAIL: test_a_source_changed_since_the_version_is_in_nobodys_path (platform_core.tests.test_hidden_sources_steer_nothing.WalkTests.test_a_source_changed_since_the_version_is_in_nobodys_path)
+AssertionError: 'CARE-425' unexpectedly found in 'Graph v1: Referrals API implemented in referrals.py\nReached by: CARE-425 affects Referrals API -> Referrals API implemented in referrals.py\nSource evidence: Referrals API is implemented in referrals.py\nGraph v1: NFR-03 implemented in referrals.py\nReached by: CARE-425 affects Referrals API -> Referrals API implemented in referrals.py -> NFR-03 i
+FAIL: test_a_source_kept_from_ai_is_in_nobodys_path (platform_core.tests.test_hidden_sources_steer_nothing.WalkTests.test_a_source_kept_from_ai_is_in_nobodys_path)
+AssertionError: 'CARE-425' unexpectedly found in 'Graph v1: Referrals API implemented in referrals.py\nReached by: CARE-425 affects Referrals API -> Referrals API implemented in referrals.py\nSource evidence: Referrals API is implemented in referrals.py\nGraph v1: NFR-03 implemented in referrals.py\nReached by: CARE-425 affects Referrals API -> Referrals API implemented in referrals.py -> NFR-03 i
+FAIL: test_nor_a_step_in_the_middle (platform_core.tests.test_hidden_sources_steer_nothing.WalkTests.test_nor_a_step_in_the_middle)
+AssertionError: 'Referrals API implemented in referrals.py' unexpectedly found in 'Graph v1: CARE-425 affects Referrals API\nSource evidence: CARE-425 affects Referrals API\nGraph v1: NFR-03 implemented in referrals.py\nReached by: CARE-425 affects Referrals API -> Referrals API implemented in referrals.py -> NFR-03 implemented in referrals.py\nSource evidence: NFR-03 is implemented in referrals.p
+Ran 8 tests in 0.519s
+FAILED (failures=6, errors=2)

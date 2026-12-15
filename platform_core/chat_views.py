@@ -767,23 +767,26 @@ def withhold(messages, app, user):
     changed in the database: access restored shows it again.
     """
     from .models import KnowledgeEntry
+    from .permissions import path_unrecorded, quoted_sources
+    from .permissions import withheld as kept_back
 
-    cited = {
-        str(citation.get("id"))
+    citations = [
+        citation
         for message in messages
         if message.role == "assistant"
         for citation in message.citations or []
-        if citation.get("id")
-    }
+    ]
+    cited = set().union(*map(quoted_sources, citations))
     if not cited:
         return
-    hidden = (
-        KnowledgeEntry.objects.filter(application=app, pk__in=_uuids(cited)).hidden_ids(user)
-    )
+    sources = KnowledgeEntry.objects.filter(application=app)
+    if not any(map(path_unrecorded, citations)):
+        sources = sources.filter(pk__in=_uuids(cited))
+    hidden = sources.hidden_ids(user)
     for message in messages:
         if message.role != "assistant":
             continue
-        if any(str(c.get("id")) in hidden for c in message.citations or []):
+        if any(kept_back(citation, hidden) for citation in message.citations or []):
             message.withheld = True
             message.body = ""
             message.citations = []

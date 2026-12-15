@@ -2298,7 +2298,16 @@ of lists and Attention), a plan item's citations and Learned candidates. A page 
 (code documentation, a run's picture, a stored benchmark or release report) reads as
 `viewer=None`. Counts are still shown. A new screen that lists or opens a record reads through
 `visible_to`; `documentation/engineering/source-permissions-matrix.md` lists every surface and
-its test. Chat history is not filtered: it is the asker's own, and was permitted when written.
+its test. Chat history keeps every row, but an answer
+is held back whole on reading while the asker may not open something it quotes (`chat_views.withhold`).
+**What somebody may not open steers nothing either** (`graph_ai.citations_from`, `chunks.candidates`,
+`workbench.candidate_sources`, `embeddings.beyond_hidden`): the reader's permissions, AI restriction
+and a changed digest are applied before anything is ranked, walked or cut to a limit, never only to
+the citations at the end. The walk used to start from a hidden ticket and print its relationship as
+"Reached by:", and hidden passages took the places of open ones. A citation whose path quotes other
+sources names them in `via`, so whoever stores or re-reads one asks `permissions.quoted_sources` or
+`withheld`, never its `id` alone; a path stored before `via` is kept from anyone anything is hidden
+from. The disclosure matrix walks such a path in every state.
 **ServiceOps reads through it as well** - the incident list, its page, the neighbourhood,
 triage's pack and stored runs, the automation log, the triage API, the MCP and agent tools
 and the operations layer on the Map: Jira calls an issue type "Incident", so an enforcing

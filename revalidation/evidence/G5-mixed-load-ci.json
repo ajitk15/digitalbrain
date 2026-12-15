@@ -1,0 +1,339 @@
+{
+ "profile": "pilot-assumed",
+ "agreed_by": "",
+ "assumption": true,
+ "server": "uvicorn",
+ "database": "postgresql",
+ "redis": "real",
+ "phases": [
+  {
+   "phase": "peak",
+   "times_peak": 1,
+   "seconds": 180,
+   "noisy": false,
+   "offered": 606,
+   "not_sent": 0,
+   "unfinished": 0,
+   "sent_late_ms": 2.5,
+   "kinds": {
+    "home": {
+     "asked": 180,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 74.7,
+     "p95_ms": 127.2,
+     "limit_ms": 1000,
+     "met": true
+    },
+    "search": {
+     "asked": 120,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 74.9,
+     "p95_ms": 129.3,
+     "limit_ms": 2000,
+     "met": true
+    },
+    "incidents": {
+     "asked": 150,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 104.1,
+     "p95_ms": 188.6,
+     "limit_ms": 1000,
+     "met": true
+    },
+    "incident": {
+     "asked": 120,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 117.4,
+     "p95_ms": 223.8,
+     "limit_ms": 1500,
+     "met": true
+    },
+    "chat": {
+     "asked": 36,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 71.1,
+     "p95_ms": 150.7,
+     "limit_ms": 3000,
+     "met": true
+    }
+   },
+   "failures_percent": 0.0,
+   "work": {
+    "done": {
+     "import": 30,
+     "permission_refresh": 6,
+     "ai_call": 60
+    },
+    "failed": {
+     "import": 0,
+     "permission_refresh": 0,
+     "ai_call": 0
+    },
+    "first_failures": [],
+    "ai_wait_p95_ms": 18.8
+   },
+   "longest_graph_wait_seconds": 1.3,
+   "checks": {
+    "pages_and_answers": true,
+    "failures": true,
+    "graph_keeps_up": true,
+    "work_done": true
+   },
+   "met": true,
+   "errors_logged": 0,
+   "first_errors": []
+  },
+  {
+   "phase": "twice-peak",
+   "times_peak": 2,
+   "seconds": 180,
+   "noisy": false,
+   "offered": 1212,
+   "not_sent": 0,
+   "unfinished": 0,
+   "sent_late_ms": 2.1,
+   "kinds": {
+    "home": {
+     "asked": 360,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 82.7,
+     "p95_ms": 143.2,
+     "limit_ms": 1000,
+     "met": true
+    },
+    "search": {
+     "asked": 240,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 78.5,
+     "p95_ms": 127.5,
+     "limit_ms": 2000,
+     "met": true
+    },
+    "incidents": {
+     "asked": 300,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 109.8,
+     "p95_ms": 196.0,
+     "limit_ms": 1000,
+     "met": true
+    },
+    "incident": {
+     "asked": 240,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 122.9,
+     "p95_ms": 202.6,
+     "limit_ms": 1500,
+     "met": true
+    },
+    "chat": {
+     "asked": 72,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 95.1,
+     "p95_ms": 167.8,
+     "limit_ms": 3000,
+     "met": true
+    }
+   },
+   "failures_percent": 0.0,
+   "work": {
+    "done": {
+     "import": 60,
+     "permission_refresh": 12,
+     "ai_call": 120
+    },
+    "failed": {
+     "import": 0,
+     "permission_refresh": 0,
+     "ai_call": 0
+    },
+    "first_failures": [],
+    "ai_wait_p95_ms": 21.2
+   },
+   "longest_graph_wait_seconds": 1.3,
+   "checks": {
+    "pages_and_answers": true,
+    "failures": true,
+    "graph_keeps_up": true,
+    "work_done": true
+   },
+   "met": true,
+   "errors_logged": 0,
+   "first_errors": []
+  },
+  {
+   "phase": "burst",
+   "times_peak": 4,
+   "seconds": 30,
+   "noisy": false,
+   "offered": 404,
+   "not_sent": 0,
+   "unfinished": 0,
+   "sent_late_ms": 2.1,
+   "kinds": {
+    "home": {
+     "asked": 120,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 121.0,
+     "p95_ms": 252.1,
+     "limit_ms": 1000,
+     "met": true
+    },
+    "search": {
+     "asked": 80,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 95.9,
+     "p95_ms": 215.5,
+     "limit_ms": 2000,
+     "met": true
+    },
+    "incidents": {
+     "asked": 100,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 165.0,
+     "p95_ms": 482.8,
+     "limit_ms": 1000,
+     "met": true
+    },
+    "incident": {
+     "asked": 80,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 158.8,
+     "p95_ms": 339.4,
+     "limit_ms": 1500,
+     "met": true
+    },
+    "chat": {
+     "asked": 24,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 159.9,
+     "p95_ms": 251.7,
+     "limit_ms": 3000,
+     "met": true
+    }
+   },
+   "failures_percent": 0.0,
+   "work": {
+    "done": {
+     "import": 20,
+     "permission_refresh": 4,
+     "ai_call": 40
+    },
+    "failed": {
+     "import": 0,
+     "permission_refresh": 0,
+     "ai_call": 0
+    },
+    "first_failures": [],
+    "ai_wait_p95_ms": 25.9
+   },
+   "longest_graph_wait_seconds": 1.6,
+   "checks": {
+    "pages_and_answers": true,
+    "failures": true,
+    "graph_keeps_up": true,
+    "work_done": true
+   },
+   "met": true,
+   "errors_logged": 0,
+   "first_errors": []
+  },
+  {
+   "phase": "noisy-neighbour",
+   "times_peak": 1,
+   "seconds": 90,
+   "noisy": true,
+   "offered": 848,
+   "not_sent": 0,
+   "unfinished": 0,
+   "sent_late_ms": 2.1,
+   "kinds": {
+    "home": {
+     "asked": 72,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 102.7,
+     "p95_ms": 160.3,
+     "limit_ms": 1000,
+     "met": true
+    },
+    "search": {
+     "asked": 48,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 77.0,
+     "p95_ms": 154.6,
+     "limit_ms": 2000,
+     "met": true
+    },
+    "incidents": {
+     "asked": 60,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 144.7,
+     "p95_ms": 251.0,
+     "limit_ms": 1000,
+     "met": true
+    },
+    "incident": {
+     "asked": 48,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 153.4,
+     "p95_ms": 286.9,
+     "limit_ms": 1500,
+     "met": true
+    },
+    "chat": {
+     "asked": 14,
+     "failed": 0,
+     "statuses": {},
+     "p50_ms": 101.1,
+     "p95_ms": 163.1,
+     "limit_ms": 3000,
+     "met": true
+    }
+   },
+   "failures_percent": 0.0,
+   "work": {
+    "done": {
+     "import": 15,
+     "permission_refresh": 3,
+     "ai_call": 30
+    },
+    "failed": {
+     "import": 0,
+     "permission_refresh": 0,
+     "ai_call": 0
+    },
+    "first_failures": [],
+    "ai_wait_p95_ms": 18.9
+   },
+   "longest_graph_wait_seconds": 1.1,
+   "checks": {
+    "pages_and_answers": true,
+    "failures": true,
+    "graph_keeps_up": true,
+    "work_done": true
+   },
+   "met": true,
+   "errors_logged": 0,
+   "first_errors": []
+  }
+ ],
+ "met": true
+}

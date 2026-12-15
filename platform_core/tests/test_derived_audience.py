@@ -305,8 +305,8 @@ class InheritedAudienceTests(Fixture, TestCase):
         QuerySet(KnowledgeEntry).filter(pk=entry.pk).update(access_principals=None)
         self.assertEqual(audience.wider_than_records(), [entry.pk])
         with patch.object(audience, "_last_reconcile", None):
-            self.assertTrue(audience.reconcile_if_due())
-            self.assertFalse(audience.reconcile_if_due())
+            self.assertTrue(audience.recompute_if_due())
+            self.assertFalse(audience.recompute_if_due())
         self.assertEqual(audience.wider_than_records(), [])
         self.assertFalse(self.sees(self.contributor, entry))
 

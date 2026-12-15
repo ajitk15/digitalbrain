@@ -1,0 +1,229 @@
+{
+ "environment": "containers made for the drill",
+ "image": "pgvector/pgvector:pg16",
+ "commit": "c5d99ddb5672",
+ "at": "2026-12-15T16:20:20+00:00",
+ "outcome": {
+  "point_in_time": true,
+  "failover": true,
+  "restart": true,
+  "lost_server": true,
+  "rollback": true
+ },
+ "restore_minutes": 0.05,
+ "recovery_point_minutes": 0.34,
+ "figures": {
+  "base_backup_seconds": 1.6,
+  "point_in_time_restore_seconds": 2.9,
+  "failover_seconds": 0.4,
+  "failover_lost_seconds": 0,
+  "restart_seconds": 1.2,
+  "lost_server_restore_seconds": 2.8,
+  "lost_server_lost_seconds": 20.5,
+  "previous_release": "8a5c83909b1b"
+ },
+ "steps": {
+  "migrate": {
+   "command": "apply_migrations",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 14.64,
+   "said": [
+    "  Applying platform_core.0116_chat_search_purpose... OK",
+    "  Applying platform_core.0117_receipt_turns_and_measurement_runtime... OK",
+    "  Applying platform_core.0118_agent_step_repeat... OK",
+    "  Applying platform_core.0119_personal_data_scanned_and_marked... OK",
+    "  Applying platform_core.0120_business_capabilities... OK",
+    "  Applying platform_core.0121_knowledge_mirror... OK",
+    "  Applying platform_core.0122_usage_count... OK",
+    "  Applying platform_core.0123_screening... OK",
+    "  Applying platform_core.0124_agent_step_used... OK",
+    "  Applying platform_core.0125_chat_rating... OK",
+    "  Applying platform_core.0126_agent_profiles... OK",
+    "  Applying platform_core.0127_answer_tone... OK",
+    "  Applying platform_core.0128_moderation_purpose... OK",
+    "  Applying platform_core.0129_graph_read_again... OK",
+    "  Applying platform_core.0130_permission_batches_and_sharing... OK",
+    "  Applying platform_core.0131_unclassified_connectors_stop... OK",
+    "  Applying platform_core.0132_application_shortcut... OK",
+    "  Applying platform_core.0133_source_reviews_and_baselines... OK",
+    "  Applying platform_core.0134_derived_audience... OK",
+    "  Applying platform_core.0135_learned_sources_keep_their_audience... OK",
+    "  Applying platform_core.0136_component_identity... OK",
+    "  Applying sessions.0001_initial... OK",
+    "platform_core_auditevent: made 11, moved 0 rows out of the default, dropped 0 past the retention window.",
+    "Vector index: pgvector 1.0.0, sizes indexed 384, 512, 768, 1024.",
+    "Vector index: made 384, 512, 768, 1024."
+   ]
+  },
+  "seed": {
+   "command": "seed",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 1.36,
+   "said": [
+    "{\"seeded\": true, \"sources\": 6}"
+   ]
+  },
+  "work_after_the_backup": {
+   "command": "write Written after the backup",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 0.37,
+   "said": [
+    "{\"wrote\": 1}"
+   ]
+  },
+  "record_manifest": {
+   "command": "verify_restore --record /home/runner/work/_temp/drill/drill-20261215-162020-zgm0mfyk/manifest.json",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 1.33,
+   "said": [
+    "Recorded this system's figures in /home/runner/work/_temp/drill/drill-20261215-162020-zgm0mfyk/manifest.json."
+   ]
+  },
+  "unwanted_change": {
+   "command": "write Written by mistake",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 0.35,
+   "said": [
+    "{\"wrote\": 1}"
+   ]
+  },
+  "restored_matches_the_moment": {
+   "command": "verify_restore --compare /home/runner/work/_temp/drill/drill-20261215-162020-zgm0mfyk/manifest.json",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 1.38,
+   "said": [
+    "ok   Every migration applied: The schema is the code's.",
+    "ok   Every source's digest matches its text: All 7 sources hash to their stored digest.",
+    "ok   Graph versions read back exactly: Every recorded graph version reads back as its JSON.",
+    "ok   Every published version loads: All 1 published versions load.",
+    "ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.",
+    "ok   Every original kept is stored, byte for byte: All 1 originals kept are stored and hash to their upload.",
+    "ok   Audit partitions are made ahead: The audit table has months made ahead and an empty default partition.",
+    "Recovered data point (newest rows): audit_event 2026-12-15T16:20:55.421046+00:00, source 2026-12-15T16:20:55.413458+00:00, receipt none",
+    "Holds 1 applications, 7 sources, 1 graph versions; benchmark found 1 of 1.",
+    "ok   Holds everything the manifest of 2026-12-15T16:20:56.530263+00:00 recorded.",
+    "Queued work: 1 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.",
+    "Elapsed: 0.09 s."
+   ]
+  },
+  "restored_holds": {
+   "command": "holds Written after the backup Written by mistake",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 0.31,
+   "said": [
+    "{\"Written after the backup\": true, \"Written by mistake\": false}"
+   ]
+  },
+  "restored_works": {
+   "command": "validate",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 1.42,
+   "said": [
+    "{\"validate_ok\": true, \"owner_retrieves_restricted\": true, \"viewer_cannot_retrieve_restricted\": true, \"viewer_visible_count\": 6, \"retention_answer_found\": true, \"graph_answers_from_published\": true, \"viewer_tickets_page_status\": 200, \"viewer_tickets_page_leaks\": false, \"original_present\": true, \"queued_jobs\": 1}"
+   ]
+  },
+  "write_after_failover": {
+   "command": "write Written after the failover",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 0.35,
+   "said": [
+    "{\"wrote\": 1}"
+   ]
+  },
+  "whole_after_failover": {
+   "command": "verify_restore",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 1.43,
+   "said": [
+    "ok   Every migration applied: The schema is the code's.",
+    "ok   Every source's digest matches its text: All 9 sources hash to their stored digest.",
+    "ok   Graph versions read back exactly: Every recorded graph version reads back as its JSON.",
+    "ok   Every published version loads: All 1 published versions load.",
+    "ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.",
+    "ok   Every original kept is stored, byte for byte: All 1 originals kept are stored and hash to their upload.",
+    "ok   Audit partitions are made ahead: The audit table has months made ahead and an empty default partition.",
+    "Recovered data point (newest rows): audit_event 2026-12-15T16:22:21.158984+00:00, source 2026-12-15T16:22:21.149201+00:00, receipt none",
+    "Holds 1 applications, 9 sources, 1 graph versions; benchmark found 1 of 1.",
+    "Queued work: 1 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.",
+    "Elapsed: 0.13 s."
+   ]
+  },
+  "write_after_restart": {
+   "command": "write Written after the restart",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 0.35,
+   "said": [
+    "{\"wrote\": 1}"
+   ]
+  },
+  "rebuilt_is_whole": {
+   "command": "verify_restore",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 1.39,
+   "said": [
+    "ok   Every migration applied: The schema is the code's.",
+    "ok   Every source's digest matches its text: All 8 sources hash to their stored digest.",
+    "ok   Graph versions read back exactly: Every recorded graph version reads back as its JSON.",
+    "ok   Every published version loads: All 1 published versions load.",
+    "ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.",
+    "ok   Every original kept is stored, byte for byte: All 1 originals kept are stored and hash to their upload.",
+    "ok   Audit partitions are made ahead: The audit table has months made ahead and an empty default partition.",
+    "Recovered data point (newest rows): audit_event 2026-12-15T16:20:59.177239+00:00, source 2026-12-15T16:20:59.169675+00:00, receipt none",
+    "Holds 1 applications, 8 sources, 1 graph versions; benchmark found 1 of 1.",
+    "Queued work: 1 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.",
+    "Elapsed: 0.09 s."
+   ]
+  },
+  "previous_release_static": {
+   "command": "collectstatic --noinput",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 0.41,
+   "said": [
+    "",
+    "19 static files copied to '/home/runner/work/_temp/drill/drill-20261215-162020-zgm0mfyk/previous/staticfiles', 49 post-processed."
+   ]
+  },
+  "previous_release_works": {
+   "command": "old_release",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 2.67,
+   "said": [
+    "{\"old_release_ok\": true, \"migrations_it_does_not_have\": [\"0136_component_identity\"], \"found_what_it_wrote\": true, \"pages\": {\"application\": 200, \"documents\": 200, \"tickets\": 200, \"chat\": 200, \"graph\": 200, \"application-features\": 200}}"
+   ]
+  },
+  "this_release_after_it": {
+   "command": "verify_restore",
+   "exit": 0,
+   "as_expected": true,
+   "seconds": 1.52,
+   "said": [
+    "ok   Every migration applied: The schema is the code's.",
+    "ok   Every source's digest matches its text: All 11 sources hash to their stored digest.",
+    "ok   Graph versions read back exactly: Every recorded graph version reads back as its JSON.",
+    "ok   Every published version loads: All 2 published versions load.",
+    "ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.",
+    "ok   Every original kept is stored, byte for byte: All 1 originals kept are stored and hash to their upload.",
+    "ok   Audit partitions are made ahead: The audit table has months made ahead and an empty default partition.",
+    "Recovered data point (newest rows): audit_event 2026-12-15T16:22:28.896946+00:00, source 2026-12-15T16:22:28.882233+00:00, receipt none",
+    "Holds 1 applications, 11 sources, 2 graph versions; benchmark found 1 of 1.",
+    "Queued work: 1 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.",
+    "Elapsed: 0.22 s."
+   ]
+  }
+ },
+ "passed": true
+}

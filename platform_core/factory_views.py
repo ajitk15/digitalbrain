@@ -386,6 +386,7 @@ def plan_item(request, pk, plan_id, item_id):
     """
     from .code_factory_evidence import ticket_label, ticket_passages
     from .models import FactoryRun
+    from .permissions import withheld as kept_back
 
     app, grant = access(request.user, pk, "code_factory")
     plan = get_object_or_404(
@@ -396,9 +397,9 @@ def plan_item(request, pk, plan_id, item_id):
     # A quotation from a source this person may not open is withheld, and said
     # to be: the requester was shown it, the reader is not (`visible_to`).
     hidden = KnowledgeEntry.objects.filter(application=app).hidden_ids(request.user)
-    withheld = [c for c in item.citations if str(c.get("id", "")) in hidden]
+    withheld = [c for c in item.citations if kept_back(c, hidden)]
     if withheld:
-        item.citations = [c for c in item.citations if str(c.get("id", "")) not in hidden]
+        item.citations = [c for c in item.citations if not kept_back(c, hidden)]
     return render(
         request,
         "plan_item.html",

@@ -455,6 +455,33 @@ def nearest(matrix, vector, limit=NEAREST):
     return [int(row) for row in best if scores[row] >= MIN_SIMILARITY]
 
 
+#: Furthest a search is widened past what somebody may not open.
+WIDEST = 2000
+
+
+def beyond_hidden(ask, hidden, limit=None):
+    """The nearest `limit` of `ask(n)` that `hidden` does not hold.
+
+    The nearest thirty are chosen before anyone asks who is asking. For somebody
+    most of them are hidden from, that left nothing found by meaning although the
+    next thirty were theirs to read. Asked again for more only then, so a person
+    with nothing hidden is answered exactly as before.
+    """
+    limit = limit or NEAREST
+    asked, before = limit, -1
+    while True:
+        found = list(ask(asked))
+        kept = [item for item in found if not hidden(item)]
+        if (
+            len(kept) >= limit
+            or len(kept) == len(found)
+            or len(found) <= before
+            or asked >= WIDEST
+        ):
+            return kept[:limit]
+        before, asked = len(found), asked * 4
+
+
 def fuse(*rankings):
     """Reciprocal rank fusion: one order from several, each a list of ids.
 

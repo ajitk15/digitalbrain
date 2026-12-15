@@ -219,7 +219,7 @@ def automation_steps():
 
 def maintenance_steps():
     from .access_review import expire_due
-    from .audience import reconcile_if_due
+    from .audience import recompute_if_due
     from .chunks import backfill_step
     from .gateway import sweep
     from .graph_store import record_step, slim_step
@@ -263,7 +263,7 @@ def maintenance_steps():
     return (
         purge_chat_if_due,
         expire_due,
-        reconcile_if_due,
+        recompute_if_due,
         process_next_source,
         maintain,
         sweep,
