@@ -889,7 +889,11 @@ at fifty. `services.prime_features`, `lifecycle.summaries`/`attention_for`,
 rules in bulk; measured at 1, 10, 100 and 500 grants, the page stays at 35-37 queries.
 `OverviewAtScaleTests` holds the count flat and each bulk reader equal to the one it
 replaces. Only setup, for an application that has not finished it, is still read one at a
-time.
+time - and only for the first `attention.SETUP_DETAIL` such applications; the rest get an item
+that says setup is not finished, since the page shows `MAX_ITEMS` at most. Reading every one
+took the Overview to 1.5 s at 500 applications (`manage.py bench_overview`, which builds 1, 10,
+100 and 500 applications in a throwaway database and reports p50/p95/p99 and queries for an
+owner and a viewer).
 
 **The kinds of source are a registry** (`source_kinds.KINDS`: Documents, Code Repos,
 Tickets, Automations, Learned, like `services.FEATURES`). Automations (`automation_library`)

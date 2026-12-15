@@ -1,0 +1,3144 @@
+{
+ "checks": 392,
+ "denied_checks": 344,
+ "disclosures": 0,
+ "permitted_reads_missing": 0,
+ "rows": [
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "application home",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "overview",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "source page",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "learned",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "chat",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "learned",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "application home",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "overview",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "source page",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "learned",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "chat",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "learned",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "learned",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "learned",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "learned",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "learned",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "learned",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "learned",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "learned",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "learned",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "application home",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "overview",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "source page",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "learned",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "chat",
+   "status": 200,
+   "may_open": true,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "learned",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "application home",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "tickets list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "documents list",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "graph page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "graph export",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "graph map",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "learned",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "chat",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "API graph search",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  }
+ ]
+}

@@ -198,6 +198,25 @@ class SecurityTests(TestCase):
             AuditEvent.objects.filter(action="branding.updated", actor=self.admin).exists()
         )
 
+    def test_the_default_logo_is_served_wherever_runtime_files_live(self):
+        """Tracker E7: an unbranded deployment shows the shipped logo even when
+        BASE_DIR (where originals live) is another folder, and a failed read is
+        not remembered for the life of the process."""
+        import tempfile
+
+        from django.test import override_settings
+
+        from platform_core.views import default_logo
+
+        default_logo.cache_clear()
+        self.addCleanup(default_logo.cache_clear)
+        with tempfile.TemporaryDirectory() as elsewhere, override_settings(BASE_DIR=elsewhere):
+            result = self.client.get(reverse("logo"))
+        self.assertEqual(result.status_code, 200)
+        self.assertTrue(result.content.startswith(b"\x89PNG"), "no default logo served")
+        with Image.open(io.BytesIO(result.content)) as image:
+            self.assertGreater(image.width, 100)
+
     def test_logo_invalid_inputs_do_not_replace_existing_brand(self):
         for name, content in [
             ("logo.svg", b'<svg onload="alert(1)"></svg>'),

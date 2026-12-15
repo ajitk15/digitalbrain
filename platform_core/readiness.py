@@ -74,6 +74,69 @@ GATE_ICONS = {CONNECTORS: "plug", ANALYSIS: "code", DELIVERY: "github", TRIAGE: 
 FIRST_GATE = {"engineering": ANALYSIS, "operations": TRIAGE}
 
 
+#: The five guided stages onboarding shows (tracker E1), in order. Each step
+#: belongs to one by its key; the gates above stay what a run checks
+#: (`prevalidate`, `gate_ready`), and stages only group them for a person.
+#: (key, heading, what it is for)
+STAGES = (
+    ("select", "Select the application",
+     "You are here: this application, and your role in it."),
+    ("outcome", "Choose what it is for",
+     "Engineering (analyse tickets, open pull requests), Operations (triage "
+     "incidents) or both - the features that are switched on."),
+    ("connect", "Connect sources",
+     "Which systems it imports from, and the tickets, incidents and changes "
+     "they hold."),
+    ("process", "Process and validate",
+     "A published knowledge version to answer from, and the models and "
+     "credentials that read it."),
+    ("use", "Ask or investigate",
+     "Chat, analyse a ticket or triage an incident. Opening pull requests "
+     "needs a little more, only if you want it."),
+)
+STAGE_OF = {
+    "code_factory": "outcome",
+    "service_ops": "outcome",
+    "connectors_chosen": "connect",
+    "tickets": "connect",
+    "incidents": "connect",
+    "changes": "connect",
+    "graph": "process",
+    "runbooks": "process",
+    "model": "process",
+    "credential": "process",
+    "triage_model": "process",
+    "triage_credential": "process",
+    # Delivery: needed only to open a pull request, never for setup to count
+    # as finished (tracker E2).
+    "code_graph": "use",
+    "one_repository": "use",
+    "github_write": "use",
+    "approver": "use",
+}
+
+
+def stage_key(step):
+    """The stage a step is shown under; a key added later lands in Use.
+
+    A connector's own credential (`credential_<kind>`) is part of connecting
+    it; the model's (`credential`) is part of processing."""
+    if step.key.startswith("credential_"):
+        return "connect"
+    return STAGE_OF.get(step.key, "use")
+
+
+def in_stage_order(found):
+    """Steps in the order the stages meet them, each stage keeping its own order."""
+    rank = {key: number for number, (key, _, _) in enumerate(STAGES)}
+    return sorted(found, key=lambda step: rank[stage_key(step)])
+
+
+def required(step):
+    """Whether setup waits for this step: blocking, and not delivery-only."""
+    return step.blocking and step.gate != DELIVERY
+
+
 @dataclass(frozen=True)
 class Step:
     """One requirement, and what is true about it right now."""
@@ -602,6 +665,64 @@ class Setup:
     def complete(self):
         return self.analysis_ready and self.delivery_ready
 
+    @property
+    def required_steps(self):
+        return [step for step in self.steps if required(step)]
+
+    @property
+    def required_done(self):
+        return sum(1 for step in self.required_steps if step.ok)
+
+    @property
+    def required_total(self):
+        return len(self.required_steps)
+
+    @property
+    def stages(self):
+        """The five stages, each with its steps and whether nothing it needs is left.
+
+        Select is always done: whoever reads this opened the application.
+        """
+        found = []
+        before = True  # every earlier stage done
+        for key, label, blurb in STAGES:
+            members = [step for step in self.steps if stage_key(step) == key]
+            needed = [step for step in members if required(step)]
+            # A stage with nothing of its own to wait for (Use, and Select) is
+            # done once every stage before it is - never ticked ahead of them.
+            ready = all(step.ok for step in needed) and (bool(needed) or before)
+            before = before and ready
+            found.append(
+                {
+                    "key": key,
+                    "label": label,
+                    "blurb": blurb,
+                    "steps": members,
+                    "done": sum(1 for step in needed if step.ok),
+                    "count": len(needed),
+                    "ready": ready,
+                    "delivery": [step for step in members if step.gate == DELIVERY],
+                }
+            )
+        return found
+
+    @property
+    def stage(self):
+        """The first stage with something it needs left, as (number, stage); or (5, Use)."""
+        for number, found in enumerate(self.stages, 1):
+            if not found["ready"]:
+                return number, found
+        return len(STAGES), self.stages[-1]
+
+    @property
+    def summary(self):
+        """One line, the same wherever setup is mentioned (strip, attention, page)."""
+        number, current = self.stage
+        line = f"Stage {number} of {len(STAGES)}: {current['label'].lower()}"
+        if self.next_step is not None and required(self.next_step):
+            line += f" - next, {self.next_step.label.lower()}"
+        return line
+
 
 def setup(app):
     """Everything a caller needs to report progress, in one pass.
@@ -619,7 +740,8 @@ def setup(app):
         steps=tuple(found),
         done=sum(1 for step in found if step.ok),
         total=len(found),
-        next_step=first_outstanding(found),
+        next_step=first_outstanding(in_stage_order([step for step in found if required(step)]))
+        or first_outstanding(in_stage_order(found)),
         analysis_ready=all(gate_ready(found, gate) for gate in first),
         delivery_ready="engineering" not in serving or gate_ready(found, DELIVERY),
     )

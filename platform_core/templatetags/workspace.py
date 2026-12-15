@@ -46,7 +46,10 @@ def application_nav(context):
         and app.setup_completed_at is None
         # Not on the checklist itself: the strip there only repeated the next
         # step the page already leads with.
-        and getattr(match, "url_name", "") not in {"onboarding", "onboarding-connectors"}
+        # Nor on the application's home, whose attention list carries the one
+        # setup prompt there (tracker E3): two prompts said the same thing.
+        and getattr(match, "url_name", "")
+        not in {"onboarding", "onboarding-connectors", "application"}
         and user is not None
         and getattr(user, "is_authenticated", False)
         # Only for somebody who could act on it: a grant, and the feature that
@@ -60,7 +63,15 @@ def application_nav(context):
             record_completion(app, found)
         else:
             state = found
-    return {"application": app, "setup": state}
+    grant_role = ""
+    if state is not None:
+        grant_role = (
+            ApplicationGrant.objects.filter(application=app, user=user)
+            .values_list("role", flat=True)
+            .first()
+            or ""
+        )
+    return {"application": app, "setup": state, "setup_owner": grant_role == "owner"}
 
 
 def settings_sections(app, grant):

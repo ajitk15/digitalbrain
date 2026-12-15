@@ -69,11 +69,12 @@ class Summary:
     moved_code: int
 
 
-def knowledge_count(app):
-    """How many active sources feed the graph, of every kind."""
+def knowledge_count(app, viewer=None):
+    """How many active sources feed the graph, of every kind, that this person
+    may open (`visible_to`; no viewer: only what every member may open)."""
     from .models import KnowledgeEntry
 
-    return KnowledgeEntry.objects.filter(application=app, active=True).count()
+    return KnowledgeEntry.objects.filter(application=app, active=True).visible_to(viewer).count()
 
 
 def moved(app):
@@ -217,8 +218,11 @@ def summaries(apps):
     return found
 
 
-def stages(app, state=None):
-    """The six stages for this application, each with where to act on it."""
+def stages(app, state=None, viewer=None):
+    """The six stages for this application, each with where to act on it.
+
+    Counts are this person's (`viewer`): a source kept from them is not counted.
+    """
     from .benchmark import latest_runs
     from .models import KnowledgeGraph
     from .ontology import for_application
@@ -226,7 +230,7 @@ def stages(app, state=None):
     from .services import feature_enabled, knowledge_label, purposes
 
     state = state or summary(app)
-    total = knowledge_count(app)
+    total = knowledge_count(app, viewer)
     label = knowledge_label(app)
     found = []
 
@@ -250,7 +254,7 @@ def stages(app, state=None):
     # feeds the graph that no kind lists: notes, articles and other imports.
     from .source_kinds import fed as by_kind
 
-    counted = by_kind(app)
+    counted = by_kind(app, viewer)
     in_kinds = sum(count for kind, count in counted if kind.feeds_graph)
     named = [kind.counted(count) for kind, count in counted]
     other = total - in_kinds

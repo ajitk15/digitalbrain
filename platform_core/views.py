@@ -4,7 +4,6 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlencode
 
-from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -89,7 +88,12 @@ def ready(request):
     return JsonResponse({"status": "ready"})
 
 
-@lru_cache(maxsize=1)
+#: The shipped logo, beside the code that ships it. Not under BASE_DIR, which
+#: names where runtime files (originals) live and is a temporary folder in tests
+#: and drills: read from there, every page showed a broken logo (tracker E7).
+DEFAULT_LOGO = Path(__file__).resolve().parent.parent / "static/brand/default-logo.png"
+
+
 def default_logo():
     """The shipped logo and its digest, read once.
 
@@ -97,13 +101,25 @@ def default_logo():
     deployment has no Branding row - so without the cache each request re-read a
     third of a megabyte off disk and hashed it again. A missing file is answered
     with an empty body rather than a 500: this endpoint is on the sign-in page, and
-    a deployment that lost one static file should still let people sign in.
+    a deployment that lost one static file should still let people sign in - and
+    that failure is not cached, so the file is read again once it is back.
     """
+    found = _read_default_logo()
+    if not found[0]:
+        _read_default_logo.cache_clear()
+    return found
+
+
+@lru_cache(maxsize=1)
+def _read_default_logo():
     try:
-        content = (Path(settings.BASE_DIR) / "static/brand/default-logo.png").read_bytes()
+        content = DEFAULT_LOGO.read_bytes()
     except OSError:
         content = b""
     return content, hashlib.sha256(content).hexdigest()
+
+
+default_logo.cache_clear = _read_default_logo.cache_clear
 
 
 @require_GET
@@ -319,7 +335,9 @@ def application_home(request, pk):
             "purposes": card["purposes"],
             "actions": card["actions"],
             "attention": attention.items(request.user, [app]),
-            "cycle": stages(app) if feature_enabled("knowledge", app) else [],
+            "cycle": stages(app, viewer=request.user)
+            if feature_enabled("knowledge", app)
+            else [],
         },
     )
 

@@ -2119,7 +2119,9 @@
   .list-row { gap: var(--s-4); }
   .list-row > div { min-width: 0; }
   .list-row strong, .app-card h3, td, .notice { overflow-wrap: anywhere; }
-  .table-wrap { max-width: 100%; overflow: auto; }
+  /* position: an absolutely placed label inside (.sr-only) is held by the
+     scrolling wrapper; without it, it widened the whole page on a phone. */
+  .table-wrap { max-width: 100%; overflow: auto; position: relative; }
   th { font-size: var(--t-12); color: var(--c-ink-3); }
   td { font-size: var(--t-13); }
   .search-form input { flex: 1; min-width: 120px; }
@@ -3186,7 +3188,11 @@
 
 /* The knowledge cycle on onboarding (`lifecycle.stages`): six stages in a row,
    wrapping on a narrow screen, each saying what is true and opening where to act. */
-.cycle { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--s-2); }
+/* Six stages in rows that never leave one alone (revalidation E5): auto-fit
+   put five on a 1280px row and the sixth under them. */
+.cycle { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s-2); }
+@media (max-width: 1000px) { .cycle { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .cycle { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cycle-stage { border: 1px solid var(--c-line); border-radius: var(--r-md); padding: var(--s-3); background: var(--c-surface); display: flex; flex-direction: column; gap: var(--s-1); }
 .cycle-stage a { font-weight: 600; }
 .cycle-stage small { color: var(--c-ink-2); }
@@ -4802,5 +4808,46 @@
     .around-group { grid-template-columns: minmax(0, 1fr); }
     .automation-item { grid-template-columns: minmax(0, 1fr); }
     .automation-score { justify-items: start; }
+  }
+}
+
+
+/* Revalidation E1/E5/E6. The five setup stages as a row of pills over the
+   checklist; the knowledge cycle's six tiles in rows that never leave one
+   alone (6, 3+3 or 2+2+2); and on a phone the application's sections wrap
+   into rows so every destination is on screen - one scrolling row hid
+   "ServiceOps" and "Chat" past the edge with nothing saying more was there -
+   and the setup strip says its whole line rather than an ellipsis. */
+@layer redesign {
+  .onboard-stages { list-style: none; margin: var(--s-3) 0 var(--s-4); padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-2); }
+  .onboard-stage-pill { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border: 1px solid var(--c-line); border-radius: var(--r-md); background: var(--c-surface); font-size: var(--t-13); min-width: 0; }
+  .onboard-stage-pill a { color: var(--c-ink-1); overflow-wrap: anywhere; }
+  .onboard-stage-pill.is-current { border-color: var(--c-info-line); background: var(--c-info-bg); font-weight: 600; }
+  .onboard-stage-pill.is-done { border-top: 3px solid var(--c-ok); }
+  .onboard-stage-number, .onboard-stage-index { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--c-subtle); font-size: var(--t-12); font-weight: 700; }
+  .onboard-stage-index { margin-right: var(--s-2); }
+  .onboard-selected { display: flex; align-items: center; gap: var(--s-2); margin: var(--s-2) 0 0; }
+  .onboard-start-reader { background: var(--c-subtle); }
+  .setup-summary::before { content: "· "; }
+  @media (max-width: 1000px) { .onboard-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 700px) {
+    .onboard-stages { grid-template-columns: minmax(0, 1fr); }
+    /* One row with every section on screen (revalidation E6, and PhoneHeaderTests'
+       one row): a tab bar of equal columns, each an icon over its label, which
+       may take two short lines inside its own cell rather than scroll away. */
+    .application-bar .application-menu {
+      display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+      overflow-x: visible; gap: 0;
+    }
+    .application-bar .application-menu a {
+      flex-direction: column; justify-content: center; gap: 2px; min-height: 44px;
+      padding: 4px 0; font-size: 10px; line-height: 1.15; text-align: center;
+      white-space: normal; min-width: 0;
+    }
+    .setup-strip { flex-wrap: wrap; }
+    .setup-text { white-space: normal; overflow: visible; text-overflow: clip; flex-basis: 100%; }
+    .setup-summary { display: block; }
+    .setup-summary::before { content: none; }
+    .setup-link { margin-left: 0; }
   }
 }

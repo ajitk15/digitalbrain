@@ -39,12 +39,15 @@ def automation_entries(app):
     ).filter(typed("Automation"))
 
 
-def tab_count(app):
-    """How many automations the tab lists, kept on the application object for
-    the request (the tabs and the Feed stage each ask)."""
-    if "_automation_count" not in app.__dict__:
-        app.__dict__["_automation_count"] = automation_entries(app).count()
-    return app.__dict__["_automation_count"]
+def tab_count(app, viewer=None):
+    """How many automations the tab lists for this person, kept on the
+    application object per viewer for the request (the tabs and the Feed stage
+    each ask)."""
+    cache = app.__dict__.setdefault("_automation_count", {})
+    key = getattr(viewer, "pk", None)
+    if key not in cache:
+        cache[key] = automation_entries(app).visible_to(viewer).count()
+    return cache[key]
 
 
 def describe(entry, fields):

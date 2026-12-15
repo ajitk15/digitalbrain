@@ -1,0 +1,14 @@
+{
+ "phone": {
+  "overview_to_application": 1,
+  "application_to_investigation_start": 3
+ },
+ "tablet": {
+  "overview_to_application": 1,
+  "application_to_investigation_start": 3
+ },
+ "desktop": {
+  "overview_to_application": 1,
+  "application_to_investigation_start": 3
+ }
+}

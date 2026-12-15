@@ -351,6 +351,11 @@ class KnowledgeEntry(models.Model):
     #: See `permissions.py`.
     access_principals = models.JSONField(null=True, blank=True)
     access_checked_at = models.DateTimeField(null=True, blank=True)
+    #: A permission check left part-way when a sync's budget ran out: who was
+    #: asked, what they were told, for which membership and since when
+    #: (`permissions.sync_jira`). Never read as who may open the record - only
+    #: a finished check is published to `access_principals`.
+    access_progress = models.JSONField(null=True, blank=True)
     #: The digest its `KnowledgeChunk` rows were cut from. Blank, or behind
     #: `digest`, means the passages are not written yet (`chunks.backfill`).
     chunked_digest = models.CharField(max_length=64, blank=True, default="")
@@ -434,6 +439,20 @@ class Connector(models.Model):
     #: Answers cite a record only for members the source system lets open it.
     #: Opt-in; Jira only for now. See `permissions.py`.
     enforce_permissions = models.BooleanField(default=False)
+    #: An owner's statement that every member of this application may see
+    #: everything this connector imports (`permissions.sharing_mode`). A
+    #: connector that neither enforces permissions nor carries this statement
+    #: is unclassified and does not import: it reads with one service account,
+    #: and that account's reach must not quietly become every member's.
+    shared_approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    shared_approved_at = models.DateTimeField(null=True, blank=True)
+    #: The last permission refresh: when it ran and finished, how many checks it
+    #: asked, how many issues it completed, how many it left part-way, retries
+    #: and the error class if one stopped it. Numbers and times only.
+    permission_run = models.JSONField(null=True, blank=True)
     # blank=True as well as null=True: a connector that has never run has no
     # date, and full_clean refuses a null in a field that is not also blank -
     # which made every new connector unsaveable through the form.

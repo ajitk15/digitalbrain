@@ -302,14 +302,20 @@ class EnforcementTests(TestCase):
 
     def test_more_members_than_the_cap_still_move(self):
         """Two matched members and a cap of one: the cap alone used to refuse
-        every issue, so nothing was ever checked. One issue a sync always is."""
+        every issue, so nothing was ever checked; then one whole issue a sync
+        was allowed past the cap. Now no sync asks more than the cap, and an
+        issue cut short carries on from its checkpoint at the next one."""
         KnowledgeEntry.objects.update(access_checked_at=None, access_principals=[])
         checked = KnowledgeEntry.objects.filter(active=True, access_checked_at__isnull=False)
         with patch.object(permissions, "MAX_CHECKS", 1):
-            self.import_board()
-            self.assertEqual(checked.count(), 1)
-            self.import_board()
+            results = []
+            for _ in range(4):
+                self.import_board()
+                self.connector.refresh_from_db()
+                results.append(self.connector.permission_run["asked"])
             self.assertEqual(checked.count(), 2)
+        self.assertEqual(results, [1, 1, 1, 1])
+        self.assertFalse(KnowledgeEntry.objects.filter(access_progress__isnull=False).exists())
 
     def test_a_never_checked_issue_is_checked_before_an_old_check(self):
         """Stated in the query, because PostgreSQL sorts NULL last and SQLite first."""
@@ -379,7 +385,7 @@ class EnforcementTests(TestCase):
         form = self.client.get(reverse("connector-edit", args=[self.app.pk, self.connector.pk]))
         self.assertContains(form, "connector-enforce")
         self.assertContains(form, "under Tickets, on its own page, on the graph")
-        self.assertContains(form, "Counts are not hidden:")
+        self.assertContains(form, "Counts follow the reader:")
         self.assertNotContains(form, "read it in full")
 
     def test_unsupported_kinds_cannot_enforce(self):
@@ -399,6 +405,69 @@ class EveryScreenTests(EnforcementTests):
 
     def as_viewer(self):
         self.client.force_login(self.viewer, backend="django.contrib.auth.backends.ModelBackend")
+
+    def test_counts_follow_the_reader(self):
+        """Tracker A2: a member is told how many records they may open, never
+        how many exist - the Feed stage and the Tickets count were totals."""
+        from platform_core.lifecycle import knowledge_count, stages
+        from platform_core.source_kinds import fed
+        from platform_core.ticket_library import tab_count
+
+        def feed(viewer):
+            app = type(self.app).objects.get(pk=self.app.pk)  # no per-request cache
+            return next(stage for stage in stages(app, viewer=viewer) if stage.key == "feed")
+
+        app = type(self.app).objects.get(pk=self.app.pk)
+        self.assertEqual(tab_count(app, self.owner), 2)
+        self.assertEqual(tab_count(app, self.viewer), 1)
+        self.assertEqual(tab_count(app, None), 0)
+        self.assertEqual(knowledge_count(app, self.viewer), knowledge_count(app, self.owner) - 1)
+        self.assertEqual(dict((k.key, c) for k, c in fed(app, self.viewer))["tickets"], 1)
+        self.assertIn("2 tickets", feed(self.owner).detail)
+        self.assertIn("1 ticket", feed(self.viewer).detail)
+        self.assertNotIn("2 tickets", feed(self.viewer).detail)
+        self.as_viewer()
+        home = self.client.get(reverse("application", args=[self.app.pk]))
+        self.assertEqual(home.status_code, 200)
+        self.assertNotContains(home, "2 tickets")
+        self.assertNotContains(home, self.SECRET_TITLE)
+
+    def test_a_past_answer_is_withheld_once_its_source_is_closed(self):
+        """Tracker A4: the owner was shown an answer quoting KAN-1; Jira then
+        says no. The answer's text and chips are withheld on the page and in the
+        fragment - not only the chip - and come back if access returns."""
+        from platform_core.models import ChatConversation, ChatMessage
+
+        conversation = ChatConversation.objects.create(
+            application=self.app, user=self.owner, title="Consent"
+        )
+        ChatMessage.objects.create(
+            application=self.app, user=self.owner, conversation=conversation,
+            role="user", body="what does the audit say", sequence=1,
+        )
+        answer = ChatMessage.objects.create(
+            application=self.app, user=self.owner, conversation=conversation,
+            role="assistant", body="The audit found GHOST-QUOTE in the export [1].",
+            citations=[{"id": str(self.secret.pk), "title": self.SECRET_TITLE,
+                        "excerpt": "GHOST-QUOTE"}],
+            sequence=2,
+        )
+        page = reverse("chat", args=[self.app.pk]) + f"?conversation={conversation.pk}"
+        fragment = reverse("chat-message", args=[self.app.pk, answer.pk])
+        self.assertContains(self.client.get(page), "GHOST-QUOTE")
+        KnowledgeEntry.objects.filter(pk=self.secret.pk).update(access_principals=[])
+        for url in (page, fragment):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            self.assertNotContains(response, "GHOST-QUOTE")
+            self.assertNotContains(response, self.SECRET_TITLE)
+            self.assertContains(response, "cited a source you can no longer open")
+        answer.refresh_from_db()
+        self.assertIn("GHOST-QUOTE", answer.body)  # nothing destroyed
+        KnowledgeEntry.objects.filter(pk=self.secret.pk).update(
+            access_principals=[str(self.owner.pk)]
+        )
+        self.assertContains(self.client.get(page), "GHOST-QUOTE")
 
     def test_visible_to_is_the_same_rule_as_permitted(self):
         entries = KnowledgeEntry.objects.filter(application=self.app, active=True)

@@ -1,0 +1,114 @@
+[
+ {
+  "question": "Why can a partner download records of people who said no?",
+  "expected": "KAN-4",
+  "graph_rank": 3,
+  "keyword_rank": null,
+  "chunk_rank": null,
+  "query_terms": [
+   "partner",
+   "download",
+   "record",
+   "people",
+   "said"
+  ],
+  "expected_files": [],
+  "terms_in_expected": [],
+  "share": 0.0
+ },
+ {
+  "question": "Why did the service fail on 14 August?",
+  "expected": "incident-2026-08-14",
+  "graph_rank": null,
+  "keyword_rank": 1,
+  "chunk_rank": 1,
+  "query_terms": [
+   "service",
+   "fail",
+   "august"
+  ],
+  "expected_files": [
+   "incident-2026-08-14-postmortem.md"
+  ],
+  "terms_in_expected": [
+   "service",
+   "fail",
+   "august"
+  ],
+  "share": 1.0
+ },
+ {
+  "question": "What should an auditor see when reading a patient record?",
+  "expected": "KAN-8",
+  "graph_rank": 1,
+  "keyword_rank": 4,
+  "chunk_rank": 4,
+  "query_terms": [
+   "auditor",
+   "see",
+   "read",
+   "patient",
+   "record"
+  ],
+  "expected_files": [],
+  "terms_in_expected": [],
+  "share": 0.0
+ },
+ {
+  "question": "How is login protected against credential stuffing?",
+  "expected": "KAN-9",
+  "graph_rank": 4,
+  "keyword_rank": 3,
+  "chunk_rank": 3,
+  "query_terms": [
+   "login",
+   "protect",
+   "credential",
+   "stuff"
+  ],
+  "expected_files": [],
+  "terms_in_expected": [],
+  "share": 0.0
+ },
+ {
+  "question": "How are API tokens issued and rotated?",
+  "expected": "0002-static-token",
+  "graph_rank": 8,
+  "keyword_rank": null,
+  "chunk_rank": null,
+  "query_terms": [
+   "api",
+   "token",
+   "issu",
+   "rotat"
+  ],
+  "expected_files": [
+   "0002-static-token-directory.md"
+  ],
+  "terms_in_expected": [
+   "token",
+   "rotat"
+  ],
+  "share": 0.5
+ },
+ {
+  "question": "Which risks are still open?",
+  "expected": "risk-register",
+  "graph_rank": 6,
+  "keyword_rank": null,
+  "chunk_rank": null,
+  "query_terms": [
+   "risk",
+   "still",
+   "open"
+  ],
+  "expected_files": [
+   "risk-register.md"
+  ],
+  "terms_in_expected": [
+   "risk",
+   "open"
+  ],
+  "share": 0.67
+ }
+]

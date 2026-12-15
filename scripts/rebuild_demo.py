@@ -65,6 +65,7 @@ django.setup()
 
 from django.conf import settings  # noqa: E402
 from django.core.exceptions import ValidationError  # noqa: E402
+from django.utils import timezone  # noqa: E402
 
 from platform_core.connector_kinds import KINDS  # noqa: E402
 from platform_core.models import (  # noqa: E402
@@ -481,7 +482,7 @@ def load_connectors(owner, built):
         for kind, name, config, interval, prune in definitions:
             if callable(config):
                 config = config()
-            _, made = Connector.objects.get_or_create(
+            row, made = Connector.objects.get_or_create(
                 application=app,
                 name=name,
                 defaults={
@@ -491,8 +492,21 @@ def load_connectors(owner, built):
                     "sync_interval_minutes": interval,
                     "prune_missing": prune,
                     "created_by": owner,
+                    # The demo's sources are synthetic and written for every
+                    # member: classified as such, as an owner would (tracker A3).
+                    "shared_approved_by": owner,
+                    "shared_approved_at": timezone.now(),
                 },
             )
+            if not made and not row.enforce_permissions and row.shared_approved_at is None:
+                # A demo built before classification: its connectors were
+                # disabled by migration 0131. Classify and enable them again.
+                Connector.objects.filter(pk=row.pk).update(
+                    shared_approved_by=owner,
+                    shared_approved_at=timezone.now(),
+                    enabled=True,
+                    last_error="",
+                )
             print(f"{'created' if made else 'found  '} {app_name}: connector {name}")
 
 

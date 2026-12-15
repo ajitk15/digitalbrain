@@ -1,0 +1,2514 @@
+Creating test database for alias 'default'...
+
+Cloning test database for alias 'default'...
+
+Cloning test database for alias 'default'...
+
+Cloning test database for alias 'default'...
+
+Cloning test database for alias 'default'...
+
+Cloning test database for alias 'default'...
+
+Cloning test database for alias 'default'...
+
+Cloning test database for alias 'default'...
+
+Cloning test database for alias 'default'...
+
+{"timestamp":"2026-12-14T18:59:30.920356+00:00","level":"WARNING","logger":"platform_core.access_review","event":"grant_expiry_paused"}
+{"timestamp":"2026-12-14T18:59:31.389316+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:31.405353+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:31.411760+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:31.427825+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:31.447323+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+...................{"timestamp":"2026-12-14T18:59:31.602244+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:31.621886+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:31.642568+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+...................................{"timestamp":"2026-12-14T18:59:34.159694+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..................{"timestamp":"2026-12-14T18:59:34.593360+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:34.944715+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:34.969289+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:35.128354+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:35.150338+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:35.968601+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:35.995287+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:36.248185+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:36.256262+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.....................................{"timestamp":"2026-12-14T18:59:37.475879+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:37.496972+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:37.567061+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:37.686042+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+........{"timestamp":"2026-12-14T18:59:37.742552+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:37.810728+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.....................................{"timestamp":"2026-12-14T18:59:37.868649+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:37.897485+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:37.917074+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:37.926317+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:37.937577+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:37.957243+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:37.978604+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:37.997489+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.017665+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.031391+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.055530+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.062175+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.074542+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+...{"timestamp":"2026-12-14T18:59:38.209179+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..{"timestamp":"2026-12-14T18:59:38.409250+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.456696+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.526718+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.590152+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.593009+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.593009+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:38.617103+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:38.642580+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.648619+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.675470+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.678054+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:38.730753+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..........{"timestamp":"2026-12-14T18:59:38.873615+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.044661+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.047875+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.120350+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.126438+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..............{"timestamp":"2026-12-14T18:59:39.152875+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:39.227406+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.233864+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.284520+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..............{"timestamp":"2026-12-14T18:59:39.337201+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.416055+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.457143+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.....{"timestamp":"2026-12-14T18:59:39.647258+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:39.671597+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:39.679792+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.................{"timestamp":"2026-12-14T18:59:39.911077+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.911077+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.916171+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.934702+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.948564+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.972392+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+.....................................{"timestamp":"2026-12-14T18:59:39.992138+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:39.994399+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:40.003089+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:40.010680+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:40.012973+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:40.021351+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:40.060994+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:40.076913+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:40.092956+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+..............................................{"timestamp":"2026-12-14T18:59:40.250763+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:40.275821+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+....{"timestamp":"2026-12-14T18:59:40.612148+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:40.628864+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.....{"timestamp":"2026-12-14T18:59:40.648803+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:40.659479+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:40.689142+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:40.716804+00:00","level":"ERROR","logger":"platform_core.benchmark","event":"benchmark_failed","exception_type":"RuntimeError"}
+........................{"timestamp":"2026-12-14T18:59:40.919275+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:40.993296+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:41.026474+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:41.059662+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+....{"timestamp":"2026-12-14T18:59:41.092231+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:41.114069+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:41.138139+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.....................{"timestamp":"2026-12-14T18:59:41.491015+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:41.659602+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:41.726192+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:41.815329+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:41.845703+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+....{"timestamp":"2026-12-14T18:59:41.861728+00:00","level":"ERROR","logger":"django.request","event":"application_event","exception_type":"RuntimeError"}
+.......{"timestamp":"2026-12-14T18:59:41.888370+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:41.943830+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:41.970468+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:41.982503+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:42.017116+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..............{"timestamp":"2026-12-14T18:59:42.364822+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:42.467397+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:42.526292+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:42.689349+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:42.734220+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+..........................................{"timestamp":"2026-12-14T18:59:43.597667+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+....{"timestamp":"2026-12-14T18:59:43.775847+00:00","level":"ERROR","logger":"django.request","event":"application_event","exception_type":"OperationalError"}
+{"timestamp":"2026-12-14T18:59:43.799810+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:43.832162+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+....{"timestamp":"2026-12-14T18:59:44.048417+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..........................{"timestamp":"2026-12-14T18:59:44.489103+00:00","level":"WARNING","logger":"platform_core.telemetry","event":"otel_export_failed","count":18,"failure_kind":"ConnectionError"}
+................{"timestamp":"2026-12-14T18:59:44.723103+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:44.903506+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+....................{"timestamp":"2026-12-14T18:59:45.462624+00:00","level":"ERROR","logger":"django.request","event":"application_event","exception_type":"RuntimeError"}
+.......................................{"timestamp":"2026-12-14T18:59:45.944668+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:45.964215+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+......................................................................................................................................................................{"timestamp":"2026-12-14T18:59:48.855578+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+...............................{"timestamp":"2026-12-14T18:59:49.075869+00:00","level":"WARNING","logger":"platform_core.code_graph_ingest","event":"code_graph_graphify_failed"}
+..................................C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-kyzf9u4n' to 'C:\\dbt\\graphify-cache-_gtmsb4l' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-jikns5g2' to 'C:\\dbt\\graphify-cache-hxxd7eub' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-hxxd7eub' to 'C:\\dbt\\graphify-cache-iqlcplo9' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-iqlcplo9' to 'C:\\dbt\\graphify-cache-17ebachn' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+..C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-be93nuwx' to 'C:\\dbt\\graphify-cache-b31lxhgx' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-17ebachn' to 'C:\\dbt\\graphify-cache-kj29hmih' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:49.895110+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:49.937997+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.....C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-_gtmsb4l' to 'C:\\dbt\\graphify-cache-h0903jtb' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-47prnw6m' to 'C:\\dbt\\graphify-cache-_a86aiwd' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:49.999730+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-b31lxhgx' to 'C:\\dbt\\graphify-cache-gr59_uj9' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:50.126163+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-_a86aiwd' to 'C:\\dbt\\graphify-cache-g4cwwl2d' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+.......................C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-4uthlpgw' to 'C:\\dbt\\graphify-cache-92zild0e' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-gr59_uj9' to 'C:\\dbt\\graphify-cache-w17tjemo' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:50.337702+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:50.361694+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-g4cwwl2d' to 'C:\\dbt\\graphify-cache-i4f8hcmv' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-92zild0e' to 'C:\\dbt\\graphify-cache-15splsxq' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-w17tjemo' to 'C:\\dbt\\graphify-cache-tlt99yzf' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:50.492069+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-tlt99yzf' to 'C:\\dbt\\graphify-cache-z5lvas2g' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:50.542481+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:50.559593+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:50.585612+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-i4f8hcmv' to 'C:\\dbt\\graphify-cache-dn4x4e88' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-_c0nrh7l' to 'C:\\dbt\\graphify-cache-mx8sd8ca' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-h0903jtb' to 'C:\\dbt\\graphify-cache-79x7dyid' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:50.664205+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:50.739936+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-mx8sd8ca' to 'C:\\dbt\\graphify-cache-bmk1ffrv' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-z5lvas2g' to 'C:\\dbt\\graphify-cache-o6pqlpw2' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:50.754108+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:50.768203+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-dn4x4e88' to 'C:\\dbt\\graphify-cache-laedpv1m' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-15splsxq' to 'C:\\dbt\\graphify-cache-1hbyqbzk' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:50.799294+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:50.830660+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-79x7dyid' to 'C:\\dbt\\graphify-cache-1aq1w5wt' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+............C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-o6pqlpw2' to 'C:\\dbt\\graphify-cache-aaah4x2v' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-1hbyqbzk' to 'C:\\dbt\\graphify-cache-spke7c5o' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-laedpv1m' to 'C:\\dbt\\graphify-cache-i8idnrai' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-aaah4x2v' to 'C:\\dbt\\graphify-cache-qo1frxp4' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-spke7c5o' to 'C:\\dbt\\graphify-cache-75xnqhct' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:51.100197+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-bmk1ffrv' to 'C:\\dbt\\graphify-cache-7ytkpjr5' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-i8idnrai' to 'C:\\dbt\\graphify-cache-l34grorf' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-qo1frxp4' to 'C:\\dbt\\graphify-cache-x6cfjfaw' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+.....C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-kj29hmih' to 'C:\\dbt\\graphify-cache-v2o06d92' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-75xnqhct' to 'C:\\dbt\\graphify-cache-lcb8i2sh' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:51.312187+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-x6cfjfaw' to 'C:\\dbt\\graphify-cache-uipdu0p0' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:51.342358+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:51.407751+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-lcb8i2sh' to 'C:\\dbt\\graphify-cache-nbd1f6gj' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-l34grorf' to 'C:\\dbt\\graphify-cache-6icvzi1u' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-uipdu0p0' to 'C:\\dbt\\graphify-cache-hdfzjy0k' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:51.510126+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:51.510671+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.....s.............C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-v2o06d92' to 'C:\\dbt\\graphify-cache-hppznvs6' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-nbd1f6gj' to 'C:\\dbt\\graphify-cache-yr0f8x4p' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-6icvzi1u' to 'C:\\dbt\\graphify-cache-g446ub89' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-hdfzjy0k' to 'C:\\dbt\\graphify-cache-m8uth8fe' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:51.605031+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:51.669252+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:51.692037+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-yr0f8x4p' to 'C:\\dbt\\graphify-cache-702h0dm1' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-m8uth8fe' to 'C:\\dbt\\graphify-cache-aincqdmr' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:51.792891+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:51.819649+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-702h0dm1' to 'C:\\dbt\\graphify-cache-85z7d096' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+.........................C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-g446ub89' to 'C:\\dbt\\graphify-cache-dhs83pa1' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-aincqdmr' to 'C:\\dbt\\graphify-cache-lqec6yvt' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-85z7d096' to 'C:\\dbt\\graphify-cache-6kvhuvev' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-lqec6yvt' to 'C:\\dbt\\graphify-cache-5c4mdugw' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-dhs83pa1' to 'C:\\dbt\\graphify-cache-c89r5y5x' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-6kvhuvev' to 'C:\\dbt\\graphify-cache-hlp3e2h4' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-hppznvs6' to 'C:\\dbt\\graphify-cache-qz6vppjw' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-5c4mdugw' to 'C:\\dbt\\graphify-cache-lnul5uqy' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-7ytkpjr5' to 'C:\\dbt\\graphify-cache-omff9nrj' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-c89r5y5x' to 'C:\\dbt\\graphify-cache-tayb23ld' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-hlp3e2h4' to 'C:\\dbt\\graphify-cache-t5a_2aos' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-lnul5uqy' to 'C:\\dbt\\graphify-cache-grmyzlvz' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:52.375801+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:52.398629+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:52.427610+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-omff9nrj' to 'C:\\dbt\\graphify-cache-8_56stq9' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-tayb23ld' to 'C:\\dbt\\graphify-cache-g3fe0y79' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:52.448986+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+........C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-qz6vppjw' to 'C:\\dbt\\graphify-cache-f3uby8l1' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+.C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-t5a_2aos' to 'C:\\dbt\\graphify-cache-jxbbnjxt' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:52.527610+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:52.557557+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-g3fe0y79' to 'C:\\dbt\\graphify-cache-bi9up1we' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+....................C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-grmyzlvz' to 'C:\\dbt\\graphify-cache-zfsacorn' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-f3uby8l1' to 'C:\\dbt\\graphify-cache-x2agk87h' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-bi9up1we' to 'C:\\dbt\\graphify-cache-fb20vp28' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-zfsacorn' to 'C:\\dbt\\graphify-cache-zyojql9z' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+.................C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-jxbbnjxt' to 'C:\\dbt\\graphify-cache-igv4yod9' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-fb20vp28' to 'C:\\dbt\\graphify-cache-x35kxd37' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+..C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-x2agk87h' to 'C:\\dbt\\graphify-cache-x3x70snv' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-igv4yod9' to 'C:\\dbt\\graphify-cache-sjtfe2r2' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-zyojql9z' to 'C:\\dbt\\graphify-cache-y19f9jjv' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:53.087893+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:53.087893+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-x35kxd37' to 'C:\\dbt\\graphify-cache-7zc268a3' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-sjtfe2r2' to 'C:\\dbt\\graphify-cache-1h3a21u9' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+................C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-1h3a21u9' to 'C:\\dbt\\graphify-cache-zq_fngr7' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-7zc268a3' to 'C:\\dbt\\graphify-cache-7_zycibo' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:53.352288+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-x3x70snv' to 'C:\\dbt\\graphify-cache-3md_km5v' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-zq_fngr7' to 'C:\\dbt\\graphify-cache-th0wlakv' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:53.468734+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+...C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-7_zycibo' to 'C:\\dbt\\graphify-cache-19vrfbom' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:53.569498+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:53.593956+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-3md_km5v' to 'C:\\dbt\\graphify-cache-la2dgq37' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-19vrfbom' to 'C:\\dbt\\graphify-cache-qlp671mc' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:53.626622+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+........C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-th0wlakv' to 'C:\\dbt\\graphify-cache-vh9sy1r8' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-qlp671mc' to 'C:\\dbt\\graphify-cache-0r65wumu' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-vh9sy1r8' to 'C:\\dbt\\graphify-cache-tr975ljt' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:53.848887+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-la2dgq37' to 'C:\\dbt\\graphify-cache-o6hr0ra7' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:53.919499+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-0r65wumu' to 'C:\\dbt\\graphify-cache-4mk5vst7' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+....C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-tr975ljt' to 'C:\\dbt\\graphify-cache-e5lx6z4h' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+...C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-o6hr0ra7' to 'C:\\dbt\\graphify-cache-hhktqk37' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-e5lx6z4h' to 'C:\\dbt\\graphify-cache-1hlaccaf' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+..........C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-8_56stq9' to 'C:\\dbt\\graphify-cache-qf3wvv5d' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-4mk5vst7' to 'C:\\dbt\\graphify-cache-2smhar7a' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+......................s.C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-2smhar7a' to 'C:\\dbt\\graphify-cache-yh6c2z4s' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-yh6c2z4s' to 'C:\\dbt\\graphify-cache-ve1ic61n' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-hhktqk37' to 'C:\\dbt\\graphify-cache-itdm_nu1' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+.................................{"timestamp":"2026-12-14T18:59:54.894150+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-qf3wvv5d' to 'C:\\dbt\\graphify-cache-936dnhaw' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-ve1ic61n' to 'C:\\dbt\\graphify-cache-kuit4_ra' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-itdm_nu1' to 'C:\\dbt\\graphify-cache-9ud_lb3g' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+........C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-kuit4_ra' to 'C:\\dbt\\graphify-cache-9ayioucj' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-9ayioucj' to 'C:\\dbt\\graphify-cache-pvqmz_kb' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-9ud_lb3g' to 'C:\\dbt\\graphify-cache-tumfmjdp' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-pvqmz_kb' to 'C:\\dbt\\graphify-cache-xz8ytxbe' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+.....{"timestamp":"2026-12-14T18:59:55.782610+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:55.797934+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:55.826148+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-xz8ytxbe' to 'C:\\dbt\\graphify-cache-amjjz3v8' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:55.868978+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.....................................C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-tumfmjdp' to 'C:\\dbt\\graphify-cache-9lih5ci0' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-amjjz3v8' to 'C:\\dbt\\graphify-cache-evfmuqwp' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+................C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-evfmuqwp' to 'C:\\dbt\\graphify-cache-2zweji5d' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+{"timestamp":"2026-12-14T18:59:56.295278+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-2zweji5d' to 'C:\\dbt\\graphify-cache-jetzawua' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+..................................{"timestamp":"2026-12-14T18:59:56.695806+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:56.753852+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:56.936920+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+..............................{"timestamp":"2026-12-14T18:59:57.232545+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:57.296940+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:57.351527+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T18:59:57.418185+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T18:59:57.450443+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..................................................................................{"timestamp":"2026-12-14T18:59:57.995626+00:00","level":"WARNING","logger":"platform_core.graphs","event":"embedding_failed"}
+..........................................................{"timestamp":"2026-12-14T18:59:59.960777+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+.ss.......{"timestamp":"2026-12-14T19:00:00.225323+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.........................{"timestamp":"2026-12-14T19:00:01.001739+00:00","level":"WARNING","logger":"platform_core.document_ai","event":"document_typing_unavailable"}
+...................{"timestamp":"2026-12-14T19:00:01.626153+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.......................{"timestamp":"2026-12-14T19:00:02.075382+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+...{"timestamp":"2026-12-14T19:00:02.565944+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+..........{"timestamp":"2026-12-14T19:00:02.958612+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:03.113609+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:03.148091+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..................................{"timestamp":"2026-12-14T19:00:03.316935+00:00","level":"WARNING","logger":"platform_core.graphs","event":"graph_themes_failed"}
+...................................{"timestamp":"2026-12-14T19:00:03.591986+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:03.602357+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:03.602357+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+{"timestamp":"2026-12-14T19:00:03.626147+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:03.748589+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:03.822875+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:03.834855+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:03.856020+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:03.873973+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:03.892841+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:03.909032+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:03.928411+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:03.951060+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..............{"timestamp":"2026-12-14T19:00:03.972602+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:03.997221+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.016190+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.035128+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.058555+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.063421+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.075705+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.092807+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.118062+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.142300+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.160772+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.293524+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:04.371697+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.431351+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.459453+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.482043+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+................{"timestamp":"2026-12-14T19:00:04.497350+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:04.509018+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.520548+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+........{"timestamp":"2026-12-14T19:00:04.743929+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+....{"timestamp":"2026-12-14T19:00:04.775776+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:04.779810+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+...sss{"timestamp":"2026-12-14T19:00:04.994199+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+................{"timestamp":"2026-12-14T19:00:05.259622+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..................{"timestamp":"2026-12-14T19:00:05.409071+00:00","level":"WARNING","logger":"platform_core.document_worker","event":"document_conversion_failed","exception_type":"ValidationError"}
+...........{"timestamp":"2026-12-14T19:00:05.514240+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:05.609063+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:05.697197+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:05.713457+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.............{"timestamp":"2026-12-14T19:00:05.726549+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:05.739558+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:05.747959+00:00","level":"WARNING","logger":"platform_core.knowledge_sources","event":"source_check_failed","exception_type":"RuntimeError"}
+....{"timestamp":"2026-12-14T19:00:05.933732+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:05.981788+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:05.984250+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.................{"timestamp":"2026-12-14T19:00:06.015768+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+......................................................{"timestamp":"2026-12-14T19:00:06.547105+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+...................................................{"timestamp":"2026-12-14T19:00:07.226160+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:07.289369+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:07.311598+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:07.497841+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:07.555591+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:07.578159+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:07.696718+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:07.726207+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:08.028077+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.....................................................................................{"timestamp":"2026-12-14T19:00:08.756017+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+{"timestamp":"2026-12-14T19:00:08.795962+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:08.821188+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:08.849849+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:08.893330+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+.....................................s.s{"timestamp":"2026-12-14T19:00:09.002311+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..........................{"timestamp":"2026-12-14T19:00:09.234133+00:00","level":"WARNING","logger":"platform_core.moderation","event":"moderation_unavailable","exception_type":"RuntimeError"}
+{"timestamp":"2026-12-14T19:00:09.259970+00:00","level":"WARNING","logger":"platform_core.mirror","event":"mirror_failed","exception_type":"ValidationError"}
+.......{"timestamp":"2026-12-14T19:00:09.771200+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+...............................{"timestamp":"2026-12-14T19:00:10.137466+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.......{"timestamp":"2026-12-14T19:00:10.252136+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:10.287749+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.......{"timestamp":"2026-12-14T19:00:10.385187+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+...{"timestamp":"2026-12-14T19:00:10.504990+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:10.678660+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:10.712754+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+...................{"timestamp":"2026-12-14T19:00:10.731387+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:10.750055+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.....................{"timestamp":"2026-12-14T19:00:10.782575+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+........{"timestamp":"2026-12-14T19:00:10.877368+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:10.957951+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.......................................{"timestamp":"2026-12-14T19:00:11.890138+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:11.910741+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+...............................sssssssssss..{"timestamp":"2026-12-14T19:00:12.527483+00:00","level":"WARNING","logger":"platform_core.document_worker","event":"document_conversion_failed","exception_type":"ValidationError"}
+{"timestamp":"2026-12-14T19:00:12.685264+00:00","level":"WARNING","logger":"platform_core.document_worker","event":"document_conversion_failed","exception_type":"ValidationError"}
+{"timestamp":"2026-12-14T19:00:12.731135+00:00","level":"WARNING","logger":"platform_core.permissions","event":"permission_sync_failed"}
+{"timestamp":"2026-12-14T19:00:12.836493+00:00","level":"WARNING","logger":"platform_core.permissions","event":"permission_sync_failed"}
+{"timestamp":"2026-12-14T19:00:12.998126+00:00","level":"WARNING","logger":"platform_core.permissions","event":"permission_sync_failed"}
+...{"timestamp":"2026-12-14T19:00:13.271719+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:13.550817+00:00","level":"WARNING","logger":"platform_core.permissions","event":"permission_sync_failed"}
+{"timestamp":"2026-12-14T19:00:13.780718+00:00","level":"WARNING","logger":"platform_core.document_worker","event":"document_conversion_failed","exception_type":"ValidationError"}
+.....{"timestamp":"2026-12-14T19:00:14.045831+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.....{"timestamp":"2026-12-14T19:00:14.076137+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:14.086937+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:14.097142+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:14.103471+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:14.114617+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:14.118650+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:14.146626+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+...{"timestamp":"2026-12-14T19:00:14.306877+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+........{"timestamp":"2026-12-14T19:00:14.332405+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+...............{"timestamp":"2026-12-14T19:00:14.436114+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:14.465601+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+....{"timestamp":"2026-12-14T19:00:14.568672+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+............{"timestamp":"2026-12-14T19:00:14.992761+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:15.029501+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..................{"timestamp":"2026-12-14T19:00:15.692683+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+......{"timestamp":"2026-12-14T19:00:15.902025+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+.................................{"timestamp":"2026-12-14T19:00:16.197349+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+................................{"timestamp":"2026-12-14T19:00:16.675276+00:00","level":"ERROR","logger":"platform_core.release","event":"release_check_failed","exception_type":"RuntimeError"}
+.....{"timestamp":"2026-12-14T19:00:16.988236+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.......{"timestamp":"2026-12-14T19:00:17.224642+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+..{"timestamp":"2026-12-14T19:00:17.350175+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:17.445657+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:17.469407+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+...{"timestamp":"2026-12-14T19:00:17.717457+00:00","level":"WARNING","logger":"platform_core.rerank","event":"rerank_unparsed"}
+{"timestamp":"2026-12-14T19:00:17.814762+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:17.838603+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:17.876209+00:00","level":"WARNING","logger":"platform_core.rerank","event":"rerank_unparsed"}
+.................................{"timestamp":"2026-12-14T19:00:18.749079+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.............{"timestamp":"2026-12-14T19:00:18.785826+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:18.817935+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+...{"timestamp":"2026-12-14T19:00:18.918743+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:18.934581+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:18.944224+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:18.967199+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+........{"timestamp":"2026-12-14T19:00:19.031986+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:19.049368+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:19.062762+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:19.081120+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:19.100570+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:19.118223+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+....................................{"timestamp":"2026-12-14T19:00:19.477298+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+................{"timestamp":"2026-12-14T19:00:19.859290+00:00","level":"ERROR","logger":"platform_core.scim","event":"scim_unconfigured"}
+{"timestamp":"2026-12-14T19:00:19.859290+00:00","level":"ERROR","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:19.859290+00:00","level":"ERROR","logger":"platform_core.scim","event":"scim_unconfigured"}
+{"timestamp":"2026-12-14T19:00:19.859290+00:00","level":"ERROR","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:19.876568+00:00","level":"ERROR","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:19.908877+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:19.916047+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:19.919083+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:19.950923+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:19.975558+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.040655+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.....{"timestamp":"2026-12-14T19:00:20.052888+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:20.063836+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.066862+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.068878+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.083005+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:20.107890+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.190222+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.190222+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:20.192239+00:00","level":"WARNING","logger":"platform_core.scim","event":"scim_refused"}
+{"timestamp":"2026-12-14T19:00:20.192239+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.209766+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.230047+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:20.232064+00:00","level":"WARNING","logger":"platform_core.scim","event":"scim_refused"}
+{"timestamp":"2026-12-14T19:00:20.234081+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.234081+00:00","level":"WARNING","logger":"platform_core.scim","event":"scim_refused"}
+{"timestamp":"2026-12-14T19:00:20.236096+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.236096+00:00","level":"WARNING","logger":"platform_core.scim","event":"scim_refused"}
+{"timestamp":"2026-12-14T19:00:20.236096+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.250085+00:00","level":"WARNING","logger":"platform_core.scim","event":"scim_refused"}
+{"timestamp":"2026-12-14T19:00:20.250085+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.273197+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.275210+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.411749+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.................................{"timestamp":"2026-12-14T19:00:20.673236+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:20.842198+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.897767+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    building without AI: nobody is at a console to agree to the charges.
+        Run with --ai to build with the model.
+set     CarePathDev: AI tasks off for a build without AI (run with --ai to switch them back on)
+set     CarePathOps: AI tasks off for a build without AI (run with --ai to switch them back on)
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (structure only) and the code graph
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+found   allow_self_approval = true
+found   allow_demo_reset = true
+found   code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+found   code_factory_local_write = true
+found   code_factory_local_tests = true
+
+== 1. Organization
+found   organization ACME
+
+== 2. Portfolio
+found   portfolio Integrated Care
+
+== 3. Product
+found   product Care Coordination
+found   user acmeadmin (password left as it is)
+
+== 4. Engineering application
+found   application CarePathDev (engineering)
+set     CarePathDev: AI task plan_drafting on
+set     CarePathDev: AI task chat on
+set     CarePathDev: AI task serviceops_triage on
+set     CarePathDev: AI task graph_generation on
+set     CarePathDev: AI task graph_retrieval on
+set     CarePathDev: AI task conversation_title on
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+set     CarePathDev: AI task reranking on
+set     CarePathDev: AI task document_typing on
+set     CarePathDev: AI task document_review on
+set     CarePathDev: AI task code_review on
+set     CarePathDev: AI task code_docs on
+set     CarePathDev: AI task knowledge_upkeep on
+
+== 5. Operations application
+found   application CarePathOps (operations)
+set     CarePathOps: AI task serviceops_triage on
+set     CarePathOps: AI task chat on
+set     CarePathOps: AI task plan_drafting on
+set     CarePathOps: AI task graph_generation on
+set     CarePathOps: AI task graph_retrieval on
+set     CarePathOps: AI task conversation_title on
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+set     CarePathOps: AI task reranking on
+set     CarePathOps: AI task document_typing on
+set     CarePathOps: AI task document_review on
+set     CarePathOps: AI task code_review on
+set     CarePathOps: AI task code_docs on
+set     CarePathOps: AI task knowledge_upkeep on
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+found   platform administrator siteadmin@db.com (password left as it is)
+
+== 7. Connectors
+found   CarePathDev: connector Jira
+found   CarePathOps: connector ServiceNow incidents
+found   CarePathOps: connector ServiceNow changes
+found   CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 0 new document(s), 37 unchanged
+loaded  CarePathOps: 0 new document(s), 4 unchanged
+
+== 10. Code from documentation/demo/carepath
+found   CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+found   CarePathDev: graph version 1 built with claude-sonnet-5
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+skipped siteadmin@db.com exists but is not a platform administrator; left as it is
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    building without AI: nobody is at a console to agree to the charges.
+        Run with --ai to build with the model.
+set     CarePathDev: AI tasks off for a build without AI (run with --ai to switch them back on)
+set     CarePathOps: AI tasks off for a build without AI (run with --ai to switch them back on)
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (structure only) and the code graph.......{"timestamp":"2026-12-14T19:00:20.940815+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.966449+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:20.991812+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.052955+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:21.127313+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:21.162404+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:21.214355+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:21.252905+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:21.315923+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.317938+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.345688+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.428052+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.442157+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.459632+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.472649+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.489791+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.492695+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.498704+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.508038+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.508940+00:00","level":"WARNING","logger":"axes.handlers.database","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.516290+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.543642+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:21.646824+00:00","level":"ERROR","logger":"platform_core.serviceops_triage","event":"triage_failed","exception_type":"OperationalError"}
+..............{"timestamp":"2026-12-14T19:00:21.892674+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+...{"timestamp":"2026-12-14T19:00:21.929135+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:21.955290+00:00","level":"WARNING","logger":"django.security.csrf","event":"application_event"}
+...................{"timestamp":"2026-12-14T19:00:22.059040+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:22.152460+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:22.162503+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:22.172214+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:22.185556+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:22.185556+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+........{"timestamp":"2026-12-14T19:00:22.210909+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:22.210909+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.........{"timestamp":"2026-12-14T19:00:22.249226+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+....{"timestamp":"2026-12-14T19:00:22.278566+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..{"timestamp":"2026-12-14T19:00:22.314612+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.......{"timestamp":"2026-12-14T19:00:22.326025+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:22.345747+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+....................................{"timestamp":"2026-12-14T19:00:22.525975+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.............{"timestamp":"2026-12-14T19:00:22.939017+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"no_pending"}
+{"timestamp":"2026-12-14T19:00:22.975553+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"access_denied"}
+
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+This build calls claude-sonnet-5-5 to type documents after conversion and to
+enrich and generate each application's knowledge graph.
+Then claude-opus-5-5 reads every passage again, for a second version to
+compare under Knowledge -> Quality (--no-compare skips it).
+It is charged to:
+  - this machine's own Claude Code login (claude_use_host_login)
+set     CarePathDev: AI tasks off for a build without AI (run with --ai to switch them back on)
+set     CarePathOps: AI tasks off for a build without AI (run with --ai to switch them back on)
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (structure only) and the code graph
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/dbt/tmp9_jgdgqm"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+MISSING C:\dbt\tmp9_jgdgqm\jira
+        one line: the Atlassian API token for <account email redacted>
+MISSING C:\dbt\tmp9_jgdgqm\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+skipped CarePathDev: Jira: its credential file is missing (step 8)
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 4 record(s) changed
+skipped CarePathOps: ServiceNow changes: its credential file is missing (step 8)
+skipped CarePathOps: ServiceNow incidents: its credential file is missing (step 8)
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+and run this again; it imports what it could not before.
+
+== 0. Settings
+found   allow_self_approval = true
+found   allow_demo_reset = true
+found   code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+found   code_factory_local_write = true
+found   code_factory_local_tests = true
+
+== 1. Organization
+found   organization ACME
+
+== 2. Portfolio
+found   portfolio Integrated Care
+
+== 3. Product
+found   product Care Coordination
+found   user acmeadmin (password left as it is)
+
+== 4. Engineering application
+found   application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+found   application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+found   platform administrator siteadmin@db.com (password left as it is)
+
+== 7. Connectors
+found   CarePathDev: connector Jira
+found   CarePathOps: connector ServiceNow incidents
+found   CarePathOps: connector ServiceNow changes
+found   CarePathOps: connector carepath-automations
+
+== 8. Credential files
+MISSING C:\dbt\tmp9_jgdgqm\jira
+        one line: the Atlassian API token for <account email redacted>
+MISSING C:\dbt\tmp9_jgdgqm\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 0 new document(s), 37 unchanged
+loaded  CarePathOps: 0 new document(s), 4 unchanged
+
+== 10. Code from documentation/demo/carepath
+found   CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath
+
+== 11. Jira tickets into CarePathDev
+skipped CarePathDev: Jira: its credential file is missing (step 8)
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+skipped CarePathOps: ServiceNow changes: its credential file is missing (step 8)
+skipped CarePathOps: ServiceNow incidents: its credential file is missing (step 8)
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+and run this again; it imports what it could not before.
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true{"timestamp":"2026-12-14T19:00:23.052297+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:23.081722+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:23.105057+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"inactive"}
+..........................{"timestamp":"2026-12-14T19:00:23.188303+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"no_secret"}
+{"timestamp":"2026-12-14T19:00:23.192992+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:23.227526+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"no_pending"}
+{"timestamp":"2026-12-14T19:00:23.259256+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"admin_by_name"}
+{"timestamp":"2026-12-14T19:00:23.292520+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:23.292520+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"token_request"}
+..{"timestamp":"2026-12-14T19:00:23.316503+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"algorithm"}
+{"timestamp":"2026-12-14T19:00:23.358544+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"claims"}
+{"timestamp":"2026-12-14T19:00:23.392689+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"claims"}
+{"timestamp":"2026-12-14T19:00:23.426358+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"claims"}
+{"timestamp":"2026-12-14T19:00:23.462834+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"tenant"}
+{"timestamp":"2026-12-14T19:00:23.496271+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"nonce"}
+..{"timestamp":"2026-12-14T19:00:23.527435+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"claims"}
+{"timestamp":"2026-12-14T19:00:23.546281+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:23.568246+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"state"}
+{"timestamp":"2026-12-14T19:00:23.608915+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"linked_elsewhere"}
+{"timestamp":"2026-12-14T19:00:23.645790+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"claims"}
+{"timestamp":"2026-12-14T19:00:23.676687+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"no_pending"}
+........s..........s{"timestamp":"2026-12-14T19:00:23.763146+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"unknown_key"}
+{"timestamp":"2026-12-14T19:00:23.785945+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:23.870793+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"provider_error"}
+sssss{"timestamp":"2026-12-14T19:00:23.992682+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"unknown"}
+{"timestamp":"2026-12-14T19:00:24.065155+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:24.081523+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+...........{"timestamp":"2026-12-14T19:00:24.173046+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:24.175483+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:24.208878+00:00","level":"WARNING","logger":"platform_core.sso","event":"sso.refused","failure_kind":"ambiguous"}
+....................................................{"timestamp":"2026-12-14T19:00:24.806927+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:24.823077+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.......{"timestamp":"2026-12-14T19:00:25.087260+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:25.112976+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:25.161287+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.......sssss{"timestamp":"2026-12-14T19:00:25.328066+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+...............{"timestamp":"2026-12-14T19:00:25.769501+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..................................{"timestamp":"2026-12-14T19:00:25.891005+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:25.972523+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+found   deployed demonstration configuration (left unchanged)
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+connector_secret_directory is not set in config/local.toml. Set it, for
+example connector_secret_directory = "C:/DigitalBrain/secrets", and run again.
+MISSING jira
+        one line: the Atlassian API token for <account email redacted>
+MISSING servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+skipped: code_graph_local_roots is not set in config/local.toml. Copy
+        config/local.example.toml to config/local.toml and run again.
+
+== 11. Jira tickets into CarePathDev
+skipped CarePathDev: Jira: its credential file is missing (step 8)
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+skipped CarePathOps: ServiceNow changes: its credential file is missing (step 8)
+skipped CarePathOps: ServiceNow incidents: its credential file is missing (step 8)
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+and run this again; it imports what it could not before.
+
+== 0. Settings
+found   deployed demonstration configuration (left unchanged)
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+skipped CarePathDev: Graph generation is off in AI settings
+Refusing to build the demo on a production instance.
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)..................................ssssssssssssss.......{"timestamp":"2026-12-14T19:00:27.227995+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:27.261243+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:27.292585+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+........{"timestamp":"2026-12-14T19:00:27.372133+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:27.394048+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..{"timestamp":"2026-12-14T19:00:27.416257+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:27.441867+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:27.456568+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.{"timestamp":"2026-12-14T19:00:27.490361+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:27.509040+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:27.530793+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:27.550999+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:27.568920+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+.{"timestamp":"2026-12-14T19:00:27.741855+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:28.092814+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+{"timestamp":"2026-12-14T19:00:28.214059+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+found   allow_self_approval = true
+found   allow_demo_reset = true
+found   code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+found   code_factory_local_write = true
+found   code_factory_local_tests = true
+
+== 1. Organization
+found   organization ACME
+
+== 2. Portfolio
+found   portfolio Integrated Care
+
+== 3. Product
+found   product Care Coordination
+found   user acmeadmin (password left as it is)
+
+== 4. Engineering application
+found   application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+found   application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+found   platform administrator siteadmin@db.com (password left as it is)
+
+== 7. Connectors
+found   CarePathDev: connector Jira
+found   CarePathOps: connector ServiceNow incidents
+found   CarePathOps: connector ServiceNow changes
+found   CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 0 new document(s), 37 unchanged
+loaded  CarePathOps: 0 new document(s), 4 unchanged
+
+== 10. Code from documentation/demo/carepath
+found   CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+found   allow_self_approval = true
+found   allow_demo_reset = true
+found   code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+found   code_factory_local_write = true
+found   code_factory_local_tests = true
+
+== 1. Organization
+found   organization ACME
+
+== 2. Portfolio
+found   portfolio Integrated Care
+
+== 3. Product
+found   product Care Coordination
+found   user acmeadmin (password left as it is)
+
+== 4. Engineering application
+found   application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+found   application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+found   platform administrator siteadmin@db.com (password left as it is)
+
+== 7. Connectors
+found   CarePathDev: connector Jira
+found   CarePathOps: connector ServiceNow incidents
+found   CarePathOps: connector ServiceNow changes
+found   CarePathOps: connector carepath-automations
+
+== 8. Credential files{"timestamp":"2026-12-14T19:00:28.247106+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:28.463088+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:28.659494+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:28.903971+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-14T19:00:29.019069+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..............{"timestamp":"2026-12-14T19:00:30.152171+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+..................C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-y19f9jjv' to 'C:\\dbt\\graphify-cache-7chc_nby' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+C:\workspace\digitalbrain\.venv\Lib\site-packages\graphify\cache.py:1537: RuntimeWarning: stat index switched from cache root 'C:\\dbt\\graphify-cache-7chc_nby' to 'C:\\dbt\\graphify-cache-sx78jzn8' within one process; each root's stat-index.json now only reflects its own files, but library callers crossing project roots in one process should still use a fresh process per root to avoid losing the fastpath (#3989).
+  h = file_hash(path, root, cache_root=cache_root, include_frontmatter=kind == "ast")
+........{"timestamp":"2026-12-14T19:00:36.885976+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-14T19:00:36.917520+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"FeatureOff"}
+.{"timestamp":"2026-12-14T19:00:37.016432+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.................................................................
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 0 new document(s), 37 unchanged
+loaded  CarePathOps: 0 new document(s), 4 unchanged
+
+== 10. Code from documentation/demo/carepath
+found   CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+found   CarePathDev: graph version 2 read again by claude-opus-5-5
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+skipped CarePathDev: no published version built with a model to compare with
+skipped CarePathOps: no published version built with a model to compare with
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+set     CarePathDev: automatic AI enrichment off, so nothing lands between the two versions
+requested CarePathDev: every passage read again with claude-opus-5-5 (charges apply), to compare with version 1
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    building without AI: nobody is at a console to agree to the charges.
+        Run with --ai to build with the model.
+set     CarePathDev: AI tasks off for a build without AI (run with --ai to switch them back on)
+set     CarePathOps: AI tasks off for a build without AI (run with --ai to switch them back on)
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (structure only) and the code graph
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+found   allow_self_approval = true
+found   allow_demo_reset = true
+found   code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+found   code_factory_local_write = true
+found   code_factory_local_tests = true
+
+== 1. Organization
+found   organization ACME
+
+== 2. Portfolio
+found   portfolio Integrated Care
+
+== 3. Product
+found   product Care Coordination
+found   user acmeadmin (password left as it is)
+
+== 4. Engineering application
+found   application CarePathDev (engineering)
+set     CarePathDev: AI task plan_drafting on
+set     CarePathDev: AI task chat on
+set     CarePathDev: AI task serviceops_triage on
+set     CarePathDev: AI task graph_generation on
+set     CarePathDev: AI task graph_retrieval on
+set     CarePathDev: AI task conversation_title on
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+set     CarePathDev: AI task reranking on
+set     CarePathDev: AI task document_typing on
+set     CarePathDev: AI task document_review on
+set     CarePathDev: AI task code_review on
+set     CarePathDev: AI task code_docs on
+set     CarePathDev: AI task knowledge_upkeep on
+
+== 5. Operations application
+found   application CarePathOps (operations)
+set     CarePathOps: AI task serviceops_triage on
+set     CarePathOps: AI task chat on
+set     CarePathOps: AI task plan_drafting on
+set     CarePathOps: AI task graph_generation on
+set     CarePathOps: AI task graph_retrieval on
+set     CarePathOps: AI task conversation_title on
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+set     CarePathOps: AI task reranking on
+set     CarePathOps: AI task document_typing on
+set     CarePathOps: AI task document_review on
+set     CarePathOps: AI task code_review on
+set     CarePathOps: AI task code_docs on
+set     CarePathOps: AI task knowledge_upkeep on
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+found   platform administrator siteadmin@db.com (password left as it is)
+
+== 7. Connectors
+found   CarePathDev: connector Jira
+found   CarePathOps: connector ServiceNow incidents
+found   CarePathOps: connector ServiceNow changes
+found   CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 0 new document(s), 37 unchanged
+loaded  CarePathOps: 0 new document(s), 4 unchanged
+
+== 10. Code from documentation/demo/carepath
+found   CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+found   allow_self_approval = true
+found   allow_demo_reset = true
+found   code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+found   code_factory_local_write = true
+found   code_factory_local_tests = true
+
+== 1. Organization
+found   organization ACME
+
+== 2. Portfolio
+found   portfolio Integrated Care
+
+== 3. Product
+found   product Care Coordination
+found   user acmeadmin (password left as it is)
+
+== 4. Engineering application
+found   application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+found   application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+found   platform administrator siteadmin@db.com (password left as it is)
+
+== 7. Connectors
+found   CarePathDev: connector Jira
+found   CarePathOps: connector ServiceNow incidents
+found   CarePathOps: connector ServiceNow changes
+found   CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 0 new document(s), 37 unchanged
+loaded  CarePathOps: 0 new document(s), 4 unchanged
+
+== 10. Code from documentation/demo/carepath
+found   CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps..................................................................................................{"timestamp":"2026-12-14T19:01:17.964152+00:00","level":"WARNING","logger":"platform_core.claude_agents","event":"application_event","failure_kind":"billed"}
+{"timestamp":"2026-12-14T19:01:17.970206+00:00","level":"WARNING","logger":"platform_core.claude_agents","event":"application_event","failure_kind":"other","exception_type":"ProcessError"}
+{"timestamp":"2026-12-14T19:01:17.974239+00:00","level":"WARNING","logger":"platform_core.claude_agents","event":"claude_result_error","duration_ms":5,"subtype":"success","terminal_reason":null,"api_error_status":null,"stop_reason":null,"duration_api_ms":4,"num_turns":1,"error_count":0,"prompt_bytes":183,"max_tokens":1024}
+{"timestamp":"2026-12-14T19:01:17.977166+00:00","level":"WARNING","logger":"platform_core.claude_agents","event":"application_event","failure_kind":"no_result"}
+{"timestamp":"2026-12-14T19:01:17.982175+00:00","level":"WARNING","logger":"platform_core.claude_agents","event":"application_event","failure_kind":"other","exception_type":"ValueError"}
+{"timestamp":"2026-12-14T19:01:17.986204+00:00","level":"WARNING","logger":"platform_core.claude_agents","event":"application_event","failure_kind":"answer_rejected","exception_type":"ValueError"}
+....{"timestamp":"2026-12-14T19:01:18.010010+00:00","level":"WARNING","logger":"platform_core.claude_agents","event":"claude_result_error","duration_ms":5,"subtype":"success","terminal_reason":null,"api_error_status":null,"stop_reason":null,"duration_api_ms":4,"num_turns":1,"error_count":0,"prompt_bytes":183,"max_tokens":1024}
+{"timestamp":"2026-12-14T19:01:18.022174+00:00","level":"WARNING","logger":"platform_core.claude_agents","event":"application_event","failure_kind":"no_result"}
+{"timestamp":"2026-12-14T19:01:18.034644+00:00","level":"WARNING","logger":"platform_core.claude_agents","event":"application_event","failure_kind":"other","exception_type":"ValueError"}
+{"timestamp":"2026-12-14T19:01:18.068989+00:00","level":"WARNING","logger":"platform_core.claude_agents","event":"application_event","failure_kind":"answer_rejected","exception_type":"ValueError"}
+..{"timestamp":"2026-12-14T19:01:18.096317+00:00","level":"WARNING","logger":"platform_core.claude_agents","event":"application_event","failure_kind":"answer_rejected","exception_type":"ValueError"}
+.........{"timestamp":"2026-12-14T19:01:18.132238+00:00","level":"WARNING","logger":"platform_core.claude_messages","event":"claude_messages_failed","api_error_status":401,"failure_kind":"status"}
+{"timestamp":"2026-12-14T19:01:18.144854+00:00","level":"WARNING","logger":"platform_core.claude_messages","event":"claude_messages_failed","failure_kind":"ValueError"}
+{"timestamp":"2026-12-14T19:01:18.150643+00:00","level":"WARNING","logger":"platform_core.claude_messages","event":"claude_messages_failed","api_error_status":529,"failure_kind":"status"}
+{"timestamp":"2026-12-14T19:01:18.206525+00:00","level":"WARNING","logger":"platform_core.claude_messages","event":"claude_messages_failed","failure_kind":"ValueError"}
+...........................................................................................................................................................................ssss.....................................................................................................................................................{"timestamp":"2026-12-14T19:01:20.206956+00:00","level":"WARNING","logger":"platform_core.graph_quality","event":"graph_themes_failed"}
+.................................sss...........................................................s.........................................................................................................sssssssssss............{"timestamp":"2026-12-14T19:01:23.541816+00:00","level":"WARNING","logger":"platform_core.ai","event":"chat_answer_failed","exception_type":"AuthenticationError"}
+........................................s.....................................................................................................................................{"timestamp":"2026-12-14T19:01:24.409233+00:00","level":"WARNING","logger":"platform_core.document_worker","event":"worker_lane_failed","lane":"graph","step":"failing","exception_type":"RuntimeError"}
+{"timestamp":"2026-12-14T19:01:24.414540+00:00","level":"WARNING","logger":"platform_core.document_worker","event":"worker_lane_failed","lane":"graph","step":"failing","exception_type":"RuntimeError"}
+{"timestamp":"2026-12-14T19:01:24.416267+00:00","level":"WARNING","logger":"platform_core.document_worker","event":"worker_lane_failed","lane":"graph","step":"failing","exception_type":"RuntimeError"}
+......................................ss...........{"timestamp":"2026-12-14T19:01:24.820338+00:00","level":"WARNING","logger":"platform_core.document_worker","event":"worker_lane_failed","lane":"factory","step":"broken","exception_type":"RuntimeError"}
+{"timestamp":"2026-12-14T19:01:24.822054+00:00","level":"WARNING","logger":"platform_core.document_worker","event":"worker_lane_failed","lane":"factory","step":"broken","exception_type":"RuntimeError"}
+{"timestamp":"2026-12-14T19:01:24.823499+00:00","level":"WARNING","logger":"platform_core.document_worker","event":"worker_lane_failed","lane":"factory","step":"broken","exception_type":"RuntimeError"}
+................................{"timestamp":"2026-12-14T19:01:46.572539+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.......
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+requested CarePathDev: graph generation with claude-sonnet-5-5 (charges apply)
+skipped CarePathOps: no converted documents to build from
+
+== 0. Settings
+set     allow_self_approval = true
+set     allow_demo_reset = true
+set     code_graph_local_roots = ["C:/workspace/digitalbrain/documentation/demo"]
+set     code_factory_local_write = true
+set     code_factory_local_tests = true
+set     connector_secret_directory = "C:/DigitalBrain/secrets"
+
+== 1. Organization
+created organization ACME
+
+== 2. Portfolio
+created portfolio Integrated Care
+
+== 3. Product
+created product Care Coordination
+created user acmeadmin
+
+== 4. Engineering application
+created application CarePathDev (engineering)
+note    CarePathDev: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+
+== 5. Operations application
+created application CarePathOps (operations)
+note    CarePathOps: embeddings stay off - set an OpenAI key on its Credentials screen and run this again
+note    no Claude credential and no host login: nothing can be charged
+
+== 6. Users
+acmeadmin is owner (administrator) of ACME and owns CarePathDev and CarePathOps
+created platform administrator siteadmin@db.com
+created .env naming siteadmin@db.com as the site administrator
+
+== 7. Connectors
+created CarePathDev: connector Jira
+created CarePathOps: connector ServiceNow incidents
+created CarePathOps: connector ServiceNow changes
+created CarePathOps: connector carepath-automations
+
+== 8. Credential files
+found   C:\DigitalBrain\secrets\jira
+        one line: the Atlassian API token for <account email redacted>
+found   C:\DigitalBrain\secrets\servicenow
+        one line: the password of the ServiceNow user digibrain
+
+== 9. Knowledge: docs into CarePathDev, carepathops-runbooks into CarePathOps
+loaded  CarePathDev: 37 new document(s), 0 unchanged
+loaded  CarePathOps: 4 new document(s), 0 unchanged
+
+== 10. Code from documentation/demo/carepath
+loaded  CarePathDev: C:\workspace\digitalbrain\documentation\demo\carepath, queued for indexing
+
+== 11. Jira tickets into CarePathDev
+imported CarePathDev: Jira, 0 record(s) changed
+
+== 12. ServiceNow tickets and the automation list into CarePathOps
+imported CarePathOps: carepath-automations, 0 record(s) changed
+imported CarePathOps: ServiceNow changes, 0 record(s) changed
+imported CarePathOps: ServiceNow incidents, 0 record(s) changed
+
+== Building the knowledge graph (with the model) and the code graph
+
+== 13. A second model to compare: claude-opus-5-5 reads every passage again
+
+Sign in as acmeadmin. Missing credential files: put them where step 8 says
+Done.
+
+----------------------------------------------------------------------
+Ran 3720 tests in 151.554s
+
+OK (skipped=68)
+Destroying test database for alias 'default'...
+
+Destroying test database for alias 'default'...
+
+Destroying test database for alias 'default'...
+
+Destroying test database for alias 'default'...
+
+Destroying test database for alias 'default'...
+
+Destroying test database for alias 'default'...
+
+Destroying test database for alias 'default'...
+
+Destroying test database for alias 'default'...
+
+Destroying test database for alias 'default'...
+
+Found 3720 test(s).
+System check identified no issues (0 silenced).
+exit=0 duration=170s

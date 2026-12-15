@@ -223,7 +223,7 @@ class LifecycleTests(TestCase):
         self.assertIn("The knowledge cycle", body)
         for label in ("Set up", "Feed", "Build", "Check", "Publish", "Use"):
             self.assertIn(f". {label}</a>", body)
-        self.assertLess(body.index("The knowledge cycle"), body.index("Choose your connectors"))
+        self.assertLess(body.index("The knowledge cycle"), body.index('id="stage-select"'))
 
     # ---- attention ----
 

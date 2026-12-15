@@ -93,14 +93,17 @@ def ticket_entries(app, connectors=None):
     return entries.filter(condition) if condition is not None else entries.none()
 
 
-def tab_count(app):
-    """The Tickets tab's count, or None when the application has no tab to show."""
-    if "_ticket_count" not in app.__dict__:
+def tab_count(app, viewer=None):
+    """The Tickets tab's count of tickets this person may open, or None when
+    the application has no tab to show. Kept on the application per viewer."""
+    cache = app.__dict__.setdefault("_ticket_count", {})
+    key = getattr(viewer, "pk", None)
+    if key not in cache:
         connectors = ticket_connectors(app)
-        app.__dict__["_ticket_count"] = (
-            ticket_entries(app, connectors).count() if connectors else None
+        cache[key] = (
+            ticket_entries(app, connectors).visible_to(viewer).count() if connectors else None
         )
-    return app.__dict__["_ticket_count"]
+    return cache[key]
 
 
 def short_label(kind, connector):

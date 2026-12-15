@@ -29,6 +29,12 @@ from .services import AREA_ICONS, AREA_LABELS, feature_enabled, prime_features, 
 FAILED_RUN_WINDOW = timedelta(days=14)
 #: The Overview shows this many; the rest are on the full list, one click away.
 MAX_ITEMS = 8
+#: Unfinished applications whose setup is read in full for their item: the
+#: rest get an item that says only that setup is not finished. Reading every
+#: one cost about fourteen queries each - 1.4 s for an Overview of 500
+#: applications (`manage.py bench_overview`, tracker G1) - to draw at most
+#: MAX_ITEMS items. An application's own home always reads its own.
+SETUP_DETAIL = MAX_ITEMS
 
 #: What kind of thing is waiting, in the order the full list offers them as
 #: filters. A kind is a fixed label, never data.
@@ -287,6 +293,7 @@ def items(user, apps):
 
     found.extend(watched(apps, grants))
 
+    detailed = 0
     for app in apps:
         if (
             app.setup_completed_at is None
@@ -295,16 +302,38 @@ def items(user, apps):
         ):
             from .readiness import setup
 
-            state = setup(app)
-            if not state.analysis_ready:
+            owner = getattr(grants.get(app.pk), "role", "") == "owner"
+            if detailed >= SETUP_DETAIL:
+                # True without reading it: setup was never marked finished.
                 found.append(
                     Item(
                         app,
-                        f"Setup: {state.done} of {state.total} done"
-                        + (f" - next, {state.next_step.label.lower()}" if state.next_step else ""),
+                        "Setup not finished" if owner
+                        else "Setup in progress: an owner finishes it.",
                         reverse("onboarding", args=[app.pk]),
                         "empty",
-                        "Continue setup",
+                        "Continue setup" if owner else "See setup progress",
+                        kind="setup",
+                    )
+                )
+                continue
+            detailed += 1
+            state = setup(app)
+            if not state.analysis_ready:
+                # The one setup prompt (tracker E3): the strip is not drawn on
+                # the home page, which carries this item. An owner is told the
+                # next step; anyone else who an owner is waiting on nothing from
+                # is told who finishes it and what already works (E4).
+                found.append(
+                    Item(
+                        app,
+                        f"Setup: {state.summary}"
+                        if owner
+                        else f"Setup in progress ({state.summary.split(' - ')[0].lower()}): "
+                        "an owner finishes it. You can already look around.",
+                        reverse("onboarding", args=[app.pk]),
+                        "empty",
+                        "Continue setup" if owner else "See setup progress",
                         kind="setup",
                     )
                 )
