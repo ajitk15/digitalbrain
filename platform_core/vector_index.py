@@ -174,6 +174,12 @@ def ensure(using=None, concurrently=False):
         lines.append(f"Vector index: made {', '.join(str(size) for size in done)}.")
     if copied:
         lines.append(f"Vector index: copied {copied} stored vectors into the column.")
+    if conn.in_atomic_block:
+        # Made inside the caller's transaction (a test's, or a command's), which
+        # may still roll the column and indexes back: keep no reading of them,
+        # so the next search asks the catalogue again rather than for a column
+        # that is gone.
+        forget()
     return lines
 
 

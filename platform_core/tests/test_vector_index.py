@@ -197,3 +197,18 @@ class OwnerTests(TestCase):
             vector_index.ensure(using=conn)
         self.assertFalse(any(sql.startswith("CREATE EXTENSION") for sql in conn.sent))
         self.assertTrue(any(sql.startswith("ALTER TABLE") for sql in conn.sent))
+
+    def test_what_it_made_inside_a_transaction_is_not_remembered(self):
+        # A rollback takes the column away; a remembered "present" sent every
+        # later search in the process to a column that no longer existed.
+        def read(using=None):
+            vector_index._state["default"] = (True, "0.8.0", frozenset({512}))
+            return vector_index._state["default"]
+
+        self.addCleanup(vector_index.forget)
+        conn = Scripted(installed=True, may_create=False)
+        with patch.object(vector_index, "fill_all", return_value=0), patch.object(
+            vector_index, "status", side_effect=read
+        ):
+            vector_index.ensure(using=conn)
+        self.assertNotIn("default", vector_index._state)
