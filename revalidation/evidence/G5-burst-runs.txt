@@ -1,5 +1,5 @@
 The 4x burst (404 requests in 30 s, about 13 a second, one uvicorn process, PostgreSQL 16, Redis),
-p95 in ms, every run of CI's mixed-load job on two revisions. Limits: home 1000, search 2000,
+p95 in ms, every run of CI's mixed-load job on three revisions. Limits: home 1000, search 2000,
 incident queue 1000, one incident 1500, chat 3000. No request failed in any of them.
 
 run          attempt  code      home  search  queue  incident  chat   met
@@ -7,16 +7,19 @@ run          attempt  code      home  search  queue  incident  chat   met
 49587781226  2        c5d99dd   8781    8530  10182      9188  8777   no
 49593516840  1        ac9a5ea   5609    5436   7263      6083  5885   no
 49593516840  2        ac9a5ea    649     574   1380       883   736   no (the incident queue)
+49601157568  1        e400bb7    2202    1920   1545      2623  2542   no
 
-Peak, twice peak and the noisy neighbour met every objective in all four.
+Peak, twice peak and the noisy neighbour met every objective in all five.
 
 Reading: the same code both held the burst and missed it, and every page slows together, the home
 page included. So one process is at its limit near 13 requests a second on this runner, and whether
-it holds depends on the machine it was given. It is not a change between the two revisions: the
-older one has the best and the worst result. On the development machine (SQLite) one process held
+it holds depends on the machine it was given. It is not a change between revisions: the
+oldest has the best and the worst result. On the development machine (SQLite) one process held
 13 a second with every p95 under 300 ms and broke at 27 a second (24% refused).
 
 What it says for G2: twice the assumed peak is held with room; four times is not assured by one
 process. Size web processes from the pilot's own machine.
 
-The incident queue was the costliest page here and asked 125 queries; tracker G6 took it to 25.
+The incident queue was the costliest page here and asked 125 queries; tracker G6 took it to 25, and e400bb7
+includes that: its p95 at peak was 136 ms, against 189 to 239 ms in the runs before. The burst was still missed, since
+the other pages cost what they did.

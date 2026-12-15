@@ -1,4 +1,6 @@
-Ran 4003 tests in 611.631s
+Listed on commit ac9a5ea: Ran 4003 tests in 611.631s, 68 skipped.
+The run on the final code, e400bb7 (4004 tests), also skipped 68; its names were not printed. The one
+test added between them (test_lists_stay_flat) ran.
 SKIPPED test_asgi.RealAsyncRedisTests.test_a_malformed_last_event_id_replays_from_the_start: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
 SKIPPED test_asgi.RealAsyncRedisTests.test_a_new_answer_is_started_once_and_read_from_its_first_event: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
 SKIPPED test_asgi.RealAsyncRedisTests.test_a_reader_stops_when_nothing_owns_the_answer_any_more: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.

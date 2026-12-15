@@ -1,4 +1,4 @@
-CI run 49593516840, commit ac9a5ea, 2026-12-15: every skipped test and its reason.
+CI run 49601157568, commit e400bb7, 2026-12-15: every skipped test and its reason.
 
 == verify
 SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_a_malformed_last_event_id_replays_from_the_start: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
@@ -67,7 +67,6 @@ SKIPPED platform_core.tests.test_vector_index.IndexTests.test_only_this_model_an
 SKIPPED platform_core.tests.test_vector_index.IndexTests.test_the_index_chooses_what_memory_chooses: needs PostgreSQL with the pgvector extension available
 SKIPPED platform_core.tests.test_vector_index.IndexTests.test_the_maintenance_step_copies_what_was_stored_before: needs PostgreSQL with the pgvector extension available
 SKIPPED platform_core.tests.test_vector_index.IndexTests.test_the_scale_trigger_reads_the_indexed_limit: needs PostgreSQL with the pgvector extension available
-(66 in all)
 
 == postgres
 SKIPPED platform_core.tests.test_vector_index.WithoutAnIndexTests.test_no_index_means_memory_and_nothing_changes: pgvector is installed here; IndexTests cover it
@@ -86,4 +85,3 @@ SKIPPED platform_core.tests.test_partitions.BoundTests.test_sqlite_has_nothing_t
 SKIPPED platform_core.tests.test_replay_pack.PackLabelTests.test_before_is_the_file_at_the_fixs_parent: git or the fix's history is not available here
 SKIPPED platform_core.tests.test_replay_pack.PackLabelTests.test_mining_the_commit_again_gives_the_same_files: git or the fix's history is not available here
 SKIPPED platform_core.tests.test_vector_index.WithoutAnIndexTests.test_no_index_means_memory_and_nothing_changes: pgvector is installed here; IndexTests cover it
-(16 in all)

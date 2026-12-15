@@ -6,7 +6,8 @@ roll it back, and what that evidence does and does not support. The review and r
 reports (`DIGITAL_BRAIN_REVIEW.md`, `DIGITAL_BRAIN_REVALIDATION.md`) are unchanged.
 
 Sections 1-4 describe the **first pass** (merged as PR 2, `872fe5b`). Section 8 is the **second
-pass**, the desktop handover. Sections 5-7 are current: they cover both.
+pass**, the desktop handover. Section 9 is the **third pass**, the fifth independent evaluation.
+Sections 5-7 are current: they cover all three.
 
 ## 1. Environment and method
 
@@ -158,18 +159,20 @@ demo's own connectors.
 
 ## 5. Outcome by requirement
 
-See `REVALIDATION_TRACKER.md` for every row's tests and evidence. Summary of both passes:
+See `REVALIDATION_TRACKER.md` for every row's tests and evidence, and
+[P-blocked-gates.md](revalidation/P-blocked-gates.md) for what each blocked gate needs, from whom,
+and the command that measures it. Summary of the three passes:
 
 | Workstream | Verified | Blocked: owner and next action |
 |---|---|---|
-| A Confidentiality | A1-A8, A11 | A9: integration engineering provides an approved SharePoint/ServiceNow test tenant and a delegated OAuth registration. A10: the data owner approves or amends `revalidation/A10-metadata-visibility-rule.md` (three open decisions) |
+| A Confidentiality | A1-A8, A11-A17 | A9: integration engineering provides an approved SharePoint/ServiceNow test tenant and a delegated OAuth registration. A10: the data owner approves or amends `revalidation/A10-metadata-visibility-rule.md` (the open decisions are listed there) |
 | B Permission refresh | B1-B8 | B9: the data owner sets the longest acceptable revocation delay (72 h today). B10: a Jira administrator provides a tenant to measure against |
 | C PostgreSQL | C1-C3, in CI | none. A deployed production database is D4-D5 |
-| D Recovery | D1-D3, D7, D8 | D4: operations restores PostgreSQL with WAL replay in staging (RTO 60 min, RPO 15 min). D5: failover and rollback in staging. D6: availability over an agreed window |
-| E Desktop | E1-E10, E12-E18 | E11: the product owner recruits participants and times them |
-| F AI quality | F1, F2, F4, F5 | F3: subject experts review 500 or more questions. F6: the budget owner approves data, provider and spend |
-| G Performance | G1 | G2: operations provides PostgreSQL, Redis and split roles, with the pilot's expected peak. G3: the product owner agrees objectives |
-| H Product | H1-H4, H7-H9 | H5: the product owner runs the 4-6 week pilot. H6: security and privacy commission an independent assessment |
+| D Recovery | D1-D3, D7-D9 | D4: operations restores PostgreSQL with WAL replay in staging (RTO 60 min, RPO 15 min). D5: failover and rollback in staging. D6: availability over an agreed window |
+| E Desktop | E1-E10, E12-E20 | E11: the product owner recruits participants and times them |
+| F AI quality | F1, F2, F4, F5, F7 | F3: subject experts review 500 or more questions. F6: the budget owner approves data, provider and spend |
+| G Performance | G1, G4-G6 | G2: operations provides PostgreSQL, Redis and split roles, with the pilot's expected peak. G3: the product owner agrees objectives |
+| H Product | H1-H4, H7-H11 | H5: the product owner runs the 4-6 week pilot. H6: security and privacy commission an independent assessment |
 
 ## 6. Readiness decisions
 
@@ -177,24 +180,30 @@ These rest on the evidence and the blockers it leaves, not on a green run.
 
 | Scope | Decision | Basis and what would change it |
 |---|---|---|
-| **Restricted pilot** (one organization, 3-5 applications, named users, approved data) | **Go, with conditions** | Confidentiality, bounded refresh and isolation hold in code and on PostgreSQL in CI. Before real data: B9 and A10 decided; one production-engine restore done (D4, at least once, timed); every connector that cannot check each member classified by its owner; each application has two owners (Handover says which do not) |
+| **Restricted pilot** (one organization, 3-5 applications, named users, approved data) | **Go, with conditions** | Confidentiality, bounded refresh and isolation hold in code and on PostgreSQL in CI, and a PostgreSQL restore, failover and rollback are rehearsed there on every push (D9). Before real data: B9 and A10 decided; one production-engine restore done (D4, at least once, timed); every connector that cannot check each member classified by its owner; each application has two owners (Handover says which do not) |
 | **Departmental** | **Hold** | Needs the pilot's outcomes (H5), D4 and D5, live Jira at department size (B10), and mixed load on PostgreSQL and Redis (G2) |
 | **Enterprise** | **Hold** | All of the above, A9, F3 and F6, G3, D6 and H6 |
 | **Multi-customer, one deployment** | **Hold** | Row security and the runtime role pass in CI, which is the second layer working as designed, not an assessment of it. Needs H6, and D4 proved for one customer's data without touching another's |
 
 ## 7. Outstanding risks
 
-- **The production engine is proved only in CI.** There, the role, row-security and vector tests pass
-  on PostgreSQL 16; nothing has been measured on deployed hardware, and no PostgreSQL backup has
-  been restored.
-- **Revocation delay** is up to 72 h for a record not re-checked. That is a policy decision (B9).
-- **0131 stops imports** for each connector nobody has classified, the day it deploys.
-- **Accepting a Learned record** built from an incident with a Jira access list makes an ordinary
-  source every member can read. It is a person's audited decision; say so in pilot training.
-- **Retrieval quality** rests on 16 unreviewed questions; four of them miss the first three places,
-  mostly for want of embeddings, which need an approved credential.
-- **Performance** is one process on SQLite on a laptop. The Overview is faster at 10 or more
-  grants and slightly slower at one.
+- **The production engine is proved only in CI.** Roles, row security, vectors, recovery, failover
+  and mixed load pass on PostgreSQL 16 there, on small data and a shared machine. Nothing has been
+  measured on deployed hardware.
+- **Retrieval is below its target.** The right source is found for 16 of 16 benchmark questions and
+  is in the first three for 12 (75%), against 90%. All 16 are unreviewed. Embeddings, which would
+  help two of the four, need an approved credential.
+- **Revocation delay** is up to 72 h for a record not re-checked. A deployment can now set it
+  shorter; which number is a policy decision (B9).
+- **Migration 0131 stops imports** for each connector nobody has classified, and **0135 closes
+  learned sources** built from records with an access list, the day each deploys. Both say why on
+  the row, and owners need telling first.
+- **Answers kept from before this pass** do not record whose words a "Reached by" path quotes. They
+  are held back from anyone with a hidden record, which hides some harmless ones too.
+- **The expected peak is an assumption** (`revalidation/pilot-profile.json`, `agreed_by` empty).
+  One process holds it, and twice it, with room. **It does not reliably hold a burst of four
+  times**: of CI's five runs one held and four did not, from narrowly to ten seconds a page, with the same code doing both
+  (`evidence/G5-burst-runs.txt`). Size the web processes on the pilot's machine.
 - **Usability and accessibility** were measured by script - geometry, names, contrast, keyboard -
   and not with people or a screen reader.
 - **Time saved is unknown** everywhere until somebody times the work. The report says so rather
@@ -278,3 +287,86 @@ window. The bars now keep one row on a short window, and the geometry test measu
 `test_the_filter_panel_opens_inside_the_pane_where_the_toolbar_wraps` waited 15 s for the Map to
 settle. That test was not changed here, and it passed in every run since, local and CI. Load from
 ten parallel workers is likely, and not proved.
+
+## 9. Third pass: the fifth independent evaluation
+
+Base `fe9d799`, branch `revalidation/run5`, the same machine; PostgreSQL, Redis and Docker only in
+CI. No production access, paid call, customer data or external message. Only pushes to this
+repository left this machine. CI on the base itself was confirmed first:
+runs 49552432352 and 49552421964, every job green.
+
+### What was wrong, and what it does now
+
+| Finding | Before | After |
+|---|---|---|
+| **A graph answer quoted hidden sources** (A16, found in this pass) | 54 disclosures in the matrix, once it held an AI relationship through the hidden record: "Reached by: ..." printed that record's sentence | 0. Kept answers and plan items are held back too |
+| **Learning from a restricted record opened it to everyone** (A12-A14) | One person's accept published it to every member | It keeps the audience of every record behind it; wider needs a redacted text and a second owner |
+| Hidden sources took candidate places (A17) | With enough hidden, a source the reader may open was never ranked | Permissions come before every limit |
+| A version's size was one number for everybody (A15) | Counted hidden sources | Counted from what the reader may open |
+| Edge read "not installed" when it failed to start (E19) | A skip | A failure that says why; Windows CI requires Edge |
+| Incidents in view (E20) | 3 at 1366x768, 9 at 1920x1080 | 9 and 18 in one-line rows |
+| A list asked two more questions for every row (G6) | Incident queue 125 queries for 50 rows; Tickets and Automations one a row | 25, and flat |
+| Queries (G4) | Owner Home 64, viewer 47; Overview at 500 grants 131 and 114 | 49 and 38; 88 and 72 |
+| Graph retrieval (F7) | 15 of 16 found, MRR 0.711; first three 174 of 288 on sampled questions | 16 of 16, MRR 0.769; 231 of 288. **Benchmark first three unchanged at 12 of 16** |
+| A shared component name read as a link (H10) | Not stated | Possible, until both applications record the same id |
+| Time saved (H11) | No denominator or age | Out of all the work done, old timings marked |
+| PostgreSQL recovery and mixed load (D9, G5) | Never run | Two CI jobs, on every push. Recovery passes; the load job reports a 4x burst as not assured |
+
+### The fourteen blocked gates
+
+None moved, and none could: each needs a person's approval or an environment. Each now has written
+criteria, the command or form that produces its figures, and one reader
+(`revalidation/tools/gates.py`) that says "no evidence" for anything missing. It reads 0 of 14 met.
+
+### Merged with this pass
+
+`claude/admiring-austin-06c49a`, two commits of 4 December that had stayed on their own branch:
+triage's agent is asked to check with its tools rather than permitted to, measured then on the
+labelled incidents (`benchmarks/triage/2026-12-04T1529-claude-sonnet-5-5.json`). It cited every
+labelled cause, at just over twice the cost of one call, so it did not clear the cost bar. Nothing was
+paid for or measured again here, and production keeps triage's tools off.
+
+### Migrations and rollback
+
+| Migration | What it does | Rollback |
+|---|---|---|
+| 0134_derived_audience | Which records a source was written from, and requests to widen an audience, with row security | `migrate platform_core 0133` drops both; sources keep the access list they have |
+| 0135_learned_sources_keep_their_audience | Data only: gives sources already learned the audience of their records | A no-op by design: rolling back never reopens one |
+| 0136_component_identity | Identifiers recorded for a component, with row security | `migrate platform_core 0135` drops them |
+
+Each runs under the release before it; CI's `recovery` job runs the previous revision's code
+against this schema.
+
+### Test expectations that changed
+
+Two, and one rule. `test_restore_check` lists one more check, that learned sources keep their
+audience. `test_stewardship` expects the time-saved total to name what nobody timed. A browser that
+is installed and will not start now fails its tests; it used to skip. Every other test change adds
+to what was asserted. The scorecard baseline was **raised** for graph answers in the commit that
+earned it (`8a5c839`), and nothing in it was lowered.
+
+### What CI caught
+
+PostgreSQL refused `select_for_update` outside a transaction in both new jobs, which SQLite allows;
+the failover probe started after the failover; one function name belonged to two worker lanes; and
+PostgreSQL returned equally ranked passages in storage order. Looking into the last one led to A17
+and A16.
+
+### Final verification
+
+CI run 49601157568 on `e400bb7`, read from its logs. Commits after it change documents only.
+
+| Job | Result |
+|---|---|
+| verify (SQLite, Chrome and Edge, coverage) | 4,004 tests OK, 66 skipped; 88% coverage; scorecard: no regressions |
+| postgres (PostgreSQL 16, pgvector, Redis) | 36 role, isolation and vector tests OK, 1 skipped; then 4,004 tests OK, 15 skipped; scorecard: no regressions |
+| desktop (Windows, Chrome and Edge required) | 60 screens in each, 0 problems |
+| recovery | 5 of 5 (`evidence/D9-recovery-ci.json`) |
+| mixed-load | Peak, twice peak and noisy neighbour within every objective; **the 4x burst missed its page times**, nothing failed (`evidence/G5-mixed-load-ci.json`). The job passes when it runs, not when its objectives are met |
+| audit, slo-rules | No known vulnerabilities; rules valid and alerts fire |
+
+On this machine: 4,004 tests OK with 68 skipped, Chrome and Edge required; ruff clean, no missing migration, `production_preflight` and
+`scorecard --check` exit 0 (`evidence/Z2-final-gates.txt`). Every skip in CI is named with its
+reason in `evidence/C1-ci-skips-run5.txt`; `evidence/local-skips-run5.txt` names the local ones, listed on
+the commit before the last code change (the same number). **Not covered by CI**: OCR
+through real Tesseract, and the 2 history tests (they pass here).
