@@ -410,3 +410,116 @@ class OverviewAtScaleTests(TestCase):
             sorted((i.application.pk, i.text) for i in one_at_a_time),
             sorted((i.application.pk, i.text) for i in together),
         )
+
+
+#: What one Home costs, counted on SQLite with everything on it to read. Raised
+#: only for something a person gains: at 64 it read its own grant, version and
+#: sources two to four times over.
+HOME_QUERIES = {"owner": 42, "viewer": 31}
+
+
+class HomeBudgetTests(OverviewAtScaleTests):
+    """An application's home reads each fact once, and each person's own."""
+
+    # The Overview's tests ran above; these are about Home alone.
+    test_the_overview_costs_the_same_for_three_applications_or_twelve = None
+    test_every_application_is_still_judged = None
+    test_the_bulk_readers_agree_with_the_one_at_a_time_ones = None
+
+    def home(self, user, app=None):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self.client.force_login(user)
+        url = reverse("application", args=[(app or self.app).pk])
+        self.client.get(url)  # the visit that records it as recent
+        with CaptureQueriesContext(connection) as captured:
+            page = self.client.get(url)
+        return page, [query["sql"] for query in captured]
+
+    def test_home_stays_under_its_budget_whatever_a_person_holds(self):
+        counts = {}
+        for size in (3, 12):
+            self.add(size - len(self.apps))
+            for role, user in (("owner", self.owner), ("viewer", self.viewer)):
+                page, asked = self.home(user)
+                self.assertEqual(page.status_code, 200)
+                self.assertLessEqual(len(asked), HOME_QUERIES[role], (role, size))
+                counts.setdefault(role, set()).add(len(asked))
+        self.assertEqual(len(counts["owner"]), 1, counts)
+
+    def test_an_unfinished_application_reads_each_setup_fact_once(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from platform_core.readiness import Facts, all_steps, operations_steps, steps
+
+        with CaptureQueriesContext(connection) as captured:
+            together = all_steps(self.app)
+        self.assertEqual(
+            sum("platform_core_aiconfiguration" in q["sql"] for q in captured), 1
+        )
+        self.assertEqual(sum("graphrevision" in q["sql"] for q in captured), 1)
+        # Asked for apart, each half says exactly what it said together.
+        apart = {step.key: step for step in steps(self.app) + operations_steps(self.app)}
+        self.assertEqual(
+            {step.key: step for step in together if step.key in apart}, apart
+        )
+        self.assertEqual(Facts(self.app).sources["imported"], 0)
+
+    def test_what_one_person_may_not_open_is_not_counted_for_them_after_one_who_may(self):
+        """Nothing read for the owner's page answers the viewer's."""
+        from platform_core.models import KnowledgeEntry
+        from platform_core.workbench import add_knowledge
+
+        secret = add_knowledge(
+            self.owner, self.app.pk, "Only the owner", "Payroll.", source="https://j/browse/S-1"
+        )
+        KnowledgeEntry.objects.filter(pk=secret.pk).update(
+            access_principals=[str(self.owner.pk)], access_checked_at=timezone.now()
+        )
+        feeds = {}
+        for user in (self.owner, self.viewer, self.owner):
+            page, _ = self.home(user)
+            stage = next(s for s in page.context["cycle"] if s.key == "feed")
+            feeds.setdefault(user.username, set()).add(stage.detail)
+            self.assertEqual(page.context["grant"].user_id, user.pk)
+        self.assertEqual(feeds["owner"], {"2 other records"})
+        self.assertEqual(feeds["viewer"], {"1 other record"})
+
+    def test_hidden_ids_is_the_permission_rule_itself(self):
+        from platform_core.models import KnowledgeEntry
+        from platform_core.permissions import EVERYONE, EXPIRES_HOURS, permitted
+        from platform_core.workbench import add_knowledge
+
+        now = timezone.now()
+        for number, (people, checked) in enumerate(
+            (
+                ([self.owner], now), ([self.viewer], now), ([], now),
+                ([self.owner], now - timedelta(hours=EXPIRES_HOURS, minutes=1)),
+                ([self.owner], None),
+            )
+        ):
+            entry = add_knowledge(self.owner, self.app.pk, f"Record {number}", f"Text {number}.")
+            KnowledgeEntry.objects.filter(pk=entry.pk).update(
+                access_principals=[str(user.pk) for user in people], access_checked_at=checked
+            )
+        everything = KnowledgeEntry.objects.filter(application=self.app)
+        for user in (self.owner, self.viewer, None, EVERYONE):
+            expected = {str(e.pk) for e in everything if not permitted(e, user)}
+            self.assertEqual(everything.hidden_ids(user), expected, user)
+            self.assertEqual(
+                {str(pk) for pk in everything.visible_to(user).values_list("pk", flat=True)},
+                {str(e.pk) for e in everything} - expected,
+            )
+
+    def test_a_page_about_somebody_elses_grant_keeps_this_persons_menu(self):
+        """`page_grant` takes the page's grant only when it is this person's."""
+        from platform_core.templatetags.workspace import page_grant
+
+        theirs = ApplicationGrant.objects.get(application=self.app, user=self.owner)
+        with self.assertNumQueries(1):
+            found = page_grant({"grant": theirs}, self.app, self.viewer)
+        self.assertEqual(found.role, "viewer")
+        with self.assertNumQueries(0):
+            self.assertIs(page_grant({"grant": theirs}, self.app, self.owner), theirs)

@@ -4960,6 +4960,15 @@
     .answer-settings { margin-top: var(--s-1); }
     .answer-settings > summary { padding-top: 2px; padding-bottom: 2px; }
   }
+  /* Who can read a source written from restricted records (`source_audience.html`). */
+  .audience-now { display: flex; gap: var(--s-6, 32px); margin: var(--s-3) 0; }
+  .audience-now div { display: grid; gap: 2px; }
+  .audience-now dt { font-size: var(--t-12); color: var(--c-muted); }
+  .audience-now dd { margin: 0; font-size: var(--t-17); font-weight: 600; }
+  .audience-form { display: grid; gap: var(--s-3); margin: var(--s-3) 0; max-width: 760px; }
+  .audience-form .field { display: grid; gap: var(--s-1); }
+  .audience-form input:not([type=checkbox]), .audience-form textarea { width: 100%; }
+  .audience-form .audience-read { display: flex; gap: var(--s-2); align-items: flex-start; }
   @media (max-width: 1080px) { .switcher { width: 200px; } .switcher kbd { display: none; } }
   @media (max-width: 700px) { .switcher { display: none; } .next-task { flex-wrap: wrap; } }
 }

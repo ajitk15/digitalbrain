@@ -322,15 +322,20 @@ def application_home(request, pk):
     the application.
     """
     from . import attention
-    from .lifecycle import freshness, stages, summary
+    from .lifecycle import freshness, held, stages, summary
     from .models import ApplicationShortcut
 
     app, grant = application_for(request.user, pk)
-    card = attention.cards([app], request.user)[0]
-    waiting = attention.items(request.user, [app])
-    first, start = attention.next_task(waiting, card["actions"], grant.role)
+    # Read once and handed on: what each reader below asks for again is this
+    # person's own grant, this application's version and their view of its
+    # sources, and all of them live for this request only.
+    grants = {app.pk: grant}
+    card = attention.cards([app], request.user, grants)[0]
     knows = feature_enabled("knowledge", app)
     state = summary(app) if knows else None
+    counts = held(app, request.user) if knows else None
+    waiting = attention.items(request.user, [app], grants, {app.pk: state} if knows else None)
+    first, start = attention.next_task(waiting, card["actions"], grant.role)
     return render(
         request,
         "application_home.html",
@@ -343,11 +348,11 @@ def application_home(request, pk):
             "next_item": first,
             "next_action": start,
             "also_waiting": [item for item in waiting if item is not first],
-            "freshness": freshness(app, state, request.user) if knows else None,
+            "freshness": freshness(app, state, request.user, counts) if knows else None,
             "pinned": ApplicationShortcut.objects.filter(
                 application=app, user=request.user, pinned_at__isnull=False
             ).exists(),
-            "cycle": stages(app, state, viewer=request.user) if knows else [],
+            "cycle": stages(app, state, request.user, counts) if knows else [],
         },
     )
 

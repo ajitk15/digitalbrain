@@ -147,6 +147,21 @@ def mark_personal_data(request, app, grant, entry, action):
     return back_to_source(request, app, entry)
 
 
+def kept_from_ai(entry):
+    """Whether a record this source was written from is restricted from AI - unless
+    an owner published a redacted text of it, which was reviewed on its own."""
+    from . import audience
+    from .sensitivity import RESTRICTED
+
+    if audience.published_ids([entry.pk]):
+        return False
+    return any(
+        row.sensitivity == RESTRICTED
+        for rows in audience.current(audience.links_of(entry))
+        for row in rows
+    )
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def knowledge_detail(request, pk, entry_id):
@@ -166,6 +181,13 @@ def knowledge_detail(request, pk, entry_id):
             # lift it, the direction that hands the source back to a model.
             if action == "unrestrict" and grant.role != "owner":
                 raise PermissionDenied
+            if action == "unrestrict" and kept_from_ai(entry):
+                messages.error(
+                    request,
+                    "Not changed: this source was written from a record that is restricted from "
+                    "AI. Lift that restriction on the record first.",
+                )
+                return redirect("knowledge-detail", pk=pk, entry_id=entry.pk)
             with transaction.atomic():
                 # Every revision of the record, so an older one that a
                 # published graph still points at is covered as well.
@@ -204,6 +226,7 @@ def knowledge_detail(request, pk, entry_id):
             audit(request.user, "knowledge.archived", entry.pk, app.product.portfolio.organization)
         messages.success(request, "Source archived. New answers will exclude it.")
         return redirect("knowledge", pk=pk)
+    from .audience_views import panel as audience_panel
     from .automation_library import automation_entries
     from .capability_views import panel as capability_panel
     from .document_ai import panel as document_ai_panel
@@ -256,6 +279,7 @@ def knowledge_detail(request, pk, entry_id):
             "source_link": entry.source if entry.source.startswith(("https://", "http://")) else "",
             "versions": graph_usage(app, [entry]).get(str(entry.pk), []),
             "capability": capability_panel(app, entry),
+            "audience": audience_panel(app, entry, grant, request.user),
             "personal_data": personal_summary(entry.personal_data),
             "personal_category": personal_category(entry.personal_data, entry.personal_marked),
             "scan_category": personal_category(entry.personal_data),

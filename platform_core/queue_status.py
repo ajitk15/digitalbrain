@@ -95,7 +95,11 @@ def permission_backlog(now=None):
     now = now or timezone.now()
     limit = now - timedelta(hours=EXPIRES_HOURS)
     never = Q(access_checked_at__isnull=True)
-    found = KnowledgeEntry.objects.filter(active=True, access_principals__isnull=False).aggregate(
+    # Records a check is owed for: a source written from others follows theirs.
+    owed = KnowledgeEntry.objects.filter(
+        active=True, access_principals__isnull=False, origins__isnull=True
+    )
+    found = owed.aggregate(
         hidden=Count("pk", filter=never | Q(access_checked_at__lte=limit)),
         overdue=Count(
             "pk", filter=(never & Q(created_at__lte=limit)) | Q(access_checked_at__lte=limit)

@@ -1,0 +1,51 @@
+Creating test database for alias 'default'...
+{"timestamp":"2026-12-15T13:48:55.632756+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+.......{"timestamp":"2026-12-15T13:48:56.121739+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-15T13:48:56.146458+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..{"timestamp":"2026-12-15T13:48:56.194867+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+....{"timestamp":"2026-12-15T13:48:56.361762+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+....{"timestamp":"2026-12-15T13:48:56.686502+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+{"timestamp":"2026-12-15T13:48:56.695110+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..{"timestamp":"2026-12-15T13:48:56.759047+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+....{"timestamp":"2026-12-15T13:48:56.869284+00:00","level":"WARNING","logger":"django.request","event":"application_event","exception_type":"PermissionDenied"}
+{"timestamp":"2026-12-15T13:48:56.879364+00:00","level":"WARNING","logger":"django.request","event":"application_event"}
+..FFFF
+======================================================================
+FAIL: test_an_answer_that_cited_it_is_withheld_after_revocation (platform_core.tests.test_derived_audience.InheritedAudienceTests.test_an_answer_that_cited_it_is_withheld_after_revocation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_derived_audience.py", line 176, in test_an_answer_that_cited_it_is_withheld_after_revocation
+    self.assertNotIn(f"The {MARKER} broke", self.client.get(url).content.decode())
+AssertionError: 'The Northgate payroll export broke' unexpectedly found in '<!doctype html>\n<html lang="en" data-focus-key="digital-brain.focus.8f9461b3-05e2-4e54-90ed-3ffa91abc519"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Chat · Primar
+
+======================================================================
+FAIL: test_losing_the_incident_loses_the_learning_at_once (platform_core.tests.test_derived_audience.InheritedAudienceTests.test_losing_the_incident_loses_the_learning_at_once)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_derived_audience.py", line 154, in test_losing_the_incident_loses_the_learning_at_once
+    self.assertFalse(self.sees(self.owner, entry))
+AssertionError: True is not false
+
+======================================================================
+FAIL: test_nothing_downstream_hands_it_on (platform_core.tests.test_derived_audience.InheritedAudienceTests.test_nothing_downstream_hands_it_on) (user='contributor')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_derived_audience.py", line 140, in test_nothing_downstream_hands_it_on
+    self.assertEqual(str(entry.pk) in graph, allowed)
+AssertionError: True != False
+
+======================================================================
+FAIL: test_the_person_who_could_not_open_the_incident_cannot_read_what_it_became (platform_core.tests.test_derived_audience.InheritedAudienceTests.test_the_person_who_could_not_open_the_incident_cannot_read_what_it_became)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_derived_audience.py", line 124, in test_the_person_who_could_not_open_the_incident_cannot_read_what_it_became
+    self.assertFalse(self.sees(self.contributor, entry))
+AssertionError: True is not false
+
+----------------------------------------------------------------------
+Ran 29 tests in 1.783s
+
+FAILED (failures=4)
+Destroying test database for alias 'default'...
+Found 29 test(s).
+System check identified no issues (0 silenced).

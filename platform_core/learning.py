@@ -25,6 +25,10 @@ learned from its own use. This turns each into a `LearningCandidate`:
   `DERIVED_PREFIX`: a change record can tell chat "CARE-401 was changed in these
   files", but it can never be the evidence that code meets a requirement - the
   platform would be citing its own output as proof of itself.
+* **It keeps its records' audience** (`audience.py`). A source accepted here is
+  readable only by people who may open every record it was written from, for as
+  long as the source system says so; showing it to every member is a redacted
+  text a second owner approves.
 * **A withdrawn signal withdraws its candidate.** A retracted verdict retires the
   incident learning made from it; a conversation removed by its owner or by chat
   retention takes its question out of the inbox, so the inbox never keeps what
@@ -53,7 +57,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
-from . import learning_draft
+from . import audience, learning_draft
 from .code_knowledge import LEARNED_PREFIX
 from .services import audit
 
@@ -174,9 +178,70 @@ def _uuid(value):
         return None
 
 
+def origin_sets(app, candidates):
+    """{candidate id: (ids of the records it was written from, how many are gone)}.
+
+    For an incident learning, everything its triage run showed: the incident, the
+    confirmed cause, the evidence pack - a model wrote the quoted statement from
+    all of it - and what the idea cited, the rule `run_still_verified` holds a
+    brief to. For a change record, its ticket and what the accepted plan items
+    cited. For a question, what the answer cited. Code is not among them: it is
+    held by Code Graph's own switch. A fixed number of queries for a page.
+    """
+    from .models import KnowledgeEntry, PlanItem
+
+    candidates = list(candidates)
+    runs = [c.run for c in candidates if c.run_id]
+    plans = {}
+    for plan_id, citations in PlanItem.objects.filter(
+        plan__in=[run.plan_id for run in runs if run.plan_id], status="accepted"
+    ).values_list("plan_id", "citations"):
+        plans.setdefault(plan_id, []).extend(citations or [])
+    tickets = {}
+    for pk, source in (
+        KnowledgeEntry.objects.filter(
+            application=app,
+            source__in=[run.ticket_url for run in runs if run.ticket_url],
+        )
+        .order_by("-active", "-created_at")
+        .values_list("pk", "source")
+    ):
+        tickets.setdefault(source, str(pk))
+    named, lost = {}, {}
+    for candidate in candidates:
+        found, missing = set(), 0
+        if candidate.run_id:
+            run = candidate.run
+            if run.ticket_url and not run.ticket_body:
+                if run.ticket_url in tickets:
+                    found.add(tickets[run.ticket_url])
+                else:
+                    missing += 1
+            found |= {c.get("id") for c in plans.get(run.plan_id, [])}
+        if candidate.verdict_id:
+            verdict = candidate.verdict
+            run = verdict.hypothesis.run
+            found |= {run.incident_id, verdict.actual_cause_id}
+            found |= {row.get("id") for row in run.evidence or []}
+            found |= {c.get("id") for c in verdict.hypothesis.citations or []}
+        if candidate.message_id:
+            found |= {c.get("id") for c in candidate.message.citations or []}
+        named[candidate.pk] = {str(pk) for pk in map(_uuid, found) if pk}
+        lost[candidate.pk] = missing
+    held = {
+        str(pk)
+        for pk in KnowledgeEntry.objects.filter(
+            application=app, pk__in=set().union(*named.values())
+        ).values_list("pk", flat=True)
+    } if any(named.values()) else set()
+    return {
+        pk: (ids & held, lost[pk] + len(ids - held)) for pk, ids in named.items()
+    }
+
+
 def withdraw(app):
     """Withdraw what lost the record it was built from. Returns how many."""
-    from .models import KnowledgeEntry, LearningCandidate
+    from .models import AudienceRequest, KnowledgeEntry, LearningCandidate
 
     count = 0
     # A retracted verdict: the cause is no longer confirmed, so neither is
@@ -187,6 +252,9 @@ def withdraw(app):
     for candidate in gone:
         if candidate.entry_id:
             KnowledgeEntry.objects.filter(pk=candidate.entry_id, active=True).update(active=False)
+            AudienceRequest.objects.filter(entry=candidate.entry_id, state="pending").update(
+                state="withdrawn", decision_note="The verdict it was built from was retracted."
+            )
         candidate.state = "withdrawn"
         candidate.decision_note = "The verdict it was built from was retracted."
         candidate.save(update_fields=["state", "decision_note"])
@@ -384,14 +452,19 @@ def accept(user, app_id, candidate_id, expected="", note=""):
         )
         if candidate is None:
             raise LearningCandidate.DoesNotExist
+        if hidden_from(app, user, [candidate])(candidate):
+            raise PermissionDenied
         if candidate.state != "open":
             raise ValidationError("This was already decided.")
         if candidate.kind in {"change", "incident"}:
             if not (candidate.run_id or candidate.verdict_id):
                 raise ValidationError("The record this was built from is gone.")
+            ids, lost = origin_sets(app, [candidate])[candidate.pk]
             entry = add_knowledge(
                 user, app.pk, candidate.title, candidate.body, source=source_for(candidate)
             )
+            # Read by whoever may open all of these, and nobody else (`audience`).
+            audience.record(entry, ids, user, lost)
             candidate.entry = entry
         else:
             expected = expected.strip()
@@ -536,46 +609,67 @@ def open_counts(apps):
     )
 
 
-def learned_entries(app):
-    """Active sources accepted from the inbox, for the Feed stage's count."""
+def learned_entries(app, viewer=None):
+    """Active sources accepted from the inbox that this person may read, for the
+    tab's and the Feed stage's count."""
     from .models import KnowledgeEntry
 
-    return KnowledgeEntry.objects.filter(
-        application=app, active=True, source__startswith=LEARNED_PREFIX
-    ).count()
+    return (
+        KnowledgeEntry.objects.filter(
+            application=app, active=True, source__startswith=LEARNED_PREFIX
+        )
+        .visible_to(viewer)
+        .count()
+    )
 
 
-def hidden_from(app, user):
+def hidden_from(app, user, candidates=()):
     """A test of a candidate: does it show something this person may not open?
 
-    A change record names its run's ticket; a gap or a wrong answer carries the
-    answer and its citations. Either is left out of the inbox - and refused if
-    posted - for someone the source system does not let open what it rests on
-    (`code_factory.hidden_tickets`, `visible_to`), and so is an incident learning.
+    It names every record it was written from (`origin_sets`): a change record its
+    ticket, an incident learning the incident, its cause and the evidence, a
+    question what its answer cited. It is left out of the inbox - and refused if
+    posted - for someone who may not open all of them, and for everyone where one
+    is gone, since nobody can say who could. `candidates` are read together; one
+    that was not among them is read alone.
     """
-    from .code_factory import hidden_tickets
-    from .models import KnowledgeEntry
-
-    tickets = {source for _, source in hidden_tickets([app], user)}
-    sources = KnowledgeEntry.objects.filter(application=app).hidden_ids(user)
+    if not audience.enforced(app):
+        return lambda candidate: False
+    sets = origin_sets(app, candidates)
+    records = audience.Records(app, set().union(*(ids for ids, _ in sets.values())))
 
     def hidden(candidate):
-        if candidate.run_id and candidate.run.ticket_url in tickets:
-            return True
-        # An incident learning names the incident and quotes its cause.
-        if candidate.verdict_id and sources:
-            verdict = candidate.verdict
-            shown = {str(verdict.hypothesis.run.incident_id), str(verdict.actual_cause_id)}
-            if shown & sources:
-                return True
-        message = candidate.message if candidate.message_id else None
-        return bool(
-            message
-            and sources
-            and any(str(c.get("id", "")) in sources for c in message.citations or [])
-        )
+        nonlocal records
+        if candidate.pk not in sets:
+            sets.update(origin_sets(app, [candidate]))
+            records = audience.Records(app, set().union(*(ids for ids, _ in sets.values())))
+        ids, lost = sets[candidate.pk]
+        return bool(lost) or not records.may_open(ids, user)
 
-    return hidden if tickets or sources else (lambda candidate: False)
+    return hidden
+
+
+def say_who_reads(app, waiting, decided):
+    """Put `readers` on each: who would read a source accepted from a waiting
+    candidate, and who reads an accepted one - None where every member does."""
+    sources = [c for c in waiting if not c.is_question]
+    made = [c for c in decided if c.entry_id and c.entry.active]
+    for candidate in [*waiting, *decided]:
+        candidate.readers = None
+    if not audience.enforced(app):
+        return
+    people = audience.members(app)
+    sets = origin_sets(app, sources)
+    records = audience.Records(app, set().union(*(ids for ids, _ in sets.values())))
+    for candidate in sources:
+        given = records.given(sets[candidate.pk][0])
+        if given.principals is not None:
+            candidate.readers = audience.readers(people, given.principals, given.checked_at)
+    for candidate in made:
+        if candidate.entry.access_principals is not None:
+            candidate.readers = audience.readers(
+                people, candidate.entry.access_principals, candidate.entry.access_checked_at
+            )
 
 
 @login_required
@@ -641,8 +735,16 @@ def learned_view(request, pk):
     candidates = LearningCandidate.objects.filter(application=app).select_related(
         "run", "message", "verdict__hypothesis__run"
     )
-    hidden = hidden_from(app, request.user)
-    waiting = [c for c in candidates.filter(state="open")[:100] if not hidden(c)]
+    waiting = list(candidates.filter(state="open")[:100])
+    decided = list(
+        candidates.exclude(state="open")
+        .select_related("decided_by", "entry", "benchmark")
+        .order_by("-decided_at", "-signal_at")[:DECIDED_SHOWN]
+    )
+    hidden = hidden_from(app, request.user, [*waiting, *decided])
+    waiting = [c for c in waiting if not hidden(c)]
+    decided = [c for c in decided if not hidden(c)]
+    say_who_reads(app, waiting, decided)
     for candidate in waiting:
         # Checked again as it is drawn: a source changed since reads as not holding.
         candidate.shown_draft = learning_draft.shown(candidate, request.user)
@@ -654,13 +756,8 @@ def learned_view(request, pk):
             "grant": grant,
             "waiting": waiting,
             "draft_problem": learning_draft.drafting_problem(request.user, app),
-            "decided": [
-                c
-                for c in candidates.exclude(state="open")
-                .select_related("decided_by", "entry", "benchmark")
-                .order_by("-decided_at", "-signal_at")[:DECIDED_SHOWN]
-                if not hidden(c)
-            ],
+            "decided": decided,
+            "asked": audience.waiting_for(app, request.user) if grant.role == "owner" else [],
             "error": error,
             "failed": failed,
         },

@@ -1,6 +1,6 @@
 {
- "checks": 560,
- "denied_checks": 494,
+ "checks": 875,
+ "denied_checks": 794,
  "disclosures": 0,
  "permitted_reads_missing": 0,
  "rows": [
@@ -34,12 +34,44 @@
    "surface": "documents list",
    "status": 200,
    "may_open": true,
-   "shown": false
+   "shown": true
   },
   {
    "state": "first read",
    "person": "A owner, may open",
    "surface": "source page",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "derived source page",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "derived source audience",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
+   "surface": "test questions file",
    "status": 200,
    "may_open": true,
    "shown": true
@@ -82,7 +114,7 @@
    "surface": "learned",
    "status": 200,
    "may_open": true,
-   "shown": false
+   "shown": true
   },
   {
    "state": "first read",
@@ -98,7 +130,7 @@
    "surface": "knowledge health",
    "status": 200,
    "may_open": true,
-   "shown": false
+   "shown": true
   },
   {
    "state": "first read",
@@ -175,6 +207,14 @@
   {
    "state": "first read",
    "person": "A owner, may open",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "first read",
+   "person": "A owner, may open",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": true,
@@ -217,6 +257,38 @@
    "person": "B viewer, may not",
    "surface": "source page",
    "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "derived source audience",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "test questions file",
+   "status": 200,
    "may_open": false,
    "shown": false
   },
@@ -351,6 +423,230 @@
   {
    "state": "first read",
    "person": "B viewer, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "test questions file",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "learned",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "B contributor, may not",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": false,
@@ -399,6 +695,38 @@
   {
    "state": "first read",
    "person": "C no grant",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
+   "surface": "test questions file",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "C no grant",
    "surface": "graph page",
    "status": 404,
    "may_open": false,
@@ -543,6 +871,38 @@
   {
    "state": "first read",
    "person": "D other organization",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
+   "surface": "test questions file",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "first read",
+   "person": "D other organization",
    "surface": "graph page",
    "status": 404,
    "may_open": false,
@@ -674,12 +1034,44 @@
    "surface": "documents list",
    "status": 200,
    "may_open": true,
-   "shown": false
+   "shown": true
   },
   {
    "state": "warm cache",
    "person": "A owner, may open",
    "surface": "source page",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "derived source page",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "derived source audience",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
+   "surface": "test questions file",
    "status": 200,
    "may_open": true,
    "shown": true
@@ -722,7 +1114,7 @@
    "surface": "learned",
    "status": 200,
    "may_open": true,
-   "shown": false
+   "shown": true
   },
   {
    "state": "warm cache",
@@ -738,7 +1130,7 @@
    "surface": "knowledge health",
    "status": 200,
    "may_open": true,
-   "shown": false
+   "shown": true
   },
   {
    "state": "warm cache",
@@ -815,6 +1207,14 @@
   {
    "state": "warm cache",
    "person": "A owner, may open",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "warm cache",
+   "person": "A owner, may open",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": true,
@@ -857,6 +1257,38 @@
    "person": "B viewer, may not",
    "surface": "source page",
    "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "derived source audience",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "test questions file",
+   "status": 200,
    "may_open": false,
    "shown": false
   },
@@ -991,6 +1423,230 @@
   {
    "state": "warm cache",
    "person": "B viewer, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "test questions file",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "learned",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "B contributor, may not",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": false,
@@ -1039,6 +1695,38 @@
   {
    "state": "warm cache",
    "person": "C no grant",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
+   "surface": "test questions file",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "C no grant",
    "surface": "graph page",
    "status": 404,
    "may_open": false,
@@ -1183,6 +1871,38 @@
   {
    "state": "warm cache",
    "person": "D other organization",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
+   "surface": "test questions file",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "warm cache",
+   "person": "D other organization",
    "surface": "graph page",
    "status": 404,
    "may_open": false,
@@ -1321,6 +2041,38 @@
    "person": "A owner, may open",
    "surface": "source page",
    "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
+   "surface": "test questions file",
+   "status": 200,
    "may_open": false,
    "shown": false
   },
@@ -1455,6 +2207,14 @@
   {
    "state": "revoked upstream",
    "person": "A owner, may open",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "A owner, may open",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": false,
@@ -1497,6 +2257,38 @@
    "person": "B viewer, may not",
    "surface": "source page",
    "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "derived source audience",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "test questions file",
+   "status": 200,
    "may_open": false,
    "shown": false
   },
@@ -1631,6 +2423,230 @@
   {
    "state": "revoked upstream",
    "person": "B viewer, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "test questions file",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "learned",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "B contributor, may not",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": false,
@@ -1679,6 +2695,38 @@
   {
    "state": "revoked upstream",
    "person": "C no grant",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
+   "surface": "test questions file",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "C no grant",
    "surface": "graph page",
    "status": 404,
    "may_open": false,
@@ -1823,6 +2871,38 @@
   {
    "state": "revoked upstream",
    "person": "D other organization",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
+   "surface": "test questions file",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "revoked upstream",
+   "person": "D other organization",
    "surface": "graph page",
    "status": 404,
    "may_open": false,
@@ -1961,6 +3041,38 @@
    "person": "A owner, may open",
    "surface": "source page",
    "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
+   "surface": "test questions file",
+   "status": 200,
    "may_open": false,
    "shown": false
   },
@@ -2095,6 +3207,14 @@
   {
    "state": "signed in again",
    "person": "A owner, may open",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "A owner, may open",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": false,
@@ -2137,6 +3257,38 @@
    "person": "B viewer, may not",
    "surface": "source page",
    "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "derived source audience",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "test questions file",
+   "status": 200,
    "may_open": false,
    "shown": false
   },
@@ -2271,6 +3423,230 @@
   {
    "state": "signed in again",
    "person": "B viewer, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "test questions file",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "learned",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "B contributor, may not",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": false,
@@ -2319,6 +3695,38 @@
   {
    "state": "signed in again",
    "person": "C no grant",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
+   "surface": "test questions file",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "C no grant",
    "surface": "graph page",
    "status": 404,
    "may_open": false,
@@ -2463,6 +3871,38 @@
   {
    "state": "signed in again",
    "person": "D other organization",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
+   "surface": "test questions file",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "signed in again",
+   "person": "D other organization",
    "surface": "graph page",
    "status": 404,
    "may_open": false,
@@ -2601,6 +4041,38 @@
    "person": "A owner, may open",
    "surface": "source page",
    "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
+   "surface": "test questions file",
+   "status": 200,
    "may_open": false,
    "shown": false
   },
@@ -2735,6 +4207,14 @@
   {
    "state": "republished",
    "person": "A owner, may open",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "A owner, may open",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": false,
@@ -2777,6 +4257,38 @@
    "person": "B viewer, may not",
    "surface": "source page",
    "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "derived source audience",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "test questions file",
+   "status": 200,
    "may_open": false,
    "shown": false
   },
@@ -2911,6 +4423,230 @@
   {
    "state": "republished",
    "person": "B viewer, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "test questions file",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "learned",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "B contributor, may not",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": false,
@@ -2959,6 +4695,38 @@
   {
    "state": "republished",
    "person": "C no grant",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
+   "surface": "test questions file",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "C no grant",
    "surface": "graph page",
    "status": 404,
    "may_open": false,
@@ -3103,6 +4871,38 @@
   {
    "state": "republished",
    "person": "D other organization",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
+   "surface": "test questions file",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "republished",
+   "person": "D other organization",
    "surface": "graph page",
    "status": 404,
    "may_open": false,
@@ -3241,6 +5041,38 @@
    "person": "A owner, may open",
    "surface": "source page",
    "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
+   "surface": "test questions file",
+   "status": 200,
    "may_open": false,
    "shown": false
   },
@@ -3375,6 +5207,14 @@
   {
    "state": "source unreachable",
    "person": "A owner, may open",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "A owner, may open",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": false,
@@ -3417,6 +5257,38 @@
    "person": "B viewer, may not",
    "surface": "source page",
    "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "derived source audience",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "test questions file",
+   "status": 200,
    "may_open": false,
    "shown": false
   },
@@ -3551,6 +5423,230 @@
   {
    "state": "source unreachable",
    "person": "B viewer, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "test questions file",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "learned",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "B contributor, may not",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": false,
@@ -3599,6 +5695,38 @@
   {
    "state": "source unreachable",
    "person": "C no grant",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
+   "surface": "test questions file",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "C no grant",
    "surface": "graph page",
    "status": 404,
    "may_open": false,
@@ -3743,6 +5871,38 @@
   {
    "state": "source unreachable",
    "person": "D other organization",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
+   "surface": "test questions file",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "source unreachable",
+   "person": "D other organization",
    "surface": "graph page",
    "status": 404,
    "may_open": false,
@@ -3874,12 +6034,44 @@
    "surface": "documents list",
    "status": 200,
    "may_open": true,
-   "shown": false
+   "shown": true
   },
   {
    "state": "restored",
    "person": "A owner, may open",
    "surface": "source page",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "derived source page",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "derived source audience",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
+   "surface": "test questions file",
    "status": 200,
    "may_open": true,
    "shown": true
@@ -3922,7 +6114,7 @@
    "surface": "learned",
    "status": 200,
    "may_open": true,
-   "shown": false
+   "shown": true
   },
   {
    "state": "restored",
@@ -3938,7 +6130,7 @@
    "surface": "knowledge health",
    "status": 200,
    "may_open": true,
-   "shown": false
+   "shown": true
   },
   {
    "state": "restored",
@@ -4015,6 +6207,14 @@
   {
    "state": "restored",
    "person": "A owner, may open",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": true,
+   "shown": true
+  },
+  {
+   "state": "restored",
+   "person": "A owner, may open",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": true,
@@ -4057,6 +6257,38 @@
    "person": "B viewer, may not",
    "surface": "source page",
    "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "derived source audience",
+   "status": 403,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "test questions file",
+   "status": 200,
    "may_open": false,
    "shown": false
   },
@@ -4191,6 +6423,230 @@
   {
    "state": "restored",
    "person": "B viewer, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B viewer, may not",
+   "surface": "MCP fetch_source",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "application home",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "overview",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "tickets list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "documents list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "test questions",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "test questions file",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "graph page",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "graph export",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "graph map",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "portfolio search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "learned",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "chat",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "knowledge health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "source impact",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "portfolio health",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "dependency impact",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "applications list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "serviceops list",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "API graph search",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "graph citations",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "keyword retrieval",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
+   "surface": "chat fetch_source tool, derived",
+   "status": 200,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "B contributor, may not",
    "surface": "MCP fetch_source",
    "status": 200,
    "may_open": false,
@@ -4232,6 +6688,38 @@
    "state": "restored",
    "person": "C no grant",
    "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "C no grant",
+   "surface": "test questions file",
    "status": 404,
    "may_open": false,
    "shown": false
@@ -4376,6 +6864,38 @@
    "state": "restored",
    "person": "D other organization",
    "surface": "source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "derived source page",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "derived source audience",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "test questions",
+   "status": 404,
+   "may_open": false,
+   "shown": false
+  },
+  {
+   "state": "restored",
+   "person": "D other organization",
+   "surface": "test questions file",
    "status": 404,
    "may_open": false,
    "shown": false

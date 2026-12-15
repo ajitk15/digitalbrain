@@ -215,6 +215,22 @@ def matches(entry, expected):
     return needle in entry.title.casefold() or needle in (entry.source or "").casefold()
 
 
+def names_hidden(app, viewer):
+    """A test of what a question should cite: is it a record this person may not
+    open, and nothing they may? Then the question is about that record - "CARE-9
+    leaked the payroll export", should cite CARE-9 - and is theirs no more than
+    the record is. One query where no record here is only for some people."""
+    records = KnowledgeEntry.objects.filter(application=app)
+    hidden = records.hidden_ids(viewer)
+    if not hidden:
+        return lambda expected: False
+    named = list(records.filter(pk__in=hidden).only("pk", "title", "source"))
+    open_to_them = list(records.filter(active=True).visible_to(viewer).only("title", "source"))
+    return lambda expected: any(matches(entry, expected) for entry in named) and not any(
+        matches(entry, expected) for entry in open_to_them
+    )
+
+
 def score(app, revision, questions, reranker=None, data=None):
     """Each question's outcome against one version, in the order asked.
 
@@ -396,7 +412,12 @@ def benchmark_view(request, pk):
     import_form = BenchmarkImportForm()
     if request.method == "GET" and request.GET.get("download") == "json":
         # The import's own format, so one instance's questions load into another.
-        questions = BenchmarkQuestion.objects.filter(application=app).order_by("created_at")
+        hidden = names_hidden(app, request.user)
+        questions = [
+            question
+            for question in BenchmarkQuestion.objects.filter(application=app).order_by("created_at")
+            if not hidden(question.expected)
+        ]
         response = HttpResponse(
             json.dumps(
                 [{"question": item.question, "expected": item.expected} for item in questions],
@@ -499,6 +520,12 @@ def benchmark_view(request, pk):
             BenchmarkRun.objects.filter(application=app).select_related("revision").first()
         )
     questions = list(BenchmarkQuestion.objects.filter(application=app))
+    hidden = names_hidden(app, request.user)
+    shown = [
+        row
+        for row in rows(questions, selected)
+        if not hidden(row["question"].expected if row["question"] else row["result"]["expected"])
+    ]
     return render(
         request,
         "graph_benchmark.html",
@@ -510,7 +537,8 @@ def benchmark_view(request, pk):
             "form": form,
             "import_form": import_form,
             "questions": questions,
-            "rows": rows(questions, selected),
+            "rows": shown,
+            "withheld": len(rows(questions, selected)) - len(shown),
             "max_questions": MAX_QUESTIONS,
             "revisions": revisions,
             "selected": selected,

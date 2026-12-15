@@ -12,6 +12,8 @@ with the system it was copied from. `manage.py verify_restore` runs both.
   included - a citation verifies against exactly that pair;
 - every graph version recorded as rows reads back exactly as its JSON;
 - every published version loads;
+- no source written from restricted records is open to more people than they are
+  (`audience.py`);
 - every original kept is in the store, and its bytes hash to the SHA-256
   recorded at upload (`--no-originals` skips reading them; a bucket that does
   not answer fails the check, never "missing");
@@ -183,6 +185,24 @@ def _originals():
     )
 
 
+def _derived_audiences():
+    """No source is readable by somebody the records it was written from are not."""
+    from .audience import wider_than_records
+
+    wide = len(wider_than_records())
+    return Check(
+        "derived_audiences",
+        "Sources written from restricted records keep their audience",
+        not wide,
+        "None is open to somebody who may not open every record it was written from."
+        if not wide
+        else f"{wide} source{'' if wide == 1 else 's'} written from restricted records "
+        f"{'is' if wide == 1 else 'are'} open to people who may not open them. The "
+        "maintenance lane puts this right within ten minutes; keep people out until it has.",
+        {"wide": wide},
+    )
+
+
 def _partitions():
     from . import partitions
 
@@ -202,7 +222,7 @@ def _partitions():
 def checks(originals=True):
     found = [_migrations()]
     if found[0].ok:
-        found += [_source_digests(), _graph_rows(), _published()]
+        found += [_source_digests(), _graph_rows(), _published(), _derived_audiences()]
         if originals:
             found.append(_originals())
         partition = _partitions()

@@ -27,6 +27,7 @@ when it had not started.
 """
 
 from dataclasses import dataclass
+from functools import cached_property
 
 CONNECTORS = "connectors"
 ANALYSIS = "analysis"
@@ -279,11 +280,59 @@ def chosen_connectors(app):
     return [kind for kind in KINDS if rows.get(connector_feature(kind), True)]
 
 
-def connector_steps(app):
+class Facts:
+    """What both purposes ask about an application, each read once.
+
+    `steps` and `operations_steps` each asked for the published version, the
+    connectors and a model, so an application serving both read them twice - on
+    every page of one still being set up, and for five on the Overview.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    @cached_property
+    def chosen(self):
+        return chosen_connectors(self.app)
+
+    @cached_property
+    def published(self):
+        from .graphs import published_revision
+
+        return published_revision(self.app.pk)
+
+    @cached_property
+    def models(self):
+        """{purpose: its configuration} for the two purposes asked about."""
+        from .models import AIConfiguration
+
+        return {
+            row.purpose: row
+            for row in AIConfiguration.objects.filter(
+                application=self.app, purpose__in=["plan_drafting", "serviceops_triage"],
+                enabled=True,
+            )
+        }
+
+    @cached_property
+    def sources(self):
+        """How many active sources were imported, are changes and are documents."""
+        from django.db.models import Count, Q
+
+        from .models import KnowledgeEntry
+
+        return KnowledgeEntry.objects.filter(application=self.app, active=True).aggregate(
+            imported=Count("pk", filter=~Q(source="")),
+            changes=Count("pk", filter=Q(source__icontains="change_request.do")),
+            documents=Count("pk", filter=Q(document__isnull=False)),
+        )
+
+
+def connector_steps(app, facts=None):
     """The one shared question: which systems this application imports from."""
     from .connector_kinds import KINDS
 
-    chosen = chosen_connectors(app)
+    chosen = (facts or Facts(app)).chosen
     names = ", ".join(KINDS[kind].label for kind in chosen or [])
     return [
         Step(
@@ -302,15 +351,14 @@ def connector_steps(app):
     ]
 
 
-def operations_steps(app):
+def operations_steps(app, facts=None):
     """What ServiceOps triage needs, in the order somebody would set it up."""
     from .connector_kinds import KINDS
-    from .graphs import published_revision
-    from .models import AIConfiguration, KnowledgeEntry
     from .secrets import application_secret
     from .serviceops import incident_queryset
     from .services import feature_enabled, knowledge_label
 
+    facts = facts or Facts(app)
     found = []
     enabled = feature_enabled("service_ops", app)
     found.append(
@@ -326,7 +374,7 @@ def operations_steps(app):
             modal=True,
         )
     )
-    for kind in chosen_connectors(app) or []:
+    for kind in facts.chosen or []:
         spec = KINDS[kind]
         if not spec.credential_required:
             continue
@@ -362,9 +410,7 @@ def operations_steps(app):
             "plug",
         )
     )
-    changes = KnowledgeEntry.objects.filter(
-        application=app, active=True, source__icontains="change_request.do"
-    ).count()
+    changes = facts.sources["changes"]
     found.append(
         Step(
             "changes",
@@ -381,13 +427,8 @@ def operations_steps(app):
             blocking=False,
         )
     )
-    published = published_revision(app.pk)
-    runbooks = (
-        published is not None
-        and KnowledgeEntry.objects.filter(
-            application=app, active=True, document__isnull=False
-        ).exists()
-    )
+    published = facts.published
+    runbooks = published is not None and facts.sources["documents"] > 0
     found.append(
         Step(
             "runbooks",
@@ -410,9 +451,7 @@ def operations_steps(app):
             place=knowledge_label(app),
         )
     )
-    configured = AIConfiguration.objects.filter(
-        application=app, purpose="serviceops_triage", enabled=True
-    ).first()
+    configured = facts.models.get("serviceops_triage")
     found.append(
         Step(
             "triage_model",
@@ -437,15 +476,16 @@ def all_steps(app):
     from .services import purposes
 
     serving = purposes(app)
-    found = connector_steps(app)
+    facts = Facts(app)
+    found = connector_steps(app, facts)
     if "engineering" in serving:
-        found += steps(app)
+        found += steps(app, facts)
     if "operations" in serving:
-        found += operations_steps(app)
+        found += operations_steps(app, facts)
     return found
 
 
-def steps(app):
+def steps(app, facts=None):
     """Every requirement, answered for this application.
 
     Ordered the way somebody setting an application up would meet them, not
@@ -454,11 +494,11 @@ def steps(app):
     """
     from django.conf import settings
 
-    from .graphs import published_revision
-    from .models import AIConfiguration, ApplicationGrant, CodeRepository, KnowledgeEntry
+    from .models import ApplicationGrant, CodeRepository
     from .secrets import application_secret
     from .services import feature_enabled
 
+    facts = facts or Facts(app)
     found = []
 
     # ---- analysis ----
@@ -477,7 +517,7 @@ def steps(app):
         )
     )
 
-    published = published_revision(app.pk)
+    published = facts.published
     found.append(
         Step(
             "graph",
@@ -497,9 +537,7 @@ def steps(app):
         )
     )
 
-    configured = AIConfiguration.objects.filter(
-        application=app, purpose="plan_drafting", enabled=True
-    ).first()
+    configured = facts.models.get("plan_drafting")
     found.append(
         Step(
             "model",
@@ -518,7 +556,7 @@ def steps(app):
 
     found.append(credential_step(app, configured, ANALYSIS, "credential"))
 
-    tickets = KnowledgeEntry.objects.filter(application=app, active=True).exclude(source="").count()
+    tickets = facts.sources["imported"]
     found.append(
         Step(
             "tickets",
@@ -549,10 +587,10 @@ def steps(app):
         if code_graph
         else CodeRepository.objects.none()
     )
-    names = list(indexed.values_list("name", flat=True)[:5])
     # One query, not one per repository: the setup strip draws this on every
     # page of an application still being set up, Code Repos included.
     with_snapshot = list(indexed.filter(snapshots__isnull=False).distinct())
+    names = list(indexed.values_list("name", flat=True)[:5]) if with_snapshot else []
     found.append(
         Step(
             "code_graph",

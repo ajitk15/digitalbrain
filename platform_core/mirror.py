@@ -166,9 +166,13 @@ def shareable(app_id, ids):
     put under its system's permissions or flagged since is withheld from every
     version committed after that.
     """
+    from .audience import published_ids
     from .models import KnowledgeEntry
 
     ids = {str(pk) for pk in ids if pk}
+    # Approved for every member of the application, which Git is not: it knows
+    # nothing about who they are (`audience.decide`).
+    members_only = {str(pk) for pk in published_ids(ids)}
     rows = {
         str(row["pk"]): row
         for row in KnowledgeEntry.objects.filter(application_id=app_id, pk__in=ids).values(
@@ -184,7 +188,7 @@ def shareable(app_id, ids):
             "removed" if row is None
             else "retired" if not row["active"]
             else "restricted" if row["sensitivity"] == "restricted"
-            else "permissions" if row["access_principals"] is not None
+            else "permissions" if row["access_principals"] is not None or pk in members_only
             else "personal" if personal(row)
             else None
         )

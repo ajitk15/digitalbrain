@@ -77,6 +77,26 @@ def knowledge_count(app, viewer=None):
     return KnowledgeEntry.objects.filter(application=app, active=True).visible_to(viewer).count()
 
 
+def held(app, viewer=None):
+    """What an application's home counts among its sources, in one read of them:
+    all this person may open, the documents, what was learned, and the newest."""
+    from django.db.models import Max
+
+    from .code_knowledge import LEARNED_PREFIX
+    from .models import KnowledgeEntry
+
+    return (
+        KnowledgeEntry.objects.filter(application=app, active=True)
+        .visible_to(viewer)
+        .aggregate(
+            total=Count("pk"),
+            documents=Count("pk", filter=Q(document__isnull=False)),
+            learned=Count("pk", filter=Q(source__startswith=LEARNED_PREFIX)),
+            newest=Max("created_at"),
+        )
+    )
+
+
 def moved(app):
     """(sources, repositories) whose origin has moved on since they were read, in one query."""
     return moved_for([app])[app.pk]
@@ -218,24 +238,26 @@ def summaries(apps):
     return found
 
 
-def stages(app, state=None, viewer=None):
+def stages(app, state=None, viewer=None, counts=None):
     """The six stages for this application, each with where to act on it.
 
     Counts are this person's (`viewer`): a source kept from them is not counted.
+    `counts` is `held(app, viewer)`, where the caller has read it already.
     """
     from .benchmark import latest_runs
     from .models import KnowledgeGraph
-    from .ontology import for_application
+    from .ontology import for_app
     from .readiness import chosen_connectors
     from .services import feature_enabled, knowledge_label, purposes
 
     state = state or summary(app)
-    total = knowledge_count(app, viewer)
+    counts = counts or held(app, viewer)
+    total = counts["total"]
     label = knowledge_label(app)
     found = []
 
     chosen = chosen_connectors(app)
-    domain = for_application(app.pk)
+    domain = for_app(app)
     found.append(
         Stage(
             "setup",
@@ -254,7 +276,7 @@ def stages(app, state=None, viewer=None):
     # feeds the graph that no kind lists: notes, articles and other imports.
     from .source_kinds import fed as by_kind
 
-    counted = by_kind(app, viewer)
+    counted = by_kind(app, viewer, counts)
     in_kinds = sum(count for kind, count in counted if kind.feeds_graph)
     named = [kind.counted(count) for kind, count in counted]
     other = total - in_kinds
@@ -414,24 +436,18 @@ class Freshness:
     changed_at: object
 
 
-def freshness(app, state, viewer=None):
+def freshness(app, state, viewer=None, counts=None):
     """How current this application is: what answers, and what last changed.
 
     Three kinds of change count, since each changes an answer: a source added
     or updated (only one this person may open), a version published and code
     indexed. Named by kind alone, never by title. None where nothing happened:
-    "not yet" is said as that, never as a date.
+    "not yet" is said as that, never as a date. `counts` as `stages` takes it.
     """
-    from .models import CodeSnapshot, KnowledgeEntry
+    from .models import CodeSnapshot
     from .services import feature_enabled
 
-    source = (
-        KnowledgeEntry.objects.filter(application=app, active=True)
-        .visible_to(viewer)
-        .order_by("-created_at")
-        .values_list("created_at", flat=True)
-        .first()
-    )
+    source = (counts or held(app, viewer))["newest"]
     changes = [("a source was added or updated", source)]
     if state.published:
         changes.append(
@@ -470,13 +486,20 @@ def attention(app, grant):
         return []
     if not feature_enabled("knowledge", app):
         return []
+    from .audience import deciding
     from .learning import open_count
 
-    return _attention(app, summary(app), open_count(app))
+    return _attention(
+        app, summary(app), open_count(app), deciding({app.pk: grant}).get(app.pk, 0)
+    )
 
 
-def attention_for(apps, grants):
-    """`attention` for a list, in a fixed number of queries: the Overview's."""
+def attention_for(apps, grants, states=None):
+    """`attention` for a list, in a fixed number of queries: the Overview's.
+
+    `states` holds the `summary` of any application the page has read already,
+    so an application's home does not work its own out twice."""
+    from .audience import deciding
     from .learning import open_counts
     from .services import feature_enabled
 
@@ -488,15 +511,19 @@ def attention_for(apps, grants):
     ]
     if not acting:
         return []
-    states = summaries(acting)
+    states = dict(states or {})
+    unread = [app for app in acting if app.pk not in states]
+    if unread:
+        states |= summaries(unread)
     waiting = open_counts(acting)
+    asked = deciding({app.pk: grants[app.pk] for app in acting})
     found = []
     for app in acting:
-        found += _attention(app, states[app.pk], waiting.get(app.pk, 0))
+        found += _attention(app, states[app.pk], waiting.get(app.pk, 0), asked.get(app.pk, 0))
     return found
 
 
-def _attention(app, state, waiting):
+def _attention(app, state, waiting, asked=0):
     from django.urls import reverse
 
     from .attention import Item
@@ -553,6 +580,18 @@ def _attention(app, state, waiting):
                 reverse("learned", args=[app.pk]),
                 "pulse",
                 "Review",
+                kind="knowledge",
+            )
+        )
+    if asked:
+        found.append(
+            Item(
+                app,
+                f"{asked} learned source{'s' if asked != 1 else ''} asked to be shown to every "
+                "member, for a second owner to decide",
+                reverse("learned", args=[app.pk]) + "#learned-asked",
+                "lock",
+                "Decide",
                 kind="knowledge",
             )
         )

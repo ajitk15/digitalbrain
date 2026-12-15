@@ -114,6 +114,33 @@ jobs:
           DIGITAL_BRAIN_FORBID_SKIPS: "postgres,pgvector,rowsecurity,redis"
       - run: uv run python manage.py scorecard --check
 
+  # People use this on Windows, in Edge: the desktop journeys and every main
+  # screen's geometry there, in the Edge and the Chrome GitHub's Windows image
+  # ships. A missing browser fails the job, and so does one that will not start.
+  desktop:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.1.0
+        with:
+          version: "0.9.13"
+      - run: uv sync --frozen --python 3.12
+      - run: uv run python scripts/init_local.py
+      - run: uv run python manage.py collectstatic --noinput
+      - run: uv run python manage.py test platform_core.tests.test_browser_start platform_core.tests.test_browser_desktop
+        env:
+          DIGITAL_BRAIN_REQUIRE_BROWSER: "1"
+          DIGITAL_BRAIN_REQUIRE_EDGE: "1"
+          DIGITAL_BRAIN_LIST_SKIPS: "1"
+          REVALIDATION_EVIDENCE: ${{ github.workspace }}/desktop-evidence
+      # What the job saw: 96 screenshots and the geometry of every screen.
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-evidence
+          path: desktop-evidence
+          if-no-files-found: warn
+
   # Every locked dependency, development tools included, against the known
   # vulnerability advisories. Exported from uv.lock with its hashes, so pip-audit
   # checks exactly what `uv sync --frozen` installs and resolves nothing itself.

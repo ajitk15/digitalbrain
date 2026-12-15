@@ -109,11 +109,16 @@ def actions(app, role=""):
     return found
 
 
-def cards(apps, user=None):
-    """Each application with what it is for and where this person starts in it."""
+def cards(apps, user=None, grants=None):
+    """Each application with what it is for and where this person starts in it.
+
+    `grants` is this person's own, {application id: grant}, where the caller has
+    read them."""
     apps = list(apps)
     roles = (
-        dict(
+        {app_id: grant.role for app_id, grant in grants.items()}
+        if grants is not None
+        else dict(
             ApplicationGrant.objects.filter(user=user, application__in=apps).values_list(
                 "application_id", "role"
             )
@@ -155,8 +160,12 @@ def writes(grant):
     return grant.role in {ApplicationGrant.Role.OWNER, ApplicationGrant.Role.CONTRIBUTOR}
 
 
-def items(user, apps):
+def items(user, apps, grants=None, states=None):
     """What is waiting on this person, most pressing first.
+
+    `grants` ({application id: this person's grant}) and `states`
+    ({application id: `lifecycle.summary`}) are what the page has read already in
+    this request; anything missing is read here.
 
     All of it: the caller shows the first MAX_ITEMS and says how many there are,
     so a long list is never cut short without saying so. Each query is bounded in
@@ -170,10 +179,11 @@ def items(user, apps):
         return []
     # Every rule below asks about features: read them for all at once.
     prime_features(apps)
-    grants = {
-        grant.application_id: grant
-        for grant in ApplicationGrant.objects.filter(user=user, application__in=apps)
-    }
+    if grants is None:
+        grants = {
+            grant.application_id: grant
+            for grant in ApplicationGrant.objects.filter(user=user, application__in=apps)
+        }
     by_id = {app.pk: app for app in apps}
     found = []
 
@@ -404,7 +414,7 @@ def items(user, apps):
     # the Overview's queries grew with every grant a person held.
     from .lifecycle import attention_for as knowledge_waiting
 
-    found.extend(knowledge_waiting(apps, grants))
+    found.extend(knowledge_waiting(apps, grants, states))
 
     # An owner's threat watches past their daily threshold (`screening`).
     from .screening import attention_for as watched

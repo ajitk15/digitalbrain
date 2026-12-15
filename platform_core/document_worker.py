@@ -219,6 +219,7 @@ def automation_steps():
 
 def maintenance_steps():
     from .access_review import expire_due
+    from .audience import reconcile_if_due
     from .chunks import backfill_step
     from .gateway import sweep
     from .graph_store import record_step, slim_step
@@ -257,9 +258,12 @@ def maintenance_steps():
     # before its rules changed: a batch at a time, catching up like passages.
     # Copying stored vectors into pgvector's column, where it is installed, the
     # same way: searches use the memory matrix until an application's are all in.
+    # Giving sources built from other records those records' audience again, for
+    # a write that did not say so.
     return (
         purge_chat_if_due,
         expire_due,
+        reconcile_if_due,
         process_next_source,
         maintain,
         sweep,

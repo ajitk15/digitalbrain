@@ -56,22 +56,29 @@ def application_nav(context):
         # the checklist itself lives behind - Knowledge, which Engineering and
         # Operations both build on.
         and feature_enabled("knowledge", app)
-        and ApplicationGrant.objects.filter(application=app, user=user).exists()
+        and (grant := page_grant(context, app, user)) is not None
     ):
         found = setup(app)
         if found.analysis_ready:
             record_completion(app, found)
         else:
             state = found
-    grant_role = ""
-    if state is not None:
-        grant_role = (
-            ApplicationGrant.objects.filter(application=app, user=user)
-            .values_list("role", flat=True)
-            .first()
-            or ""
-        )
-    return {"application": app, "setup": state, "setup_owner": grant_role == "owner"}
+    owner = state is not None and grant.role == "owner"
+    return {"application": app, "setup": state, "setup_owner": owner}
+
+
+def page_grant(context, app, user):
+    """This person's grant here: the page's own, which its view read to open it,
+    when that is whose and where it is; else read now. Never somebody else's -
+    the Access screens put other people's grants on a page."""
+    held = context.get("grant")
+    if (
+        isinstance(held, ApplicationGrant)
+        and held.application_id == app.pk
+        and held.user_id == user.pk
+    ):
+        return held
+    return ApplicationGrant.objects.filter(application=app, user=user).first()
 
 
 def settings_sections(app, grant):
@@ -131,7 +138,7 @@ def settings_sections(app, grant):
 def application_menu(context):
     app = context["application"]
     request = context["request"]
-    grant = ApplicationGrant.objects.filter(application=app, user=request.user).first()
+    grant = page_grant(context, app, request.user)
     current = request.resolver_match.url_name
     # Code Graph is read under Knowledge → Code Repos, so Knowledge is shown when
     # either half is on and opens on the first tab this application has.
@@ -261,7 +268,7 @@ def settings_navigation(context):
     """Every settings screen this person may open, grouped."""
     app = context["application"]
     request = context["request"]
-    grant = ApplicationGrant.objects.filter(application=app, user=request.user).first()
+    grant = page_grant(context, app, request.user)
     current = request.resolver_match.url_name
     items = [
         {

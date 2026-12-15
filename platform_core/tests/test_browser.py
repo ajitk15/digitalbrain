@@ -38,43 +38,41 @@ from platform_core.models import (
 )
 from platform_core.workbench import add_knowledge
 
-from . import test_documents
+from . import browsers, test_documents
 
 #: How long to wait for something the page should do by itself. Live progress
 #: refreshes every 2.5 seconds, and one retry after a dropped connection waits 5.
 PATIENCE_MS = 15000
 
 
-def browser_or_skip():
+def browser_or_skip(channel=None):
     """(playwright, browser), or SkipTest with the reason.
 
     With DIGITAL_BRAIN_REQUIRE_BROWSER=1 - set it in any CI job that is meant to
-    run these - a missing Playwright or a browser that will not start is a
-    failure, not a skip, so the coverage cannot quietly disappear.
+    run these - a missing Playwright or browser is a failure, not a skip, so the
+    coverage cannot quietly disappear; DIGITAL_BRAIN_REQUIRE_EDGE=1 says it of
+    Edge. A browser that is installed and will not start fails either way
+    (`browsers.start`).
     """
-    required = os.environ.get("DIGITAL_BRAIN_REQUIRE_BROWSER") == "1"
-
-    def unavailable(reason):
-        if required:
-            raise RuntimeError(f"Browser tests are required here, but {reason}")
-        raise SkipTest(reason)
-
+    # Desktop uses installed Chrome; the demo image ships Chromium.
+    channel = channel or os.environ.get("DIGITAL_BRAIN_BROWSER_CHANNEL", "chrome")
+    setting = browsers.REQUIRED_BY.get(channel, "DIGITAL_BRAIN_REQUIRE_BROWSER")
+    required = os.environ.get(setting) == "1"
     if os.environ.get("DIGITAL_BRAIN_BROWSER_TESTS") == "0" and not required:
         raise SkipTest("Browser tests disabled by DIGITAL_BRAIN_BROWSER_TESTS=0.")
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        unavailable("Playwright is not installed: uv sync --group dev.")
+        missing = "Playwright is not installed: uv sync --group dev."
+        if required:
+            raise browsers.BrowserBroken(f"{setting}=1, but {missing}") from None
+        raise SkipTest(missing) from None
     driver = sync_playwright().start()
     try:
-        # Desktop uses installed Chrome; the demo image ships Chromium.
-        browser = driver.chromium.launch(
-            channel=os.environ.get("DIGITAL_BRAIN_BROWSER_CHANNEL", "chrome"), headless=True
-        )
-    except Exception as failure:
+        return driver, browsers.start(driver, channel)
+    except BaseException:
         driver.stop()
-        unavailable(f"Browser could not be started for browser tests: {failure}")
-    return driver, browser
+        raise
 
 
 @override_settings(
@@ -86,12 +84,15 @@ def browser_or_skip():
 class BrowserTestCase(StaticLiveServerTestCase):
     """A signed-in owner in a fresh page, with every script error collected."""
 
+    #: The Playwright channel this class needs; None is the run's own choice.
+    channel = None
+
     @classmethod
     def setUpClass(cls):
         # Playwright's sync API runs an event loop on this thread; the ORM calls
         # the tests make here are ordinary synchronous ones.
         os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] = "true"
-        cls.driver, cls.browser = browser_or_skip()
+        cls.driver, cls.browser = browser_or_skip(cls.channel)
         super().setUpClass()
 
     @classmethod

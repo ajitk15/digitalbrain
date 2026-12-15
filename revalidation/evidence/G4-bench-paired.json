@@ -1,0 +1,436 @@
+{
+ "what": "Old code (fe9d799) and new code run alternately, twice, on one machine: 15 requests each after one warm-up. SQLite, one process. Query counts are exact; times move with the machine.",
+ "runs": [
+  {
+   "code": "fe9d799",
+   "round": 1,
+   "sizes": {
+    "10": {
+     "owner/dashboard": {
+      "requests": 15,
+      "p50_ms": 148.1,
+      "p95_ms": 173.4,
+      "p99_ms": 173.4,
+      "mean_ms": 149.5,
+      "queries_min": 95,
+      "queries_max": 95,
+      "statuses": [
+       200
+      ]
+     },
+     "owner/application": {
+      "requests": 15,
+      "p50_ms": 98.6,
+      "p95_ms": 113.9,
+      "p99_ms": 113.9,
+      "mean_ms": 95.2,
+      "queries_min": 64,
+      "queries_max": 64,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/dashboard": {
+      "requests": 15,
+      "p50_ms": 127.3,
+      "p95_ms": 142.1,
+      "p99_ms": 142.1,
+      "mean_ms": 124.0,
+      "queries_min": 78,
+      "queries_max": 78,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/application": {
+      "requests": 15,
+      "p50_ms": 83.3,
+      "p95_ms": 91.2,
+      "p99_ms": 91.2,
+      "mean_ms": 82.2,
+      "queries_min": 47,
+      "queries_max": 47,
+      "statuses": [
+       200
+      ]
+     }
+    },
+    "500": {
+     "owner/dashboard": {
+      "requests": 15,
+      "p50_ms": 513.0,
+      "p95_ms": 703.2,
+      "p99_ms": 703.2,
+      "mean_ms": 556.7,
+      "queries_min": 131,
+      "queries_max": 131,
+      "statuses": [
+       200
+      ]
+     },
+     "owner/application": {
+      "requests": 15,
+      "p50_ms": 143.5,
+      "p95_ms": 337.5,
+      "p99_ms": 337.5,
+      "mean_ms": 161.4,
+      "queries_min": 64,
+      "queries_max": 64,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/dashboard": {
+      "requests": 15,
+      "p50_ms": 295.5,
+      "p95_ms": 521.2,
+      "p99_ms": 521.2,
+      "mean_ms": 331.8,
+      "queries_min": 114,
+      "queries_max": 114,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/application": {
+      "requests": 15,
+      "p50_ms": 131.5,
+      "p95_ms": 309.2,
+      "p99_ms": 309.2,
+      "mean_ms": 152.2,
+      "queries_min": 47,
+      "queries_max": 47,
+      "statuses": [
+       200
+      ]
+     }
+    }
+   }
+  },
+  {
+   "code": "run5",
+   "round": 1,
+   "sizes": {
+    "10": {
+     "owner/dashboard": {
+      "requests": 15,
+      "p50_ms": 132.6,
+      "p95_ms": 144.7,
+      "p99_ms": 144.7,
+      "mean_ms": 132.8,
+      "queries_min": 67,
+      "queries_max": 67,
+      "statuses": [
+       200
+      ]
+     },
+     "owner/application": {
+      "requests": 15,
+      "p50_ms": 90.0,
+      "p95_ms": 101.3,
+      "p99_ms": 101.3,
+      "mean_ms": 90.6,
+      "queries_min": 49,
+      "queries_max": 49,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/dashboard": {
+      "requests": 15,
+      "p50_ms": 109.7,
+      "p95_ms": 130.0,
+      "p99_ms": 130.0,
+      "mean_ms": 110.9,
+      "queries_min": 51,
+      "queries_max": 51,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/application": {
+      "requests": 15,
+      "p50_ms": 81.2,
+      "p95_ms": 96.6,
+      "p99_ms": 96.6,
+      "mean_ms": 82.5,
+      "queries_min": 38,
+      "queries_max": 38,
+      "statuses": [
+       200
+      ]
+     }
+    },
+    "500": {
+     "owner/dashboard": {
+      "requests": 15,
+      "p50_ms": 470.3,
+      "p95_ms": 665.0,
+      "p99_ms": 665.0,
+      "mean_ms": 522.5,
+      "queries_min": 88,
+      "queries_max": 88,
+      "statuses": [
+       200
+      ]
+     },
+     "owner/application": {
+      "requests": 15,
+      "p50_ms": 136.7,
+      "p95_ms": 326.7,
+      "p99_ms": 326.7,
+      "mean_ms": 163.0,
+      "queries_min": 49,
+      "queries_max": 49,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/dashboard": {
+      "requests": 15,
+      "p50_ms": 282.9,
+      "p95_ms": 486.8,
+      "p99_ms": 486.8,
+      "mean_ms": 337.0,
+      "queries_min": 72,
+      "queries_max": 72,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/application": {
+      "requests": 15,
+      "p50_ms": 126.1,
+      "p95_ms": 310.7,
+      "p99_ms": 310.7,
+      "mean_ms": 145.5,
+      "queries_min": 38,
+      "queries_max": 38,
+      "statuses": [
+       200
+      ]
+     }
+    }
+   }
+  },
+  {
+   "code": "fe9d799",
+   "round": 2,
+   "sizes": {
+    "10": {
+     "owner/dashboard": {
+      "requests": 15,
+      "p50_ms": 140.1,
+      "p95_ms": 165.6,
+      "p99_ms": 165.6,
+      "mean_ms": 139.3,
+      "queries_min": 95,
+      "queries_max": 95,
+      "statuses": [
+       200
+      ]
+     },
+     "owner/application": {
+      "requests": 15,
+      "p50_ms": 99.3,
+      "p95_ms": 107.6,
+      "p99_ms": 107.6,
+      "mean_ms": 99.3,
+      "queries_min": 64,
+      "queries_max": 64,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/dashboard": {
+      "requests": 15,
+      "p50_ms": 129.8,
+      "p95_ms": 133.5,
+      "p99_ms": 133.5,
+      "mean_ms": 128.2,
+      "queries_min": 78,
+      "queries_max": 78,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/application": {
+      "requests": 15,
+      "p50_ms": 83.4,
+      "p95_ms": 89.3,
+      "p99_ms": 89.3,
+      "mean_ms": 83.3,
+      "queries_min": 47,
+      "queries_max": 47,
+      "statuses": [
+       200
+      ]
+     }
+    },
+    "500": {
+     "owner/dashboard": {
+      "requests": 15,
+      "p50_ms": 500.5,
+      "p95_ms": 675.2,
+      "p99_ms": 675.2,
+      "mean_ms": 535.3,
+      "queries_min": 131,
+      "queries_max": 131,
+      "statuses": [
+       200
+      ]
+     },
+     "owner/application": {
+      "requests": 15,
+      "p50_ms": 149.9,
+      "p95_ms": 309.0,
+      "p99_ms": 309.0,
+      "mean_ms": 167.4,
+      "queries_min": 64,
+      "queries_max": 64,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/dashboard": {
+      "requests": 15,
+      "p50_ms": 304.2,
+      "p95_ms": 527.7,
+      "p99_ms": 527.7,
+      "mean_ms": 366.8,
+      "queries_min": 114,
+      "queries_max": 114,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/application": {
+      "requests": 15,
+      "p50_ms": 131.9,
+      "p95_ms": 349.0,
+      "p99_ms": 349.0,
+      "mean_ms": 148.6,
+      "queries_min": 47,
+      "queries_max": 47,
+      "statuses": [
+       200
+      ]
+     }
+    }
+   }
+  },
+  {
+   "code": "run5",
+   "round": 2,
+   "sizes": {
+    "10": {
+     "owner/dashboard": {
+      "requests": 15,
+      "p50_ms": 128.2,
+      "p95_ms": 137.9,
+      "p99_ms": 137.9,
+      "mean_ms": 122.0,
+      "queries_min": 67,
+      "queries_max": 67,
+      "statuses": [
+       200
+      ]
+     },
+     "owner/application": {
+      "requests": 15,
+      "p50_ms": 88.5,
+      "p95_ms": 99.6,
+      "p99_ms": 99.6,
+      "mean_ms": 88.2,
+      "queries_min": 49,
+      "queries_max": 49,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/dashboard": {
+      "requests": 15,
+      "p50_ms": 107.1,
+      "p95_ms": 126.5,
+      "p99_ms": 126.5,
+      "mean_ms": 107.4,
+      "queries_min": 51,
+      "queries_max": 51,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/application": {
+      "requests": 15,
+      "p50_ms": 75.8,
+      "p95_ms": 88.0,
+      "p99_ms": 88.0,
+      "mean_ms": 75.8,
+      "queries_min": 38,
+      "queries_max": 38,
+      "statuses": [
+       200
+      ]
+     }
+    },
+    "500": {
+     "owner/dashboard": {
+      "requests": 15,
+      "p50_ms": 471.3,
+      "p95_ms": 673.4,
+      "p99_ms": 673.4,
+      "mean_ms": 531.2,
+      "queries_min": 88,
+      "queries_max": 88,
+      "statuses": [
+       200
+      ]
+     },
+     "owner/application": {
+      "requests": 15,
+      "p50_ms": 133.8,
+      "p95_ms": 301.0,
+      "p99_ms": 301.0,
+      "mean_ms": 152.9,
+      "queries_min": 49,
+      "queries_max": 49,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/dashboard": {
+      "requests": 15,
+      "p50_ms": 271.2,
+      "p95_ms": 461.2,
+      "p99_ms": 461.2,
+      "mean_ms": 310.9,
+      "queries_min": 72,
+      "queries_max": 72,
+      "statuses": [
+       200
+      ]
+     },
+     "viewer/application": {
+      "requests": 15,
+      "p50_ms": 122.4,
+      "p95_ms": 282.6,
+      "p99_ms": 282.6,
+      "mean_ms": 131.3,
+      "queries_min": 38,
+      "queries_max": 38,
+      "statuses": [
+       200
+      ]
+     }
+    }
+   }
+  }
+ ],
+ "environment": {
+  "python": "3.12.16",
+  "machine": "AMD64",
+  "system": "Windows",
+  "database": "sqlite",
+  "debug": false
+ }
+}

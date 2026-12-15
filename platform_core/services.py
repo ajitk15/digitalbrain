@@ -167,6 +167,17 @@ def purposes_for(applications):
     application would be a query per row on every page.
     """
     ids = [app.pk for app in applications]
+    # A page that judged all of these already holds the answers (`prime_features`).
+    known = _feature_cache.get()
+    if known is not None and all(app_id in known for app_id in ids):
+        return {
+            app_id: [
+                purpose
+                for purpose, purpose_keys in PURPOSES.items()
+                if any(known[app_id][key] for key in purpose_keys)
+            ]
+            for app_id in ids
+        }
     keys = [key for keys in PURPOSES.values() for key in keys]
     off_globally = set(
         FeatureSwitch.objects.filter(key__in=keys, enabled=False).values_list("key", flat=True)

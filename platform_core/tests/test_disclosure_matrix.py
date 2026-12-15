@@ -1,9 +1,10 @@
 """Zero unauthorized disclosures across roles, surfaces and access changes.
 
-Tracker A6-A8 (review 7.1 acceptance). Four people:
+Tracker A6-A8 (review 7.1 acceptance). Five people:
 
 - A, an owner whom Jira lets open KAN-1;
-- B, a viewer of the same application whom Jira does not;
+- B, a viewer of the same application whom Jira does not, and a contributor
+  likewise, whom the writers' screens open for;
 - C, a member of the organization with no grant to the application;
 - D, an owner of an application in a second organization.
 
@@ -17,7 +18,9 @@ positive surfaces must still show it: confidentiality must not cost function.
 
 What the model would be handed is checked at the functions that choose it
 (graph citations, keyword retrieval, the chat and MCP tools), with the asker
-as viewer: those lists are the model input. Set REVALIDATION_EVIDENCE to keep
+as viewer: those lists are the model input. A change record accepted from
+Learned names KAN-1's title too, so every surface also answers for a source
+written from a record (`audience.py`), and its own pages are read. Set REVALIDATION_EVIDENCE to keep
 the matrix as JSON.
 """
 
@@ -30,7 +33,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from platform_core import permissions
+from platform_core import learning, permissions
 from platform_core.agent_runtime.tools import fetch_source
 from platform_core.api_auth import issue, reset_throttle
 from platform_core.graph_ai import graph_citations
@@ -38,8 +41,10 @@ from platform_core.models import (
     ApiToken,
     Application,
     ApplicationGrant,
+    BenchmarkQuestion,
     GraphRevision,
     KnowledgeEntry,
+    LearningCandidate,
     Organization,
     OrganizationMember,
     Portfolio,
@@ -48,7 +53,7 @@ from platform_core.models import (
 )
 from platform_core.workbench import retrieve
 
-from . import test_permissions
+from . import test_learning, test_permissions
 from .evidence import evidence_folder
 
 MARKER = "Consent export audit"
@@ -77,6 +82,19 @@ class DisclosureMatrixTests(TestCase):
         test_permissions.EnforcementTests.setUp(self)
         reset_throttle()
         self.publish_number = 0
+        # Every writer's screen - Learned, the audience page - opens for them.
+        self.contributor = User.objects.create_user("contributor", email="other@example.com")
+        OrganizationMember.objects.create(
+            organization=self.app.product.portfolio.organization, user=self.contributor
+        )
+        ApplicationGrant.objects.create(
+            application=self.app, user=self.contributor, role="contributor"
+        )
+        self.derived = self.learn_from_the_secret()
+        BenchmarkQuestion.objects.create(
+            application=self.app, created_by=self.owner, expected=MARKER,
+            question=f"Who can read the {MARKER}?",
+        )
         self.publish_new()
         org = self.app.product.portfolio.organization
         self.outsider = User.objects.create_user("outsider")
@@ -95,6 +113,7 @@ class DisclosureMatrixTests(TestCase):
         self.people = {
             "A owner, may open": self.owner,
             "B viewer, may not": self.viewer,
+            "B contributor, may not": self.contributor,
             "C no grant": self.outsider,
             "D other organization": self.stranger,
         }
@@ -107,6 +126,18 @@ class DisclosureMatrixTests(TestCase):
                 application=self.app, user=user, name=label, prefix=prefix, digest=digest
             )
             self.tokens[label] = secret
+
+    def learn_from_the_secret(self):
+        """A delivered change about KAN-1, accepted as a source by A."""
+        run = test_learning.LearningTests.delivered(self)
+        run.ticket_url, run.ticket_external_id = self.secret.source, "KAN-1"
+        run.ticket_title = MARKER
+        run.save()
+        learning.collect(self.app)
+        candidate = LearningCandidate.objects.get(application=self.app, kind="change")
+        entry = learning.accept(self.owner, self.app.pk, candidate.pk).entry
+        assert MARKER in entry.content
+        return entry
 
     def publish_new(self):
         from platform_core.graphs import build_graph, sources_for
@@ -134,6 +165,10 @@ class DisclosureMatrixTests(TestCase):
             "tickets list": reverse("tickets", args=[app]),
             "documents list": reverse("documents", args=[app]),
             "source page": reverse("knowledge-detail", args=[app, self.secret.pk]),
+            "derived source page": reverse("knowledge-detail", args=[app, self.derived.pk]),
+            "derived source audience": reverse("source-audience", args=[app, self.derived.pk]),
+            "test questions": reverse("graph-benchmark", args=[app]),
+            "test questions file": reverse("graph-benchmark", args=[app]) + "?download=json",
             "graph page": reverse("graph", args=[app]),
             "graph export": reverse("graph", args=[app]) + "?format=json",
             "graph map": reverse("graph", args=[app]) + "?view=map",
@@ -155,6 +190,7 @@ class DisclosureMatrixTests(TestCase):
         keyword = [entry for _, entry, _ in retrieve(self.app, question, user)]
         scope = SimpleNamespace(user_id=user.pk, app_id=self.app.pk)
         fetched = fetch_source(scope, {"source_id": str(self.secret.pk)}).text
+        learned = fetch_source(scope, {"source_id": str(self.derived.pk)}).text
         from platform_core.mcp_tools import ToolError
         from platform_core.mcp_tools import fetch_source as mcp_fetch
 
@@ -168,6 +204,7 @@ class DisclosureMatrixTests(TestCase):
             "graph citations": json.dumps(graph),
             "keyword retrieval": " ".join(f"{e.pk} {e.title} {e.content}" for e in keyword),
             "chat fetch_source tool": fetched,
+            "chat fetch_source tool, derived": learned,
             "MCP fetch_source": mcp,
         }
 
@@ -221,7 +258,9 @@ class DisclosureMatrixTests(TestCase):
     def test_no_unauthorized_disclosure_in_any_state(self):
         rows, disclosures, missing = [], [], []
         secret_id = str(self.secret.pk)
-        positive = {"tickets list", "source page", "source impact", "graph export",
+        positive = {"tickets list", "source page", "derived source page", "learned",
+                    "test questions", "chat fetch_source tool, derived",
+                    "source impact", "graph export",
                     "keyword retrieval", "chat fetch_source tool", "MCP fetch_source"}
         for state in STATES:
             self.enter(state)

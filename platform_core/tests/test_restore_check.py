@@ -35,7 +35,10 @@ class RestoreCheckTests(TestCase):
 
     def test_a_sound_database_passes_every_check(self):
         found = self.by_key()
-        expected = {"migrations", "source_digests", "graph_rows", "published", "originals"}
+        expected = {
+            "migrations", "source_digests", "graph_rows", "published", "originals",
+            "derived_audiences",
+        }
         if connection.vendor == "postgresql":
             expected.add("partitions")
         self.assertEqual(set(found), expected)

@@ -6,8 +6,8 @@ switched on. Anything that writes one of those asks for a `graph_refresh` job
 here, in the writer's own transaction (`jobs.enqueue`). The handler still
 compares fingerprints, so a request that changed nothing costs one query.
 
-The same writes keep a source's passages (`chunks.py`) in step with it, in the
-same transaction.
+The same writes keep a source's passages (`chunks.py`) in step with it, and the
+audience of anything written from it (`audience.py`), in the same transaction.
 
 Saves and deletes arrive as signals. Queryset `update` and `delete` send none,
 so `KnowledgeEntryQuerySet` reports those itself. What neither covers - a bulk
@@ -18,6 +18,7 @@ reconcile pass finds within `graphs.RECONCILE_INTERVAL`.
 from django.db.models.signals import post_delete, post_save
 
 from .models import (
+    AUDIENCE_FIELDS,
     CHUNK_FIELDS,
     GRAPH_FIELDS,
     AIConfiguration,
@@ -52,11 +53,21 @@ def entry_saved(sender, instance, raw=False, update_fields=None, **kwargs):
         from . import chunks
 
         chunks.sync(instance)
+    if update_fields is None or not AUDIENCE_FIELDS.isdisjoint(update_fields):
+        audience_changed(instance)
     if update_fields is None or not GRAPH_FIELDS.isdisjoint(update_fields):
         sources_changed([instance.application_id])
 
 
+def audience_changed(entry):
+    """A source written from this one keeps its audience, now (`audience.py`)."""
+    from . import audience
+
+    audience.saved(entry)
+
+
 def entry_deleted(sender, instance, **kwargs):
+    audience_changed(instance)
     sources_changed([instance.application_id])
 
 

@@ -108,7 +108,7 @@ def _has_automations(app):
 def _learned(app, viewer=None):
     from .learning import learned_entries
 
-    return learned_entries(app)
+    return learned_entries(app, viewer)
 
 
 def _has_tickets(app):
@@ -193,15 +193,21 @@ def visible(app, grant=None):
     ]
 
 
-def fed(app, viewer=None):
+def fed(app, viewer=None, counts=None):
     """[(kind, count)] for the cycle's Feed stage: every visible kind holding
     something this person may open. No viewer counts only records every member
-    may open, never the hidden ones."""
+    may open, never the hidden ones. `counts` is what the page has counted for
+    this same person already (`lifecycle.held`), by kind."""
+    counts = counts or {}
     found = []
     for kind in KINDS.values():
         if not kind.visible(app):
             continue
-        count = kind.count(app, viewer) if kind.count else None
+        count = (
+            counts[kind.key] if kind.key in counts
+            else kind.count(app, viewer) if kind.count
+            else None
+        )
         if count:
             found.append((kind, count))
     return found

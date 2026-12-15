@@ -1,0 +1,30 @@
+{% extends 'base.html' %}{% load workspace icons %}{% block title %}Who can read {{ entry.title }} · {{ application.name }}{% endblock %}{% block content %}{% application_nav %}
+{% comment %}`audience_views.source_audience`: a popup page. Every figure is worked out as it is drawn and again when a form is posted; the form carries `basis`, what this person saw, so a decision about something that moved is refused.{% endcomment %}
+<p class="page-back"><a href="{% url 'knowledge-detail' application.pk entry.pk %}">{% icon "arrow-left" 13 %}Back to the source</a></p>
+<h1>Who can read this source</h1><p><strong>{{ entry.title }}</strong></p>
+{% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}
+{% if approved %}<p class="notice" role="note">Every member may read it. {{ approved.requested_by.username }} asked and {{ approved.decided_by.username }} approved on {{ approved.decided_at|date:"M d, Y" }}: {{ approved.reason }}</p>
+<p class="muted">Taking it back leaves it to people who may open every record it was written from. Answers already given stay in their conversations, withheld from anyone who can no longer read it.</p>
+{% if owner or approved.requested_by_id == request.user.pk %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="take_back"><input type="hidden" name="request" value="{{ approved.pk }}"><button class="button danger">Take it back</button></form>{% endif %}
+{% elif not readers.gains %}<p>Every member of {{ application.name }} may read it: {{ readers.total }} now, and anyone given access later.</p>
+{% else %}
+<dl class="audience-now"><div><dt>Can read it now</dt><dd>{{ readers.reads|length }} of {{ readers.total }}</dd></div><div><dt>Would gain it</dt><dd>{{ readers.gains|length }}</dd></div></dl>
+<p class="muted">It was written from {{ records|length }} record{{ records|length|pluralize }}, so only people who may open all of them can read it. Their access is checked by the source system, and losing it closes this source to them.</p>
+{% if owner %}<details><summary>Who would gain it</summary><ul>{% for person in readers.gains %}<li>{{ person.get_full_name|default:person.username }}</li>{% endfor %}</ul></details>{% endif %}
+<details><summary>What it was written from</summary><ul>{% for record in records %}<li><a href="{% url 'knowledge-detail' application.pk record.pk %}">{{ record.title }}</a></li>{% endfor %}</ul></details>
+{% if pending %}
+<h2>Asked for every member</h2><p>{{ pending.requested_by.username }} asked on {{ pending.requested_at|date:"M d, Y" }}: {{ pending.reason }}</p>
+<h3>As every member would see it</h3><p><strong>{{ pending.title }}</strong></p><pre class="source-text">{{ pending.text }}</pre>
+{% include '_audience_findings.html' %}
+{% if can_decide %}<form method="post" class="audience-form">{% csrf_token %}<input type="hidden" name="request" value="{{ pending.pk }}"><input type="hidden" name="basis" value="{{ basis }}"><div class="field"><label for="audience-note">Note <span class="muted">(optional)</span></label><input id="audience-note" name="note" maxlength="1000"></div><div class="actions"><button class="button" name="action" value="approve">Show it to every member</button><button class="button secondary" name="action" value="decline">Decline</button></div></form>
+{% else %}<p class="muted">Another owner who may open the same records decides this. Whoever asked cannot approve it.</p>{% endif %}
+{% if owner or pending.requested_by_id == request.user.pk %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="take_back"><input type="hidden" name="request" value="{{ pending.pk }}"><button class="button secondary">Withdraw the request</button></form>{% endif %}
+{% else %}
+<h2>Ask to show it to every member</h2><p class="muted">Write it as everyone should see it. The restricted records' titles and keys are already taken out below; read the rest, because a rule cannot tell what a sentence gives away. Nothing changes until another owner approves it.</p>
+{% include '_audience_findings.html' %}
+<form method="post" class="audience-form">{% csrf_token %}<input type="hidden" name="action" value="ask"><input type="hidden" name="basis" value="{{ basis }}">
+{% for field in form %}{% if field.name != 'acknowledged' %}<div class="field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+<label class="audience-read"><input type="checkbox" name="acknowledged" value="on"{% if form.acknowledged.value %} checked{% endif %}> I read each finding, and what remains may be shown to every member</label>
+<div class="actions"><button class="button">Ask for approval</button></div></form>
+{% endif %}{% endif %}
+{% endblock %}

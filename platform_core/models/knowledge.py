@@ -3,7 +3,8 @@
 import uuid
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
+from django.utils import timezone
 
 from .accounts import Application
 
@@ -166,6 +167,11 @@ GRAPH_FIELDS = frozenset(
 )
 #: The fields a source's passages are cut from (`chunks.py`).
 CHUNK_FIELDS = frozenset({"active", "content", "title", "digest"})
+#: The fields that decide who may read a source and whether AI may, so a source
+#: built from it follows them (`audience.follow`).
+AUDIENCE_FIELDS = frozenset(
+    {"active", "sensitivity", "access_principals", "access_checked_at", "personal_marked"}
+)
 
 
 class KnowledgeEntryQuerySet(models.QuerySet):
@@ -177,6 +183,23 @@ class KnowledgeEntryQuerySet(models.QuerySet):
     """
 
     def update(self, **kwargs):
+        if AUDIENCE_FIELDS.isdisjoint(kwargs):
+            return self._update_reported(**kwargs)
+        from .. import audience
+
+        watched = audience.watched(self)
+        if not watched:
+            return self._update_reported(**kwargs)
+        # Together: a source built from these must not be readable by somebody
+        # they just stopped being readable by, even if this process dies here.
+        with transaction.atomic(using=self.db):
+            count = self._update_reported(**kwargs)
+            audience.recompute(watched)
+        return count
+
+    update.alters_data = True
+
+    def _update_reported(self, **kwargs):
         graph = not GRAPH_FIELDS.isdisjoint(kwargs)
         passages = not CHUNK_FIELDS.isdisjoint(kwargs)
         if not graph and not passages:
@@ -196,8 +219,6 @@ class KnowledgeEntryQuerySet(models.QuerySet):
 
             sources_changed(touched)
         return count
-
-    update.alters_data = True
 
     def delete(self):
         touched = self.touched_applications()
@@ -245,8 +266,6 @@ class KnowledgeEntryQuerySet(models.QuerySet):
         if connections[self.db].vendor == "postgresql":
             from datetime import timedelta
 
-            from django.utils import timezone
-
             from ..permissions import EXPIRES_HOURS
 
             fresh = (now or timezone.now()) - timedelta(hours=EXPIRES_HOURS)
@@ -266,11 +285,22 @@ class KnowledgeEntryQuerySet(models.QuerySet):
         return self.exclude(pk__in=hidden) if hidden else self
 
     def hidden_ids(self, user, now=None):
-        """The ids of these sources this person may not see, as strings."""
-        # Only a listed record can be hidden, so only those are read.
-        listed = self.filter(access_principals__isnull=False)
-        visible = set(listed.visible_to(user, now).values_list("pk", flat=True))
-        return {str(pk) for pk in listed.values_list("pk", flat=True) if pk not in visible}
+        """The ids of these sources this person may not see, as strings.
+
+        Only a listed record can be hidden, so only those are read: once, and
+        judged by the rule itself (`permissions.permitted`)."""
+        from types import SimpleNamespace
+
+        from ..permissions import FIELDS, permitted
+
+        now = now or timezone.now()
+        return {
+            str(pk)
+            for pk, *checked in self.filter(access_principals__isnull=False)
+            .order_by()
+            .values_list("pk", *FIELDS)
+            if not permitted(SimpleNamespace(**dict(zip(FIELDS, checked, strict=True))), user, now)
+        }
 
 
 class KnowledgeEntry(models.Model):
@@ -362,6 +392,97 @@ class KnowledgeEntry(models.Model):
     class Meta:
         ordering = ["-created_at", "-id"]
         indexes = [models.Index(fields=["application", "active"])]
+
+
+class SourceOrigin(models.Model):
+    """One record a source was written from, so it keeps that record's audience.
+
+    Knowledge → Learned writes a source out of other records - an incident and
+    the cause confirmed for it, a ticket and the passages a plan cited. Each is
+    one row here, and `audience.recompute` keeps the source readable only by
+    people who may open every one of them. `origin` empties when the record is
+    deleted; `listed` then says it had a list of people, so its going closes the
+    source rather than opening it. `address` finds the record's current revision,
+    since a re-import retires the old row and adds another.
+    """
+
+    application = models.ForeignKey(
+        Application, on_delete=models.CASCADE, related_name="source_origins"
+    )
+    entry = models.ForeignKey(KnowledgeEntry, on_delete=models.CASCADE, related_name="origins")
+    origin = models.ForeignKey(
+        KnowledgeEntry, null=True, blank=True, on_delete=models.SET_NULL, related_name="derived"
+    )
+    address = models.CharField(max_length=300, blank=True)
+    #: Whether only some people could open it, the last time it was read.
+    listed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["entry", "origin"], name="unique_source_origin")
+        ]
+        indexes = [models.Index(fields=["application", "entry"], name="source_origin_entry")]
+
+
+class AudienceRequest(models.Model):
+    """A derived source somebody asked to show to every member (`audience.py`).
+
+    The one way a source built from restricted records reaches more people than
+    they do: the text as it would be shown, after a redaction review, approved by
+    a second person who may open every record it came from. `basis` is what both
+    of them saw - the source, its records and who may open each - so an approval
+    of something that has moved since is refused.
+    """
+
+    STATES = [
+        ("pending", "Waiting for a second person"),
+        ("approved", "Shown to every member"),
+        ("declined", "Declined"),
+        ("stale", "Out of date"),
+        ("withdrawn", "Taken back"),
+    ]
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    application = models.ForeignKey(
+        Application, on_delete=models.CASCADE, related_name="audience_requests"
+    )
+    entry = models.ForeignKey(
+        KnowledgeEntry, on_delete=models.CASCADE, related_name="audience_requests"
+    )
+    title = models.CharField(max_length=200)
+    text = models.TextField()
+    reason = models.CharField(max_length=1000)
+    basis = models.CharField(max_length=64)
+    #: How many people would gain the source, and what the redaction rules found
+    #: in the text as {rule: count}: numbers, never the words they matched.
+    gains = models.PositiveIntegerField(default=0)
+    findings = models.JSONField(default=dict, blank=True)
+    state = models.CharField(max_length=10, choices=STATES, default="pending")
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    requested_at = models.DateTimeField(auto_now_add=True)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=1000, blank=True)
+    #: The source every member may read: the same row when the text was left as it
+    #: was, a new one that supersedes it when it was redacted.
+    published = models.ForeignKey(
+        KnowledgeEntry, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="publications",
+    )
+
+    class Meta:
+        ordering = ["-requested_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["entry"],
+                condition=models.Q(state="pending"),
+                name="one_pending_audience_request",
+            )
+        ]
 
 
 class SourceReview(models.Model):

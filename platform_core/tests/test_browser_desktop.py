@@ -9,14 +9,14 @@ form allows: nothing wider than the window, every control named, text readable
 against what it stands on.
 
 Edge is the same engine with Microsoft's build: the geometry run repeats there
-where it is installed (`EdgeDesktopTests`), and says why where it is not.
+where it is installed (`EdgeDesktopTests`), and says why where it is not. Installed
+and not starting is a failure (`browsers.start`).
 """
 
 import json
-import os
 from datetime import timedelta
 from pathlib import Path
-from unittest import SkipTest
+from unittest.mock import patch
 
 from django.urls import reverse
 from django.utils import timezone
@@ -33,6 +33,7 @@ from platform_core.models import (
 )
 from platform_core.workbench import add_knowledge
 
+from . import test_derived_audience
 from .evidence import evidence_folder
 from .test_browser import BrowserTestCase
 
@@ -433,6 +434,59 @@ class SourceUpkeepTests(BrowserTestCase):
         self.assertNoScriptErrors()
 
 
+class WiderAudienceTests(test_derived_audience.Fixture, BrowserTestCase):
+    """A learning only two people may read, shown to everyone by both of them."""
+
+    def setUp(self):
+        BrowserTestCase.setUp(self)
+        # BrowserTestCase made the application; the fixture's people and records
+        # go into it.
+        with patch.object(test_derived_audience.test_documents.DocumentTests, "setUp"):
+            test_derived_audience.Fixture.setUp(self)
+        self.entry = self.accepted()
+        self.page.set_viewport_size({"width": 1366, "height": 768})
+
+    def shot(self, name):
+        if evidence_folder():
+            shots = Path(evidence_folder(), "desktop")
+            shots.mkdir(exist_ok=True)
+            self.page.screenshot(path=str(shots / f"audience-{name}.png"))
+
+    def test_one_owner_asks_and_another_approves(self):
+        marker = test_derived_audience.MARKER
+        self.open("knowledge-detail", self.app.pk, self.entry.pk)
+        self.page.click("#audience a[data-modal]")
+        self.page.wait_for_selector("dialog[open] .audience-now")
+        self.assertIn("2 of 4", self.page.inner_text("dialog[open] .audience-now"))
+        # The first draft already has the titles and keys out.
+        self.assertNotIn(marker, self.page.input_value("dialog[open] textarea[name=text]"))
+        self.page.fill("dialog[open] [name=title]", "A cache rollout stopped an export")
+        self.page.fill("dialog[open] textarea[name=text]", "Rolling the cache back fixed it.")
+        self.page.fill("dialog[open] [name=reason]", "Everyone rolls these out.")
+        self.shot("ask")
+        self.page.click("dialog[open] button:has-text('Ask for approval')")
+        self.page.wait_for_selector("#audience a:has-text('Waiting for a second person')")
+        # Nobody's access has changed, and the one who asked is offered no approval.
+        self.assertFalse(self.sees(self.contributor, self.entry))
+        self.page.click("#audience a[data-modal]")
+        self.page.wait_for_selector("dialog[open] >> text=Whoever asked cannot approve it")
+        self.assertEqual(self.page.locator("dialog[open] [value=approve]").count(), 0)
+        # The second owner finds it on their home, and reads it before deciding.
+        self.sign_in(self.second)
+        self.open("application", self.app.pk)
+        self.page.click("main a[href$='#learned-asked']")
+        self.page.click("section[aria-labelledby=learned-asked] a")
+        self.page.wait_for_selector("button[value=approve]")
+        self.shot("approve")
+        self.page.click("button[value=approve]")
+        self.page.wait_for_selector("text=Every member may read it")
+        self.sign_in(self.contributor)
+        self.page.reload()
+        self.page.wait_for_selector("h1:has-text('A cache rollout stopped an export')")
+        self.assertNotIn(marker, self.page.content())
+        self.assertNoScriptErrors()
+
+
 class DesktopGeometryTests(BrowserTestCase):
     """Every main screen at every size, with names as long as they come."""
 
@@ -512,17 +566,8 @@ class DesktopGeometryTests(BrowserTestCase):
 
 
 class EdgeDesktopTests(DesktopGeometryTests):
-    browser_name = "edge"
+    """Skips only where Edge is not installed; DIGITAL_BRAIN_REQUIRE_EDGE=1 makes
+    that a failure too, which is how the Windows job runs it."""
 
-    @classmethod
-    def setUpClass(cls):
-        if os.environ.get("DIGITAL_BRAIN_BROWSER_TESTS") == "0":
-            raise SkipTest("Browser tests disabled by DIGITAL_BRAIN_BROWSER_TESTS=0.")
-        super().setUpClass()
-        try:
-            edge = cls.driver.chromium.launch(channel="msedge", headless=True)
-        except Exception as failure:
-            cls.tearDownClass()
-            raise SkipTest(f"Edge is not installed: {str(failure).splitlines()[0]}") from failure
-        cls.browser.close()
-        cls.browser = edge
+    browser_name = "edge"
+    channel = "msedge"

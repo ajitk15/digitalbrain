@@ -77,9 +77,11 @@ from .factory import (  # noqa: F401
     RunPhase,
 )
 from .knowledge import (  # noqa: F401
+    AUDIENCE_FIELDS,
     CHUNK_FIELDS,
     CONNECTOR_KINDS,
     GRAPH_FIELDS,
+    AudienceRequest,
     BenchmarkQuestion,
     BenchmarkRun,
     Connector,
@@ -97,6 +99,7 @@ from .knowledge import (  # noqa: F401
     KnowledgeSource,
     LearningCandidate,
     PersonalDataPolicy,
+    SourceOrigin,
     SourceReview,
     TaskBaseline,
 )

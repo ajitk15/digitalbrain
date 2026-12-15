@@ -1,0 +1,1 @@
+{% if findings %}<div class="notice notice-warning" role="note"><p>Still in the text, found by rules:</p><ul>{% for finding in findings %}<li>It {{ finding.rule }}: <q>{{ finding.matched }}</q></li>{% endfor %}</ul></div>{% else %}<p class="muted">The rules found no restricted title, key, quotation or name in it. That is not proof that it is safe to show.</p>{% endif %}
