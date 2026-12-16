@@ -8,7 +8,8 @@ reports (`DIGITAL_BRAIN_REVIEW.md`, `DIGITAL_BRAIN_REVALIDATION.md`) are unchang
 Sections 1-4 describe the **first pass** (merged as PR 2, `872fe5b`). Section 8 is the **second
 pass**, the desktop handover. Section 9 is the **third pass**, the fifth independent evaluation.
 Section 10 is the **fourth pass**, the sixth. Section 11 is the **fifth pass**, the seventh.
-Section 12 is the **sixth pass**, the eighth. Sections 5-7 are current: they cover all six.
+Section 12 is the **sixth pass**, the eighth. Section 13 is the **seventh pass**, the ninth. Sections 5-7 are current:
+they cover all seven.
 
 ## 1. Environment and method
 
@@ -195,8 +196,8 @@ These rest on the evidence and the blockers it leaves, not on a green run.
   and mixed load pass on PostgreSQL 16 there, on small data and a shared machine. Nothing has been
   measured on deployed hardware.
 - **Retrieval is below its target.** The right source is found for 16 of 16 benchmark questions and
-  is in the first three for 12 (75%), against 90%. All 16 are unreviewed. Embeddings, which would
-  help two of the four, need an approved credential.
+  is in the first three for 14 (87.5%), against 90%. All 16 are unreviewed. Of the two left, one needs a
+  reviewer's decision and the other may need searching by meaning (section 13). The decision rests on F6, over F3's 500.
 - **Revocation delay** is up to 72 h for a record not re-checked, measured at 71.5 h in simulation when Jira
   stops answering and 23.5 h when it keeps up (section 11). A deployment can set it shorter; which number is
   a policy decision (B9).
@@ -713,3 +714,141 @@ that ticket's label in `benchmarks/factory-pack.json` has to change with it.
 
 **Readiness is unchanged.** Section 6 stands: a restricted pilot with conditions, and a hold on departmental, enterprise and
 multi-customer use. Once F8 is confirmed, no known engineering defect is open in the baseline.
+
+## 13. Seventh pass: the ninth independent evaluation
+
+Base `6cf7a2d`, branch `revalidation/run9`. No migration and no new setting. Nothing paid for, no live system asked, and no review,
+approval, label or measurement recorded on anybody's behalf. The evaluation confirmed F8, accepted F9, D11, G13 and Z5, and reopened F10
+and P7. Environment for every local figure: Windows 11, 14 cores, 15.5 GB, Python 3.12, SQLite.
+
+### What was asked, and what came of it
+
+| Row | Expected | Found | Now |
+|---|---|---|---|
+| F10 | One reviewed count, of questions that can be scored | Every reproduction failed as the evaluation said | Corrected. **Verification pending**: somebody else has to confirm it |
+| P7 | Evidence is checked before it is compared | The same | Corrected. **Verification pending**, as above |
+| F11 | 15 of 16 right sources in the first three, or the best safe result and what blocks more | 12 of 16 | **14 of 16**, none lower; 15 was reachable only by making other questions worse |
+| E21 | 1 full and 3 compact incidents in view at 1024x576 | 0 and 2 | 1 and 6 |
+| F12 | Found beside F10 and P7 | Six further ways for a hand-written file to slip through or crash | Closed |
+| External gates | Forms only where a tool leaves a gap | Nothing printed the files a person has to write | `gates.py <folder> --template <GATE>` prints each one empty. 0 of 14 met |
+
+### The reviewed count and the evidence reader
+
+`evidence/F10-P7-before.txt` and `F10-P7-after.txt` are the evaluation's examples run on both revisions.
+
+| Example | Before | Now |
+|---|---|---|
+| One question under two ids, both accepted | 2 in one output, 1 in another | 1 in every output; the rows are counted apart, under their own name |
+| दिन and दीन, two Hindi words | One question | Two |
+| 500 accepted questions with no source, a second person only rejecting | 500 reviewed by 2 people; every F3 figure passed | 0 reviewed by 0; refused |
+| `null` or `42` in place of a question | AttributeError | The item is named, and nothing is written |
+| F3 and F6 both naming the dataset `''`, `mistake`, `123` or `false` | Agreed | Invalid evidence |
+| `top_three_share` 90, `claim_support_share` 95, `disclosures` -1 | Passed | Invalid evidence |
+
+- **Invalid is not missing.** A figure that cannot be true, or two that contradict each other, is named as invalid; one nobody gave is still
+  *no evidence*. Each figure has its own unit in `gates.json`, so a share of 90 is refused and 90 days is not.
+- **F6 gives its counts beside its shares**: 450 of 500 rather than 0.9. It counts only beside an F3 whose own checks hold.
+- **`reviewers`** are the people whose acceptance a counted question rests on. Those who took part are listed apart, under that name.
+- **Possible overlap** between development and held-out questions is reported for a person to settle.
+
+How it was checked, beyond the cases written for it: each of 64 guards taken out of a copy in turn,
+every one noticed by a test (`evidence/F10-P7-mutation.json`). Five were not at first; each now has a test that fails without it.
+
+### Retrieval
+
+A source used to be placed by its best relationship and its best passage. It is now placed, too, by all its matching passages together, and
+a little by how much of the question its title holds. This only reorders what already verified, and only among sources the person asking
+may open. Code Factory's evidence does not use it.
+
+| | Before | Now |
+|---|---:|---:|
+| Benchmark: right source found | 16 of 16 | 16 of 16 |
+| Benchmark: in the first three | 12 of 16 | **14 of 16** |
+| Benchmark: mean reciprocal rank | 0.769 | 0.830 |
+| Benchmark questions ranked lower | - | 0 |
+| Development questions, in the first three | 426 of 448 | 440 of 448 |
+| **Held-out questions, in the first three** | 584 of 672 (87%) | **628 of 672 (93%)** |
+| Held-out questions, mean reciprocal rank | 0.764 | 0.843 |
+| Planted evidence found for Code Factory | 100% | 100% |
+| Time for one answer, middle / p95 | 7.4-7.7 / 13.9-16.5 ms | 8.1-8.3 / 16.0-17.2 ms |
+
+- **What got worse.** Of the held-out questions 191 rank higher and 36 lower; 46 come into the first three and 2 drop out. Questions made from
+  one open line fell slightly (mean reciprocal rank 0.876 to 0.871), and so did the operations documents (0.826 to 0.824).
+- **How far to trust it.** Development and held-out questions are sampled from source text by rule: they compare one order with another and are
+  not a quality figure. The sixteen were used as a guard while choosing, so 14 of 16 is not independent proof.
+- **What blocks 15.** Two questions are left. "How is login protected against credential stuffing?" comes fourth, behind three sources that also
+  name credential stuffing, where only one is accepted: a reviewer has to say whether that is a miss. "How are API tokens issued and
+  rotated?" comes fifth: the right document has one of the question's four words, so words cannot find it. Searching by meaning might; it
+  needs the security owner's yes.
+- **15 was reached and refused.** Giving titles more weight gets there, and puts 7 to 30 fewer of 448 development questions in the first three than
+  the old order did. Matching neighbouring words took the benchmark down to 10. All of it is in `evidence/F11-retrieval-placement.json`.
+
+### The incident queue
+
+Incidents in view before anybody scrolls, full rows and compact rows, the same in Chrome and Edge:
+
+| Window | Before | Now |
+|---|---:|---:|
+| 1920x1080 | 9 and 18 | 9 and 18 |
+| 1366x768 | 3 and 9 | 3 and 9 |
+| 1280x720 | 2 and 7 | 2 and 7 |
+| 1366x768 at 125% (1093x614) | 1 and 3 | 2 and 7 |
+| **1536x864 at 150% (1024x576)** | **0 and 2** | **1 and 6** |
+
+On a short window the page no longer repeats the application's name and the explanation above its title, and the rest is closer together.
+The setup link, the trail, help, filters, sort, priority, Preview and where the keyboard was are tested there, with a long application name
+and in a wider font. Screenshots: [before](revalidation/evidence/desktop/E21-before-1024x576-full.png),
+[now](revalidation/evidence/desktop/E21-after-1024x576-full.png), and compact [before](revalidation/evidence/desktop/E21-before-1024x576-compact.png),
+[now](revalidation/evidence/desktop/E21-after-1024x576-compact.png). These are simulated window sizes: real Windows scaling, with people, is E11.
+
+### The fourteen blocked gates
+
+None moved: 0 of 14 met, 0 attested. Every one waits on a person, an approval, an account or a server:
+[who, and what](revalidation/ACTION-REGISTER.md). Two of them cannot be hurried, so they should start first: D6 watches for 30 days and H5
+runs for 4 to 6 weeks.
+
+### Deploying and rolling back
+
+- **No migration.** Graph answers may list their sources in another order; a saved version is not rebuilt.
+- **A dataset can fail a check it passed**: one with a question that has no source, a blank author or domain, or the same question under two ids
+  with different sources. The CarePath seed still passes, with 0 reviewed.
+- **Evidence for F3 and F6 written before this has to be made again**, and approvals for those gates need new digests: criteria version 6. None exists.
+- Rollback is the previous release. It reads the same files, and would count those questions again.
+
+### Test expectations that changed
+
+None was loosened. Fixtures for F6 now give counts beside shares; two assertions follow the new shape of what a placement returns; the
+incident queue's test, which only asked that compact rows beat full ones, now has a minimum for each window; and
+`test_a_question_naming_no_reference_follows_none` compared Code Factory's citations with chat's, whose order is now further from it, and
+compares them with Code Factory's own order instead.
+
+The scorecard's baseline was **raised** for the three figures this pass improved, so that losing them fails the check: right source in the first
+three 12 to 14, mean reciprocal rank 0.769 to 0.83, and the same with capability ranking on 0.847 to 0.896. No other figure in it changed.
+
+### Final verification
+
+On this machine, in a clean copy (`evidence/Z6-final-gates.txt`): 4,164 tests OK with Chrome and Edge required, 72 skipped, none of them a
+browser test; 60 desktop screens in each browser with no problem; 875 permission checks with no disclosure; the scorecard with no
+regression against its raised baseline; migrations, lint and the production preflight clean.
+
+**CI has not run on this code**: it is not committed. PostgreSQL, Redis, recovery, load and coverage are checked only there, so row Z6 stays
+*verification pending* until the branch is pushed and its seven jobs pass.
+
+Three tests of `test_factory_pack` still fail in the working folder, for the reason given in section 12: an uncommitted correction of CARE-412
+that is not part of this pass.
+
+### Compared with Run 9
+
+| | Run 9 (`6cf7a2d`) | Now |
+|---|---|---|
+| Original 55 rows | 41 verified, 14 blocked | 41 verified, 14 blocked |
+| **The fixed 108** | 92 verified, 2 reopened, 14 blocked | 92 verified, 2 corrected and waiting for confirmation, 14 blocked |
+| The same, once F10 and P7 are confirmed | - | 94 of 108 (87.0%), and 94 of 94 engineering rows |
+| External gates met | 0 of 14 | 0 of 14 |
+| Right source found / in first three | 16 / 12 of 16 | 16 / **14** of 16 |
+| Incidents in view at 1024x576, full / compact | 0 / 2 | 1 / 6 |
+| Reviewed evaluation questions | 0 | 0 |
+| Tests | 4,119 | 4,164 |
+
+**Readiness is unchanged.** Section 6 stands: a restricted pilot with conditions, and a hold on departmental, enterprise and
+multi-customer use. Once F10 and P7 are confirmed, no known engineering defect is open in the fixed 108.

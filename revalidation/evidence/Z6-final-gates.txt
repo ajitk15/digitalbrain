@@ -1,0 +1,32 @@
+Every local gate on the final code of the seventh pass, 2026-12-17, in a clean copy of the working files. The copy leaves out two
+uncommitted edits of the CarePath example (CARE-412) that are not part of this pass. The code is not committed, so CI has not run on it.
+
+== ruff check digitalbrain platform_core scripts manage.py
+All checks passed!
+== ruff check platform_core revalidation/tools
+platform_core: passed. revalidation/tools: 19 lines over 100 characters in disclosure_summary.py, drill_steps.py and restore_drill.py,
+all from earlier passes and left as they are; the tools this pass changed have none.
+== manage.py makemigrations --check --dry-run
+No changes detected
+== manage.py check; scripts/production_preflight.py
+exit 0; exit 0
+== manage.py test, Chrome and Edge required (DIGITAL_BRAIN_REQUIRE_BROWSER=1, DIGITAL_BRAIN_REQUIRE_EDGE=1)
+Ran 4164 tests in 808.293s
+OK (skipped=72)          70 before; the other two need this repository's history, which a copy has not. Run in the working folder: 8 tests, OK
+written by that run: disclosure matrix 875 checks, 794 where the reader may not open the record, 0 disclosures, 0 permitted reads missing
+                     60 desktop screens in Chrome and 60 in Edge, 0 problems; incident rows in view as in E21-rows-in-view.json
+== the run before it
+Ran 4164 tests in 880.042s
+FAILED (failures=1, skipped=72)
+test_references.test_a_question_naming_no_reference_follows_none compared Code Factory's order with chat's, which this pass changed. The test
+now compares Code Factory's citations with Code Factory's own order. Code Factory's order did not change.
+== manage.py scorecard --check, against a baseline raised for three figures (right source in the first three, two mean reciprocal ranks)
+No regressions against the baseline.
+== manage.py eval_dataset revalidation/eval/carepath-seed.json --progress
+ok, 16 rows, 0 reviewed of 500
+== revalidation/tools/review_mutation.py
+64 of 64 guards noticed when taken out (F10-P7-mutation.json): 44 of the dataset's, 20 of the gates'
+== revalidation/tools/gates.py revalidation/evidence
+0 of 14 met, 0 attested but unconfirmed: no-go
+
+In the working folder, which also holds the CARE-412 edits, the same three tests of test_factory_pack fail as before this pass.

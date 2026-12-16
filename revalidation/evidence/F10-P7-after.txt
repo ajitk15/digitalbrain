@@ -1,0 +1,12 @@
+F10.1 one question, two ids: check says 1 and progress 1
+F10.2 two Hindi words read as one: False
+F10.3 500 questions with no source: reviewed 0 ok False reviewers 0
+F10.4 a malformed record: None ['item 1 (?): not a question: it must be an object with id, question, expected, domain, review']
+F10.4 a malformed record: 42 ['item 1 (?): not a question: it must be an object with id, question, expected, domain, review']
+P7.1 both files name the dataset '' -> False
+P7.1 both files name the dataset 'mistake' -> False
+P7.1 both files name the dataset 123 -> False
+P7.1 both files name the dataset False -> False
+P7.2 top_three_share 90 -> False
+P7.2 claim_support_share 95 -> False
+P7.2 disclosures -1 -> False

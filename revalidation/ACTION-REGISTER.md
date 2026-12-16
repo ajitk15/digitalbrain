@@ -27,12 +27,12 @@ enterprise's own system: this repository is public and should hold no names.
 | **D5** Failover and rollback | Operations | The same staging, with a standby | Standby promoted, server restarted, previous release run, each with the application up |
 | **D6** Availability | Operations | A machine outside the deployment for 30 days or more, and the maintenance windows | `availability.py`: at least 99.9%, time nobody watched counted as down |
 | **E11** Usability | Product owner | Ten or more people, at least three in each role, some using a screen reader or Windows scaling | `usability.py`: over 90% unassisted, first answer under 5 minutes, setup under 15, score over 80 |
-| **F3** Questions | Knowledge owner | Subject experts to write 484 more and review all 500 | `eval_dataset --progress`: 500 reviewed, two or more reviewers, 80 or more held out, none disputed, none decided on an earlier version |
-| **F6** Live model | Data owner and budget owner | Approved data, a provider credential and an amount | At least 90% right in the first three, 95% of claims supported, nothing shown to anybody who may not see it, inside the amount |
+| **F3** Questions | Knowledge owner | Subject experts to write 484 more and review all 500 | `eval_dataset --progress`: 500 different questions reviewed, each with a source, on acceptances by two or more people; 80 or more held out; none disputed, ambiguous or decided on an earlier version |
+| **F6** Live model | Data owner and budget owner | Approved data, a provider credential and an amount | On F3's own file, every question once: at least 90% right in the first three (450 of 500), 95% of claims supported, each share with its counts, held-out apart, nothing shown to anybody who may not see it, inside the amount |
 | **G2** Peak load | Pilot owner | The real peak, in requests a minute, and the limits; the pilot's own machine | `load_mixed`, the whole profile and every repeat, on PostgreSQL and Redis |
 | **G3** Twice peak | Pilot owner | Agreement to the limits at twice peak | The same run |
-| **H5** Pilot | Business sponsor | 3-5 applications, 30-50 people, 4-6 weeks, three tasks timed the old way **before** it starts | `pilot_report` against those timings |
-| **H6** Assessment | Security officer and privacy officer | An independent assessor, and a completed privacy review | No open critical or high finding; both officers approve |
+| **H5** Pilot | Business sponsor | 3-5 applications, 30-50 people, 4-6 weeks, three tasks timed the old way **before** it starts | `pilot_report` against those timings (`gates.py --template H5`) |
+| **H6** Assessment | Security officer and privacy officer | An independent assessor, and a completed privacy review | No open critical or high finding; both officers approve (`gates.py --template H6`) |
 
 ## What each scope is waiting for
 
@@ -64,9 +64,9 @@ it ends; a changed file or an ended date needs a new one.
 
 | Decision | Who | What it changes |
 |---|---|---|
-| May an embedding model run on the server itself? | Security owner | Searching by meaning without sending text anywhere or paying for it. It may help two of the four benchmark questions whose source is not in the first three; nobody has measured it. Needs one package and one model file installed; no provider |
+| May an embedding model run on the server itself? | Security owner | Searching by meaning without sending text anywhere or paying for it. It may help one of the two benchmark questions whose source is not in the first three; nobody has measured it. Needs one package and one model file installed; no provider |
 | How many hours may a removed person still read? | Data owner | `expires_hours`, now 72. Shorter costs more questions to Jira (B10) |
-| Do other sources also answer the two benchmark questions that accept only one? | Knowledge owner | Whether two of the four are misses at all |
+| Does another source also answer "How is login protected against credential stuffing?" The three shown above the one accepted all name credential stuffing | Knowledge owner | Whether that one is a miss at all: 14 of 16 or 15 |
 
 ## Order
 

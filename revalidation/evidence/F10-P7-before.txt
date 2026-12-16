@@ -1,0 +1,12 @@
+F10.1 one question, two ids: check says 2 and progress 1
+F10.2 two Hindi words read as one: True
+F10.3 500 questions with no source: reviewed 500 ok True reviewers 2
+F10.4 a malformed record: None AttributeError 'NoneType' object has no attribute 'get'
+F10.4 a malformed record: 42 AttributeError 'int' object has no attribute 'get'
+P7.1 both files name the dataset '' -> True
+P7.1 both files name the dataset 'mistake' -> True
+P7.1 both files name the dataset 123 -> True
+P7.1 both files name the dataset False -> True
+P7.2 top_three_share 90 -> True
+P7.2 claim_support_share 95 -> True
+P7.2 disclosures -1 -> True

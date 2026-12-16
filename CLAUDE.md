@@ -934,7 +934,9 @@ folds a product's applications into one link past `TREE_APPLICATIONS`. The home 
 freshness (`lifecycle.freshness`) and **one** next task, worded for what the role can do,
 with the cycle folded below. `test_browser_desktop` holds nothing to be wider than the
 window, unnamed, unreadable or cut at five laptop and monitor sizes, in Chrome and, where
-installed, Edge: a new main screen belongs in its `SCREENS`.
+installed, Edge: a new main screen belongs in its `SCREENS`. The incident queue must show at
+least `LEAST_ROWS` before anybody scrolls - one full row and three compact at 1024x576, a laptop
+at 150% - so what is added above it at a short height has to come off something else there.
 
 **Looking after knowledge is work with a name and a date** (`stewardship.py`, `value.py`,
 `health_views.py`, migration 0133; Knowledge health, linked from the home and Quality). A
@@ -1879,14 +1881,19 @@ either path. Keyword search keeps each source's passage terms (`workbench.passag
 keyed by digest, title and length) and `term`/`stem` are memoised: 10 ms per question at
 HEAD, 23 ms with BM25 alone, 4.4 ms now.
 
-**A graph answer places a source by its best passage too** (`graph_ai.passage_order`,
+**A graph answer places a source by what its text says too** (`graph_ai.passage_order`,
 `placed_by_passage`). A relationship is one line, so a question spread over a paragraph matched none
-of it well. Each source's two places - best relationship, best passage - are fused by reciprocal
-rank, and the relationships follow their source. It only reorders what verified; rows and memory
-still agree, and **Code Factory's `evidence_for` does not use it** (its recall is measured apart).
-Benchmark 15 -> 16 of 16, MRR 0.711 -> 0.769; on sampled questions over sources the choice was not
-made on, the right source in the first three for 231 of 288 against 174. The variants tried are in
-`revalidation/evidence/F7-retrieval-variants.json`; `revalidation/tools/retrieval_lab.py` repeats it.
+of it well. A source's places are added up as reciprocal rank fusion adds them: its best relationship,
+its best passage, all its matching passages together (`WHOLE_WEIGHT`, 1.5: a document about a thing
+before one that mentions it) and the share of the question its title holds (`TITLE_WEIGHT`, 0.25 - a
+share, not a place, or every title with one common word would have a first place to give). It only
+reorders what verified; only sources the person may open are counted; rows and memory still agree,
+and **Code Factory's `evidence_for` does not use it** (its recall is measured apart). Benchmark 12 ->
+14 of 16 in the first three, MRR 0.769 -> 0.83, none lower; on sampled questions over sources the
+weights were not chosen on, 584 -> 628 of 672. **More weight on titles reaches 15 of 16 and was not
+taken**: it puts 7 to 30 fewer of 448 development questions there than the old order did. Choose on `revalidation/tools/retrieval_lab.py`'s
+development half, read `--heldout` once with the choice made, and treat the sixteen as a guard, never
+proof: what was tried is in `revalidation/evidence/F11-retrieval-placement.json` and `F7-retrieval-variants.json`.
 
 **AI extraction is typed by `ontology.py`**, a closed registry like `services.FEATURES`:
 eight types and twelve relations, each relation with the types allowed at each end and the
@@ -2745,8 +2752,11 @@ loop both work against the real CLI.
 
 **Fourteen gates need people or an environment, and no tool here can pass one**
 (`revalidation/P-blocked-gates.md`). `revalidation/gates.json` names each gate's figures and who
-approves it; `revalidation/tools/gates.py <folder>` reads them and says *attested*, *not met* or
-*no evidence*, never *met*: a local file cannot prove who approved. An approval counts only from the role
+approves it; `revalidation/tools/gates.py <folder>` reads them and says *attested*, *not met*, *invalid evidence*
+(a figure that cannot be what `gates.json`'s `units` say it is - a share of 90, a negative count, a
+digest that is not one - or two that contradict each other: a share is judged by its counts) or
+*no evidence*, never *met*: a local file cannot prove who approved. `--template <GATE>` prints the
+files a gate reads with nothing filled in. An approval counts only from the role
 ids a gate lists, for the criteria, evidence and policy digests `--bind` prints, and until the date it
 names (at most a year); declined, revoked, withdrawn or rejected stands until the same person approves on a
 later day. `--package` writes what a release would be decided on and prints its digest, which **the
@@ -2757,7 +2767,9 @@ enterprise's own approval system** records; its `authorization` stays empty and 
 reviews their own question under any spelling, a change waits for another person, "reviewed" needs
 somebody else's kept *accept* **of the question as it now reads** (each sheet row's `binding` names the
 dataset, version and reviewer it was exported for; `standing` is the one state anything counts or scores,
-and `--reopen` migrates older files), and a share carries its 95% interval), `measure_agents --estimate` (prices a live evaluation, spends nothing), and
+and `--reopen` migrates older files; **the reviewed count is one number**, `tally`: different
+questions, each with a usable source, whichever screen or file says it - rows are called rows - and
+`normalised` keeps a vowel sign, which tells two Hindi words apart), and a share carries its 95% interval), `measure_agents --estimate` (prices a live evaluation, spends nothing), and
 `load_mixed`: people, imports, permission refreshes and paid-call queues together at peak, twice it,
 in a burst and beside a noisy application (`--processes` as deployed; `load_probe` says where each request's
 time went; `--summary` is CI's page, where a missed objective leads), against `revalidation/pilot-profile.json` - whose rates
