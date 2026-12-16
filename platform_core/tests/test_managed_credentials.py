@@ -63,7 +63,9 @@ class CredentialTests(TestCase):
 
     def test_one_unchanged_for_the_rotation_window_is_marked_rotate(self):
         path = self.mount(f"jira_{self.app.pk}", TOKEN)
-        old = time.time() - 100 * 86400
+        # An hour over: exactly 100 days read as 99 when Windows' clock had not
+        # ticked between this line and the page.
+        old = time.time() - 100 * 86400 - 3600
         os.utime(path, (old, old))
         page = self.client.get(self.url)
         self.assertContains(page, "Changed 100 days ago")
