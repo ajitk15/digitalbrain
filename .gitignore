@@ -30,3 +30,6 @@ documentation/demo/demo-kit/jira-created.json
 # beside them, and too large for git (one passed GitHub's 100 MB limit).
 documentation/demo/graph-presentation/**/*.mp4
 documentation/demo/graph-presentation/**/*.wav
+
+# Review handoffs written for one evaluation run: notes about the code, not part of it.
+/CLAUDE_RUN*_HANDOFF.md
