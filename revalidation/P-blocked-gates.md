@@ -10,13 +10,20 @@ Put every file in one folder and read them together:
 python revalidation/tools/gates.py <folder>
 ```
 
-It answers *met*, *not met* or *no evidence* for each gate and *go* only when all fourteen are met.
+It answers *attested*, *not met* or *no evidence* for each gate. **It never says met or go**: a name in a
+file proves nobody signed, so somebody must confirm each approval with the person named.
 A missing file, a missing figure, an unnamed or future approval is *no evidence*, never a pass. The
 criteria are in [gates.json](gates.json). Approvals go in `approvals.json` in the same folder:
 
 ```json
-{"B9": {"by": "full name", "role": "data owner", "on": "2027-01-15", "decision": "approved", "note": "24 hours agreed"}}
+{"B9": {"by": "full name", "role": "data-owner", "on": "2027-01-15", "decision": "approved",
+  "criteria": "<digest>", "evidence": {},
+  "terms": {"maximum_revocation_delay": {"value": 24, "unit": "hours",
+            "scope": "every connector that checks source permissions"}}}}
 ```
+
+`gates.py <folder> --bind B9` prints the digests to copy in. Roles are the ids in `approvers`; a gate with
+two needs a list of two approvals from different people. Changed criteria, evidence or policy text ends an approval.
 
 Keep that folder out of this repository: it is public, and the folder will name people and systems.
 

@@ -486,12 +486,12 @@ class GatesTests(SimpleTestCase):
     """H5, H6: what is missing is never met."""
 
     gate = [{
-        "id": "X1", "title": "T", "approval": "Data owner",
+        "id": "X1", "title": "T", "approvers": ["data-owner"],
         "evidence": [{"file": "x.json", "tool": "a tool", "checks": [
             ["ok", "is", True], ["a.minutes", "<=", 60], ["phase:peak.met", "is", True],
         ]}],
     }]
-    person = {"by": "Sam", "role": "Data owner", "on": "2027-01-10", "decision": "approved"}
+    person = {"by": "Sam", "role": "data-owner", "on": "2027-01-10", "decision": "approved"}
     good = {"ok": True, "a": {"minutes": 12}, "phases": [{"phase": "peak", "met": True}]}
 
     @classmethod
@@ -504,13 +504,14 @@ class GatesTests(SimpleTestCase):
             if evidence is not None:
                 (Path(folder) / "x.json").write_text(json.dumps(evidence), encoding="utf-8")
             if approval is not None:
+                bound = self.tool.binding(self.gate[0], folder)
                 (Path(folder) / "approvals.json").write_text(
-                    json.dumps({"X1": approval}), encoding="utf-8")
+                    json.dumps({"X1": {**bound, **approval}}), encoding="utf-8")
             found = self.tool.judge(self.gate, folder, date(2027, 2, 1))
         return found["gates"][0]["state"], found["go"]
 
-    def test_everything_there_and_good_is_met(self):
-        self.assertEqual(self.state(self.good, self.person), ("met", True))
+    def test_everything_there_and_good_is_attested_and_never_a_go(self):
+        self.assertEqual(self.state(self.good, self.person), ("attested", False))
 
     def test_anything_missing_is_no_evidence(self):
         for evidence, approval in (
@@ -545,6 +546,96 @@ class GatesTests(SimpleTestCase):
         )
         found = self.tool.judge(gates, ROOT / "revalidation/evidence")
         self.assertEqual((found["met"], found["go"]), (0, False))
+
+
+class ApprovalTests(SimpleTestCase):
+    """P2: an approval counts only from the role a gate needs, for what it was given."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.tool = tool("gates")
+
+    def test_a_name_and_an_unrelated_role_approve_nothing(self):
+        """The sixth evaluation's own reproduction: B9 read as met from this."""
+        gates = json.loads(self.tool.GATES.read_text(encoding="utf-8"))["gates"]
+        b9 = next(gate for gate in gates if gate["id"] == "B9")
+        fake = {"B9": {"decision": "approved", "by": "Synthetic tester",
+                       "role": "Test observer", "on": "2026-01-02"}}
+        with patch.object(self.tool, "read", return_value=fake):
+            found = self.tool.judge([b9], ".")
+        self.assertEqual((found["met"], found["attested"]), (0, 0))
+
+    def gate(self, pk):
+        gates = json.loads(self.tool.GATES.read_text(encoding="utf-8"))
+        named = {role for gate in gates["gates"] for role in gate["approvers"]}
+        self.assertLessEqual(named, set(gates["roles"]))
+        return next(gate for gate in gates["gates"] if gate["id"] == pk)
+
+    def asked(self, gate, *changes, folder="."):
+        """The gate's state for one approval a role, each changed as given."""
+        rows = [
+            {**self.tool.binding(gate, folder), "by": f"Person {n}", "role": role,
+             "on": "2027-01-10", "decision": "approved", **(changes[n] if n < len(changes) else {})}
+            for n, role in enumerate(gate["approvers"])
+        ]
+        with patch.object(self.tool, "read", return_value={gate["id"]: rows}):
+            return self.tool.judge([gate], folder, date(2027, 2, 1))["gates"][0]["state"]
+
+    def test_a_delay_is_a_number_with_its_unit_and_scope(self):
+        gate = self.gate("B9")
+        term = {"value": 24, "unit": "hours", "scope": gate["terms"][0]["scope"]}
+
+        def state(**change):
+            return self.asked(gate, {"terms": {"maximum_revocation_delay": {**term, **change}}})
+
+        self.assertEqual(state(), "attested")
+        for change in ({"value": None}, {"value": "24"}, {"value": True}, {"value": 0},
+                       {"value": 73}, {"unit": "days"}, {"scope": "some"}):
+            with self.subTest(change):
+                self.assertEqual(state(**change), "no evidence")
+        self.assertEqual(self.asked(gate), "no evidence")  # No number at all.
+
+    def test_a_policy_is_approved_at_one_version_and_text(self):
+        gate = self.gate("A10")
+        policy = self.tool.binding(gate, ".")["policy"]
+        text = (ROOT / "revalidation" / gate["policy"]["file"]).read_text(encoding="utf-8")
+        self.assertIn(f"\nVersion: {policy['version']}\n", text)
+        self.assertEqual(self.asked(gate), "attested")
+        for change in ({"version": "1"}, {"sha256": "0" * 64}):
+            with self.subTest(change):
+                self.assertEqual(self.asked(gate, {"policy": {**policy, **change}}), "no evidence")
+
+    def test_two_roles_are_two_people(self):
+        gate = {**self.gate("A10"), "approvers": ["security-officer", "privacy-officer"]}
+        self.assertEqual(self.asked(gate), "attested")
+        self.assertEqual(self.asked(gate, {}, {"by": " person  0"}), "no evidence")
+        self.assertEqual(self.asked(gate, {}, {"role": "security-officer"}), "no evidence")
+        self.assertEqual(self.asked(gate, {}, {"decision": "declined"}), "not met")
+
+    def test_changed_criteria_or_evidence_ends_an_approval(self):
+        gate = {"id": "X2", "title": "T", "approvers": ["data-owner"], "evidence": [
+            {"file": "x.json", "tool": "a tool", "checks": [["ok", "is", True]]}]}
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            (folder / "x.json").write_text('{"ok": true}', encoding="utf-8")
+            row = {**self.tool.binding(gate, folder), "by": "Sam", "role": "data-owner",
+                   "on": "2027-01-10", "decision": "approved"}
+            (folder / "approvals.json").write_text(json.dumps({"X2": row}), encoding="utf-8")
+
+            def state(asked=gate):
+                return self.tool.judge([asked], folder, date(2027, 2, 1))["gates"][0]["state"]
+
+            self.assertEqual(state(), "attested")
+            self.assertEqual(state({**gate, "title": "Another label"}), "attested")
+            self.assertEqual(state({**gate, "approvers": ["data-owner", "budget-owner"]}),
+                             "no evidence")
+            (folder / "x.json").write_text('{"ok": true, "again": 1}', encoding="utf-8")
+            self.assertEqual(state(), "no evidence")
+
+    def test_a_gate_that_asks_for_nothing_is_never_attested(self):
+        gate = {"id": "X3", "title": "T", "approvers": ["data-owner"], "evidence": []}
+        self.assertEqual(self.asked(gate), "no evidence")
 
 
 class ReviewSheetTests(SimpleTestCase):

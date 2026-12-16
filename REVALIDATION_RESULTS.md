@@ -370,3 +370,14 @@ On this machine: 4,004 tests OK with 68 skipped, Chrome and Edge required; ruff 
 reason in `evidence/C1-ci-skips-run5.txt`; `evidence/local-skips-run5.txt` names the local ones, listed on
 the commit before the last code change (the same number). **Not covered by CI**: OCR
 through real Tesseract, and the 2 history tests (they pass here).
+
+## 10. Fourth pass: the sixth independent evaluation (unfinished)
+
+Base `7770191`, branch `revalidation/run6`. **Only the approval defect was addressed.** The supplied test
+failed first (`evidence/P2-approval-before.txt`), then passed with 59 of 59 in `test_open_gates`
+(`evidence/P2-approval-after.txt`). The reader no longer says *met* or *go*: an approval in a local file
+is *attested* at most, for a person to confirm. P1's claim did not cover who approved; P2 does.
+
+Not done: the 4x burst (G7), showing a missed objective in CI (G8), the full suite, the CI matrix,
+scorecard, recovery, desktop and benchmark runs on this change. No gate moved: 0 of 14 met. The readiness
+decisions in section 6 stand.

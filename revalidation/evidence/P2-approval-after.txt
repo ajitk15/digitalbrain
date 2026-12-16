@@ -1,0 +1,12 @@
+# P2 after the fix: python manage.py test platform_core.tests.test_open_gates
+Creating test database for alias 'default'...
+...........................................................
+----------------------------------------------------------------------
+Ran 59 tests in 3.725s
+
+OK
+Destroying test database for alias 'default'...
+Found 59 test(s).
+System check identified no issues (0 silenced).
+# gates.py on an empty folder
+0 of 14 met, 0 attested but unconfirmed: no-go

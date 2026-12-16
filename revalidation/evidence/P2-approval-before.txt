@@ -1,0 +1,18 @@
+# P2: the supplied approval regression test on the reader of 7770191, before the fix
+# python manage.py test platform_core.tests.test_open_gates.ApprovalTests
+F
+======================================================================
+FAIL: test_a_name_and_an_unrelated_role_approve_nothing (platform_core.tests.test_open_gates.ApprovalTests.test_a_name_and_an_unrelated_role_approve_nothing)
+The sixth evaluation's own reproduction: B9 read as met from this.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<repo>\platform_core\tests\test_open_gates.py", line 565, in test_a_name_and_an_unrelated_role_approve_nothing
+    self.assertEqual(self.tool.judge([b9], ".")["met"], 0)
+AssertionError: 1 != 0
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+FAILED (failures=1)
+Found 1 test(s).
+System check identified no issues (0 silenced).

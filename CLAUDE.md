@@ -2722,8 +2722,9 @@ loop both work against the real CLI.
 
 **Fourteen gates need people or an environment, and no tool here can pass one**
 (`revalidation/P-blocked-gates.md`). `revalidation/gates.json` names each gate's figures and who
-approves it; `revalidation/tools/gates.py <folder>` reads them and says *met*, *not met* or *no
-evidence* - a missing file, figure, name or date is never a pass. The measuring is ready:
+approves it; `revalidation/tools/gates.py <folder>` reads them and says *attested*, *not met* or
+*no evidence*, never *met*: a local file cannot prove who approved. An approval counts only from the role
+ids a gate lists, for the criteria, evidence and policy digests `--bind` prints. The measuring is ready:
 `delegated_access` (each person's own token against SharePoint or ServiceNow), `permission_rate`,
 `recovery_drill.py`, `availability.py` (time nobody watched counts as down), `usability.py`,
 `eval_dataset --sheet/--reviews/--progress` (nobody reviews their own question, a change waits for

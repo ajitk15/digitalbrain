@@ -1,5 +1,7 @@
 # Metadata visibility rule — draft for data-owner approval (tracker A10)
 
+Version: 2
+
 Status: **draft written by engineering, not approved.** It describes what the code
 does at the revision recorded in `REVALIDATION_RESULTS.md`; each line names the test
 that holds it. Approval (or a change of rule) is a security/data-owner decision.
