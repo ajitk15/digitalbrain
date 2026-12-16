@@ -8,11 +8,11 @@ from pathlib import Path
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.db import connection
-from django.test import TestCase
+from django.db import connection, transaction
+from django.test import TestCase, skipUnlessDBFeature
 
 from platform_core import originals, partitions, restore_check
-from platform_core.models import Document, KnowledgeEntry
+from platform_core.models import Document, Job, KnowledgeEntry, LearningCandidate
 from platform_core.workbench import add_knowledge
 
 from . import test_documents
@@ -36,7 +36,7 @@ class RestoreCheckTests(TestCase):
     def test_a_sound_database_passes_every_check(self):
         found = self.by_key()
         expected = {
-            "migrations", "source_digests", "graph_rows", "published", "originals",
+            "migrations", "schema", "source_digests", "graph_rows", "published", "originals",
             "derived_audiences",
         }
         if connection.vendor == "postgresql":
@@ -45,6 +45,56 @@ class RestoreCheckTests(TestCase):
         for check in found.values():
             self.assertTrue(check.ok, check.detail)
         self.assertEqual(found["originals"].counts["originals"], 1)
+
+    def sql(self, *statements):
+        with connection.cursor() as cursor:
+            for statement in statements:
+                cursor.execute(statement)
+
+    def test_an_index_the_restore_left_out_is_named_and_counted(self):
+        """D4: pg_restore carries on past an index it could not build, and every
+        row count and digest still matches."""
+        before = restore_check.manifest()
+        name = "job_one_queued_per_key"  # Two jobs for one change, where it is gone.
+        self.assertIn(name, {one.name for one in Job._meta.constraints})
+        self.sql(f"DROP INDEX {name}")
+        check = self.by_key()["schema"]
+        self.assertFalse(check.ok)
+        self.assertIn(name, check.detail)
+        self.assertEqual(check.counts["missing"], 1)
+        said = restore_check.compare(before, restore_check.figures())
+        self.assertEqual([line.split(":")[0] for line in said], ["indexes"])
+
+    def test_a_manifest_from_before_indexes_were_counted_still_compares(self):
+        before = restore_check.manifest()
+        del before["figures"]["counts"]["indexes"]
+        self.assertEqual(restore_check.compare(before, restore_check.figures()), [])
+
+    @skipUnlessDBFeature("has_select_for_update_skip_locked")
+    def test_row_security_the_restore_left_off_is_found(self):
+        """On PostgreSQL: the second layer is gone, and nothing on a page shows it."""
+        table = LearningCandidate._meta.db_table
+        for statement in (
+            f"ALTER TABLE {table} NO FORCE ROW LEVEL SECURITY",
+            f"ALTER TABLE {table} DISABLE ROW LEVEL SECURITY",
+            f"DROP POLICY digitalbrain_tenant ON {table}",
+        ):
+            with self.subTest(statement), transaction.atomic():
+                self.sql(statement)
+                check = self.by_key()["schema"]
+                self.assertFalse(check.ok)
+                self.assertEqual(check.counts["unsecured"], 1)
+                self.assertIn(table, check.detail)
+                transaction.set_rollback(True)
+
+    @skipUnlessDBFeature("has_select_for_update_skip_locked")
+    def test_an_index_whose_build_failed_is_not_one(self):
+        self.sql("UPDATE pg_index SET indisvalid = false WHERE indexrelid = "
+                 "(SELECT indexrelid FROM pg_index WHERE indrelid = "
+                 f"'{LearningCandidate._meta.db_table}'::regclass LIMIT 1)")
+        check = self.by_key()["schema"]
+        self.assertFalse(check.ok)
+        self.assertEqual(check.counts["invalid"], 1)
 
     def test_a_source_whose_text_no_longer_matches_its_digest_fails(self):
         KnowledgeEntry.objects.filter(pk=self.entry.pk).update(content="Sixty days.")

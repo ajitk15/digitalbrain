@@ -1,0 +1,36 @@
+D11: a database missing one unique key, as a dump restored past an error leaves it. Made up, SQLite, 2026-12-16.
+
+== Before, 5a23a0a: called whole
+== one index dropped, as pg_restore leaves it when a build fails
+ok   Every migration applied: The schema is the code's.
+ok   Every source's digest matches its text: All 0 sources hash to their stored digest.
+ok   Graph versions read back exactly: Every recorded graph version reads back as its JSON.
+ok   Every published version loads: All 0 published versions load.
+ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.
+ok   Every original kept is stored, byte for byte: All 0 originals kept are stored and hash to their upload.
+Recovered data point (newest rows): audit_event none, source none, receipt none
+Holds 0 applications, 0 sources, 0 graph versions; benchmark found 0 of 0.
+ok   Holds everything the manifest of 2026-12-16T15:48:25.278432+00:00 recorded.
+Queued work: 0 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.
+Elapsed: 0.02 s.
+exit 0: whole
+
+== Now
+== one index dropped, as pg_restore leaves it when a build fails
+ok   Every migration applied: The schema is the code's.
+FAIL Indexes, unique keys and row security are in place: 1 missing (job_one_queued_per_key): restore again from the backup, or make each as its migration does, before serving.
+ok   Every source's digest matches its text: All 0 sources hash to their stored digest.
+ok   Graph versions read back exactly: Every recorded graph version reads back as its JSON.
+ok   Every published version loads: All 0 published versions load.
+ok   Sources written from restricted records keep their audience: None is open to somebody who may not open every record it was written from.
+ok   Every original kept is stored, byte for byte: All 0 originals kept are stored and hash to their upload.
+Recovered data point (newest rows): audit_event none, source none, receipt none
+Holds 0 applications, 0 sources, 0 graph versions; benchmark found 0 of 0.
+FAIL Compared with the manifest of 2026-12-16T15:50:53.761877+00:00:
+     indexes: 407, was 408
+Queued work: 0 waiting, 0 running, 0 held by a stopped process (put back when its lease ends), 0 dead.
+Elapsed: 3.84 s.
+exit 1: The restore is not whole: see above.
+
+The index count follows a deploy upwards and never down. On PostgreSQL the same check names an index whose build
+failed and a table without its row security (test_restore_check, run in CI's postgres job).

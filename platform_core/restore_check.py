@@ -7,7 +7,9 @@ with the system it was copied from. `manage.py verify_restore` runs both.
 
 **Checks every sound database passes** (`checks`): each fails the command.
 
-- every migration applied;
+- every migration applied, and every index and unique key its models name there and
+  built, with row security on every table it belongs on: a dump restored past an
+  error holds every row without them, and nothing on a page shows it;
 - every source's stored digest is the SHA-256 of its stored text, retired ones
   included - a citation verifies against exactly that pair;
 - every graph version recorded as rows reads back exactly as its JSON;
@@ -84,6 +86,64 @@ def _migrations():
         "The schema is the code's." if not pending
         else f"{len(pending)} migrations not applied: run apply_migrations before serving.",
         {"pending": len(pending)},
+    )
+
+
+def _indexes():
+    """Every index and key, by table: {table: {name: how it is introspected}}."""
+    from django.apps import apps
+
+    with connection.cursor() as cursor:
+        return {
+            model._meta.db_table: connection.introspection.get_constraints(
+                cursor, model._meta.db_table)
+            for model in apps.get_models(include_auto_created=True) if model._meta.managed
+        }
+
+
+def _schema():
+    """What a row count cannot show: indexes, unique keys and row security.
+
+    `django_migrations` is restored like any other table, so it says the schema is
+    whole whether or not the statements that make it succeeded.
+    """
+    from django.apps import apps
+
+    from . import tenancy
+
+    held = _indexes()
+    missing = sorted(
+        one.name for model in apps.get_models() if model._meta.managed
+        for one in (*model._meta.indexes, *model._meta.constraints)
+        if one.name not in held[model._meta.db_table]
+    )
+    invalid, unsecured = [], []
+    if connection.vendor == "postgresql":
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT c.relname FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid "
+                "WHERE c.relnamespace = current_schema()::regnamespace "
+                "AND NOT (i.indisvalid AND i.indisready) ORDER BY 1")
+            invalid = [name for (name,) in cursor.fetchall()]
+            cursor.execute(
+                "SELECT c.relname FROM pg_class c JOIN pg_policy p ON p.polrelid = c.oid "
+                "WHERE c.relnamespace = current_schema()::regnamespace "
+                "AND c.relrowsecurity AND c.relforcerowsecurity")
+            secured = {name for (name,) in cursor.fetchall()}
+        unsecured = sorted(tenancy.narrowed() - secured)
+    said = [
+        f"{len(names)} {what} ({', '.join(names[:5])}{', ...' if len(names) > 5 else ''})"
+        for names, what in ((missing, "missing"), (invalid, "not built"),
+                            (unsecured, "without row security")) if names
+    ]
+    return Check(
+        "schema",
+        "Indexes, unique keys and row security are in place",
+        not said,
+        "Every one the code names is there." if not said
+        else "; ".join(said) + ": restore again from the backup, or make each as its "
+        "migration does, before serving.",
+        {"missing": len(missing), "invalid": len(invalid), "unsecured": len(unsecured)},
     )
 
 
@@ -222,7 +282,7 @@ def _partitions():
 def checks(originals=True):
     found = [_migrations()]
     if found[0].ok:
-        found += [_source_digests(), _graph_rows(), _published(), _derived_audiences()]
+        found += [_schema(), _source_digests(), _graph_rows(), _published(), _derived_audiences()]
         if originals:
             found.append(_originals())
         partition = _partitions()
@@ -321,6 +381,10 @@ def figures():
             "benchmark_found": found,
             "credentials_unreadable": credentials,
             "masking_keys_unreadable": keys,
+            "indexes": sum(
+                1 for table in _indexes().values() for one in table.values()
+                if one["index"] or one["unique"] or one["primary_key"]
+            ),
         },
         "fingerprints": {
             "sources": digest(active.values_list("pk", "digest")),
@@ -333,6 +397,8 @@ def figures():
 
 #: Figures that must not be higher after a restore than before it.
 NOT_MORE = {"credentials_unreadable", "masking_keys_unreadable"}
+#: Figures that may be higher: a deploy after the restore makes indexes of its own.
+NOT_FEWER = {"indexes"}
 
 
 def compare(before, now):
@@ -346,6 +412,8 @@ def compare(before, now):
         if key in NOT_MORE:
             if found is not None and found > then:
                 said.append(f"{key}: {found}, was {then}")
+        elif key in NOT_FEWER and found is not None and found >= then:
+            continue
         elif found != then:
             said.append(f"{key}: {found}, was {then}")
     for key, then in before["figures"]["fingerprints"].items():

@@ -76,6 +76,7 @@ class CoverageTests(TestCase):
             "a new table with a required application needs a policy in its migration, "
             "or a place in tenancy.UNSCOPED with the reason",
         )
+        self.assertEqual(tenancy.narrowed(), narrowed)
 
     def test_the_policies_are_in_place(self):
         if connection.vendor != "postgresql":

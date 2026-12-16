@@ -53,6 +53,18 @@ UNSCOPED = {
 }
 
 
+def narrowed():
+    """The tables a policy belongs on: each with a required application, less UNSCOPED."""
+    from django.apps import apps
+
+    return {
+        model._meta.db_table for model in apps.get_app_config("platform_core").get_models()
+        if model.__name__ not in UNSCOPED and any(
+            field.name in ("application", "application_id") and not field.null
+            for field in model._meta.concrete_fields)
+    }
+
+
 def supported():
     return connection.vendor == "postgresql"
 
