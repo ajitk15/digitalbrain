@@ -1,0 +1,78 @@
+Creating test database for alias 'default'...
+.........F..........FF.E....
+======================================================================
+ERROR: test_what_cannot_be_loaded_is_said_and_stops_nothing (platform_core.tests.test_web_processes.WarmTests.test_what_cannot_be_loaded_is_said_and_stops_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_web_processes.py", line 205, in test_what_cannot_be_loaded_is_said_and_stops_nothing
+    self.assertEqual((logged.records[0].event, logged.records[0].step), ("warm_failed", "a"))
+                      ^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: 'LogRecord' object has no attribute 'event'
+
+======================================================================
+FAIL: test_every_log_call_says_what_happened (platform_core.tests.test_web_processes.NamedLogTests.test_every_log_call_says_what_happened)
+The formatter writes `event` and never a message, so a call that gives
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_web_processes.py", line 438, in test_every_log_call_says_what_happened
+    self.assertEqual(unnamed, [])
+AssertionError: Lists differ: ['digitalbrain/warm.py:58', 'digitalbrain/[190 chars]579'] != []
+
+First list contains 7 additional elements.
+First extra element 0:
+'digitalbrain/warm.py:58'
+
++ []
+- ['digitalbrain/warm.py:58',
+-  'digitalbrain/warm.py:55',
+-  'platform_core/claude_agents.py:276',
+-  'platform_core/claude_agents.py:286',
+-  'platform_core/document_worker.py:64',
+-  'platform_core/learning.py:436',
+-  'platform_core/load_mixed.py:579']
+
+======================================================================
+FAIL: test_a_web_process_that_ends_is_replaced_and_said (platform_core.tests.test_web_processes.SupervisorTests.test_a_web_process_that_ends_is_replaced_and_said)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_web_processes.py", line 253, in test_a_web_process_that_ends_is_replaced_and_said
+    self.assertTrue(server.answers(60), server.why())
+AssertionError: False is not true : It never answered: after 4.1 s the server had exited with code 1, and the last request got ConnectionRefusedError. It said:
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'digitalbrain.supervisor'
+
+======================================================================
+FAIL: test_one_that_cannot_start_stops_the_server_with_a_failing_code (platform_core.tests.test_web_processes.SupervisorTests.test_one_that_cannot_start_stops_the_server_with_a_failing_code)
+It used to end with 0, which a service manager reads as "stopped on purpose".
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_web_processes.py", line 275, in test_one_that_cannot_start_stops_the_server_with_a_failing_code
+    self.assertEqual(server.process.wait(30), 3, server.why())
+AssertionError: 1 != 3 : It never answered: after 4.1 s the server had exited with code 1, and the last request got ConnectionRefusedError. It said:
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'digitalbrain.supervisor'
+
+----------------------------------------------------------------------
+Ran 28 tests in 27.051s
+
+FAILED (failures=3, errors=1)
+Destroying test database for alias 'default'...
+Found 28 test(s).
+System check identified no issues (0 silenced).
+======================================================================
+FAIL: test_one_that_says_nothing_does_not_hide_one_that_ended (platform_core.tests.test_web_processes.SupervisorTests.test_one_that_says_nothing_does_not_hide_one_that_ended)
+Each was waited on in turn, for a minute: a silent one hid that the other had
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_web_processes.py", line 368, in test_one_that_says_nothing_does_not_hide_one_that_ended
+    self.assertLess(server.waited, SILENT_SECONDS / 2)
+AssertionError: 41.79599999997299 not less than 20.0
+
+----------------------------------------------------------------------
+Ran 1 test in 41.808s
+
+FAILED (failures=1)
+Found 1 test(s).
+System check identified no issues (0 silenced).

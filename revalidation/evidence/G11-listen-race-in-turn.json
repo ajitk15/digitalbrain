@@ -1,0 +1,8 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "rounds": 3000,
+  "one_at_a_time": true,
+  "found": {
+    "listening + listening -> connected": 3000
+  }
+}

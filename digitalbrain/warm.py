@@ -53,9 +53,12 @@ def warm():
         except Exception as failure:
             failed += 1
             logger.warning(
-                "warm_failed", extra={"what": name, "exception_type": type(failure).__name__}
+                "warm_failed",
+                extra={"event": "warm_failed", "step": name,
+                       "exception_type": type(failure).__name__},
             )
     logger.info("warmed", extra={
-        "loaded": loaded, "failed": failed, "seconds": round(time.monotonic() - began, 2),
+        "event": "warmed", "loaded": loaded, "failed": failed,
+        "seconds": round(time.monotonic() - began, 2),
     })
     return failed

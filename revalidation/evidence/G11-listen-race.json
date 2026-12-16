@@ -1,0 +1,9 @@
+{
+  "platform": "Windows-11-10.0.26300-SP0",
+  "rounds": 3000,
+  "one_at_a_time": false,
+  "found": {
+    "listening + listening -> connected": 2013,
+    "error 10022 + listening -> connected": 987
+  }
+}

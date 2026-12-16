@@ -7,7 +7,7 @@ a streamed answer no longer holds a request thread.
 
 With `web_processes` over one - two wherever Redis is configured - this process
 answers nothing: it runs the background lanes and keeps that many web processes
-up (`digitalbrain/web_process.py`), so a graph rebuild and a page are no longer
+up (`digitalbrain/supervisor.py`), so a graph rebuild and a page are no longer
 taking turns on one interpreter. Each is a fresh interpreter that imports this
 file again, which is why everything below the imports is inside `main`.
 """
@@ -29,7 +29,6 @@ from digitalbrain.wsgi import application  # noqa: E402
 from django.conf import settings  # noqa: E402
 
 from digitalbrain.servers import (  # noqa: E402
-    HEALTHCHECK_SECONDS,
     uvicorn_application,
     uvicorn_options,
     waitress_options,
@@ -95,18 +94,18 @@ def main():
     if not several:
         # Before listening; with several, each web process does it for itself.
         warm()
+    if several:
+        from digitalbrain.supervisor import supervise
+
+        os.environ[TRUSTED_PROXY] = args.trusted_proxy
+        sys.exit(supervise(args.host, args.port, settings.WEB_PROCESSES))
     if settings.WEB_SERVER == "uvicorn":
         import uvicorn
 
-        if several:
-            os.environ[TRUSTED_PROXY] = args.trusted_proxy
         uvicorn.run(
-            "digitalbrain.web_process:application" if several
-            else uvicorn_application(trusted_proxy=args.trusted_proxy),
-            factory=several,
+            uvicorn_application(trusted_proxy=args.trusted_proxy),
             # Always said: unsaid, uvicorn takes it from WEB_CONCURRENCY.
-            workers=settings.WEB_PROCESSES,
-            timeout_worker_healthcheck=HEALTHCHECK_SECONDS,
+            workers=1,
             host=args.host,
             port=args.port,
             **uvicorn_options(),

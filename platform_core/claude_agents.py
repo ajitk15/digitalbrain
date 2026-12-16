@@ -275,7 +275,8 @@ def completion(config, question, citations, token, history=None, **options):
     except Billed as billed:
         logger.warning(
             "claude_completion_failed",
-            extra={"failure_kind": FAILURE_KINDS.get(str(billed.cause), "billed")},
+            extra={"event": "claude_completion_failed",
+                   "failure_kind": FAILURE_KINDS.get(str(billed.cause), "billed")},
         )
         log_result_failure(billed.cause, options.get("max_tokens"))
         raise BilledFailure(diagnosis(billed.cause), billed.usages) from None
@@ -286,7 +287,8 @@ def completion(config, question, citations, token, history=None, **options):
         logger.warning(
             "claude_completion_failed",
             exc_info=True,
-            extra={"failure_kind": FAILURE_KINDS.get(str(failure), "other")},
+            extra={"event": "claude_completion_failed",
+                   "failure_kind": FAILURE_KINDS.get(str(failure), "other")},
         )
         log_result_failure(failure, options.get("max_tokens"))
         raise ValidationError(diagnosis(failure)) from None

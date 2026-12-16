@@ -127,7 +127,10 @@ jobs:
       - run: uv sync --frozen --python 3.12
       - run: uv run python scripts/init_local.py
       - run: uv run python manage.py collectstatic --noinput
-      - run: uv run python manage.py test platform_core.tests.test_browser_start platform_core.tests.test_browser_desktop
+      # And the server itself with two web processes, started, stopped, killed and
+      # short of one: Windows shares a socket and stops a process in its own way, and
+      # nowhere else does that run on Windows (tracker G11).
+      - run: uv run python manage.py test platform_core.tests.test_browser_start platform_core.tests.test_browser_desktop platform_core.tests.test_web_processes
         env:
           DIGITAL_BRAIN_REQUIRE_BROWSER: "1"
           DIGITAL_BRAIN_REQUIRE_EDGE: "1"
@@ -165,9 +168,9 @@ jobs:
           if-no-files-found: warn
 
   # A pilot's mixed load, twice it, a burst and a noisy neighbour, on PostgreSQL
-  # and a real Redis. The profile is an assumption until somebody agrees it and
-  # this runner is not the pilot's machine, so missed objectives are reported
-  # and kept, and only a harness that cannot run fails the job.
+  # and a real Redis. A missed objective fails the job. The profile is still an
+  # assumption until somebody agrees it and this runner is not the pilot's machine,
+  # so a pass here is a regression check, never a pilot's evidence.
   mixed-load:
     runs-on: ubuntu-latest
     services:

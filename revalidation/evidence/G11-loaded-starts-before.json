@@ -1,0 +1,14 @@
+{
+ "revision": "b7e8f594a9a6fbb1084f663ee113ec5123559bcf",
+ "machine": "Windows-11-10.0.26300-SP0",
+ "cores": 14,
+ "at_once": 4,
+ "busy_processes": 28,
+ "starts": 56,
+ "answered": 56,
+ "seconds": {
+  "median": 21.3,
+  "most": 40.5
+ },
+ "did_not": []
+}

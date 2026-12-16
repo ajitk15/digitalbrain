@@ -433,7 +433,8 @@ def collect_if_due():
         try:
             collect(app)
         except Exception:  # noqa: BLE001 - one application never stops the others
-            logger.exception("learning_collect_failed", extra={"application": str(app.pk)})
+            logger.exception("learning_collect_failed", extra={
+                "event": "learning_collect_failed", "application": str(app.pk)})
     return True
 
 

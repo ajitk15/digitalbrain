@@ -576,7 +576,8 @@ def run(profile, redis_at="fake", server="uvicorn", report=print, processes=1,
                     try:
                         phases.append(phase(port, people, profile, spec, folder))
                     except Exception as failure:
-                        logger.exception("load_phase_failed")
+                        logger.exception("load_phase_failed",
+                                         extra={"event": "load_phase_failed"})
                         phases.append(broken(spec, failure))
                     report(phases[-1])
                     keep(told())

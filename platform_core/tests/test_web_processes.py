@@ -10,28 +10,38 @@ has loaded, and - against the real script - that they answer on one port and go
 when the supervisor is killed.
 """
 
-import http.client
+import ast
+import asyncio
 import io
 import json
 import os
 import runpy
-import socket
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 from pathlib import Path
-from unittest import skipUnless
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+import uvicorn
 from django.core.exceptions import ImproperlyConfigured
 from django.test import SimpleTestCase, TestCase, override_settings
 
-from digitalbrain import servers, warm, web_process
+from digitalbrain import servers, supervisor, warm, web_process
 from digitalbrain.configuration import MAX_WEB_PROCESSES, load_config, web_processes
 from platform_core import document_worker, load_mixed, load_probe
 from platform_core.agent_runtime.streaming import MAX_ACTIVE_STREAMS
+from platform_core.tests.serving import (
+    START_SECONDS,
+    Served,
+    free_port,
+    python,
+    released,
+    until,
+)
+from platform_core.tests.small_web_process import SILENT_SECONDS
 
 ROOT = Path(__file__).resolve().parents[2]
 REDIS = '\n[redis]\nhost = "127.0.0.1"\nport = 6379\n'
@@ -122,6 +132,7 @@ class ScriptTests(SimpleTestCase):
         with (
             override_settings(WEB_SERVER=server, WEB_PROCESSES=processes),
             patch("uvicorn.run") as run,
+            patch("digitalbrain.supervisor.supervise", return_value=0) as supervised,
             patch("waitress.serve") as waitress,
             patch("threading.Thread", RecordingThread),
             patch("digitalbrain.warm.warm") as warmed,
@@ -129,17 +140,22 @@ class ScriptTests(SimpleTestCase):
             patch("sys.argv", ["serve.py", "--instance", "t", "--trusted-proxy", "10.0.0.1",
                                *flags]),
         ):
-            runpy.run_path(str(ROOT / "scripts/serve.py"), run_name="__main__")
+            if processes > 1:
+                with self.assertRaises(SystemExit) as ended:
+                    runpy.run_path(str(ROOT / "scripts/serve.py"), run_name="__main__")
+                self.assertEqual(ended.exception.code, 0)
+                run.assert_not_called()
+            else:
+                runpy.run_path(str(ROOT / "scripts/serve.py"), run_name="__main__")
+                supervised.assert_not_called()
             told = os.environ.get(web_process.TRUSTED_PROXY)
-        return started, run, waitress, warmed, told
+        return started, supervised if processes > 1 else run, waitress, warmed, told
 
     def test_several_are_supervised_and_the_lanes_run_once_in_the_supervisor(self):
-        started, run, _, warmed, told = self.serve()
+        started, supervised, _, warmed, told = self.serve()
         self.assertEqual(started.count(document_worker.run_document_worker), 1)
-        self.assertEqual(run.call_args.args, ("digitalbrain.web_process:application",))
-        options = run.call_args.kwargs
-        self.assertEqual((options["factory"], options["workers"]), (True, 2))
-        self.assertGreaterEqual(options["timeout_worker_healthcheck"], 60)
+        self.assertEqual(supervised.call_args.args, ("127.0.0.1", 8000, 2))
+        self.assertGreaterEqual(servers.HEALTHCHECK_SECONDS, 60)
         self.assertEqual(told, "10.0.0.1")
         warmed.assert_not_called()
 
@@ -151,8 +167,7 @@ class ScriptTests(SimpleTestCase):
     def test_one_process_is_loaded_before_it_listens(self):
         _, run, _, warmed, _ = self.serve(processes=1)
         warmed.assert_called_once()
-        self.assertEqual((run.call_args.kwargs["factory"], run.call_args.kwargs["workers"]),
-                         (False, 1))
+        self.assertEqual(run.call_args.kwargs["workers"], 1)
         _, run, waitress, warmed, _ = self.serve(processes=1, server="waitress")
         warmed.assert_called_once()
         waitress.assert_called_once()
@@ -202,7 +217,7 @@ class WarmTests(SimpleTestCase):
             self.assertLogs("digitalbrain.warm", "WARNING") as logged,
         ):
             self.assertEqual(warm.warm(), 1)
-        self.assertEqual(logged.records[0].what, "a")
+        self.assertEqual((logged.records[0].event, logged.records[0].step), ("warm_failed", "a"))
 
     def test_a_fresh_process_then_loads_nothing_for_a_page(self):
         """In a process of its own: this one has loaded everything already."""
@@ -229,69 +244,226 @@ class WarmTests(SimpleTestCase):
         )
 
 
-@skipUnless((ROOT / "config/local.toml").is_file(), "needs config/local.toml")
+class SupervisorTests(SimpleTestCase):
+    """The real supervisor over a small application, as nothing else tells it what to do."""
+
+    def test_windows_is_never_asked_to_send_a_break(self):
+        """It sends one meant for a process that has just ended to the whole console."""
+        process = supervisor.WebProcess(None, [])
+        process.process = Mock(exitcode=None, pid=os.getpid())
+        with (patch.object(supervisor, "WINDOWS", True), patch("os.kill") as kill):
+            process.terminate()
+        kill.assert_not_called()
+        self.assertEqual(process.child_conn.recv(), supervisor.STOP)
+
+    def test_they_start_listening_one_at_a_time(self):
+        """Windows refuses one that duplicated the socket before another listened on it."""
+        listening, most, turn = [], [], threading.Lock()
+
+        async def startup(server, sockets=None):
+            listening.append(server)
+            most.append(len(listening))
+            time.sleep(0.05)
+            listening.remove(server)
+
+        with patch.object(supervisor.Server, "startup", startup):
+            threads = [
+                threading.Thread(target=asyncio.run, args=(one.startup(),))
+                for one in (supervisor.TakesTurns(Mock(), turn) for _ in range(4))
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(30)
+        self.assertEqual(most, [1] * 4)
+        self.assertTrue(turn.acquire(blocking=False))
+
+    def test_every_web_process_is_given_the_same_turn(self):
+        made = []
+        with (
+            patch.object(supervisor, "WINDOWS", True),
+            patch.object(supervisor.WebProcess, "start", lambda process: made.append(process)),
+            patch("uvicorn.supervisors.multiprocess.signal.signal"),
+        ):
+            one = supervisor.Supervisor(uvicorn.Config("x:y", workers=2, log_config=None), [])
+            one.init_processes()
+            one.another()
+        self.assertEqual(len(made), 3)
+        self.assertEqual({id(process.server.turn) for process in made}, {id(one.turn)})
+
+    def supervised(self, app, port, scratch):
+        return Served(
+            python("-c", "import sys; import digitalbrain.wsgi; "
+                         "from digitalbrain.supervisor import supervise; "
+                         f"sys.exit(supervise('127.0.0.1', {port}, processes=2, "
+                         f"app='platform_core.tests.small_web_process:{app}'))"),
+            port, scratch, path="/", environ={"SMALL_WEB_PROCESS_STARTS": scratch},
+        )
+
+    def events(self, server):
+        rows = (json.loads(line) for line in server.text().splitlines() if line[:1] == "{")
+        return [row for row in rows if row["logger"] == "digitalbrain.supervisor"]
+
+    def test_a_web_process_that_ends_is_replaced_and_said(self):
+        port = free_port()
+        with (
+            tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch,
+            self.supervised("answering", port, scratch) as server,
+        ):
+            self.assertTrue(server.answers(), server.why())
+            killed = int(server.ask()[1])
+            # As a container's memory limit ends one: no goodbye, no traceback.
+            os.kill(killed, getattr(signal, "SIGKILL", signal.SIGTERM))
+            self.assertTrue(until(lambda: self.events(server), 120), server.text())
+            self.assertEqual(
+                [(row["event"], row["level"], row["failure_kind"]) for row in self.events(server)],
+                [("web_process_replaced", "WARNING", "ended")],
+            )
+            self.assertEqual(
+                self.events(server)[0]["exit_code"], 15 if os.name == "nt" else -9,
+                server.text(),
+            )
+            self.assertTrue(until(server.ok, 120), server.why())
+
+    def test_one_that_cannot_start_stops_the_server_with_a_failing_code(self):
+        """It used to be started again for ever, by a server that answered nobody."""
+        port = free_port()
+        with (
+            tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch,
+            self.supervised("failing", port, scratch) as server,
+        ):
+            self.assertFalse(server.answers())
+            self.assertEqual(server.process.wait(120), 3, server.why())
+            self.assertLess(server.waited, START_SECONDS)
+            *tried, last = self.events(server)
+            self.assertEqual([row["event"] for row in tried],
+                             ["web_process_replaced"] * (supervisor.FAILED_STARTS - 1))
+            self.assertEqual((last["event"], last["count"]),
+                             ("web_process_failed_to_start", supervisor.FAILED_STARTS))
+
+    def test_starts_a_busy_machine_refused_are_tried_again(self):
+        """One in twenty-four was, with every core taken; the server used to carry on."""
+        port = free_port()
+        with (
+            tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch,
+            self.supervised("failing_at_first", port, scratch) as server,
+        ):
+            self.assertTrue(server.answers(), server.why())
+            self.assertEqual(
+                [(row["event"], row["exit_code"]) for row in self.events(server)],
+                [("web_process_replaced", 1)] * 2,
+                server.text(),
+            )
+
+
+    def test_one_that_says_nothing_does_not_hide_one_that_ended(self):
+        """Each was waited on in turn, for a minute: a silent one hid that the other had
+        ended, and the server answered nobody and said nothing while it waited."""
+        port = free_port()
+        with (
+            tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch,
+            self.supervised("one_silent_one_ended", port, scratch) as server,
+        ):
+            self.assertTrue(server.answers(), server.why())
+            self.assertLess(server.waited, SILENT_SECONDS / 2)
+            self.assertEqual([row["failure_kind"] for row in self.events(server)], ["ended"])
+
+
 class ServedTests(SimpleTestCase):
-    """The real script with two web processes, then its supervisor killed."""
+    """The real script with two web processes, ended both ways it can end."""
 
-    def ask(self, port):
-        connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
-        try:
-            connection.request("GET", "/health/live", headers={"Host": "localhost"})
-            return connection.getresponse().status
-        except OSError:
-            return None
-        finally:
-            connection.close()
-
-    def until(self, wanted, seconds):
-        deadline = time.monotonic() + seconds
-        while time.monotonic() < deadline:
-            if wanted():
-                return True
-            time.sleep(0.2)
-        return False
-
-    def test_they_answer_on_one_port_and_end_with_their_supervisor(self):
+    def served(self, port, scratch):
         from django.conf import settings
 
-        with socket.socket() as free:
-            free.bind(("127.0.0.1", 0))
-            port = free.getsockname()[1]
+        config = Path(scratch) / "two.toml"
+        config.write_text(
+            'mode = "development"\nhosts = ["localhost"]\nweb_server = "uvicorn"\n'
+            "shared_streams = true\nweb_processes = 2\n"
+            f"secret_directory = {json.dumps(str(settings.SECRET_DIRECTORY))}\n",
+            encoding="utf-8",
+        )
+        return Served(
+            python(ROOT / "scripts/serve.py", "--port", port, "--instance", "two-processes",
+                   "--no-worker"),
+            port, scratch, environ={"DIGITAL_BRAIN_CONFIG": str(config)},
+        )
+
+    def test_they_answer_on_one_port_and_end_with_their_supervisor(self):
+        port = free_port()
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
-            config = Path(scratch) / "two.toml"
-            config.write_text(
-                'mode = "development"\nhosts = ["localhost"]\nweb_server = "uvicorn"\n'
-                "shared_streams = true\nweb_processes = 2\n"
-                f"secret_directory = {json.dumps(str(settings.SECRET_DIRECTORY))}\n",
-                encoding="utf-8",
-            )
-            process = subprocess.Popen(
-                [sys.executable, str(ROOT / "scripts/serve.py"), "--port", str(port),
-                 "--instance", "two-processes", "--no-worker"],
-                cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                env={**os.environ, "DIGITAL_BRAIN_CONFIG": str(config)},
-            )
-            try:
-                self.assertTrue(
-                    self.until(lambda: self.ask(port) == 200, 60), "It never answered."
-                )
+            with self.served(port, scratch) as server:
+                self.assertTrue(server.answers(), server.why())
                 for _ in range(20):
-                    self.assertEqual(self.ask(port), 200)
-            finally:
-                process.kill()
-                process.wait(10)
+                    self.assertTrue(server.ok(), server.why())
+                self.assertNotIn("WinError", server.text())
+            # Killed, as Windows ends a process: it had no chance to stop them.
             self.assertTrue(
-                self.until(lambda: self.ask(port) is None, 15),
-                "A web process went on serving after its supervisor was killed.",
+                until(lambda: released(port), 60),
+                "A web process went on holding the port after its supervisor was killed.",
             )
+
+    def hears_no_break(self):
+        """Fails the test if stopping the server sends this process a Ctrl+Break too."""
+        if os.name == "nt":
+            heard = []
+            before = signal.signal(signal.SIGBREAK, lambda *_: heard.append(1))
+            self.addCleanup(signal.signal, signal.SIGBREAK, before)
+            self.addCleanup(lambda: self.assertEqual(heard, []))
+
+    def test_a_stop_ends_them_and_frees_the_port(self):
+        self.hears_no_break()
+        port = free_port()
+        with (
+            tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch,
+            self.served(port, scratch) as server,
+        ):
+            self.assertTrue(server.answers(), server.why())
+            server.stop()
+            self.assertEqual(server.process.wait(120), 0, server.text())
+            self.assertTrue(until(lambda: released(port), 30), "The port was not freed.")
+
+
+class WhyTests(SimpleTestCase):
+    """What a server that never answers leaves behind, from one that cannot."""
+
+    def test_the_wait_ends_with_the_process_and_says_what_it_said(self):
+        from django.conf import settings
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
+            program = Path(scratch) / "broken.py"
+            program.write_text(
+                "import sys\n"
+                "print('opening', __file__)\n"
+                f"print('signed with', {settings.SECRET_KEY!r})\n"
+                "print('password = hunter2-hunter2')\n"
+                "print(r'read C:\\Users\\somebody\\app.toml and /home/somebody/app.toml')\n"
+                "sys.stdout.flush()\n"
+                "raise PermissionError('Access is denied')\n", encoding="utf-8",
+            )
+            with Served(python(program), free_port(), scratch) as server:
+                self.assertFalse(server.answers())
+                why = server.why()
+        self.assertLess(server.waited, START_SECONDS / 2)
+        self.assertIn("had exited with code 1", why)
+        self.assertIn("ConnectionRefusedError", why)
+        self.assertIn("PermissionError: Access is denied", why)
+        for private in (settings.SECRET_KEY, "hunter2", "somebody", str(scratch)):
+            self.assertNotIn(private, why)
+
+    def test_one_still_running_is_told_apart(self):
+        with (
+            tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch,
+            Served(python("-c", "import time; time.sleep(60)"), free_port(), scratch) as server,
+        ):
+            self.assertFalse(server.answers(1))
+            self.assertIn("was still running", server.why())
+            self.assertIn("It said nothing.", server.why())
 
 
 class ProbeTests(SimpleTestCase):
     """Where a request's time went, from a request whose parts are known."""
 
     def test_the_parts_of_a_request_are_told_apart(self):
-        import asyncio
-
         with tempfile.TemporaryDirectory() as folder:
             probe = load_probe.Probe(folder)
 
@@ -338,6 +510,31 @@ class ProbeTests(SimpleTestCase):
             ("/applications/x/chat/", "", "chat"),
         ):
             self.assertEqual(load_probe.kind_of(path, query), kind)
+
+
+class NamedLogTests(SimpleTestCase):
+    def test_every_log_call_says_what_happened(self):
+        """The formatter writes `event` and never a message, so a call that gives
+        only a message is logged as `application_event`, whatever went wrong."""
+        unnamed = []
+        for folder in ("digitalbrain", "platform_core", "scripts"):
+            for path in (ROOT / folder).rglob("*.py"):
+                if {"tests", "migrations"} & set(path.parts):
+                    continue
+                for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                    if not (
+                        isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                        and isinstance(node.func.value, ast.Name)
+                        and node.func.value.id == "logger"
+                        and node.func.attr in {"info", "warning", "error", "exception"}
+                    ):
+                        continue
+                    extra = next((k.value for k in node.keywords if k.arg == "extra"), None)
+                    keys = {getattr(key, "value", None) for key in extra.keys} \
+                        if isinstance(extra, ast.Dict) else {"event"} if extra else set()
+                    if "event" not in keys:
+                        unnamed.append(f"{path.relative_to(ROOT).as_posix()}:{node.lineno}")
+        self.assertEqual(unnamed, [])
 
 
 class LoadReportTests(SimpleTestCase):

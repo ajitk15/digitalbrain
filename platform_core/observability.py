@@ -57,6 +57,8 @@ class SafeJsonFormatter(logging.Formatter):
             "output_tokens",
             # Which of our own failures it was, as a fixed label (claude_agents).
             "failure_kind",
+            # What a web process ended with: a number (digitalbrain/supervisor.py).
+            "exit_code",
         ):
             if hasattr(record, field):
                 entry[field] = getattr(record, field)

@@ -61,7 +61,7 @@ def process_next_link():
         Document.objects.filter(pk=doc.pk).exclude(status="deleted").update(
             status="failed", conversion_error="The link could not be downloaded."
         )
-        logger.warning("document_link_failed")
+        logger.warning("document_link_failed", extra={"event": "document_link_failed"})
     return True
 
 
