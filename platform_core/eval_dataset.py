@@ -20,16 +20,28 @@ score unless asked otherwise, and every figure carries its denominator. Scoring
 goes through `benchmark.score` - the ranking and verification an answer uses -
 so it calls no model and costs nothing. Nothing here writes to the database.
 
-**Reviewing happens in a spreadsheet** (tracker F3). `sheet` writes the items a
+**Writing and reviewing happen in a spreadsheet** (tracker F3). `add_questions` reads
+the rows somebody wrote - question, expected, domain - as drafts of theirs, and
+refuses one already asked or worded almost as another. `sheet` writes the items a
 person has not decided; they fill in `decision` - accept, change or reject - and
 `apply_reviews` reads it back. Nobody reviews a question they wrote, a `change`
 makes the reviewer its author and so waits for somebody else, and two people who
 disagree leave it a draft until it is settled. `progress` counts towards the
-target and never counts a draft.
+target and never counts a draft, nor anything `check` finds wrong: a file edited by
+hand to say "reviewed" holds no decision, and a person is the same person however
+their name is spaced or capitalised (tracker F8). It names the dataset it counted by
+digest, so an approval of the count is of that dataset.
+
+**A share says how sure it is** (`share`). Sixteen questions cannot tell 90% from
+75%, so each carries its 95% interval and whether that decides anything against
+`TOP_THREE`. Two questions that ask the same thing in other words, one on each side
+of the split, are pointed out: confirming on one what was tuned on the other
+confirms nothing.
 """
 
 import hashlib
 import json
+import math
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -41,6 +53,10 @@ REVIEW_STATES = ("draft", "reviewed", "rejected")
 HELDOUT_SHARE = 0.2
 #: Reviewed questions wanted before a score is called a measurement (F3).
 TARGET = 500
+#: The share of questions whose right source should be among the first three (F6).
+TOP_THREE = 0.9
+#: How much of their words two questions share before somebody should read both.
+ALIKE = 0.75
 #: What a reviewer may write in the sheet's decision column.
 DECISIONS = ("accept", "change", "reject")
 SHEET = ("id", "question", "expected", "domain", "author", "decision", "new_expected",
@@ -62,6 +78,75 @@ class Report:
 def normalised(question):
     """The question as compared for duplicates: case, punctuation and spacing folded."""
     return " ".join(re.findall(r"[a-z0-9]+", question.casefold()))
+
+
+def who(name):
+    """A name as people compare them."""
+    return " ".join(str(name or "").casefold().split())
+
+
+def digest(data):
+    """What this dataset says, whichever way its file is laid out."""
+    return hashlib.sha256(
+        json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+
+
+def named(data):
+    return {"name": data.get("name", ""), "version": data.get("version"),
+            "sha256": digest(data)}
+
+
+def words(question):
+    from .ranking import terms
+
+    return set(terms(str(question)))
+
+
+def near(left, right):
+    return bool(left and right) and len(left & right) / len(left | right) >= ALIKE
+
+
+def alike(items):
+    """Pairs of questions that share most of their words, and may ask the same thing."""
+    read = [(item, words(item.get("question", ""))) for item in items if isinstance(item, dict)]
+    return [
+        (one, other)
+        for n, (one, left) in enumerate(read)
+        for other, right in read[n + 1:]
+        if near(left, right) and normalised(one["question"]) != normalised(other["question"])
+    ]
+
+
+def undecided(item):
+    """Why an item that says it is reviewed is not, or None."""
+    review = item["review"]
+    if not review.get("reviewer"):
+        return "a reviewed item names its reviewer"
+    if who(review["reviewer"]) == who(item.get("author")):
+        return "reviewed by its own author"
+    said = {name: decision for name, decision in decisions(item).items()
+            if name != who(item.get("author"))}
+    if said.get(who(review["reviewer"])) != "accept":
+        return "says it is reviewed, but nobody's decision is kept"
+    if set(said.values()) != {"accept"}:
+        return "says it is reviewed, but its reviewers disagree"
+    return None
+
+
+def share(hits, of, target=TOP_THREE):
+    """A share, its 95% Wilson interval, and whether that decides it against `target`."""
+    if not of:
+        return {"share": None, "interval": None, "against_target": "too few to say"}
+    z, rate = 1.96, hits / of
+    middle = (rate + z * z / (2 * of)) / (1 + z * z / of)
+    half = z * math.sqrt(rate * (1 - rate) / of + z * z / (4 * of * of)) / (1 + z * z / of)
+    low, high = max(0, middle - half), min(1, middle + half)
+    return {
+        "share": round(rate, 3), "interval": [round(low, 3), round(high, 3)],
+        "against_target": "reached" if low >= target else "below" if high < target
+        else "too few to say",
+    }
 
 
 def split_for(item_id):
@@ -107,11 +192,8 @@ def check(data):
         state = review.get("state")
         if state not in REVIEW_STATES:
             report.errors.append(f"{where}: review.state must be one of {REVIEW_STATES}")
-        if state == "reviewed":
-            if not review.get("reviewer"):
-                report.errors.append(f"{where}: a reviewed item names its reviewer")
-            elif review.get("reviewer") == item.get("author"):
-                report.errors.append(f"{where}: reviewed by its own author")
+        if state == "reviewed" and (wrong := undecided(item)):
+            report.errors.append(f"{where}: {wrong}")
         by_text[normalised(item["question"])].append(item)
     for same in by_text.values():
         if len(same) > 1:
@@ -123,6 +205,12 @@ def check(data):
                 )
             else:
                 report.warnings.append(f"duplicate question ({names})")
+    for one, other in alike([same[0] for same in by_text.values()]):
+        report.warnings.append(
+            f"{one['id']} ({one.get('split')}) and {other['id']} ({other.get('split')}) may ask "
+            "the same thing"
+            + (": one is held out" if one.get("split") != other.get("split") else "")
+        )
     states = Counter(
         item.get("review", {}).get("state")
         for item in items
@@ -140,7 +228,7 @@ def check(data):
 
 def decisions(item):
     """Each reviewer's latest decision on an item as it now reads, by name."""
-    return {row["reviewer"]: row["decision"] for row in item.get("reviews", [])}
+    return {who(row["reviewer"]): row["decision"] for row in item.get("reviews", [])}
 
 
 def sheet(data, reviewer=""):
@@ -149,7 +237,8 @@ def sheet(data, reviewer=""):
     for item in data["items"]:
         if item["review"].get("state") != "draft":
             continue
-        if reviewer and (item.get("author") == reviewer or reviewer in decisions(item)):
+        if reviewer and (who(item.get("author")) == who(reviewer)
+                         or who(reviewer) in decisions(item)):
             continue
         row = {
             "id": item["id"],
@@ -182,7 +271,7 @@ def apply_reviews(data, rows, reviewer, today):
             refused.append(f"{item_id or '(no id)'}: not in this dataset")
         elif decision not in DECISIONS:
             refused.append(f"{item_id}: decision must be accept, change or reject")
-        elif item.get("author") == reviewer:
+        elif who(item.get("author")) == who(reviewer):
             refused.append(f"{item_id}: {reviewer} wrote it, so somebody else reviews it")
         elif decision == "change" and not (new or domain):
             refused.append(f"{item_id}: change needs new_expected or new_domain")
@@ -191,6 +280,45 @@ def apply_reviews(data, rows, reviewer, today):
         else:
             done += 1
             decide(item, decision, reviewer, today, new, domain, (row.get("note") or "").strip())
+    if done:
+        data["version"] = data.get("version", 0) + 1
+    return done, refused
+
+
+def add_questions(data, rows, author):
+    """Take in what one person wrote, as drafts. Returns (how many, what was refused and why)."""
+    author = author.strip()
+    if not author:
+        raise ValueError("Name who wrote them.")
+    items, taken = data["items"], {str(item.get("id")) for item in data["items"]}
+    held = [(item["id"], normalised(item["question"]), words(item["question"])) for item in items]
+    name, number, done, refused = data.get("name") or "q", 0, 0, []
+    for place, row in enumerate(rows, 2):
+        question, domain = ((row.get(key) or "").strip() for key in ("question", "domain"))
+        expected = [part.strip() for part in (row.get("expected") or "").split("|")
+                    if part.strip()]
+        if not (question or domain or expected):
+            continue
+        plain, read = normalised(question), words(question)
+        asked = next((pk for pk, text, _ in held if text == plain), None)
+        close = next((pk for pk, _, theirs in held if near(read, theirs)), None)
+        if not (question and domain and expected):
+            refused.append(f"row {place}: needs a question, an expected source and a domain")
+        elif asked:
+            refused.append(f"row {place}: already asked as {asked}")
+        elif close:
+            refused.append(f"row {place}: may ask the same as {close}; reword it or leave it out")
+        else:
+            while (item_id := f"{name}-{number:03d}") in taken or not number:
+                number += 1
+            taken.add(item_id)
+            held.append((item_id, plain, read))
+            items.append({
+                "id": item_id, "question": question, "expected": expected, "domain": domain,
+                "split": split_for(item_id), "author": author,
+                "review": {"state": "draft", "reviewer": "", "reviewed_at": ""},
+            })
+            done += 1
     if done:
         data["version"] = data.get("version", 0) + 1
     return done, refused
@@ -210,7 +338,8 @@ def decide(item, decision, reviewer, today, new, domain, note):
         item["author"], item["reviews"] = reviewer, []
         item["review"] = {"state": "draft", "reviewer": "", "reviewed_at": ""}
         return
-    item["reviews"] = [row for row in item.get("reviews", []) if row["reviewer"] != reviewer]
+    item["reviews"] = [row for row in item.get("reviews", [])
+                       if who(row["reviewer"]) != who(reviewer)]
     item["reviews"].append(entry)
     said = set(decisions(item).values())
     state = "draft" if len(said) > 1 else "reviewed" if said == {"accept"} else "rejected"
@@ -224,11 +353,18 @@ def decide(item, decision, reviewer, today, new, domain, note):
 def progress(data, target=TARGET):
     """How far a dataset is from `target` reviewed questions, and how people agreed."""
     items = data["items"]
-    reviewed = [item for item in items if item["review"].get("state") == "reviewed"]
+    report = check(data)
+    reviewed = [item for item in items
+                if item["review"].get("state") == "reviewed" and not undecided(item)]
     twice = [decisions(item) for item in items if len(decisions(item)) > 1]
     agreed = sum(1 for said in twice if len(set(said.values())) == 1)
     by_domain = Counter(item["domain"] for item in reviewed)
     return {
+        "dataset": named(data),
+        "ok": report.ok,
+        "wrong": report.errors,
+        "alike_across_splits": sum(
+            1 for one, other in alike(items) if one.get("split") != other.get("split")),
         "reviewed": len(reviewed),
         "target": target,
         "left": max(0, target - len(reviewed)),
@@ -258,7 +394,9 @@ def score(app, revision, data, split="dev", reviewed_only=True):
     An item with several acceptable sources is found at the best rank any of
     them reached. Rejected items are never scored; drafts only when asked.
     """
+    from .benchmark import matches
     from .benchmark import score as rank
+    from .models import KnowledgeEntry
 
     chosen = [
         item
@@ -277,18 +415,28 @@ def score(app, revision, data, split="dev", reviewed_only=True):
             {"id": item["id"], "domain": item["domain"], "rank": min(found) if found else None}
         )
 
+    # A label naming nothing in the library is the label's fault, not the ranking's.
+    sources = list(KnowledgeEntry.objects.filter(application=app).answerable())
+    nowhere = [
+        item["id"] for item in chosen
+        if not any(matches(source, name) for name in item["expected"] for source in sources)
+    ]
+
     def figures(selected):
         total = len(selected)
         found = [row["rank"] for row in selected if row["rank"] is not None]
+        top3 = sum(1 for r in found if r <= 3)
         return {
             "questions": total,
             "found": len(found),
-            "top3": sum(1 for r in found if r <= 3),
+            "top3": top3,
             "mrr": round(sum(1 / r for r in found) / total, 3) if total else None,
+            "top_three": share(top3, total),
         }
 
     domains = sorted({row["domain"] for row in rows})
     return {
+        "dataset": named(data),
         "split": split,
         "reviewed_only": reviewed_only,
         "overall": figures(rows),
@@ -296,5 +444,6 @@ def score(app, revision, data, split="dev", reviewed_only=True):
             domain: figures([r for r in rows if r["domain"] == domain]) for domain in domains
         },
         "misses": [row["id"] for row in rows if row["rank"] is None],
+        "no_such_source": nowhere,
         "rows": rows,
     }

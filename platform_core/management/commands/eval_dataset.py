@@ -3,6 +3,7 @@
     manage.py eval_dataset FILE                         # check only
     manage.py eval_dataset FILE --score APP [--split heldout] [--include-drafts] [--json]
     manage.py eval_dataset FILE --progress              # towards 500 reviewed questions
+    manage.py eval_dataset FILE --questions written.csv --reviewer NAME --out NEW.json
     manage.py eval_dataset FILE --sheet review.csv --reviewer NAME
     manage.py eval_dataset FILE --reviews review.csv --reviewer NAME --out NEW.json
 
@@ -17,6 +18,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from platform_core import eval_dataset
+from platform_core.load_mixed import revision as measured_at
 
 
 class Command(BaseCommand):
@@ -29,6 +31,8 @@ class Command(BaseCommand):
         parser.add_argument("--include-drafts", action="store_true")
         parser.add_argument("--json", action="store_true", dest="as_json")
         parser.add_argument("--progress", action="store_true")
+        parser.add_argument("--questions", metavar="CSV",
+                            help="Add what --reviewer wrote: question, expected, domain.")
         parser.add_argument("--sheet", metavar="CSV", help="Write what is left for --reviewer.")
         parser.add_argument("--reviews", metavar="CSV", help="Read --reviewer's decisions back.")
         parser.add_argument("--reviewer", default="", help="A name or id the team agreed to use.")
@@ -41,7 +45,7 @@ class Command(BaseCommand):
             data = eval_dataset.load(file)
         except (OSError, ValueError) as failure:
             raise CommandError(f"Cannot read {file}: {type(failure).__name__}") from None
-        if options["sheet"] or options["reviews"] or options["progress"]:
+        if any(options[key] for key in ("questions", "sheet", "reviews", "progress")):
             return self.reviewing(data, options)
         report = eval_dataset.check(data)
         output = {
@@ -73,6 +77,7 @@ class Command(BaseCommand):
                 app, revision, data, split=split, reviewed_only=not include_drafts
             )
             output["score"]["version"] = revision.number
+            output["score"]["revision"] = measured_at()
         if as_json:
             self.stdout.write(json.dumps(output, indent=1))
         else:
@@ -86,6 +91,9 @@ class Command(BaseCommand):
                 s = output["score"]
                 which = "reviewed only" if s["reviewed_only"] else "drafts included"
                 self.stdout.write(f"{s['split']} (v{s['version']}, {which}): " + line(s["overall"]))
+                if s["no_such_source"]:
+                    self.stdout.write("  no source here answers to the label of: "
+                                      + ", ".join(s["no_such_source"]))
                 for domain, figures in s["by_domain"].items():
                     self.stdout.write(f"  {domain}: " + line(figures))
         if not report.ok:
@@ -102,23 +110,31 @@ class Command(BaseCommand):
                 writer.writeheader()
                 writer.writerows(rows)
             self.stdout.write(f"{len(rows)} question(s) for {reviewer} in {options['sheet']}.")
-        if options["reviews"]:
+        if options["questions"] and options["reviews"]:
+            raise CommandError("Add questions and read reviews one at a time.")
+        if given := options["questions"] or options["reviews"]:
             target = new_file(options["out"])
             try:
-                with open(options["reviews"], encoding="utf-8-sig", newline="") as given:
-                    rows = list(csv.DictReader(given))
-                done, refused = eval_dataset.apply_reviews(
-                    data, rows, reviewer, timezone.localdate().isoformat()
+                with open(given, encoding="utf-8-sig", newline="") as found:
+                    rows = list(csv.DictReader(found))
+                done, refused = (
+                    eval_dataset.add_questions(data, rows, reviewer) if options["questions"]
+                    else eval_dataset.apply_reviews(
+                        data, rows, reviewer, timezone.localdate().isoformat())
                 )
             except (OSError, UnicodeDecodeError, ValueError) as failure:
-                raise CommandError(f"Cannot read the reviews: {failure}") from None
+                raise CommandError(f"Cannot read {given}: {failure}") from None
             for said in refused:
                 self.stdout.write(f"  refused: {said}")
             if not done:
-                raise CommandError("No decision was recorded, so nothing was written.")
+                raise CommandError("Nothing was accepted, so nothing was written.")
             target.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
-            self.stdout.write(f"{done} decision(s) by {reviewer} recorded in {target}.")
-        self.stdout.write(json.dumps(eval_dataset.progress(data), indent=1))
+            what = "question(s)" if options["questions"] else "decision(s)"
+            self.stdout.write(f"{done} {what} by {reviewer} recorded in {target}.")
+        found = eval_dataset.progress(data)
+        self.stdout.write(json.dumps(found, indent=1))
+        if not found["ok"]:
+            raise CommandError("The dataset has errors, so it is evidence of nothing.")
 
 
 def new_file(name):
@@ -131,8 +147,13 @@ def new_file(name):
 
 
 def line(figures):
-    total = figures["questions"]
-    return (
+    total, top = figures["questions"], figures["top_three"]
+    said = (
         f"found {figures['found']}/{total}, top three {figures['top3']}/{total}, "
         f"MRR {figures['mrr']}"
     )
+    if top["interval"]:
+        low, high = top["interval"]
+        said += (f" (top three {low:.0%} to {high:.0%}, "
+                 f"{eval_dataset.TOP_THREE:.0%} {top['against_target']})")
+    return said

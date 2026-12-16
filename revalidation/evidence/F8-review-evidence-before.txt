@@ -1,0 +1,143 @@
+Creating test database for alias 'default'...
+..F..FFFFEFE.E
+======================================================================
+ERROR: test_progress_names_the_dataset_it_counted (platform_core.tests.test_eval_dataset.CheckTests.test_progress_names_the_dataset_it_counted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_eval_dataset.py", line 134, in test_progress_names_the_dataset_it_counted
+    found = eval_dataset.progress(data)["dataset"]
+            ~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'dataset'
+
+======================================================================
+ERROR: test_a_share_carries_its_interval_and_whether_it_decides_anything (platform_core.tests.test_eval_dataset.ScoreTests.test_a_share_carries_its_interval_and_whether_it_decides_anything)
+12 of 16 is under nine in ten, and sixteen questions cannot say so for certain.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_eval_dataset.py", line 209, in test_a_share_carries_its_interval_and_whether_it_decides_anything
+    self.assertEqual(eval_dataset.share(12, 16),
+                     ^^^^^^^^^^^^^^^^^^
+AttributeError: module 'platform_core.eval_dataset' has no attribute 'share'. Did you mean: 'score'?
+
+======================================================================
+ERROR: test_the_command_checks_and_scores_and_fails_a_bad_file (platform_core.tests.test_eval_dataset.ScoreTests.test_the_command_checks_and_scores_and_fails_a_bad_file)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_eval_dataset.py", line 235, in test_the_command_checks_and_scores_and_fails_a_bad_file
+    self.assertEqual(result["score"]["dataset"]["version"], 1)
+                     ~~~~~~~~~~~~~~~^^^^^^^^^^^
+KeyError: 'dataset'
+
+======================================================================
+FAIL: test_an_author_cannot_review_under_another_spelling (platform_core.tests.test_eval_dataset.CheckTests.test_an_author_cannot_review_under_another_spelling)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_eval_dataset.py", line 116, in test_an_author_cannot_review_under_another_spelling
+    self.assertEqual((done, len(refused)), (0, 1))
+AssertionError: Tuples differ: (1, 0) != (0, 1)
+
+First differing element 0:
+1
+0
+
+- (1, 0)
++ (0, 1)
+
+======================================================================
+FAIL: test_only_a_kept_decision_by_somebody_else_makes_a_question_reviewed (platform_core.tests.test_eval_dataset.CheckTests.test_only_a_kept_decision_by_somebody_else_makes_a_question_reviewed) (said="nobody's decision is kept", change={'reviews': []})
+F8: a file edited by hand, or its own author under another spelling, counted.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_eval_dataset.py", line 107, in test_only_a_kept_decision_by_somebody_else_makes_a_question_reviewed
+    self.assertIn(said, "\n".join(eval_dataset.check(data).errors))
+AssertionError: "nobody's decision is kept" not found in ''
+
+======================================================================
+FAIL: test_only_a_kept_decision_by_somebody_else_makes_a_question_reviewed (platform_core.tests.test_eval_dataset.CheckTests.test_only_a_kept_decision_by_somebody_else_makes_a_question_reviewed) (said='by its own author', change={'author': 'Bea', 'review': {'state': 'reviewed', 'reviewer': ' bea', 'reviewed_at': '2026-12-01'}, 'reviews': [{'reviewer': ' bea', 'decision': 'accept'}]})
+F8: a file edited by hand, or its own author under another spelling, counted.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_eval_dataset.py", line 107, in test_only_a_kept_decision_by_somebody_else_makes_a_question_reviewed
+    self.assertIn(said, "\n".join(eval_dataset.check(data).errors))
+AssertionError: 'by its own author' not found in ''
+
+======================================================================
+FAIL: test_only_a_kept_decision_by_somebody_else_makes_a_question_reviewed (platform_core.tests.test_eval_dataset.CheckTests.test_only_a_kept_decision_by_somebody_else_makes_a_question_reviewed) (said="nobody's decision is kept", change={'reviews': [{'reviewer': 'A', 'decision': 'accept'}]})
+F8: a file edited by hand, or its own author under another spelling, counted.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_eval_dataset.py", line 107, in test_only_a_kept_decision_by_somebody_else_makes_a_question_reviewed
+    self.assertIn(said, "\n".join(eval_dataset.check(data).errors))
+AssertionError: "nobody's decision is kept" not found in ''
+
+======================================================================
+FAIL: test_only_a_kept_decision_by_somebody_else_makes_a_question_reviewed (platform_core.tests.test_eval_dataset.CheckTests.test_only_a_kept_decision_by_somebody_else_makes_a_question_reviewed) (said='disagree', change={'reviews': [{'reviewer': 'b', 'decision': 'accept', 'at': '2026-12-01'}, {'reviewer': 'c', 'decision': 'reject'}]})
+F8: a file edited by hand, or its own author under another spelling, counted.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_eval_dataset.py", line 107, in test_only_a_kept_decision_by_somebody_else_makes_a_question_reviewed
+    self.assertIn(said, "\n".join(eval_dataset.check(data).errors))
+AssertionError: 'disagree' not found in ''
+
+======================================================================
+FAIL: test_the_same_question_in_other_words_is_pointed_out (platform_core.tests.test_eval_dataset.CheckTests.test_the_same_question_in_other_words_is_pointed_out)
+Tuning on one and confirming on the other confirms nothing.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_eval_dataset.py", line 128, in test_the_same_question_in_other_words_is_pointed_out
+    self.assertEqual(len(report.warnings), 1)
+AssertionError: 0 != 1
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.811s
+
+FAILED (failures=6, errors=3)
+Destroying test database for alias 'default'...
+Found 11 test(s).
+System check identified no issues (0 silenced).
+Creating test database for alias 'default'...
+......E..E..E.
+======================================================================
+ERROR: test_people_write_questions_in_a_spreadsheet_too (platform_core.tests.test_eval_dataset.CheckTests.test_people_write_questions_in_a_spreadsheet_too)
+484 of the 500 do not exist yet, and the only way to add one was to edit JSON.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_eval_dataset.py", line 145, in test_people_write_questions_in_a_spreadsheet_too
+    done, refused = eval_dataset.add_questions(data, [
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'platform_core.eval_dataset' has no attribute 'add_questions'
+
+======================================================================
+ERROR: test_a_label_no_source_answers_to_is_not_a_ranking_miss (platform_core.tests.test_eval_dataset.ScoreTests.test_a_label_no_source_answers_to_is_not_a_ranking_miss)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_eval_dataset.py", line 243, in test_a_label_no_source_answers_to_is_not_a_ranking_miss
+    self.assertEqual((result["misses"], result["no_such_source"]), (["q2"], ["q2"]))
+                                        ~~~~~~^^^^^^^^^^^^^^^^^^
+KeyError: 'no_such_source'
+
+======================================================================
+ERROR: test_the_command_adds_questions_to_a_new_file (platform_core.tests.test_eval_dataset.ScoreTests.test_the_command_adds_questions_to_a_new_file)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_eval_dataset.py", line 253, in test_the_command_adds_questions_to_a_new_file
+    call_command("eval_dataset", str(old), "--questions", str(sheet), "--reviewer", "ana",
+  File "C:\workspace\digitalbrain\.venv\Lib\site-packages\django\core\management\__init__.py", line 173, in call_command
+    defaults = parser.parse_args(args=parse_args)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\workspace\digitalbrain\.venv\Lib\site-packages\django\core\management\base.py", line 74, in parse_args
+    return super().parse_args(args, namespace)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\argparse.py", line 1908, in parse_args
+    self.error(msg)
+  File "C:\workspace\digitalbrain\.venv\Lib\site-packages\django\core\management\base.py", line 80, in error
+    raise CommandError("Error: %s" % message)
+django.core.management.base.CommandError: Error: unrecognized arguments: --questions <home>\AppData\Local\Temp\tmpdgf2xhbe\w.csv
+
+----------------------------------------------------------------------
+Ran 14 tests in 4.123s
+
+FAILED (errors=3)
+Destroying test database for alias 'default'...
+Found 14 test(s).
+System check identified no issues (0 silenced).
