@@ -64,9 +64,9 @@ it ends; a changed file or an ended date needs a new one.
 
 | Decision | Who | What it changes |
 |---|---|---|
-| May an embedding model run on the server itself? | Security owner | Searching by meaning without sending text anywhere or paying for it. It may help one of the two benchmark questions whose source is not in the first three; nobody has measured it. Needs one package and one model file installed; no provider |
+| May an embedding model run on the server itself? | Security owner | Searching by meaning without sending text anywhere or paying for it. It may help one of the three benchmark questions whose source is not in the first three; nobody has measured it. Needs one package and one model file installed; no provider |
 | How many hours may a removed person still read? | Data owner | `expires_hours`, now 72. Shorter costs more questions to Jira (B10) |
-| Does another source also answer "How is login protected against credential stuffing?" The three shown above the one accepted all name credential stuffing | Knowledge owner | Whether that one is a miss at all: 14 of 16 or 15 |
+| Does another source also answer "How is login protected against credential stuffing?" The three shown above the one accepted all name credential stuffing | Knowledge owner | Whether that one is a miss at all: 13 of 16 or 14 |
 
 ## Order
 

@@ -1889,7 +1889,9 @@ before one that mentions it) and the share of the question its title holds (`TIT
 share, not a place, or every title with one common word would have a first place to give). It only
 reorders what verified; only sources the person may open are counted; rows and memory still agree,
 and **Code Factory's `evidence_for` does not use it** (its recall is measured apart). Benchmark 12 ->
-14 of 16 in the first three, MRR 0.769 -> 0.83, none lower; on sampled questions over sources the
+13 of 16 in the first three on PostgreSQL, MRR 0.769 -> 0.82 (14 and 0.83 on SQLite, where one question
+wins third place by a near-tie: the databases do not offer passages alike, so **raise a retrieval baseline
+only from both**); on sampled questions over sources the
 weights were not chosen on, 584 -> 628 of 672. **More weight on titles reaches 15 of 16 and was not
 taken**: it puts 7 to 30 fewer of 448 development questions there than the old order did. Choose on `revalidation/tools/retrieval_lab.py`'s
 development half, read `--heldout` once with the choice made, and treat the sixteen as a guard, never

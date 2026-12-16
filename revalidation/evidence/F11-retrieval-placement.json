@@ -1,7 +1,7 @@
 {
  "what": "How graph answers place a source (graph_ai.passage_order). CarePath scorecard workspace, SQLite, no model, no embeddings. Questions are sampled by rule from source text (revalidation/tools/retrieval_lab.py): they compare variants and are not a quality figure. Every candidate is one the person asking may open.",
  "chosen": "Beside its best relationship and its best passage, a source is placed by all its matching passages together (weight 1.5) and by the share of the question's words its title holds (0.25).",
- "how_it_was_chosen": "On the development half: the highest MRR among variants that rank none of the benchmark's 16 questions lower than Run 5's order. The benchmark was the guard for every variant, so its 14 of 16 is not independent proof. The held-out half was first read after the weights were fixed, and has been read again since only with the same weights (a faster build, then counts by area), with the same figures. Run 5 had read the same held-out sources with three of these seven kinds of question.",
+ "how_it_was_chosen": "On the development half: the highest MRR among variants that rank none of the benchmark's 16 questions lower than Run 5's order. The benchmark was the guard for every variant, so its 14 of 16 on SQLite, and 13 on PostgreSQL, are not independent proof. The held-out half was first read after the weights were fixed, and has been read again since only with the same weights (a faster build, then counts by area), with the same figures. Run 5 had read the same held-out sources with three of these seven kinds of question.",
  "development": {
   "best passage (Run 5)": {
    "weights": {
@@ -3688,5 +3688,167 @@
   ]
  },
  "time": "240 answers each, the two revisions turn about, three times over: p50 7.4, 7.7, 7.7 ms before and 8.1, 8.2, 8.3 ms after; p95 13.9, 16.5, 15.3 and 16.0, 17.2, 17.2.",
- "not_changed": "Keyword and passage answers, Code Factory's evidence (it follows references and never asks for this order), an application with a source whose passages are not yet cut, and what may be cited: only relationships that verify."
+ "not_changed": "Keyword and passage answers, Code Factory's evidence (it follows references and never asks for this order), an application with a source whose passages are not yet cut, and what may be cited: only relationships that verify.",
+ "postgresql": {
+  "measured_in_ci": {
+   "run": 49887827090,
+   "commit": "b271683",
+   "found": 16,
+   "top3": 13,
+   "mrr": 0.82,
+   "ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    6
+   ],
+   "planted_evidence_recall": 100.0,
+   "before": {
+    "run": 49852404524,
+    "commit": "6cf7a2d",
+    "found": 16,
+    "top3": 12,
+    "mrr": 0.769,
+    "note": "Totals only: that job kept no ranks by question."
+   }
+  },
+  "simulated_here": {
+   "note": "PostgreSQL's word matching imitated on SQLite (words by prefix, a path as one word, the best 300). It does not reproduce CI's 13.",
+   "development": {
+    "asked": 448,
+    "found": 448,
+    "top3": 440,
+    "mrr": 0.928
+   },
+   "heldout": {
+    "asked": 672,
+    "found": 663,
+    "top3": 628,
+    "mrr": 0.84
+   },
+   "heldout_before": {
+    "asked": 672,
+    "found": 642,
+    "top3": 584,
+    "mrr": 0.767
+   },
+   "against_run_5": {
+    "better": 172,
+    "worse": 25,
+    "out_of_top3": 2,
+    "into_top3": 46
+   }
+  }
+ },
+ "refused_so_both_databases_agree": {
+  "what": "A source ranked by every passage it has, whichever the database's search offers. The same order on both, and lower on the development questions.",
+  "as it is": {
+   "dev": {
+    "asked": 448,
+    "found": 448,
+    "top3": 440,
+    "mrr": 0.927
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 14,
+    "mrr": 0.83
+   },
+   "ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    3
+   ]
+  },
+  "every passage of the sources a relationship matched": {
+   "dev": {
+    "asked": 448,
+    "found": 448,
+    "top3": 440,
+    "mrr": 0.919
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 13,
+    "mrr": 0.825
+   },
+   "ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    4
+   ]
+  },
+  "every passage of the sources the search offered": {
+   "dev": {
+    "asked": 448,
+    "found": 448,
+    "top3": 440,
+    "mrr": 0.922
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 13,
+    "mrr": 0.825
+   },
+   "ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    4
+   ]
+  }
+ }
 }

@@ -196,8 +196,8 @@ These rest on the evidence and the blockers it leaves, not on a green run.
   and mixed load pass on PostgreSQL 16 there, on small data and a shared machine. Nothing has been
   measured on deployed hardware.
 - **Retrieval is below its target.** The right source is found for 16 of 16 benchmark questions and
-  is in the first three for 14 (87.5%), against 90%. All 16 are unreviewed. Of the two left, one needs a
-  reviewer's decision and the other may need searching by meaning (section 13). The decision rests on F6, over F3's 500.
+  is in the first three for 13 (81%) on PostgreSQL, which production runs, and 14 on SQLite, against 90%. All 16
+  are unreviewed (section 13). The decision rests on F6, over F3's 500.
 - **Revocation delay** is up to 72 h for a record not re-checked, measured at 71.5 h in simulation when Jira
   stops answering and 23.5 h when it keeps up (section 11). A deployment can set it shorter; which number is
   a policy decision (B9).
@@ -727,7 +727,7 @@ and P7. Environment for every local figure: Windows 11, 14 cores, 15.5 GB, Pytho
 |---|---|---|---|
 | F10 | One reviewed count, of questions that can be scored | Every reproduction failed as the evaluation said | Corrected. **Verification pending**: somebody else has to confirm it |
 | P7 | Evidence is checked before it is compared | The same | Corrected. **Verification pending**, as above |
-| F11 | 15 of 16 right sources in the first three, or the best safe result and what blocks more | 12 of 16 | **14 of 16**, none lower; 15 was reachable only by making other questions worse |
+| F11 | 15 of 16 right sources in the first three, or the best safe result and what blocks more | 12 of 16 | **13 of 16** on PostgreSQL, 14 on SQLite; 15 was reachable only by making other questions worse |
 | E21 | 1 full and 3 compact incidents in view at 1024x576 | 0 and 2 | 1 and 6 |
 | F12 | Found beside F10 and P7 | Six further ways for a hand-written file to slip through or crash | Closed |
 | External gates | Forms only where a tool leaves a gap | Nothing printed the files a person has to write | `gates.py <folder> --template <GATE>` prints each one empty. 0 of 14 met |
@@ -760,12 +760,14 @@ A source used to be placed by its best relationship and its best passage. It is 
 a little by how much of the question its title holds. This only reorders what already verified, and only among sources the person asking
 may open. Code Factory's evidence does not use it.
 
+Measured on SQLite unless it says otherwise:
+
 | | Before | Now |
 |---|---:|---:|
-| Benchmark: right source found | 16 of 16 | 16 of 16 |
-| Benchmark: in the first three | 12 of 16 | **14 of 16** |
-| Benchmark: mean reciprocal rank | 0.769 | 0.830 |
-| Benchmark questions ranked lower | - | 0 |
+| Benchmark: right source found, both databases | 16 of 16 | 16 of 16 |
+| **Benchmark on PostgreSQL: in the first three / mean reciprocal rank** | 12 of 16 / 0.769 | **13 of 16 / 0.820** |
+| Benchmark on SQLite: in the first three / mean reciprocal rank | 12 of 16 / 0.769 | 14 of 16 / 0.830 |
+| Benchmark questions ranked lower, on SQLite | - | 0 |
 | Development questions, in the first three | 426 of 448 | 440 of 448 |
 | **Held-out questions, in the first three** | 584 of 672 (87%) | **628 of 672 (93%)** |
 | Held-out questions, mean reciprocal rank | 0.764 | 0.843 |
@@ -774,9 +776,16 @@ may open. Code Factory's evidence does not use it.
 
 - **What got worse.** Of the held-out questions 191 rank higher and 36 lower; 46 come into the first three and 2 drop out. Questions made from
   one open line fell slightly (mean reciprocal rank 0.876 to 0.871), and so did the operations documents (0.826 to 0.824).
+- **PostgreSQL gives 13, not 14.** Production runs PostgreSQL, so 13 is the figure to use. "Which risks are still open?" holds third place on
+  SQLite by 0.00006, with three other sources within 0.0002; the two databases offer slightly different passages, and
+  there it is sixth. The other fifteen rank the same on both. CI kept only PostgreSQL's totals before this pass, so question by question
+  it cannot be compared with them. With
+  PostgreSQL's word matching simulated here, the held-out result is the same 628 of 672, at a mean reciprocal rank of 0.840.
+- **A way to make both databases agree was tried and refused.** Reading every passage of a source, not the ones the search offers, gives the
+  same order on both, at 13 of 16, and ranks the development questions slightly lower (0.927 to between 0.919 and 0.922).
 - **How far to trust it.** Development and held-out questions are sampled from source text by rule: they compare one order with another and are
-  not a quality figure. The sixteen were used as a guard while choosing, so 14 of 16 is not independent proof.
-- **What blocks 15.** Two questions are left. "How is login protected against credential stuffing?" comes fourth, behind three sources that also
+  not a quality figure. The sixteen were used as a guard while choosing, so neither 13 nor 14 of 16 is independent proof.
+- **What blocks 15.** On PostgreSQL three questions are left: the one above, and two more. "How is login protected against credential stuffing?" comes fourth, behind three sources that also
   name credential stuffing, where only one is accepted: a reviewer has to say whether that is a miss. "How are API tokens issued and
   rotated?" comes fifth: the right document has one of the question's four words, so words cannot find it. Searching by meaning might; it
   needs the security owner's yes.
@@ -822,8 +831,10 @@ incident queue's test, which only asked that compact rows beat full ones, now ha
 `test_a_question_naming_no_reference_follows_none` compared Code Factory's citations with chat's, whose order is now further from it, and
 compares them with Code Factory's own order instead.
 
-The scorecard's baseline was **raised** for the three figures this pass improved, so that losing them fails the check: right source in the first
-three 12 to 14, mean reciprocal rank 0.769 to 0.83, and the same with capability ranking on 0.847 to 0.896. No other figure in it changed.
+The scorecard's baseline is **higher than before this pass** for the three figures it improved, so that losing them fails the check: right source in
+the first three 12 to 13, mean reciprocal rank 0.769 to 0.82, and the same with capability ranking on 0.847 to 0.896. The first two were
+briefly 14 and 0.83 (see the final verification). No other figure in it changed. A failed check now names the questions it is about, and CI
+keeps the whole scorecard from each database.
 
 ### Final verification
 
@@ -831,8 +842,20 @@ On this machine, in a clean copy (`evidence/Z6-final-gates.txt`): 4,164 tests OK
 browser test; 60 desktop screens in each browser with no problem; 875 permission checks with no disclosure; the scorecard with no
 regression against its raised baseline; migrations, lint and the production preflight clean.
 
-**CI has not run on this code**: it is not committed. PostgreSQL, Redis, recovery, load and coverage are checked only there, so row Z6 stays
-*verification pending* until the branch is pushed and its seven jobs pass.
+CI run 49887827090 on `b271683`, read from its logs: **all seven jobs pass.** Commits after it change documents and evidence only.
+
+| Job | Result |
+|---|---|
+| verify (SQLite, Chrome, coverage) | 4,165 tests OK, 68 skipped; 88% coverage; scorecard: no regressions |
+| postgres (PostgreSQL 16, pgvector, Redis) | 36 role, isolation and vector tests OK, 1 skipped; then 4,165 tests OK, 15 skipped; scorecard: no regressions |
+| desktop (Windows, Chrome and Edge required) | 54 tests OK, none skipped |
+| recovery | 5 of 5 |
+| mixed-load | Every objective held in every phase; burst p95 74-164 ms, straight after it 50-111 ms, on an assumed peak (`evidence/Z6-mixed-load-ci.json`) |
+| audit, slo-rules | No known vulnerabilities; rules valid and alerts fire |
+
+The run before it, 49881267165 on `96a9294`, failed the `postgres` scorecard: 13 in the first three against a baseline of 14. That baseline was
+this pass's own, raised on SQLite's figures before PostgreSQL had been asked. It was lowered to what both databases reach, and no ranking was
+changed to make the job pass.
 
 Three tests of `test_factory_pack` still fail in the working folder, for the reason given in section 12: an uncommitted correction of CARE-412
 that is not part of this pass.
@@ -845,10 +868,10 @@ that is not part of this pass.
 | **The fixed 108** | 92 verified, 2 reopened, 14 blocked | 92 verified, 2 corrected and waiting for confirmation, 14 blocked |
 | The same, once F10 and P7 are confirmed | - | 94 of 108 (87.0%), and 94 of 94 engineering rows |
 | External gates met | 0 of 14 | 0 of 14 |
-| Right source found / in first three | 16 / 12 of 16 | 16 / **14** of 16 |
+| Right source found / in first three, PostgreSQL | 16 / 12 of 16 | 16 / **13** of 16 |
 | Incidents in view at 1024x576, full / compact | 0 / 2 | 1 / 6 |
 | Reviewed evaluation questions | 0 | 0 |
-| Tests | 4,119 | 4,164 |
+| Tests | 4,119 | 4,165 |
 
 **Readiness is unchanged.** Section 6 stands: a restricted pilot with conditions, and a hold on departmental, enterprise and
 multi-customer use. Once F10 and P7 are confirmed, no known engineering defect is open in the fixed 108.

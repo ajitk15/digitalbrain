@@ -1,5 +1,6 @@
 Every local gate on the final code of the seventh pass, 2026-12-17, in a clean copy of the working files. The copy leaves out two
-uncommitted edits of the CarePath example (CARE-412) that are not part of this pass. The code is not committed, so CI has not run on it.
+uncommitted edits of the CarePath example (CARE-412) that are not part of this pass. Changed since that run: the baseline (below), what a
+failed scorecard says with one new test, and what CI keeps. CI ran all of it.
 
 == ruff check digitalbrain platform_core scripts manage.py
 All checks passed!
@@ -21,7 +22,7 @@ FAILED (failures=1, skipped=72)
 test_references.test_a_question_naming_no_reference_follows_none compared Code Factory's order with chat's, which this pass changed. The test
 now compares Code Factory's citations with Code Factory's own order. Code Factory's order did not change.
 == manage.py scorecard --check, against a baseline raised for three figures (right source in the first three, two mean reciprocal ranks)
-No regressions against the baseline.
+No regressions against the baseline. It asked for 14 and 0.83 then, and asks for 13 and 0.82 now.
 == manage.py eval_dataset revalidation/eval/carepath-seed.json --progress
 ok, 16 rows, 0 reviewed of 500
 == revalidation/tools/review_mutation.py
@@ -30,3 +31,18 @@ ok, 16 rows, 0 reviewed of 500
 0 of 14 met, 0 attested but unconfirmed: no-go
 
 In the working folder, which also holds the CARE-412 edits, the same three tests of test_factory_pack fail as before this pass.
+
+== CI run 49881267165 on 96a9294: failed
+postgres    4164 tests, OK (skipped=15); the scorecard regressed: graph_top3 14 -> 13, graph_mrr 0.83 -> 0.82. This pass had raised the
+            baseline to 14 and 0.83 on SQLite's figures alone. It was lowered to what PostgreSQL gives (12 and 0.769 before this pass).
+            The other six jobs passed.
+== CI run 49887827090 on b271683: verify, postgres, desktop, recovery, mixed-load, audit, slo-rules - all success
+verify      4165 tests, OK (skipped=68), coverage 88%; scorecard: no regressions
+postgres    36 role, isolation and vector tests, OK (skipped=1); 4165 tests, OK (skipped=15); scorecard: no regressions
+            benchmark ranks   1 1 1 1 1 1 1 4 2 1 1 5 1 1 1 6   (SQLite: the same but the last, 3)
+            before this pass CI printed totals only: 16 found, 12 in the first three, MRR 0.769 (run 49852404524)
+desktop     54 tests, OK, none skipped, Chrome and Edge required
+recovery    point in time, lost server, failover, restart, rollback: passed
+mixed-load  every objective held in every phase; 3272 requests offered, 0 failed (Z6-mixed-load-ci.json); the traffic is still an assumption
+audit       no known vulnerabilities
+slo-rules   rules valid, alerts fire
