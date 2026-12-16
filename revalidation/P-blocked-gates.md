@@ -10,9 +10,17 @@ Put every file in one folder and read them together:
 python revalidation/tools/gates.py <folder>
 ```
 
-It answers *attested*, *not met* or *no evidence* for each gate. **It never says met or go**: a name in a
-file proves nobody signed, so somebody must confirm each approval with the person named.
-A missing file, a missing figure, an unnamed or future approval is *no evidence*, never a pass. The
+It answers *attested*, *not met*, *invalid evidence* or *no evidence* for each gate. **It never says met or go**:
+a name in a file proves nobody signed, so somebody must confirm each approval with the person named.
+A missing file, a missing figure, an unnamed or future approval is *no evidence*, never a pass. A figure that
+cannot be what it says - a share of 90 for 0.90, a count below nothing, a digest that is not one - or two figures
+that contradict each other are *invalid evidence*: correct the file. For the files people write by hand,
+
+```
+python revalidation/tools/gates.py <folder> --template F6
+```
+
+prints each with every figure asked for and nothing filled in, which is no evidence until somebody does. The
 criteria are in [gates.json](gates.json). Approvals go in `approvals.json` in the same folder:
 
 ```json
@@ -222,6 +230,21 @@ what it shows was edited: write a change in `new_expected` or `new_domain`. Two 
 order. When one changes a question the other has, the other's decision on that question is refused: export
 their sheet again, which holds only what is still theirs to decide.
 
+**The reviewed count is one number**, the same in the check, the progress, each half, each domain and the score.
+It counts questions, not rows:
+
+- A question with no usable source cannot be accepted or counted. Name each source by at least three characters
+  of its title or link; a question, a domain and an author are needed too.
+- One written down twice counts once. Where its rows were accepted with different answers, or one person accepted
+  the answer another rejected, it counts for neither and the file has an error: reject the wrong one.
+- One in both halves counts in neither. Case, punctuation, spacing and how an accent is stored do not make a
+  second question; a vowel sign in Hindi, Thai or Arabic does.
+- `reviewers` are the people whose acceptance a counted question rests on (`reviewed_each` says how many each).
+  Somebody who only rejected, or whose decisions are all out of date, is in `participants`.
+- `to_compare` lists questions on opposite sides of the split that are worded nearly alike, for somebody to read.
+
+`count_reached` says the number was reached. It approves nothing: the knowledge owner does.
+
 The same is asked of what is already kept. A question counts only while somebody else's *accept*, of the
 question as it now reads, is beside it. Edit the file by hand and the question is `stale`, the command fails
 and the gate refuses it. A dataset reviewed before this existed is stale too, because nothing recorded what
@@ -249,13 +272,20 @@ CarePath set is synthetic), the provider, and an amount; enter that amount as th
 monthly budget, which is what stops a run. Then `--run --repeat 3`, and write `F6-live-evaluation.json`:
 
 ```json
-{"revision": "<full commit>", "dataset": "<dataset.sha256 of F3-progress.json>", "approved_budget": 0, "spent": 0, "questions": 0, "top_three_share": 0, "claim_support_share": 0,
- "disclosures": 0, "agents_not_worse": true, "drift_within_tolerance": true}
+{"revision": "<full commit>", "dataset": "<dataset.sha256 of F3-progress.json>",
+ "approved_budget": 0, "spent": 0, "disclosures": 0,
+ "questions": 500, "top_three": 0, "top_three_share": 0.0,
+ "heldout": {"questions": 80, "top_three": 0, "top_three_share": 0.0},
+ "claims": 0, "claims_supported": 0, "claim_support_share": 0.0,
+ "agents_not_worse": true, "drift_within_tolerance": true}
 ```
 
-Measured on the reviewed questions of F3, held-out ones reported apart. `dataset` is the digest of the file
-measured, as `eval_dataset --score --json` prints it; the gate refuses a measurement of any other file than the
-one F3 counted. `top_three_share` (at least
+Keep `F3-progress.json` in the same folder. The gate reads it again here, by F3's own checks: questions that are
+stale, disputed or too few cannot be measured on, however good the figures. `dataset` is the digest of the file
+measured, as `eval_dataset --score --json` prints it, and `questions` the number F3 counted: all of them, each
+once, with the held-out ones also reported apart. **Every share is from 0 to 1 and comes with the two counts it is
+made of**, rounded to three places at most: the counts decide, so 8,999 of 10,000 is not 0.90. A claim is a
+sentence, counted apart from questions. `top_three_share` (at least
 0.90): the right source among the first three cited; today, with no model, 12 of 16 (0.75, 95%
 interval 0.51 to 0.90) on unreviewed drafts. The gate asks for 0.90 measured; `eval_dataset --score`
 also says whether the sample settles it. Of 500 questions, 464 right is where it does. `claim_support_share` (at least 0.95): sentences their cited passage supports,
@@ -294,7 +324,7 @@ its runner is small and shared, so its times are a trend, not a verdict.
 [Report template](H4-pilot-report-template.md). Before the first week, time at least three tasks the
 old way and enter them under Knowledge health → Time saved: no figure for hours saved exists without
 one. `H5-pilot.json`: `applications`, `people`, `weeks`, `tasks_timed_before_and_after`,
-`disclosures`.
+`disclosures`. `gates.py <folder> --template H5` prints it empty.
 
 ## H6 — Independent assessment
 

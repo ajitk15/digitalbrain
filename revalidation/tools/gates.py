@@ -1,9 +1,10 @@
-"""Which of the gates that wait on people or an environment are met? (tracker H5, H6, P2, P5)
+"""Which of the gates that wait on people or an environment are met? (tracker H5, H6, P2, P5, P7)
 
     python revalidation/tools/gates.py <evidence folder> [--json FILE]
     python revalidation/tools/gates.py <evidence folder> --bind B9
     python revalidation/tools/gates.py <evidence folder> --package FILE
     python revalidation/tools/gates.py <evidence folder> --verify FILE
+    python revalidation/tools/gates.py <evidence folder> --template F6
 
 `revalidation/gates.json` says what each gate needs: figures in the JSON a named
 tool writes, and the approval of each role in `approvers`, by different people.
@@ -26,10 +27,13 @@ somebody writes what was meant.
 
 **attested** - every figure is there and good, and every role approved it, by
 this file's word alone; **not met** - a figure is not good enough, or somebody
-declined; **no evidence** - anything else. There is no "met" here, and never a
-"go": anybody who can write the folder can write a name in it, and this tool
-cannot tell. Somebody has to confirm each approval with the person named. It
-also cannot tell whether a figure is true, only that it has not changed since.
+declined; **invalid evidence** - a figure that cannot be what it says (a share of 90,
+a count below nothing, a digest that is not one), or two that contradict each other;
+**no evidence** - anything else. `units` in the criteria say what each number is.
+There is no "met" here, and never a "go": anybody who can write the folder can write
+a name in it, and this tool cannot tell. Somebody has to confirm each approval with
+the person named. It also cannot tell whether a figure is true, only that it has not
+changed since.
 
 `--package` writes what a release would be decided on - every criterion, digest,
 policy version, approval and date - into one file, and prints that file's own
@@ -37,9 +41,12 @@ digest. The release owner records the digest where the organization already keep
 decisions (a change record, a signed document); `--verify` says whether the folder
 is still what was packaged. The package holds an empty decision and a person's name
 in it would change nothing: it is what is being decided on, never the decision.
+
+`--template` prints an empty form of each file a gate reads. Left empty it is no evidence.
 """
 
 import argparse
+import functools
 import hashlib
 import itertools
 import json
@@ -53,6 +60,18 @@ from pathlib import Path
 
 GATES = Path(__file__).resolve().parents[1] / "gates.json"
 MISSING = object()
+#: An answer as false as the others, and neither of them: it cannot be what it says.
+INVALID = ""
+#: What a number can be. `units` in the criteria name one for each number asked for.
+KINDS = {
+    "count": (lambda held: isinstance(held, int) and held >= 0, "a whole number from 0"),
+    "share": (lambda held: 0 <= held <= 1, "a share from 0 to 1"),
+    "percent": (lambda held: 0 <= held <= 100, "a percentage from 0 to 100"),
+    "amount": (lambda held: held >= 0, "0 or more"),
+    "positive": (lambda held: held > 0, "over 0"),
+}
+#: How far a written share may be from its own counts: three decimal places.
+ROUNDED = 0.0005
 REFUSALS = {"declined", "revoked", "withdrawn", "rejected"}
 #: The longest an approval may say it holds. A year is this tool's, not a policy of
 #: anybody's: the release owner may ask for less.
@@ -72,11 +91,30 @@ def value(data, path):
 
 
 def number(found):
-    return isinstance(found, int | float) and not isinstance(found, bool) and math.isfinite(found)
+    # A whole number of any size is one: asking whether it is finite is what overflows.
+    return not isinstance(found, bool) and (
+        isinstance(found, int) or isinstance(found, float) and math.isfinite(found))
+
+
+@functools.cache
+def units():
+    return json.loads(GATES.read_text(encoding="utf-8")).get("units", {})
+
+
+def impossible(data, path):
+    """(None, why) when the number at `path` is missing, (INVALID, why) when it is not one
+    of its kind, or None."""
+    found = value(data, path)
+    if found is MISSING:
+        return None, f"{path} is not recorded"
+    if not number(found):
+        return INVALID, f"{path} is not a number to compare"
+    good, wanted = KINDS.get(units().get(path), (lambda held: True, ""))
+    return None if good(found) else (INVALID, f"{path} is {found}, and must be {wanted}")
 
 
 def checked(data, path, test, wanted):
-    """(True, False or None for no evidence, what to say about it).
+    """(True, False, INVALID, or None for no evidence, what to say about it).
 
     `phase:<name>.b` is asked of every phase of that name, and the worst answer
     is the answer: a run that held once in three has not held.
@@ -87,7 +125,7 @@ def checked(data, path, test, wanted):
         rows = [row for row in rows if isinstance(row, dict) and row.get("phase") == name] \
             if isinstance(rows, list) else []
         answers = [checked(row, rest, test, wanted) for row in rows]
-        for state in (False, None):
+        for state in (False, INVALID, None):
             for good, text in answers:
                 if good is state:
                     return good, f"{name}: {text}"
@@ -102,12 +140,52 @@ def checked(data, path, test, wanted):
         # Not a branch, and not files changed since it: something to go back to.
         good = isinstance(found, str) and bool(re.fullmatch(r"[0-9a-f]{40}", found))
         return good is wanted, f"{path} is {found or 'empty'}, needs a commit"
+    if test == "sha256":
+        return hashed(found) or INVALID, f"{path} is not a SHA-256"
+    if test == "sums":
+        return sums(data, path, wanted)
+    if test == "of":
+        return share(data, path, *wanted)
+    for asked in (path, *([wanted] if isinstance(wanted, str) else [])):
+        if wrong := impossible(data, asked):
+            return wrong
     if isinstance(wanted, str):
         wanted = value(data, wanted)
-    if not number(found) or not number(wanted):
-        return None, f"{path} is not a number to compare"
     good = found >= wanted if test == ">=" else found <= wanted
     return good, f"{path} is {found}, needs {test} {wanted}"
+
+
+def hashed(found):
+    """Whether this is a SHA-256: two files that both say nothing do not agree on anything."""
+    return isinstance(found, str) and bool(re.fullmatch(r"[0-9a-f]{64}", found))
+
+
+def sums(data, path, total):
+    """Whether the counts listed at `path` add up to the one at `total`."""
+    if wrong := impossible(data, total):
+        return wrong
+    listed, whole = value(data, path), value(data, total)
+    good, wanted = KINDS["count"]
+    if not isinstance(listed, dict) or not all(number(n) and good(n) for n in listed.values()):
+        return INVALID, f"{path} must hold counts, each {wanted}"
+    return sum(listed.values()) == whole or INVALID, (
+        f"{path} adds up to {sum(listed.values())}, and {total} is {whole}")
+
+
+def share(data, path, part, whole, least=0):
+    """Whether the share at `path` is what its two counts make it, and is at least `least`.
+
+    The counts decide: 8,999 in 10,000 is written 0.9, and is under nine in ten.
+    """
+    for asked in (path, part, whole):
+        if wrong := impossible(data, asked):
+            return wrong
+    held, hits, of = (value(data, key) for key in (path, part, whole))
+    if not of or hits > of:
+        return INVALID, f"{part} is {hits} of {of} {whole}"
+    if abs(held - hits / of) > ROUNDED:
+        return INVALID, f"{path} is {held}, and {hits} of {of} is {hits / of:.4f}"
+    return hits / of >= least, f"{path} is {hits} of {of}, needs {least}"
 
 
 def digest(path):
@@ -118,9 +196,22 @@ def digest(path):
         return None
 
 
+def figures(gate):
+    """Every path a gate reads in its evidence, without the phase it is of."""
+    found = set()
+    for row in gate.get("evidence", []):
+        for path, test, wanted in row["checks"]:
+            found.add(path.partition(".")[2] if path.startswith("phase:") else path)
+            if test in (">=", "<=", "sums", "of"):  # Also held against figures beside it.
+                found |= {key for key in (wanted if isinstance(wanted, list) else [wanted])
+                          if isinstance(key, str)}
+    return sorted(found)
+
+
 def criteria(gate):
     """What a gate asks for, as a digest: an approval of other criteria is not one of these."""
     asked = {key: gate.get(key) for key in ("id", "approvers", "evidence", "terms", "policy")}
+    asked["units"] = {path: units()[path] for path in figures(gate) if path in units()}
     return hashlib.sha256(json.dumps(asked, sort_keys=True).encode()).hexdigest()
 
 
@@ -262,16 +353,35 @@ def agreed(data, path, role, given):
     return person({"by": named}) in approvers, f"{path} is {named}, not who approved it as {role}"
 
 
+def other_file(other, folder):
+    """What another evidence file holds, and the path asked for in it: `file.json:a.b`."""
+    name, _, key = other.partition(":")
+    return read(Path(folder) / name) or {}, key, name
+
+
 def same_as(data, path, other, folder):
-    """Whether the figure at `path` is the one another evidence file holds.
+    """Whether the digest at `path` is the one another evidence file holds.
 
     A model measured on other questions than the ones reviewed was measured on nothing.
     """
-    name, _, key = other.partition(":")
-    here, there = value(data, path), value(read(Path(folder) / name) or {}, key)
+    beside, key, name = other_file(other, folder)
+    here, there = value(data, path), value(beside, key)
     if here is MISSING or there is MISSING:
         return None, f"{path} and the {key} of {name} are not both recorded"
+    if not hashed(here) or not hashed(there):
+        return INVALID, f"{path} and the {key} of {name} must each be a SHA-256"
     return here == there, f"{path} is not the {key} of {name}"
+
+
+def equals(data, path, other, folder):
+    """Whether the number at `path` is the one another evidence file holds: they are said to
+    be about one thing, so two numbers for it are not evidence of either."""
+    beside, key, name = other_file(other, folder)
+    for held, asked in ((data, path), (beside, key)):
+        if wrong := impossible(held, asked):
+            return wrong
+    here, there = value(data, path), value(beside, key)
+    return here == there or INVALID, f"{path} is {here}, and the {key} of {name} is {there}"
 
 
 def within(data, path, term, given):
@@ -279,6 +389,8 @@ def within(data, path, term, given):
 
     A delay agreed at 24 hours is not met by a deployment that allows 72.
     """
+    if wrong := impossible(data, path):
+        return wrong
     found = value(data, path)
     rows = given if isinstance(given, list) else [given]
     agreed = [
@@ -286,8 +398,8 @@ def within(data, path, term, given):
         if isinstance(row, dict) and isinstance(row.get("terms"), dict)
         and isinstance(row["terms"].get(term), dict) and number(row["terms"][term].get("value"))
     ]
-    if not number(found) or not agreed:
-        return None, f"{path} and an agreed {term} are not both numbers"
+    if not agreed:
+        return None, f"nobody has agreed a {term}"
     return found <= min(agreed), f"{path} is {found}, and {min(agreed)} was agreed"
 
 
@@ -331,7 +443,10 @@ def judge(gates, folder, today=None):
         for wanted in gate["evidence"]:
             data = read(folder / wanted["file"])
             if data is None:
-                answers.append((None, f"{wanted['file']} is not here: {wanted['tool']}"))
+                answers.append(
+                    (INVALID, f"{wanted['file']} cannot be read, or holds one name twice")
+                    if (folder / wanted["file"]).exists()
+                    else (None, f"{wanted['file']} is not here: {wanted['tool']}"))
                 continue
             for path, test, against in wanted["checks"]:
                 if test == "approver":
@@ -341,11 +456,14 @@ def judge(gates, folder, today=None):
                     answers.append(within(data, path, against, given))
                 elif test == "same":
                     answers.append(same_as(data, path, against, folder))
+                elif test == "equals":
+                    answers.append(equals(data, path, against, folder))
                 else:
                     answers.append(checked(data, path, test, against))
         answers.append(approval(given, gate, folder, today))
         states = [state for state, _ in answers]
-        state = ("not met" if False in states else "no evidence" if None in states else "attested")
+        state = ("not met" if False in states else "invalid evidence" if INVALID in states
+                 else "no evidence" if None in states else "attested")
         rows.append({
             "id": gate["id"], "title": gate["title"], "state": state,
             "approval_needed_from": gate.get("approvers"),
@@ -412,6 +530,29 @@ def differences(gates, folder, package):
     return found
 
 
+def template(gate):
+    """Each file a gate reads, with nothing filled in: what is left empty is no evidence."""
+    forms = {}
+    for row in gate["evidence"]:
+        form = forms.setdefault(row["file"], {})
+        for path in figures({"evidence": [{"checks": [
+                check for check in row["checks"] if not check[0].startswith("phase:")]}]}):
+            place, *above = path.split(".")[::-1]
+            held = form
+            for part in above[::-1]:
+                held[part] = held.get(part) or {}  # A list of counts, then one of them.
+                held = held[part]
+            held.setdefault(place, None)
+        phases = {}
+        for path, _, _ in row["checks"]:
+            if path.startswith("phase:"):
+                name, _, key = path[6:].partition(".")
+                phases.setdefault(name, {"phase": name})[key] = None
+        if phases:
+            form["phases"] = list(phases.values())
+    return forms
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Read the evidence for each open gate.")
     parser.add_argument("folder")
@@ -421,15 +562,18 @@ def main(argv=None):
                         help="Write what a release would be decided on, and print its digest.")
     parser.add_argument("--verify", metavar="FILE",
                         help="Say whether the folder is still what that package holds.")
+    parser.add_argument("--template", metavar="GATE",
+                        help="Print an empty form of each file this gate reads.")
     given = parser.parse_args(argv)
     if not Path(given.folder).is_dir():
         parser.error(f"{given.folder} is not a folder.")
     gates = json.loads(GATES.read_text(encoding="utf-8"))["gates"]
-    if given.bind:
-        gate = next((gate for gate in gates if gate["id"] == given.bind), None)
+    if asked := given.bind or given.template:
+        gate = next((gate for gate in gates if gate["id"] == asked), None)
         if gate is None:
-            parser.error(f"{given.bind} is not a gate.")
-        print(json.dumps(binding(gate, given.folder), indent=1))
+            parser.error(f"{asked} is not a gate.")
+        print(json.dumps(
+            binding(gate, given.folder) if given.bind else template(gate), indent=1))
         return 0
     if given.verify:
         package = read(Path(given.verify))
@@ -448,9 +592,9 @@ def main(argv=None):
     if given.json:
         Path(given.json).write_text(json.dumps(found, indent=1), encoding="utf-8")
     for row in found["gates"]:
-        print(f"{row['state']:<12} {row['id']:<4} {row['title']}")
+        print(f"{row['state']:<16} {row['id']:<4} {row['title']}")
         for text in row["why"]:
-            print(f"{'':<18}{text}")
+            print(f"{'':<22}{text}")
     print(
         f"{found['met']} of {found['of']} met, {found['attested']} attested but unconfirmed: no-go"
     )

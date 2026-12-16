@@ -603,42 +603,6 @@ class GatesTests(SimpleTestCase):
                 found = self.tool.judge([gates[gate]], folder, date(2027, 2, 1))
                 self.assertEqual(found["gates"][0]["state"], state)
 
-    def test_a_model_is_measured_on_the_questions_people_reviewed(self):
-        """F3's count and F6's share were two files that need not be about one dataset."""
-        gates = {gate["id"]: gate for gate in json.loads(
-            self.tool.GATES.read_text(encoding="utf-8"))["gates"]}
-        progress = {"dataset": {"sha256": "d" * 64}, "ok": True, "reviewed": 500, "stale": 0,
-                    "disputed": 0, "reviewers": 2, "by_split": {"heldout": 80}}
-        live = {"revision": "a" * 40, "dataset": "d" * 64, "spent": 5, "approved_budget": 10,
-                "questions": 500, "top_three_share": 0.93, "claim_support_share": 0.96,
-                "disclosures": 0, "agents_not_worse": True, "drift_within_tolerance": True}
-        # As this command wrote it before a decision said which version it was of.
-        before = {key: held for key, held in progress.items() if key != "stale"}
-        for gate, held, measured, state in (
-            ("F3", progress, live, "attested"),
-            ("F3", before, live, "no evidence"),
-            ("F3", {**progress, "stale": 1}, live, "not met"),
-            ("F6", progress, live, "attested"),
-            ("F6", {**progress, "dataset": {"sha256": "e" * 64}}, live, "not met"),
-            ("F6", progress, {**live, "dataset": ""}, "not met"),
-            ("F6", progress, {key: v for key, v in live.items() if key != "dataset"},
-             "no evidence"),
-            ("F6", None, live, "no evidence"),
-        ):
-            with self.subTest(gate=gate, held=held), tempfile.TemporaryDirectory() as folder:
-                if held is not None:
-                    (Path(folder) / "F3-progress.json").write_text(
-                        json.dumps(held), encoding="utf-8")
-                (Path(folder) / "F6-live-evaluation.json").write_text(
-                    json.dumps(measured), encoding="utf-8")
-                bound = self.tool.binding(gates[gate], folder)
-                (Path(folder) / "approvals.json").write_text(json.dumps({gate: [
-                    {**bound, **self.person, "by": f"Person {n}", "role": role}
-                    for n, role in enumerate(gates[gate]["approvers"])
-                ]}), encoding="utf-8")
-                found = self.tool.judge([gates[gate]], folder, date(2027, 2, 1))
-                self.assertEqual(found["gates"][0]["state"], state)
-
     def test_every_open_gate_is_listed_and_nothing_committed_meets_one(self):
         gates = json.loads(self.tool.GATES.read_text(encoding="utf-8"))["gates"]
         self.assertEqual(
@@ -648,6 +612,266 @@ class GatesTests(SimpleTestCase):
         )
         found = self.tool.judge(gates, ROOT / "revalidation/evidence")
         self.assertEqual((found["met"], found["go"]), (0, False))
+
+
+def put(data, path, held):
+    """A copy of evidence with one figure changed, or taken out where `held` is `...`."""
+    first, _, rest = path.partition(".")
+    made = dict(data)
+    if rest:
+        made[first] = put(made[first], rest, held)
+    elif held is ...:
+        del made[first]
+    else:
+        made[first] = held
+    return made
+
+
+class EvidenceTests(SimpleTestCase):
+    """P7: a figure that cannot be one passed, and two files agreed on a digest of nothing."""
+
+    #: What `eval_dataset --progress` says of a dataset that is ready to be approved.
+    progress = {
+        "dataset": {"sha256": "d" * 64}, "ok": True, "reviewed": 500, "stale": 0, "disputed": 0,
+        "ambiguous": 0, "reviewers": 2, "by_split": {"dev": 420, "heldout": 80},
+    }
+    live = {
+        "revision": "a" * 40, "dataset": "d" * 64, "spent": 5, "approved_budget": 10,
+        "questions": 500, "top_three": 465, "top_three_share": 0.93,
+        "heldout": {"questions": 80, "top_three": 72, "top_three_share": 0.9},
+        "claims": 1000, "claims_supported": 960, "claim_support_share": 0.96,
+        "disclosures": 0, "agents_not_worse": True, "drift_within_tolerance": True,
+    }
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.tool = tool("gates")
+        cls.gates = json.loads(cls.tool.GATES.read_text(encoding="utf-8"))
+        cls.by_id = {gate["id"]: gate for gate in cls.gates["gates"]}
+
+    def folder(self, name, pk, progress=None, live=None):
+        """The evidence, and an approval of exactly that from everybody asked."""
+        folder, gate, today = Path(name), self.by_id[pk], date.today()
+        for file, held in (("F3-progress.json", progress), ("F6-live-evaluation.json", live)):
+            if held is not None:
+                (folder / file).write_text(
+                    held if isinstance(held, str) else json.dumps(held), encoding="utf-8")
+        bound = self.tool.binding(gate, folder)
+        (folder / "approvals.json").write_text(json.dumps({pk: [
+            {**bound, "by": f"Person {n}", "role": role, "on": today.isoformat(),
+             "until": (today + timedelta(days=30)).isoformat(), "decision": "approved"}
+            for n, role in enumerate(gate["approvers"])
+        ]}), encoding="utf-8")
+        return folder
+
+    def judged(self, pk, progress=None, live=None):
+        """(state, what it says) from the reader and from the command, which must agree."""
+        with tempfile.TemporaryDirectory() as name:
+            folder = self.folder(name, pk, progress, live)
+            row = self.tool.judge([self.by_id[pk]], folder)["gates"][0]
+            with patch("sys.stdout", StringIO()) as said:
+                self.assertEqual(self.tool.main([str(folder)]), 1)
+        line = next(line for line in said.getvalue().splitlines() if f" {pk} " in line)
+        self.assertTrue(line.startswith(row["state"]), line)
+        self.assertIn("no-go", said.getvalue())
+        return row["state"], "\n".join(row["why"])
+
+    def test_good_evidence_is_attested(self):
+        self.assertEqual(self.judged("F3", self.progress)[0], "attested")
+        self.assertEqual(self.judged("F6", self.progress, self.live)[0], "attested")
+
+    def test_the_evaluations_own_files_are_no_longer_accepted(self):
+        for digest in ("", "mistake", 123, True, None):
+            with self.subTest(digest):
+                state, why = self.judged(
+                    "F6", put(self.progress, "dataset.sha256", digest),
+                    {**self.live, "dataset": digest, "top_three_share": 90,
+                     "claim_support_share": 95, "disclosures": -1})
+                self.assertEqual(state, "invalid evidence")
+                for path in ("top_three_share", "claim_support_share", "disclosures"):
+                    self.assertIn(f"{path} is", why)
+
+    def test_each_impossible_figure_is_said_to_be_one(self):
+        shares = (90, 95.0, 1.01, -0.1, "0.93", True, [0.93])
+        counts = (-1, 0.5, "500", True, [500], {"all": 500})
+        for path, bad in (
+            *(("top_three_share", held) for held in shares),
+            *(("claim_support_share", held) for held in shares),
+            *(("heldout.top_three_share", held) for held in shares),
+            *(("disclosures", held) for held in (-1, 0.0, False, "0")),
+            *((path, held) for held in counts
+              for path in ("questions", "top_three", "claims", "claims_supported",
+                           "heldout.questions", "heldout.top_three")),
+            *((path, held) for held in (-5, "5", True, float("nan"), float("inf"))
+              for path in ("spent", "approved_budget")),
+            *(("dataset", held) for held in
+              ("", "mistake", "d" * 63, "D" * 64, "g" * 64, "d" * 64 + "\n", 123, False)),
+        ):
+            with self.subTest(path=path, held=bad):
+                state, why = self.judged("F6", self.progress, put(self.live, path, bad))
+                self.assertEqual(state, "invalid evidence")
+                self.assertIn(path, why)
+
+    def test_the_count_of_questions_is_held_to_the_same(self):
+        for path, bad in (
+            *((path, held) for held in (-1, 0.5, "2", True, [2])
+              for path in ("reviewed", "stale", "disputed", "ambiguous", "reviewers",
+                           "by_split.heldout")),
+            *(("dataset.sha256", held) for held in ("", "mistake", "d" * 65, 123, False)),
+            ("by_split.dev", 421), ("reviewed", 501), ("by_split.dev", "420"),
+            ("by_split", [420, 80]),
+        ):
+            with self.subTest(path=path, held=bad):
+                state, why = self.judged("F3", put(self.progress, path, bad))
+                # A count below nothing is also under what is asked for, and still impossible.
+                self.assertEqual(state, "invalid evidence")
+                self.assertIn(path.split(".")[0], why)
+
+    def test_a_figure_that_is_not_there_is_missing_and_not_invalid(self):
+        for path in ("dataset", "questions", "top_three", "top_three_share", "claims",
+                     "claims_supported", "claim_support_share", "disclosures", "spent",
+                     "approved_budget", "heldout", "heldout.top_three_share", "revision"):
+            for held in (..., None):
+                with self.subTest(path=path, held=held):
+                    self.assertEqual(
+                        self.judged("F6", self.progress, put(self.live, path, held))[0],
+                        "no evidence")
+        # `stale` was not written before a decision said which version it was of.
+        for path in ("stale", "ambiguous", "dataset", "by_split", "reviewers"):
+            with self.subTest(path=path):
+                self.assertEqual(
+                    self.judged("F3", put(self.progress, path, ...))[0], "no evidence")
+        self.assertEqual(self.judged("F6", None, self.live)[0], "no evidence")
+        self.assertEqual(self.judged("F3", '{"ok": true')[0], "invalid evidence")
+
+    def test_a_measurement_of_questions_nobody_may_count_is_of_nothing(self):
+        """F6 read only F3's digest, so its questions could be stale, disputed or too few."""
+        for path, held, state in (
+            ("ok", False, "not met"), ("stale", 1, "not met"), ("disputed", 1, "not met"),
+            ("ambiguous", 1, "not met"), ("reviewers", 1, "not met"),
+            ("reviewed", -1, "invalid evidence"), ("stale", ..., "no evidence"),
+            # A good file, of another dataset.
+            ("dataset.sha256", "e" * 64, "not met"),
+        ):
+            with self.subTest(path=path, held=held):
+                self.assertEqual(
+                    self.judged("F6", put(self.progress, path, held), self.live)[0], state)
+        f3, f6 = self.by_id["F3"], self.by_id["F6"]
+        self.assertIn(f3["evidence"][0], f6["evidence"])
+
+    def test_counts_that_contradict_each_other_are_not_evidence(self):
+        for change in (
+            {"questions": 600, "top_three": 558},  # More than were reviewed.
+            {"top_three_share": 0.94}, {"top_three": 450}, {"top_three": 501},
+            {"claims": 0, "claims_supported": 0}, {"claims_supported": 1001},
+            {"claim_support_share": 0.97},
+            # Nearer than a share is rounded to, and neither can be.
+            {"claims": 10000, "claims_supported": 10001, "claim_support_share": 1.0},
+            {"claims": 10000, "claims_supported": 10000, "claim_support_share": 1.0001},
+            {"heldout": {"questions": 79, "top_three": 72, "top_three_share": 0.911}},
+            {"heldout": {"questions": 80, "top_three": 72, "top_three_share": 0.95}},
+        ):
+            with self.subTest(change):
+                self.assertEqual(
+                    self.judged("F6", self.progress, {**self.live, **change})[0],
+                    "invalid evidence")
+
+    def test_the_edge_of_each_threshold(self):
+        more = put(put(self.progress, "reviewed", 10000), "by_split.dev", 9920)
+        whole = {**self.live, "questions": 10000}
+        for change, state in (
+            ({"top_three": 9000, "top_three_share": 0.9}, "attested"),
+            ({"top_three": 8999, "top_three_share": 0.8999}, "not met"),
+            # Rounded to three places it reads as nine in ten, and it is not.
+            ({"top_three": 8999, "top_three_share": 0.9}, "not met"),
+            ({"top_three": 9300, "claims": 10000, "claims_supported": 9500,
+              "claim_support_share": 0.95}, "attested"),
+            ({"top_three": 9300, "claims": 10000, "claims_supported": 9499,
+              "claim_support_share": 0.9499}, "not met"),
+            ({"top_three": 9300, "claims": 10000, "claims_supported": 9499,
+              "claim_support_share": 0.95}, "not met"),
+            ({"top_three": 9300, "spent": 10}, "attested"),
+            ({"top_three": 9300, "spent": 10.01}, "not met"),
+            ({"top_three": 9300, "disclosures": 1}, "not met"),
+        ):
+            with self.subTest(change):
+                self.assertEqual(self.judged("F6", more, {**whole, **change})[0], state)
+        for dev, heldout, state in (
+            (420, 80, "attested"), (419, 80, "not met"), (421, 79, "not met"),
+            (420, 81, "attested"),
+        ):
+            with self.subTest(dev=dev, heldout=heldout):
+                self.assertEqual(self.judged("F3", {
+                    **self.progress, "reviewed": dev + heldout,
+                    "by_split": {"dev": dev, "heldout": heldout}})[0], state)
+
+    def test_every_number_asked_for_says_what_kind_it_is(self):
+        """One rule for them all would call 99.9 percent impossible, or 90 a share."""
+        units, asked = self.gates["units"], set()
+        for gate in self.gates["gates"]:
+            for row in gate["evidence"]:
+                for path, test, wanted in row["checks"]:
+                    path = path.partition(".")[2] if path.startswith("phase:") else path
+                    if test in (">=", "<=", "within"):
+                        asked |= {path, *([wanted] if isinstance(wanted, str)
+                                          and test != "within" else [])}
+                    elif test == "of":
+                        asked |= {path, *wanted[:2]}
+                    elif test == "equals":
+                        asked.add(path)
+        self.assertEqual(asked, set(units))
+        self.assertLessEqual(set(units.values()), set(self.tool.KINDS))
+        for path, good, bad in (
+            ("target", 99.9, 100.1), ("expires_hours", 12, -1), ("expires_hours", 12, 0),
+            ("restore_minutes", 0, -1), ("times_peak", 4, -4), ("window.days", 30, 0),
+            ("open_critical", 0, -1), ("people", 30, 30.5), ("answered", 200, -200),
+            ("weeks", 4.5, -4),
+        ):
+            with self.subTest(path):
+                for held, state in ((good, True), (bad, self.tool.INVALID)):
+                    data = {path: held}
+                    if "." in path:
+                        data = {"window": {"days": held}}
+                    limit = [">=", 0] if state else ["<=", 1000]
+                    self.assertIs(self.tool.checked(data, path, *limit)[0], state)
+
+    def test_an_impossible_figure_is_not_within_anything(self):
+        terms = {"terms": {"d": {"value": 24}}}
+        for held, state in ((12, True), (25, False), (-1, self.tool.INVALID),
+                            ("12", self.tool.INVALID), (None, None)):
+            with self.subTest(held):
+                self.assertIs(
+                    self.tool.within({"expires_hours": held}, "expires_hours", "d", terms)[0],
+                    state)
+
+    def test_a_number_too_large_for_the_machine_is_compared_and_not_a_crash(self):
+        self.assertEqual(self.judged(
+            "F6", self.progress, {**self.live, "spent": 10 ** 400})[0], "not met")
+
+    def test_changed_units_end_an_approval(self):
+        f6, b9 = self.by_id["F6"], self.by_id["B9"]
+        before = self.tool.criteria(f6), self.tool.criteria(b9)
+        with patch.dict(self.tool.units(), {"disclosures": "amount"}):
+            self.assertNotEqual(self.tool.criteria(f6), before[0])
+            self.assertEqual(self.tool.criteria(b9), before[1])  # It asks for no such number.
+        self.assertEqual((self.tool.criteria(f6), self.tool.criteria(b9)), before)
+
+    def test_the_form_to_fill_in_asks_for_everything_and_passes_nothing(self):
+        """Four of these files are written by hand, from a paragraph of prose."""
+        for gate in self.gates["gates"]:
+            with self.subTest(gate["id"]), tempfile.TemporaryDirectory() as name:
+                with patch("sys.stdout", StringIO()) as said:
+                    self.assertEqual(self.tool.main([name, "--template", gate["id"]]), 0)
+                forms = json.loads(said.getvalue())
+                self.assertEqual(set(forms), {row["file"] for row in gate["evidence"]})
+                for file, form in forms.items():
+                    Path(name, file).write_text(json.dumps(form), encoding="utf-8")
+                row = self.tool.judge([gate], name)["gates"][0]
+                self.assertEqual(row["state"], "no evidence")
+                self.assertNotIn("is not here", "\n".join(row["why"]))
+        with patch("sys.stderr", StringIO()), self.assertRaises(SystemExit):
+            self.tool.main([".", "--template", "Z9"])
 
 
 class ApprovalTests(SimpleTestCase):

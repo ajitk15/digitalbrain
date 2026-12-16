@@ -1,9 +1,10 @@
-"""Take each guard out of the review rules in turn: does a test notice? (tracker F8)
+"""Take each guard out of the review and evidence rules in turn: does a test notice?
 
     .venv/Scripts/python.exe revalidation/tools/review_mutation.py [--json FILE]
 
 Works on a copy of this checkout in a temporary folder, so a run that is stopped leaves
 nothing changed here. A guard whose removal no test notices is one nobody would miss.
+Tracker F8 and F10 (the dataset), P7 (the gates).
 """
 
 import argparse
@@ -16,14 +17,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE = "platform_core/eval_dataset.py"
+GATES = "revalidation/tools/gates.py"
 INTEGRITY = "platform_core.tests.test_review_integrity."
-#: Quickest first: the second needs a database, and is asked only where the first noticed nothing.
+#: Quickest first: each group is asked only where the one before it noticed nothing.
 TESTS = (
     tuple(INTEGRITY + name for name in (
         "SuppliedRegressionTests", "StaleSheetTests", "UnboundSheetTests",
         "ConcurrentReviewerTests", "KeptDecisionTests", "AnyOrderTests")),
+    tuple("platform_core.tests.test_eval_dataset." + name for name in (
+        "OneCountTests", "ScriptTests", "LabelTests", "ReviewerTests")),
     (INTEGRITY + "HeldOutScoreTests", "platform_core.tests.test_eval_dataset"),
 )
+GATE_TESTS = (tuple("platform_core.tests.test_open_gates." + name for name in (
+    "EvidenceTests", "GatesTests", "ApprovalTests")),)
 #: What each guard is, the code that is it, and the code without it.
 GUARDS = {
     "an old version of the question is refused": (
@@ -41,7 +47,7 @@ GUARDS = {
         'item.get("split") or split_for(str(item.get("id", ""))), changes', "changes"),
     "a change made and undone is part of a version": (", changes,\n", ",\n"),
     "a kept decision is held to its version": (
-        '            if row.get("of") == now\n            and who', "            if who"),
+        '              if row.get("of") == now\n              and who', "              if who"),
     "a decision says which version it was of": (
         '"at": today, "of": revision(item)}', '"at": today}'),
     "two decisions in one sheet are refused": (
@@ -52,23 +58,113 @@ GUARDS = {
         'SETTLED = {"reviewed": "accept", "rejected": "reject"}',
         'SETTLED = {"reviewed": "accept"}'),
     "a decision replaced is kept as history": (
-        "    if past := [row for place", "    if False and [row for place"),
-    "only what holds is scored": (
-        'standing(item) in (("reviewed",)', 'item["review"].get("state") in (("reviewed",)'),
-    "a question written twice is counted once": (
-        "reviewed = once(", "reviewed = list("),
-    "a question written twice is scored once": (
-        "chosen = once(\n", "chosen = list(\n"),
+        "    if past := [row for at", "    if False and [row for at"),
+    "only what holds is counted and scored": (
+        "    given = [row for row in rows if standing(row) == state and not blank(row)]\n",
+        '    given = [row for row in rows if row["review"].get("state") == state]\n'),
+    "a question in both halves counts for neither": (
+        ' or len({row["split"] for row in rows}) > 1', ""),
+    "a question with two answers counts for neither": (
+        "or ambiguous(rows, state) ", ""),
+    "an answer somebody rejected is not also accepted": (
+        "len(given) > 1 or bool(given & refused)", "len(given) > 1"),
+    "two accepted answers are ambiguous": (
+        "len(given) > 1 or bool(given & refused)", "bool(given & refused)"),
+    "an ambiguous question is an error": (
+        "        elif ambiguous(same):\n", "        elif False:\n"),
+    "an answer is the same however it is typed": (
+        'frozenset(who(name) for name in item["expected"]), who(item["domain"])',
+        'frozenset(item["expected"]), item["domain"]'),
+    "which row stands for a question does not depend on order": (
+        'return min(given, key=lambda row: str(row["id"]))', "return given[0]"),
+    "the check gives the one count": (
+        '        **tally(good),\n', '        **tally(good), "reviewed": len(good),\n'),
+    "a vowel sign is part of a word": (
+        'or unicodedata.category(char) in ("Mn", "Mc") and read[-1:] > [" "]', ""),
+    "a mark on no letter is not one": (' and read[-1:] > [" "]', ""),
+    "a text stored two ways is one text": (
+        '        text = unicodedata.normalize("NFKD", text.casefold())\n',
+        "        text = text.casefold()\n"),
+    "what nobody sees is not compared": (" if not unseen(c))\n    for", ")\n    for"),
+    "a source needs letters to be found by": (
+        "len(label.strip()) >= LABEL_LENGTH and bool(normalised(label))",
+        "len(label.strip()) >= LABEL_LENGTH"),
+    "a source needs more than two characters": (
+        "len(label.strip()) >= LABEL_LENGTH and bool(normalised(label))",
+        "bool(normalised(label))"),
+    "every source of a question is one": (
+        'item["expected"] and all(usable(name)', 'item["expected"] and any(usable(name)'),
+    "a question with no source cannot be accepted": (
+        '        elif decision == "accept" and (gaps := blank(item)):\n',
+        '        elif False and (gaps := blank(item)):\n'),
+    "an acceptance of nothing does not hold": (
+        '            if rows[at].get("decision") != "accept" or not blank(item)}',
+        "            }"),
+    "a change names a source": ("            all(map(usable, new)) and", "            True and"),
+    "a question written down names its source": (
+        "             expected and all(map(usable, expected))),\n", "             True),\n"),
+    "a blank author is an error": (
+        '        "author": who(item.get("author")),', '        "author": True,'),
+    "a blank domain is an error": (
+        '        "domain": normalised(item["domain"]),', '        "domain": True,'),
+    "a record that is not a question is not read": (
+        "    return [item for item in items if not broken(item)] if",
+        "    return [item for item in items if isinstance(item, dict)] if"),
+    "a cell past the last column is refused in a review": (
+        '        elif spilled(row):\n', "        elif False:\n"),
+    "a cell past the last column is refused in a question": (
+        '        if spilled(row):\n', "        if False:\n"),
+    "a reviewer is somebody a counted question rests on": (
+        "for item in reviewed(items) for name in decisions(item))",
+        "for item in items for name in decisions(item))"),
     "a name counts whatever its case and spacing": (
         '" ".join(seen.casefold().split())', "seen"),
     "a name is one name however it is stored": (
         'unicodedata.normalize("NFKC", str(name or ""))', 'str(name or "")'),
 }
+GATE_GUARDS = {
+    "two digests of nothing do not agree": (
+        "    if not hashed(here) or not hashed(there):\n", "    if False:\n"),
+    "a digest is a whole one": (
+        'isinstance(found, str) and bool(re.fullmatch(r"[0-9a-f]{64}", found))',
+        'isinstance(found, str) and bool(re.match(r"[0-9a-f]{63}", found))'),
+    "a number is one of its kind": (
+        'KINDS.get(units().get(path), (lambda held: True, ""))', '(lambda held: True, "")'),
+    "a share ends at one": ("lambda held: 0 <= held <= 1,", "lambda held: 0 <= held,"),
+    "a share is not below nothing": ("lambda held: 0 <= held <= 1,", "lambda held: held <= 1,"),
+    "a count is whole": ("isinstance(held, int) and held >= 0", "held >= 0"),
+    "a count is not below nothing": ("isinstance(held, int) and held >= 0",
+                                     "isinstance(held, int)"),
+    "an amount is not below nothing": (
+        '"amount": (lambda held: held >= 0,', '"amount": (lambda held: True,'),
+    "true is not a number": ("not isinstance(found, bool) and (", "("),
+    "infinity is not a number": ("and math.isfinite(found)", ""),
+    "what is missing is not invalid": (
+        '    if found is MISSING:\n        return None, f"{path} is not recorded"\n'
+        "    if not number", "    if not number"),
+    "invalid evidence is said to be": (
+        '"invalid evidence" if INVALID in states', '"no evidence" if INVALID in states'),
+    "a file that cannot be read is not a missing one": (
+        'if (folder / wanted["file"]).exists()', "if False"),
+    "a share is what its counts make it": (
+        "    if abs(held - hits / of) > ROUNDED:\n", "    if False:\n"),
+    "the counts decide, not the rounded share": (
+        "return hits / of >= least,", "return held >= least,"),
+    "no more are right than were asked": ("if not of or hits > of:", "if not of:"),
+    "both files give one count": ("return here == there or INVALID,", "return True,"),
+    "the halves add up": ("sum(listed.values()) == whole or INVALID", "True"),
+    "what is enforced is a number that can be": (
+        "    if wrong := impossible(data, path):\n        return wrong\n"
+        "    found = value(data, path)\n    rows", "    found = value(data, path)\n    rows"),
+    "an approval is of the units too": (
+        '    asked["units"] = {path: units()[path] for path in figures(gate) if path in units()}\n',
+        ""),
+}
 
 
-def tested(checkout):
+def tested(checkout, tests):
     """The tests that failed, of the first group where any did."""
-    for names in TESTS:
+    for names in tests:
         ran = subprocess.run(
             [sys.executable, "manage.py", "test", *names], cwd=checkout,
             stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
@@ -99,17 +195,21 @@ def main():
             (checkout / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, checkout / name)
         shutil.copyfile(ROOT / "config/local.toml", checkout / "config/local.toml")
-        whole = (checkout / MODULE).read_text(encoding="utf-8")
-        if failed := tested(checkout):
-            sys.exit(f"The tests fail with nothing taken out: {', '.join(failed)}")
-        for guard, (code, without) in GUARDS.items():
-            if whole.count(code) != 1:
-                sys.exit(f"{guard}: its code is there {whole.count(code)} times, not once.")
-            (checkout / MODULE).write_text(whole.replace(code, without), encoding="utf-8")
-            failed = tested(checkout)
-            rows.append({"guard": guard, "noticed": bool(failed), "by": failed})
-            print(f"{'noticed' if failed else 'MISSED':<8} {guard} ({len(failed)} tests)",
-                  flush=True)
+        for module, tests, guards in (
+            (GATES, GATE_TESTS, GATE_GUARDS), (MODULE, TESTS, GUARDS),
+        ):
+            whole = (checkout / module).read_text(encoding="utf-8")
+            if failed := tested(checkout, tests):
+                sys.exit(f"The tests fail with nothing taken out: {', '.join(failed)}")
+            for guard, (code, without) in guards.items():
+                if whole.count(code) != 1:
+                    sys.exit(f"{guard}: its code is there {whole.count(code)} times, not once.")
+                (checkout / module).write_text(whole.replace(code, without), encoding="utf-8")
+                failed = tested(checkout, tests)
+                rows.append({"guard": guard, "in": module, "noticed": bool(failed), "by": failed})
+                print(f"{'noticed' if failed else 'MISSED':<8} {guard} ({len(failed)} tests)",
+                      flush=True)
+            (checkout / module).write_text(whole, encoding="utf-8")
     missed = [row["guard"] for row in rows if not row["noticed"]]
     print(f"{len(rows) - len(missed)} of {len(rows)} noticed")
     if given.json:
