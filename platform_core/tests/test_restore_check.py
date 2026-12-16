@@ -89,12 +89,14 @@ class RestoreCheckTests(TestCase):
 
     @skipUnlessDBFeature("has_select_for_update_skip_locked")
     def test_an_index_whose_build_failed_is_not_one(self):
-        self.sql("UPDATE pg_index SET indisvalid = false WHERE indexrelid = "
-                 "(SELECT indexrelid FROM pg_index WHERE indrelid = "
-                 f"'{LearningCandidate._meta.db_table}'::regclass LIMIT 1)")
+        # PostgreSQL keeps one made ON ONLY a partitioned table as not yet built.
+        self.sql("CREATE TABLE half (at int) PARTITION BY RANGE (at)",
+                 "CREATE TABLE half_1 PARTITION OF half FOR VALUES FROM (0) TO (9)",
+                 "CREATE INDEX half_built ON ONLY half (at)")
         check = self.by_key()["schema"]
         self.assertFalse(check.ok)
         self.assertEqual(check.counts["invalid"], 1)
+        self.assertIn("1 not built (half_built)", check.detail)
 
     def test_a_source_whose_text_no_longer_matches_its_digest_fails(self):
         KnowledgeEntry.objects.filter(pk=self.entry.pk).update(content="Sixty days.")
