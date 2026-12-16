@@ -7,7 +7,7 @@ reports (`DIGITAL_BRAIN_REVIEW.md`, `DIGITAL_BRAIN_REVALIDATION.md`) are unchang
 
 Sections 1-4 describe the **first pass** (merged as PR 2, `872fe5b`). Section 8 is the **second
 pass**, the desktop handover. Section 9 is the **third pass**, the fifth independent evaluation.
-Sections 5-7 are current: they cover all three.
+Section 10 is the **fourth pass**, the sixth. Sections 5-7 are current: they cover all four.
 
 ## 1. Environment and method
 
@@ -161,17 +161,17 @@ demo's own connectors.
 
 See `REVALIDATION_TRACKER.md` for every row's tests and evidence, and
 [P-blocked-gates.md](revalidation/P-blocked-gates.md) for what each blocked gate needs, from whom,
-and the command that measures it. Summary of the three passes:
+and the command that measures it. Summary of the four passes:
 
 | Workstream | Verified | Blocked: owner and next action |
 |---|---|---|
 | A Confidentiality | A1-A8, A11-A17 | A9: integration engineering provides an approved SharePoint/ServiceNow test tenant and a delegated OAuth registration. A10: the data owner approves or amends `revalidation/A10-metadata-visibility-rule.md` (the open decisions are listed there) |
 | B Permission refresh | B1-B8 | B9: the data owner sets the longest acceptable revocation delay (72 h today). B10: a Jira administrator provides a tenant to measure against |
 | C PostgreSQL | C1-C3, in CI | none. A deployed production database is D4-D5 |
-| D Recovery | D1-D3, D7-D9 | D4: operations restores PostgreSQL with WAL replay in staging (RTO 60 min, RPO 15 min). D5: failover and rollback in staging. D6: availability over an agreed window |
+| D Recovery | D1-D3, D7-D10 | D4: operations restores PostgreSQL with WAL replay in staging (RTO 60 min, RPO 15 min). D5: failover and rollback in staging. D6: availability over an agreed window |
 | E Desktop | E1-E10, E12-E20 | E11: the product owner recruits participants and times them |
 | F AI quality | F1, F2, F4, F5, F7 | F3: subject experts review 500 or more questions. F6: the budget owner approves data, provider and spend |
-| G Performance | G1, G4-G6 | G2: operations provides PostgreSQL, Redis and split roles, with the pilot's expected peak. G3: the product owner agrees objectives |
+| G Performance | G1, G4-G10 | G2: operations provides PostgreSQL, Redis and split roles, with the pilot's expected peak. G3: the product owner agrees objectives |
 | H Product | H1-H4, H7-H11 | H5: the product owner runs the 4-6 week pilot. H6: security and privacy commission an independent assessment |
 
 ## 6. Readiness decisions
@@ -201,9 +201,9 @@ These rest on the evidence and the blockers it leaves, not on a green run.
 - **Answers kept from before this pass** do not record whose words a "Reached by" path quotes. They
   are held back from anyone with a hidden record, which hides some harmless ones too.
 - **The expected peak is an assumption** (`revalidation/pilot-profile.json`, `agreed_by` empty).
-  One process holds it, and twice it, with room. **It does not reliably hold a burst of four
-  times**: of CI's five runs one held and four did not, from narrowly to ten seconds a page, with the same code doing both
-  (`evidence/G5-burst-runs.txt`). Size the web processes on the pilot's machine.
+  Two web processes hold four times it on a 4-core CI machine with several times to spare (G7). **One process
+  does not hold that burst just after it starts**, and one is what a deployment without Redis runs. Size
+  `web_processes` on the pilot's machine.
 - **Usability and accessibility** were measured by script - geometry, names, contrast, keyboard -
   and not with people or a screen reader.
 - **Time saved is unknown** everywhere until somebody times the work. The report says so rather
@@ -371,13 +371,96 @@ reason in `evidence/C1-ci-skips-run5.txt`; `evidence/local-skips-run5.txt` names
 the commit before the last code change (the same number). **Not covered by CI**: OCR
 through real Tesseract, and the 2 history tests (they pass here).
 
-## 10. Fourth pass: the sixth independent evaluation (unfinished)
+## 10. Fourth pass: the sixth independent evaluation
 
-Base `7770191`, branch `revalidation/run6`. **Only the approval defect was addressed.** The supplied test
-failed first (`evidence/P2-approval-before.txt`), then passed with 59 of 59 in `test_open_gates`
-(`evidence/P2-approval-after.txt`). The reader no longer says *met* or *go*: an approval in a local file
-is *attested* at most, for a person to confirm. P1's claim did not cover who approved; P2 does.
+Base `7770191`, branch `revalidation/run6`. No migration. Nothing paid for, no live system asked, no approval recorded.
 
-Not done: the 4x burst (G7), showing a missed objective in CI (G8), the full suite, the CI matrix,
-scorecard, recovery, desktop and benchmark runs on this change. No gate moved: 0 of 14 met. The readiness
-decisions in section 6 stand.
+### What was wrong, and what it does now
+
+| Row | Was | Is |
+|---|---|---|
+| P2 | B9 read as met from an unrelated role with no number | An approval counts only from each role a gate needs, for the criteria, evidence and policy as they stand. The reader says *attested* at most, never *met* or *go* |
+| P3 | A one-phase trial, a run that held once in three, a gentler "burst" and an unnamed revision all read as load evidence | The whole profile, every repeat, at the multiple asked for, on a committed revision, agreed by the person who approves |
+| P4 | A 24-hour revocation delay read as agreed while the deployment enforced 72 | `permission_rate --hours` says what is enforced, and the gate compares |
+| D10 | Availability could leave out any amount as maintenance and not say so | The report says how much |
+| G7 | The 4x burst missed three page limits | Two processes answer, beside the one running background work, wherever Redis is |
+| G8 | CI was green when an objective was missed | The job fails, its page leads with the miss, and a phase that breaks no longer loses the report |
+| G9 | A server listened before it had loaded | It loads its URLs, templates and modules first |
+| G10 | An incident page scanned its records four times and read the grant twice; development on PostgreSQL opened a connection for every request | Once each; connections are kept, as production keeps them |
+
+### The burst
+
+**Why it missed.** `load_probe` recorded where each request's time went. In one process, pages, graph rebuilds and permission
+checks share one interpreter, which is one core whatever the machine has: it ran at 0.97 cores with 24 requests running
+and 22 more waiting, and an incident that needs about 80 ms of processor took 3.4 s. A server that had just started was worse,
+since its first requests all waited on the same imports.
+
+**What was measured.** Rates, limits and fixtures are the profile's, unchanged. One CI machine (4 cores, PostgreSQL 16,
+Redis 7.4), one run after another. Each figure is the lowest and highest p95 over every run, in milliseconds; nothing is averaged.
+
+| | Runs held | Home (1,000) | Search (2,000) | Incidents (1,000) | Incident (1,500) | Chat (3,000) |
+|---|---|---|---|---|---|---|
+| Before, `7770191` | **0 of 3** | 6,351-7,028 | 5,920-6,689 | 6,422-9,194 | 7,532-7,880 | 6,744-9,368 |
+| Now, one process, just started | **0 of 3** | 1,966-3,610 | 1,564-3,194 | 2,314-3,975 | 3,809-4,674 | 2,902-8,052 |
+| Now, one process, again | 3 of 3 | 576-819 | 474-652 | 358-571 | 718-952 | 731-858 |
+| **Now, two processes** (the default with Redis) | **6 of 6** | 129-165 | 116-186 | 90-110 | 162-348 | 132-376 |
+| Now, three processes | 6 of 6 | 122-155 | 128-159 | 87-99 | 160-342 | 137-311 |
+
+The highest p99 with two processes was 718 ms (chat). Then the whole profile ran four times, each on a machine of its own: peak, twice peak,
+burst and noisy neighbour held in all four, nothing failed, and no graph waited over 2 s. Every run is in
+`evidence/G7-burst-runs.json` and `evidence/G7-whole-profile-ci.json`.
+
+**What it does not show.** The profile is still an engineering assumption and the machine is CI's, so G2 and G3 stay blocked.
+A third process bought nothing here. One process, which is what runs without Redis, still misses a cold burst.
+
+### Deploying and rolling back
+
+- With Redis, the web container now runs three processes, about 110 MB more for each that answers.
+  `DIGITAL_BRAIN_WEB_PROCESSES=1` is the old shape; each replica of the split runs as many.
+- The processes share the page and stream threads one had, so database connections do not multiply.
+- On Windows the stop script ends the web processes with their server, and a killed server takes them with it: both were run.
+- A server without Redis takes a second or two longer to start, because it loads first.
+- Rollback is the previous release. Nothing in the database changed.
+
+### A test that failed by chance
+
+`test_one_unchanged_for_the_rotation_window_is_marked_rotate` failed once in this pass's second full run and once in six repeats. It is
+older than this pass: it aged a file by exactly 100 days, which read as 99 when Windows' clock had not ticked before the page was drawn.
+The test now allows an hour (20 of 20), and the runs below are on that commit.
+
+### The fourteen blocked gates
+
+None moved: 0 of 14 met, 0 attested, no evidence file supplied. B9, G2, G3, D4, D5 and F6 now ask for more (P3, P4), so
+evidence gathered later cannot pass by leaving something out.
+
+### Final verification
+
+CI run 49716902152 on `8474cbf`, read from its logs. Commits after it change documents only.
+
+| Job | Result |
+|---|---|
+| verify (SQLite, Chrome and Edge, coverage) | 4,045 tests OK, 66 skipped; 88% coverage; scorecard: no regressions |
+| postgres (PostgreSQL 16, pgvector, Redis) | 36 role, isolation and vector tests OK, 1 skipped; then 4,045 tests OK, 15 skipped; scorecard: no regressions |
+| desktop (Windows, Chrome and Edge required) | 18 tests OK, none skipped |
+| recovery | 5 of 5 |
+| mixed-load | Every objective held in every phase; burst p95 122-216 ms (`evidence/Z3-mixed-load-ci.json`) |
+| audit, slo-rules | No known vulnerabilities; rules valid and alerts fire |
+
+On this machine: 4,045 tests OK with 68 skipped, Chrome and Edge required; ruff clean, no missing migration, `production_preflight`
+and `scorecard --check` exit 0, and the restore drill 7 of 7 (`evidence/Z3-final-gates.txt`). Overview and Home time is unchanged from
+`7770191` when run alternately (`evidence/G9-bench-paired.json`).
+
+### Compared with Run 6
+
+| | Run 6 (`7770191`) | Now |
+|---|---|---|
+| Original 55 rows | 41 verified, 14 blocked | 41 verified, 14 blocked |
+| All rows | 72 of 86 | 81 of 95 |
+| External gates met | 0 of 14 | 0 of 14 |
+| 4x burst, unchanged limits | Missed | Held in 10 of 10 runs with two processes |
+| Right source found / in first three | 16 / 12 of 16 | 16 / 12 of 16 |
+| Reviewed evaluation questions | 0 | 0 |
+| Disclosure matrix | 875 checks, 0 disclosures | 875 checks, 0 disclosures |
+
+The nine new rows are this evaluation's findings and checks, not original defects. **Readiness is unchanged**: section 6 stands,
+a restricted pilot with conditions and a hold on everything wider, because every remaining condition needs a person or an environment.

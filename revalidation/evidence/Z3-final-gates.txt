@@ -1,0 +1,31 @@
+Every gate on the final code of the fourth pass, commit 8474cbf, 2026-12-16.
+
+== ruff check digitalbrain platform_core scripts manage.py
+All checks passed!
+== manage.py makemigrations --check --dry-run
+No changes detected
+== manage.py check; scripts/production_preflight.py
+exit 0; exit 0
+== manage.py test, Chrome and Edge required (DIGITAL_BRAIN_REQUIRE_BROWSER=1, DIGITAL_BRAIN_REQUIRE_EDGE=1)
+Ran 4045 tests in 668.916s
+OK (skipped=68)      named in local-skips-run6.txt
+written by that run: 60 desktop screens in Chrome and 60 in Edge, 0 problems; disclosure matrix 875 checks,
+794 where the reader may not open the record, 0 disclosures, 0 permitted reads missing
+== manage.py scorecard --check
+No regressions against the baseline. Right source found 16 of 16, in the first three 12 of 16, MRR 0.769
+== revalidation/tools/restore_drill.py (SQLite)
+7 of 7, passed
+== revalidation/tools/gates.py revalidation/evidence
+0 of 14 met, 0 attested but unconfirmed: no-go
+== CI run 49716902152: verify, postgres, desktop, recovery, mixed-load, audit, slo-rules - all success
+verify      4045 tests, OK (skipped=66), coverage 88%; scorecard: no regressions
+postgres    36 role, isolation and vector tests, OK (skipped=1); 4045 tests, OK (skipped=15); scorecard: no regressions
+desktop     18 tests, OK, Chrome and Edge required
+recovery    point in time, lost server, failover, restart, rollback: 5 of 5
+mixed-load  every objective held in every phase (Z3-mixed-load-ci.json), and the job now fails when one does not
+skips named in C1-ci-skips-run6.txt
+
+Earlier runs of this pass that did not pass, all on this machine:
+67b4dfb's tree before its commit: 4042 tests, 1 failure: a new test of this pass counted queries wrongly. Test corrected.
+2810171: 4045 tests, 1 failure: test_one_unchanged_for_the_rotation_window_is_marked_rotate, older than this pass and
+failing by chance (exactly 100 days old read as 99). Test corrected in 8474cbf. CI passed on 2810171 itself (49714644403).

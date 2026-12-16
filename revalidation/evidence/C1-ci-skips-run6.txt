@@ -1,0 +1,87 @@
+CI run 49716902152, commit 8474cbf, 2026-12-16: every skipped test and its reason.
+
+== verify
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_a_malformed_last_event_id_replays_from_the_start: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_a_new_answer_is_started_once_and_read_from_its_first_event: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_a_reader_stops_when_nothing_owns_the_answer_any_more: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_a_reconnect_resumes_after_the_last_event_it_saw: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_a_second_reader_follows_rather_than_starting_another: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_an_answer_that_runs_too_long_is_stopped_by_its_own_process: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_an_answer_whose_process_died_is_closed_out_once_and_not_asked_again: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_an_awaiting_follower_reads_what_a_blocking_one_reads: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_an_awaiting_reconnect_resumes_after_the_last_event_it_saw: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_awaiting_readers_have_places_of_their_own: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_events_expire_once_the_answer_ends: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_readers_are_bounded_and_a_closed_one_gives_its_place_back: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_stop_reaches_the_writing_process_through_redis: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_asgi.RealAsyncRedisTests.test_the_api_rate_limit_is_one_counter_for_every_process: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_database_roles.MigrateStepTests.test_it_creates_the_role_the_configuration_names: Roles are PostgreSQL's; on SQLite the step only migrates.
+SKIPPED platform_core.tests.test_database_roles.RuntimeRoleTests.test_it_cannot_change_the_schema_or_become_the_owner: Roles are PostgreSQL's; SQLite has none.
+SKIPPED platform_core.tests.test_database_roles.RuntimeRoleTests.test_it_signs_in_and_reads_and_writes_rows: Roles are PostgreSQL's; SQLite has none.
+SKIPPED platform_core.tests.test_database_roles.RuntimeRoleTests.test_running_it_again_undoes_what_was_added_by_hand: Roles are PostgreSQL's; SQLite has none.
+SKIPPED platform_core.tests.test_database_roles.RuntimeRoleTests.test_the_owner_itself_is_refused: Roles are PostgreSQL's; SQLite has none.
+SKIPPED platform_core.tests.test_full_text.CandidateTests.test_postgres_ranks_by_full_text_and_keeps_the_best_hundred: PostgreSQL full-text search runs only against PostgreSQL; this run uses sqlite. Run the suite with a PostgreSQL DATABASE to exercise it.
+SKIPPED platform_core.tests.test_full_text.CandidateTests.test_postgres_reads_a_stored_vector_that_follows_the_text: The stored search vectors exist only on PostgreSQL; this run uses sqlite.
+SKIPPED platform_core.tests.test_isolation.DatabaseLayerTests.test_a_write_for_another_application_is_refused_even_by_its_twin: Row security is PostgreSQL's; on SQLite the code is the only layer.
+SKIPPED platform_core.tests.test_isolation.DatabaseLayerTests.test_consecutive_steps_on_one_connection_inherit_nothing: Row security is PostgreSQL's; on SQLite the code is the only layer.
+SKIPPED platform_core.tests.test_isolation.DatabaseLayerTests.test_every_secured_table_reads_only_the_bound_application: Row security is PostgreSQL's; on SQLite the code is the only layer.
+SKIPPED platform_core.tests.test_isolation.RuntimeRoleIsolationTests.test_a_failed_step_leaves_the_session_unbound_for_the_next: Row security is PostgreSQL's; SQLite has none.
+SKIPPED platform_core.tests.test_isolation.RuntimeRoleIsolationTests.test_a_reconnect_inside_a_bound_block_stays_bound: Row security is PostgreSQL's; SQLite has none.
+SKIPPED platform_core.tests.test_isolation.RuntimeRoleIsolationTests.test_it_reads_and_writes_only_the_bound_application: Row security is PostgreSQL's; SQLite has none.
+SKIPPED platform_core.tests.test_migration_job.CommandTests.test_a_second_caller_waits_and_says_so_then_gives_up: Advisory locks exist only on PostgreSQL; SQLite just migrates.
+SKIPPED platform_core.tests.test_migration_job.CommandTests.test_the_lock_is_taken_and_given_back: Advisory locks exist only on PostgreSQL; SQLite just migrates.
+SKIPPED platform_core.tests.test_ocr.RealTesseractTests.test_tesseract_reads_a_rendered_line: Tesseract is not installed here; the Dockerfile has it
+SKIPPED platform_core.tests.test_partitions.CommandTests.test_check_fails_on_a_row_waiting_in_the_default: Only PostgreSQL partitions the audit table; SQLite keeps one.
+SKIPPED platform_core.tests.test_partitions.CommandTests.test_the_command_and_the_migrate_job_both_ensure: Only PostgreSQL partitions the audit table; SQLite keeps one.
+SKIPPED platform_core.tests.test_partitions.CommandTests.test_the_maintenance_lane_warns_and_never_raises: Only PostgreSQL partitions the audit table; SQLite keeps one.
+SKIPPED platform_core.tests.test_partitions.EnsureTests.test_a_row_no_month_was_made_for_waits_in_the_default_and_is_moved: Only PostgreSQL partitions the audit table; SQLite keeps one.
+SKIPPED platform_core.tests.test_partitions.EnsureTests.test_a_shortfall_is_reported: Only PostgreSQL partitions the audit table; SQLite keeps one.
+SKIPPED platform_core.tests.test_partitions.EnsureTests.test_months_are_made_ahead_and_a_row_lands_in_its_own: Only PostgreSQL partitions the audit table; SQLite keeps one.
+SKIPPED platform_core.tests.test_partitions.EnsureTests.test_only_what_is_wholly_past_the_window_is_dropped: Only PostgreSQL partitions the audit table; SQLite keeps one.
+SKIPPED platform_core.tests.test_partitions.EnsureTests.test_without_a_window_nothing_is_dropped: Only PostgreSQL partitions the audit table; SQLite keeps one.
+SKIPPED platform_core.tests.test_partitions.SwapTests.test_the_orm_reads_and_writes_through_the_parent: Only PostgreSQL partitions the audit table; SQLite keeps one.
+SKIPPED platform_core.tests.test_partitions.SwapTests.test_the_parent_keeps_the_names_django_gave_it: Only PostgreSQL partitions the audit table; SQLite keeps one.
+SKIPPED platform_core.tests.test_partitions.SwapTests.test_the_table_is_partitioned_over_its_history_and_a_default: Only PostgreSQL partitions the audit table; SQLite keeps one.
+SKIPPED platform_core.tests.test_redis_streams.RealRedisStreamTests.test_a_malformed_last_event_id_replays_from_the_start: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_redis_streams.RealRedisStreamTests.test_a_new_answer_is_started_once_and_read_from_its_first_event: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_redis_streams.RealRedisStreamTests.test_a_reader_stops_when_nothing_owns_the_answer_any_more: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_redis_streams.RealRedisStreamTests.test_a_reconnect_resumes_after_the_last_event_it_saw: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_redis_streams.RealRedisStreamTests.test_a_second_reader_follows_rather_than_starting_another: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_redis_streams.RealRedisStreamTests.test_an_answer_that_runs_too_long_is_stopped_by_its_own_process: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_redis_streams.RealRedisStreamTests.test_an_answer_whose_process_died_is_closed_out_once_and_not_asked_again: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_redis_streams.RealRedisStreamTests.test_events_expire_once_the_answer_ends: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_redis_streams.RealRedisStreamTests.test_readers_are_bounded_and_a_closed_one_gives_its_place_back: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_redis_streams.RealRedisStreamTests.test_stop_reaches_the_writing_process_through_redis: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_redis_streams.RealRedisStreamTests.test_the_api_rate_limit_is_one_counter_for_every_process: Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+SKIPPED platform_core.tests.test_replay_pack.PackLabelTests.test_before_is_the_file_at_the_fixs_parent: git or the fix's history is not available here
+SKIPPED platform_core.tests.test_replay_pack.PackLabelTests.test_mining_the_commit_again_gives_the_same_files: git or the fix's history is not available here
+SKIPPED platform_core.tests.test_tenancy.BackgroundBindingTests.test_on_postgresql_the_job_sees_only_its_own_applications_rows: Row security is PostgreSQL's.
+SKIPPED platform_core.tests.test_tenancy.CoverageTests.test_the_policies_are_in_place: Row security is PostgreSQL's.
+SKIPPED platform_core.tests.test_tenancy.RowSecurityTests.test_a_write_for_another_application_is_refused: Row security is PostgreSQL's; on SQLite the code is the only layer.
+SKIPPED platform_core.tests.test_tenancy.RowSecurityTests.test_bound_it_sees_only_its_own_and_another_reads_as_not_found: Row security is PostgreSQL's; on SQLite the code is the only layer.
+SKIPPED platform_core.tests.test_tenancy.RowSecurityTests.test_nothing_bound_sees_every_application: Row security is PostgreSQL's; on SQLite the code is the only layer.
+SKIPPED platform_core.tests.test_tenancy.RowSecurityTests.test_scoped_puts_back_what_was_bound: Row security is PostgreSQL's; on SQLite the code is the only layer.
+SKIPPED platform_core.tests.test_tenancy.RowSecurityTests.test_the_tables_read_across_applications_are_not_narrowed: Row security is PostgreSQL's; on SQLite the code is the only layer.
+SKIPPED platform_core.tests.test_vector_index.IndexTests.test_an_uncopied_row_sends_the_search_back_to_memory_until_filled: needs PostgreSQL with the pgvector extension available
+SKIPPED platform_core.tests.test_vector_index.IndexTests.test_only_this_model_and_kind_are_searched: needs PostgreSQL with the pgvector extension available
+SKIPPED platform_core.tests.test_vector_index.IndexTests.test_the_index_chooses_what_memory_chooses: needs PostgreSQL with the pgvector extension available
+SKIPPED platform_core.tests.test_vector_index.IndexTests.test_the_maintenance_step_copies_what_was_stored_before: needs PostgreSQL with the pgvector extension available
+SKIPPED platform_core.tests.test_vector_index.IndexTests.test_the_scale_trigger_reads_the_indexed_limit: needs PostgreSQL with the pgvector extension available
+
+== postgres
+SKIPPED platform_core.tests.test_vector_index.WithoutAnIndexTests.test_no_index_means_memory_and_nothing_changes: pgvector is installed here; IndexTests cover it
+SKIPPED platform_core.tests.test_database_roles.RuntimeRoleTests.test_it_cannot_change_the_schema_or_become_the_owner: Making the runtime role needs the superuser the migrate step uses.
+SKIPPED platform_core.tests.test_database_roles.RuntimeRoleTests.test_it_signs_in_and_reads_and_writes_rows: Making the runtime role needs the superuser the migrate step uses.
+SKIPPED platform_core.tests.test_database_roles.RuntimeRoleTests.test_running_it_again_undoes_what_was_added_by_hand: Making the runtime role needs the superuser the migrate step uses.
+SKIPPED platform_core.tests.test_database_roles.RuntimeRoleTests.test_the_owner_itself_is_refused: Making the runtime role needs the superuser the migrate step uses.
+SKIPPED platform_core.tests.test_folder_upload.SqliteWriteLockTests.test_deferred_fails_at_once_which_is_the_bug: SQLite's write lock; PostgreSQL has none to race.
+SKIPPED platform_core.tests.test_folder_upload.SqliteWriteLockTests.test_the_configured_mode_waits_and_both_writes_land: SQLite's write lock; PostgreSQL has none to race.
+SKIPPED platform_core.tests.test_isolation.RuntimeRoleIsolationTests.test_a_failed_step_leaves_the_session_unbound_for_the_next: Making the runtime role needs the superuser the migrate step uses.
+SKIPPED platform_core.tests.test_isolation.RuntimeRoleIsolationTests.test_a_reconnect_inside_a_bound_block_stays_bound: Making the runtime role needs the superuser the migrate step uses.
+SKIPPED platform_core.tests.test_isolation.RuntimeRoleIsolationTests.test_it_reads_and_writes_only_the_bound_application: Making the runtime role needs the superuser the migrate step uses.
+SKIPPED platform_core.tests.test_ocr.RealTesseractTests.test_tesseract_reads_a_rendered_line: Tesseract is not installed here; the Dockerfile has it
+SKIPPED platform_core.tests.test_overview_bench.CommandTests.test_concurrency_is_refused_on_sqlite_rather_than_crashing: SQLite only
+SKIPPED platform_core.tests.test_partitions.BoundTests.test_sqlite_has_nothing_to_do: SQLite's case.
+SKIPPED platform_core.tests.test_replay_pack.PackLabelTests.test_before_is_the_file_at_the_fixs_parent: git or the fix's history is not available here
+SKIPPED platform_core.tests.test_replay_pack.PackLabelTests.test_mining_the_commit_again_gives_the_same_files: git or the fix's history is not available here
+SKIPPED platform_core.tests.test_vector_index.WithoutAnIndexTests.test_no_index_means_memory_and_nothing_changes: pgvector is installed here; IndexTests cover it
