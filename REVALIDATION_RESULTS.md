@@ -184,7 +184,7 @@ These rest on the evidence and the blockers it leaves, not on a green run.
 |---|---|---|
 | **Restricted pilot** (one organization, 3-5 applications, named users, approved data) | **Go, with conditions** | Confidentiality, bounded refresh and isolation hold in code and on PostgreSQL in CI, and a PostgreSQL restore, failover and rollback are rehearsed there on every push (D9). Before real data: B9 and A10 decided; one production-engine restore done (D4, at least once, timed); every connector that cannot check each member classified by its owner; each application has two owners (Handover says which do not) |
 | **Departmental** | **Hold** | Needs the pilot's outcomes (H5), D4 and D5, live Jira at department size (B10), and mixed load on PostgreSQL and Redis (G2) |
-| **Enterprise** | **Hold** | All of the above, A9, F3 and F6, G3, D6 and H6 |
+| **Enterprise** | **Hold** | All of the above, A9, F3 and F6, G3, D6, E11 and H6 |
 | **Multi-customer, one deployment** | **Hold** | Row security and the runtime role pass in CI, which is the second layer working as designed, not an assessment of it. Needs H6, and D4 proved for one customer's data without touching another's |
 
 ## 7. Outstanding risks
