@@ -1079,7 +1079,7 @@ class MixedLoadTests(SimpleTestCase):
         self.assertEqual(profile["agreed_by"], "")
         self.assertEqual(
             {phase["name"] for phase in profile["phases"]},
-            {"peak", "twice-peak", "burst", "noisy-neighbour"},
+            {"peak", "twice-peak", "burst", "after-burst", "noisy-neighbour"},
         )
 
     def test_a_profile_that_leaves_something_out_is_refused(self):
@@ -1115,7 +1115,11 @@ class MixedLoadTests(SimpleTestCase):
         row = {"phase": "burst", "times_peak": 4, "seconds": 30, "offered": 1, "noisy": False,
                "failures_percent": 0.0, "longest_graph_wait_seconds": 1,
                "work": {"ai_wait_p95_ms": 1, "first_failures": []}, "first_errors": [],
-               "inside": {"processes": {}}, "met": met,
+               "inside": {"processes": {"web-9": {
+                   "cores_mean": 0.4, "cores_p95": 0.7, "memory_mb_max": 301,
+                   "thread_waited_p95_ms": 1, "requests_running_max": 1,
+                   "requests_waiting_max": 0}}},
+               "met": met,
                "checks": {"pages_and_answers": met, "graph_keeps_up": True},
                "kinds": {"home": {"asked": 9, "p50_ms": 1.0, "p95_ms": 2202.0, "p99_ms": 3.0,
                                   "limit_ms": 1000, "met": met, "statuses": {}}}}
@@ -1152,6 +1156,28 @@ class MixedLoadTests(SimpleTestCase):
         with tempfile.TemporaryDirectory() as folder:
             kept, page = Path(folder) / "k.json", Path(folder) / "s.md"
             page.write_text("before\n", encoding="utf-8")
+    def test_recovery_is_measured_straight_after_the_burst_or_not_at_all(self):
+        """G2: an hour later everything has recovered, and nobody learned how it did."""
+        good = {**json.loads(load_mixed.PROFILE.read_text(encoding="utf-8")),
+                "agreed_by": "Somebody"}
+        after = next(row for row in good["phases"] if row["name"] == "after-burst")
+        others = [row for row in good["phases"] if row is not after]
+        burst = next(row for row in others if row["name"] == "burst")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "p.json"
+            for phases in ([after, *others], [*others, after], [*others, burst]):
+                path.write_text(json.dumps({**good, "phases": phases}), encoding="utf-8")
+                with self.subTest([row["name"] for row in phases]), self.assertRaises(ValueError):
+                    load_mixed.load_profile(path)
+
+    def test_a_burst_the_service_did_not_come_back_from_is_not_met(self):
+        whole = WholeRunTests()
+        phases = [{**row, "met": row["phase"] != "after-burst"}
+                  for row in WholeRunTests.whole["phases"]]
+        self.assertEqual(whole.state(phases=phases), "not met")
+        self.assertEqual(whole.state(phases=[
+            row for row in phases if row["phase"] != "after-burst"]), "no evidence")
+
             flags = ("--json", str(kept), "--summary", str(page))
             self.command(self.report(met=False), *flags)
             self.assertFalse(json.loads(kept.read_text(encoding="utf-8"))["met"])
@@ -1172,6 +1198,9 @@ class MixedLoadTests(SimpleTestCase):
         def one(port, people, profile, spec, folder):
             if spec["name"] == "burst":
                 raise RuntimeError("The load clients failed")
+        self.assertNotIn("files changed", said)
+        self.assertIn("with files changed since it", load_mixed.summary(
+            self.report(revision="a" * 40 + "-changed")))
             return {"phase": spec["name"], "met": True}
 
         with (
@@ -1187,10 +1216,10 @@ class MixedLoadTests(SimpleTestCase):
         ):
             found = load_mixed.run(load_mixed.load_profile(), report=said.append,
                                    keep=lambda found: kept.append(len(found["phases"])))
-        self.assertEqual([row["met"] for row in found["phases"]], [True, True, False, True])
+        self.assertEqual([row["met"] for row in found["phases"]], [True, True, False, True, True])
         self.assertEqual(found["phases"][2]["stopped_by"], "RuntimeError")
         self.assertEqual((found["met"], found["complete"]), (False, False))
-        self.assertEqual(kept, [1, 2, 3, 4])
+        self.assertEqual(kept, [1, 2, 3, 4, 5])
 
 
 class LiveEvaluationEstimateTests(TestCase):
@@ -1206,6 +1235,17 @@ class LiveEvaluationEstimateTests(TestCase):
                 input_rate=Decimal(rates[0]), output_rate=Decimal(rates[1]),
                 configured_by=self.owner,
             )
+    def test_repeats_keep_the_order_the_phases_are_in(self):
+        asked = []
+
+        def run(profile, *given):
+            asked.extend(phase["name"] for phase in profile["phases"])
+            return self.report()
+
+        with patch.object(load_mixed, "run", run):
+            call_command("load_mixed", "--repeat", "2", stdout=StringIO())
+        self.assertEqual(asked, [*load_mixed.MANDATORY] * 2)
+
         measure_agents.load_questions(self.app, self.owner)
 
     def said(self):

@@ -483,7 +483,7 @@ class ProbeTests(SimpleTestCase):
             began = time.time()
             asyncio.run(probe.asgi(pages)({"headers": []}, None, None))
             probe.rows.append({"at": time.time(), "cores": 0.9, "late": 0.2, "running": 3,
-                               "waiting": 7})
+                               "waiting": 7, "memory": load_probe.resident()})
             probe.write()
             told = load_probe.told(folder, began, time.time())
             self.assertEqual(
@@ -501,6 +501,8 @@ class ProbeTests(SimpleTestCase):
             (process["cores_mean"], process["requests_waiting_max"],
              process["thread_waited_p95_ms"]), (0.9, 7, 200),
         )
+        # Python with Django in it, on Windows and Linux alike: not bytes, nor pages.
+        self.assertTrue(20 < process["memory_mb_max"] < 8000, process["memory_mb_max"])
 
     def test_each_page_is_the_kind_the_profile_names(self):
         for path, query, kind in (

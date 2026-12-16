@@ -253,7 +253,9 @@ manage.py load_mixed --redis host:port --processes 2 --json G2-mixed-load.json
 ```
 
 `--processes` is the deployment's `web_processes`. Throwaway database and a throwaway Redis; no model and
-no Jira is called. `peak`, `burst` and `noisy-neighbour` are G2; `twice-peak` is G3.
+no Jira is called. `peak`, `burst`, `after-burst` and `noisy-neighbour` are G2; `twice-peak` is G3.
+`after-burst` is the peak again, straight after the burst: whether people are served as before, or a queue it
+left still holds them up. The report also keeps each process's cores and the most memory it held.
 
 What counts: the whole profile, not one phase or a shorter one; every repeat of a phase, if it is run more
 than once; a burst of at least four times peak; a committed revision with no file changed since; and an

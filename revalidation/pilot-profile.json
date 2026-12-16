@@ -18,6 +18,7 @@
   {"name": "peak", "times": 1, "seconds": 180},
   {"name": "twice-peak", "times": 2, "seconds": 180},
   {"name": "burst", "times": 4, "seconds": 30},
+  {"name": "after-burst", "times": 1, "seconds": 60},
   {"name": "noisy-neighbour", "times": 1, "seconds": 90, "noisy": true}
  ]
 }

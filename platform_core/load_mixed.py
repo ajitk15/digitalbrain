@@ -24,8 +24,10 @@ paid for and nothing leaves the machine.
 
 **A profile says what peak is** (`revalidation/pilot-profile.json`): events a
 minute over the whole deployment, and what people should wait. Each phase runs
-it at a multiple: the peak, twice it, a short burst, and a *noisy* phase where
-one application does ten times its share and only the **others** are judged.
+it at a multiple: the peak, twice it, a short burst, the peak again straight after
+it - whether pages are back within their limits, or a queue the burst left still holds
+them up - and a *noisy* phase where one application does ten times its share and only
+the **others** are judged.
 Until somebody who knows the pilot fills in `agreed_by`, the figures are an
 assumption and the report says so: a pass then shows the harness and the code,
 not that a pilot will be well served. The machine it runs on is part of the
@@ -54,7 +56,7 @@ PROFILE = ROOT / "revalidation" / "pilot-profile.json"
 PEOPLE = ("home", "search", "incidents", "incident", "chat")
 WORK = ("import", "permission_refresh", "ai_call")
 #: The phases an agreed profile cannot leave out, and the least each may ask for.
-MANDATORY = {"peak": 1, "twice-peak": 2, "burst": 4, "noisy-neighbour": 1}
+MANDATORY = {"peak": 1, "twice-peak": 2, "burst": 4, "after-burst": 1, "noisy-neighbour": 1}
 #: How much more than its share the noisy application asks for.
 NOISY = 10
 
@@ -90,6 +92,11 @@ def load_profile(path=PROFILE):
                        and (name != "noisy-neighbour" or phase.get("noisy"))
                        for phase in profile["phases"]):
                 raise ValueError(f"An agreed profile has a {name} phase, at least {times}x peak.")
+        names = [phase["name"] for phase in profile["phases"]]
+        if any(name == "burst" and names[n:n + 2] != ["burst", "after-burst"]
+               or name == "after-burst" and names[max(0, n - 1)] != "burst"
+               for n, name in enumerate(names)):
+            raise ValueError("after-burst comes straight after burst: it measures recovery.")
     return profile
 
 
@@ -493,7 +500,8 @@ def summary(found):
         "",
         f"{held} of {len(found['phases'])} phases held. {found['processes']} web process(es), "
         f"{found['database']}, {found['redis']} Redis, {found['machine']['cores']} cores, "
-        f"revision `{found['revision'][:12]}`."
+        f"revision `{found['revision'][:12]}`"
+        + (" with files changed since it." if found["revision"].endswith("-changed") else ".")
         + ("" if found["complete"] else " A trial: not the whole profile."),
     ]
     if found["assumption"]:
@@ -515,6 +523,13 @@ def summary(found):
         missed = [check.replace("_", " ") for check, good in row["checks"].items() if not good]
         if missed:
             lines.append(f"| {name} | missed: {', '.join(missed)} | | | | | | **missed** |")
+    lines += ["", "| Phase | Process | Cores p95 | Memory MB |", "|---|---|---|---|"]
+    lines += [
+        f"| {row['phase']} ({row['times_peak']}x) | {name} | {used['cores_p95']} | "
+        f"{used['memory_mb_max']} |"
+        for row in found["phases"] if "inside" in row
+        for name, used in row["inside"]["processes"].items()
+    ]
     return "\n".join(lines) + "\n"
 
 

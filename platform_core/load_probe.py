@@ -3,8 +3,8 @@
 The clients say what people waited. This says why: how long each request stood
 in line before a thread took it up, the processor time it used, its database
 time and queries, the wait for a connection, the drawing of its template and the
-sending of its answer - and, for each process, how many cores it used and how
-long a thread that was ready to run waited to.
+sending of its answer - and, for each process, how many cores it used, the memory
+it held and how long a thread that was ready to run waited to.
 
 A Python process runs one thread at a time, so a process using about one core is
 full whatever the machine has left, and its pages then wait for each other.
@@ -15,6 +15,7 @@ nothing a person wrote is in them. Only the load test uses this.
 
 import json
 import os
+import sys
 import threading
 import time
 from collections import deque
@@ -40,6 +41,32 @@ def kind_of(path, query):
     if "/search/" in path:
         return "search"
     return "chat" if "/chat/" in path else "home"
+
+
+def resident():
+    """The megabytes of memory this process holds now, or None where nothing says."""
+    try:
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes
+
+            class Counters(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("faults", wintypes.DWORD),
+                            *((name, ctypes.c_size_t) for name in (
+                                "peak", "working", "q1", "q2", "q3", "q4", "page", "peakpage"))]
+
+            ask = ctypes.WinDLL("kernel32").K32GetProcessMemoryInfo
+            ask.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
+            held = Counters(cb=ctypes.sizeof(Counters))
+            # -1 is this process, to any call that takes a handle.
+            held_bytes = held.working if ask(
+                wintypes.HANDLE(-1), ctypes.byref(held), held.cb) else 0
+        else:
+            pages = int(Path("/proc/self/statm").read_text(encoding="ascii").split()[1])
+            held_bytes = pages * os.sysconf("SC_PAGE_SIZE")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return round(held_bytes / 1024 / 1024) or None
 
 
 class Probe:
@@ -180,7 +207,7 @@ class Probe:
             self.rows.append({
                 "at": time.time(), "cores": (used - cpu) / (now - clock),
                 "late": max(late, default=0), "running": self.running,
-                "waiting": max(0, waiting - self.running),
+                "waiting": max(0, waiting - self.running), "memory": resident(),
             })
             clock, cpu = now, used
             self.write()
@@ -216,6 +243,8 @@ def told(folder, since, until):
                 "thread_waited_p95_ms": percentile([r["late"] * 1000 for r in samples], 95),
                 "requests_running_max": max(row["running"] for row in samples),
                 "requests_waiting_max": max(row["waiting"] for row in samples),
+                "memory_mb_max": max((row["memory"] for row in samples if row["memory"]),
+                                     default=None),
             }
     kinds = {}
     for kind, rows in sorted(requests.items()):

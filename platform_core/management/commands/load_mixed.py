@@ -25,7 +25,9 @@ class Command(BaseCommand):
             help="Processes answering people, beside this one: web_processes as deployed.",
         )
         parser.add_argument("--phase", action="append", help="Only this phase (repeatable).")
-        parser.add_argument("--repeat", type=int, default=1, help="Run each phase this often.")
+        parser.add_argument(
+            "--repeat", type=int, default=1, help="Run the phases this often, in order."
+        )
         parser.add_argument("--seconds", type=int, help="Every phase this long, for a trial.")
         parser.add_argument("--json", metavar="FILE", help="Written after every phase.")
         parser.add_argument("--summary", metavar="FILE", help="Add the result to it as Markdown.")
@@ -51,7 +53,8 @@ class Command(BaseCommand):
             raise CommandError("--repeat is from 1 to 10.")
         if not 1 <= options["processes"] <= MAX_WEB_PROCESSES:
             raise CommandError(f"--processes is from 1 to {MAX_WEB_PROCESSES}.")
-        profile["phases"] = [p for p in profile["phases"] for _ in range(options["repeat"])]
+        # Each time through in order: after-burst is measured straight after a burst.
+        profile["phases"] = profile["phases"] * options["repeat"]
 
         def keep(found):
             if options["json"]:
@@ -91,7 +94,8 @@ class Command(BaseCommand):
             )
         for name, seen in row["inside"]["processes"].items():
             self.stdout.write(
-                f"    {name}: {seen['cores_mean']} cores, {seen['requests_waiting_max']} waiting "
+                f"    {name}: {seen['cores_mean']} cores, {seen['memory_mb_max']} MB, "
+                f"{seen['requests_waiting_max']} waiting "
                 f"and {seen['requests_running_max']} running at most, a thread waited "
                 f"{seen['thread_waited_p95_ms']} ms to run (p95)"
             )
