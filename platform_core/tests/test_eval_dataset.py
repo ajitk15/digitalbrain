@@ -20,7 +20,7 @@ from . import test_documents
 def item(
     n, question, expected, *, split="dev", state="reviewed", domain="ops", author="a", reviewer="b"
 ):
-    return {
+    return bound({
         "id": f"q{n}",
         "question": question,
         "expected": expected,
@@ -28,9 +28,17 @@ def item(
         "split": split,
         "author": author,
         "review": {"state": state, "reviewer": reviewer, "reviewed_at": "2026-12-01"},
-        "reviews": [{"reviewer": reviewer, "decision": "accept", "at": "2026-12-01"}]
-        if state == "reviewed" else [],
-    }
+        "reviews": [{"reviewer": reviewer, "at": "2026-12-01",
+                     "decision": "accept" if state == "reviewed" else "reject"}]
+        if state in ("reviewed", "rejected") else [],
+    })
+
+
+def bound(item):
+    """An item whose decisions are about it as it now reads, as `apply_reviews` writes them."""
+    for row in item["reviews"]:
+        row["of"] = eval_dataset.revision(item)
+    return item
 
 
 class CheckTests(TestCase):
@@ -103,7 +111,7 @@ class CheckTests(TestCase):
              "disagree"),
         ):
             with self.subTest(said=said, change=change):
-                data = {"version": 1, "items": [{**good, **change}]}
+                data = {"version": 1, "items": [bound({**good, **change})]}
                 self.assertIn(said, "\n".join(eval_dataset.check(data).errors))
                 found = eval_dataset.progress(data)
                 self.assertEqual((found["ok"], found["reviewed"]), (False, 0))
@@ -128,6 +136,23 @@ class CheckTests(TestCase):
         self.assertEqual(len(report.warnings), 1)
         self.assertIn("q1 (dev) and q2 (heldout)", report.warnings[0])
         self.assertEqual(eval_dataset.progress(data)["alike_across_splits"], 1)
+
+    def test_a_question_written_down_twice_counts_once(self):
+        """Or 250 questions, each twice, would be 500."""
+        data = {"version": 1, "items": [
+            item(1, "Who checks exports?", ["R"]), item(2, "who checks exports", ["R"]),
+            item(3, "Who pages on-call?", ["R"])]}
+        found = eval_dataset.progress(data)
+        self.assertEqual((found["ok"], found["reviewed"], found["by_split"]),
+                         (True, 2, {"dev": 2}))
+
+    def test_questions_in_another_alphabet_are_told_apart(self):
+        data = {"version": 1, "items": [
+            item(1, "\u0911\u0921\u093f\u091f \u0915\u092c?", ["R"]),
+            item(2, "\u0915\u094c\u0928 \u0926\u0947\u0916\u0947?", ["R"], split="heldout")]}
+        report = eval_dataset.check(data)
+        self.assertEqual((report.errors, report.warnings), ([], []))
+        self.assertEqual(eval_dataset.progress(data)["reviewed"], 2)
 
     def test_progress_names_the_dataset_it_counted(self):
         data = {"name": "set", "version": 4, "items": [item(1, "Who checks exports?", ["R"])]}
@@ -266,6 +291,19 @@ class ScoreTests(TestCase):
         self.assertEqual(eval_dataset.share(463, 500)["against_target"], "too few to say")
         self.assertEqual(eval_dataset.share(464, 500)["against_target"], "reached")
         self.assertEqual(eval_dataset.share(0, 0)["share"], None)
+
+    def test_the_command_prints_a_score_too(self):
+        """F9: without --json it ended in a traceback, whatever the dataset."""
+        with tempfile.TemporaryDirectory() as folder:
+            good, out = Path(folder, "good.json"), StringIO()
+            good.write_text(json.dumps({"version": 1, "items": [
+                item(1, "How long are audit events kept?", ["Retention"]),
+                item(2, "how long are AUDIT events kept", ["Retention"])]}), encoding="utf-8")
+            call_command("eval_dataset", str(good), "--score", str(self.app.pk), stdout=out)
+            self.assertIn("warning: duplicate question (q1, q2)", out.getvalue())
+            # One question written twice is one question.
+            self.assertIn("dev (v1, reviewed only): found 1/1, top three 1/1", out.getvalue())
+            self.assertIn("  ops: found 1/1", out.getvalue())
 
     def test_the_command_checks_and_scores_and_fails_a_bad_file(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -1,0 +1,183 @@
+{
+ "guards": 21,
+ "noticed": 21,
+ "rows": [
+  {
+   "guard": "an old version of the question is refused",
+   "noticed": true,
+   "by": [
+    "test_a_cell_edited_to_look_right_is_refused",
+    "test_a_fresh_sheet_shows_the_change_and_is_accepted",
+    "test_a_question_changed_back_is_still_not_the_one_on_an_old_sheet",
+    "test_an_edit_to_the_dataset_itself_makes_a_sheet_old_too",
+    "test_every_decision_on_a_changed_question_is_refused"
+   ]
+  },
+  {
+   "guard": "another dataset's sheet is refused",
+   "noticed": true,
+   "by": [
+    "test_another_datasets_sheet_is_refused_though_the_question_is_the_same"
+   ]
+  },
+  {
+   "guard": "somebody else's sheet is refused",
+   "noticed": true,
+   "by": [
+    "test_one_persons_sheet_is_not_two_peoples_decisions"
+   ]
+  },
+  {
+   "guard": "edited cells are refused",
+   "noticed": true,
+   "by": [
+    "test_a_cell_edited_to_look_right_is_refused",
+    "test_every_cell_a_decision_rests_on_is_compared"
+   ]
+  },
+  {
+   "guard": "the expected source is part of a version",
+   "noticed": true,
+   "by": [
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_a_rejection_is_as_current_as_an_acceptance",
+    "test_an_edit_to_the_dataset_itself_makes_a_sheet_old_too",
+    "test_nothing_counts_that_its_reviewer_was_not_shown"
+   ]
+  },
+  {
+   "guard": "the domain is part of a version",
+   "noticed": true,
+   "by": [
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_an_edit_to_the_dataset_itself_makes_a_sheet_old_too"
+   ]
+  },
+  {
+   "guard": "the question is part of a version",
+   "noticed": true,
+   "by": [
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_an_edit_to_the_dataset_itself_makes_a_sheet_old_too"
+   ]
+  },
+  {
+   "guard": "the author is part of a version",
+   "noticed": true,
+   "by": [
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_an_edit_to_the_dataset_itself_makes_a_sheet_old_too"
+   ]
+  },
+  {
+   "guard": "the split is part of a version",
+   "noticed": true,
+   "by": [
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_an_edit_to_the_dataset_itself_makes_a_sheet_old_too"
+   ]
+  },
+  {
+   "guard": "a change made and undone is part of a version",
+   "noticed": true,
+   "by": [
+    "test_a_question_changed_back_is_still_not_the_one_on_an_old_sheet"
+   ]
+  },
+  {
+   "guard": "a kept decision is held to its version",
+   "noticed": true,
+   "by": [
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_a_rejection_is_as_current_as_an_acceptance",
+    "test_decisions_from_before_this_are_asked_again_and_kept_as_history",
+    "test_nothing_counts_that_its_reviewer_was_not_shown"
+   ]
+  },
+  {
+   "guard": "a decision says which version it was of",
+   "noticed": true,
+   "by": [
+    "test_a_change_elsewhere_leaves_the_other_rows_good",
+    "test_a_disagreement_counts_for_nobody_until_it_is_settled",
+    "test_a_fresh_sheet_shows_the_change_and_is_accepted",
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_a_rejection_is_as_current_as_an_acceptance",
+    "test_decisions_from_before_this_are_asked_again_and_kept_as_history",
+    "test_history_says_who_wrote_and_who_decided_what",
+    "test_new_questions_do_not_make_a_sheet_old",
+    "test_nothing_counts_that_its_reviewer_was_not_shown",
+    "test_one_persons_sheet_is_not_two_peoples_decisions",
+    "test_the_same_sheet_read_twice_changes_nothing_the_second_time",
+    "test_two_sheets_out_at_once_are_both_kept_in_either_order",
+    "test_what_a_spreadsheet_does_to_a_cell_is_not_an_edit"
+   ]
+  },
+  {
+   "guard": "two decisions in one sheet are refused",
+   "noticed": true,
+   "by": [
+    "test_one_question_decided_twice_in_a_sheet_is_decided_by_neither"
+   ]
+  },
+  {
+   "guard": "a change that changes nothing is refused",
+   "noticed": true,
+   "by": [
+    "test_a_change_that_changes_nothing_is_refused"
+   ]
+  },
+  {
+   "guard": "a rejection needs a decision that holds",
+   "noticed": true,
+   "by": [
+    "test_a_change_elsewhere_leaves_the_other_rows_good",
+    "test_a_rejection_is_as_current_as_an_acceptance"
+   ]
+  },
+  {
+   "guard": "a decision replaced is kept as history",
+   "noticed": true,
+   "by": [
+    "test_a_disagreement_counts_for_nobody_until_it_is_settled",
+    "test_decisions_from_before_this_are_asked_again_and_kept_as_history",
+    "test_nothing_counts_that_its_reviewer_was_not_shown"
+   ]
+  },
+  {
+   "guard": "only what holds is scored",
+   "noticed": true,
+   "by": [
+    "test_only_a_current_review_is_scored"
+   ]
+  },
+  {
+   "guard": "a question written twice is counted once",
+   "noticed": true,
+   "by": [
+    "test_a_question_written_down_twice_counts_once"
+   ]
+  },
+  {
+   "guard": "a question written twice is scored once",
+   "noticed": true,
+   "by": [
+    "test_the_command_prints_a_score_too"
+   ]
+  },
+  {
+   "guard": "a name counts whatever its case and spacing",
+   "noticed": true,
+   "by": [
+    "test_one_persons_sheet_is_not_two_peoples_decisions"
+   ]
+  },
+  {
+   "guard": "a name is one name however it is stored",
+   "noticed": true,
+   "by": [
+    "test_one_person_is_one_person_however_their_name_is_stored"
+   ]
+  }
+ ]
+}

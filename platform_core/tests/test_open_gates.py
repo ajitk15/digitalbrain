@@ -603,6 +603,42 @@ class GatesTests(SimpleTestCase):
                 found = self.tool.judge([gates[gate]], folder, date(2027, 2, 1))
                 self.assertEqual(found["gates"][0]["state"], state)
 
+    def test_a_model_is_measured_on_the_questions_people_reviewed(self):
+        """F3's count and F6's share were two files that need not be about one dataset."""
+        gates = {gate["id"]: gate for gate in json.loads(
+            self.tool.GATES.read_text(encoding="utf-8"))["gates"]}
+        progress = {"dataset": {"sha256": "d" * 64}, "ok": True, "reviewed": 500, "stale": 0,
+                    "disputed": 0, "reviewers": 2, "by_split": {"heldout": 80}}
+        live = {"revision": "a" * 40, "dataset": "d" * 64, "spent": 5, "approved_budget": 10,
+                "questions": 500, "top_three_share": 0.93, "claim_support_share": 0.96,
+                "disclosures": 0, "agents_not_worse": True, "drift_within_tolerance": True}
+        # As this command wrote it before a decision said which version it was of.
+        before = {key: held for key, held in progress.items() if key != "stale"}
+        for gate, held, measured, state in (
+            ("F3", progress, live, "attested"),
+            ("F3", before, live, "no evidence"),
+            ("F3", {**progress, "stale": 1}, live, "not met"),
+            ("F6", progress, live, "attested"),
+            ("F6", {**progress, "dataset": {"sha256": "e" * 64}}, live, "not met"),
+            ("F6", progress, {**live, "dataset": ""}, "not met"),
+            ("F6", progress, {key: v for key, v in live.items() if key != "dataset"},
+             "no evidence"),
+            ("F6", None, live, "no evidence"),
+        ):
+            with self.subTest(gate=gate, held=held), tempfile.TemporaryDirectory() as folder:
+                if held is not None:
+                    (Path(folder) / "F3-progress.json").write_text(
+                        json.dumps(held), encoding="utf-8")
+                (Path(folder) / "F6-live-evaluation.json").write_text(
+                    json.dumps(measured), encoding="utf-8")
+                bound = self.tool.binding(gates[gate], folder)
+                (Path(folder) / "approvals.json").write_text(json.dumps({gate: [
+                    {**bound, **self.person, "by": f"Person {n}", "role": role}
+                    for n, role in enumerate(gates[gate]["approvers"])
+                ]}), encoding="utf-8")
+                found = self.tool.judge([gates[gate]], folder, date(2027, 2, 1))
+                self.assertEqual(found["gates"][0]["state"], state)
+
     def test_every_open_gate_is_listed_and_nothing_committed_meets_one(self):
         gates = json.loads(self.tool.GATES.read_text(encoding="utf-8"))["gates"]
         self.assertEqual(
@@ -870,7 +906,12 @@ class ReviewSheetTests(SimpleTestCase):
         ]}
 
     def decide(self, data, reviewer, **rows):
-        rows = [{"id": key, **value} for key, value in rows.items()]
+        """What `reviewer` writes on a sheet that shows each question as it now reads."""
+        dataset = eval_dataset.identity(data)
+        shown = {item["id"]: {**eval_dataset.shown(item),
+                              "binding": eval_dataset.binding(dataset, item, reviewer)}
+                 for item in data["items"]}
+        rows = [{"id": key, **shown.get(key, {}), **value} for key, value in rows.items()]
         return eval_dataset.apply_reviews(data, rows, reviewer, "2027-01-10")
 
     def test_accepting_somebody_elses_question_reviews_it(self):
@@ -1111,51 +1152,6 @@ class MixedLoadTests(SimpleTestCase):
                     with self.subTest(name), self.assertRaises(ValueError):
                         load_mixed.load_profile(path)
 
-    def report(self, met=True, agreed="", **more):
-        row = {"phase": "burst", "times_peak": 4, "seconds": 30, "offered": 1, "noisy": False,
-               "failures_percent": 0.0, "longest_graph_wait_seconds": 1,
-               "work": {"ai_wait_p95_ms": 1, "first_failures": []}, "first_errors": [],
-               "inside": {"processes": {"web-9": {
-                   "cores_mean": 0.4, "cores_p95": 0.7, "memory_mb_max": 301,
-                   "thread_waited_p95_ms": 1, "requests_running_max": 1,
-                   "requests_waiting_max": 0}}},
-               "met": met,
-               "checks": {"pages_and_answers": met, "graph_keeps_up": True},
-               "kinds": {"home": {"asked": 9, "p50_ms": 1.0, "p95_ms": 2202.0, "p99_ms": 3.0,
-                                  "limit_ms": 1000, "met": met, "statuses": {}}}}
-        return {"met": met, "assumption": not agreed, "agreed_by": agreed, "complete": True,
-                "processes": 2, "database": "postgresql", "redis": "real",
-                "machine": {"cores": 4}, "revision": "a" * 40, "phases": [row], **more}
-
-    def test_the_summary_leads_with_a_missed_objective_and_names_it(self):
-        """G8: CI's load job is green while its profile is only an assumption."""
-        said = load_mixed.summary(self.report(met=False))
-        self.assertIn("AN OBJECTIVE WAS MISSED", said.splitlines()[0])
-        self.assertIn("| burst (4x) | home | 9 | 1.0 | 2202.0 | 3.0 | 1000 | **missed** |", said)
-        self.assertIn("missed: pages and answers |", said)
-        self.assertIn("nobody has agreed", said)
-        held = load_mixed.summary(self.report(agreed="Sam"))
-        self.assertIn("every objective held", held.splitlines()[0])
-        self.assertNotIn("missed", held.lower())
-        stopped = load_mixed.broken({"name": "burst", "times": 4, "seconds": 30}, KeyError("x"))
-        said = load_mixed.summary(self.report(met=False, complete=False, phases=[stopped]))
-        self.assertIn("stopped: KeyError", said)
-        self.assertIn("A trial", said)
-
-    def command(self, found, *flags):
-        def run(profile, redis, server, report, processes, keep):
-            for row in found["phases"]:
-                report(row)
-            keep(found)
-            return found
-
-        with patch.object(load_mixed, "run", run):
-            call_command("load_mixed", *flags, stdout=StringIO())
-
-    def test_a_missed_objective_fails_an_agreed_profile_and_is_written_either_way(self):
-        with tempfile.TemporaryDirectory() as folder:
-            kept, page = Path(folder) / "k.json", Path(folder) / "s.md"
-            page.write_text("before\n", encoding="utf-8")
     def test_recovery_is_measured_straight_after_the_burst_or_not_at_all(self):
         """G2: an hour later everything has recovered, and nobody learned how it did."""
         good = {**json.loads(load_mixed.PROFILE.read_text(encoding="utf-8")),
@@ -1178,6 +1174,55 @@ class MixedLoadTests(SimpleTestCase):
         self.assertEqual(whole.state(phases=[
             row for row in phases if row["phase"] != "after-burst"]), "no evidence")
 
+    def report(self, met=True, agreed="", **more):
+        row = {"phase": "burst", "times_peak": 4, "seconds": 30, "offered": 1, "noisy": False,
+               "failures_percent": 0.0, "longest_graph_wait_seconds": 1,
+               "work": {"ai_wait_p95_ms": 1, "first_failures": []}, "first_errors": [],
+               "inside": {"processes": {"web-9": {
+                   "cores_mean": 0.4, "cores_p95": 0.7, "memory_mb_max": 301,
+                   "thread_waited_p95_ms": 1, "requests_running_max": 1,
+                   "requests_waiting_max": 0}}},
+               "met": met,
+               "checks": {"pages_and_answers": met, "graph_keeps_up": True},
+               "kinds": {"home": {"asked": 9, "p50_ms": 1.0, "p95_ms": 2202.0, "p99_ms": 3.0,
+                                  "limit_ms": 1000, "met": met, "statuses": {}}}}
+        return {"met": met, "assumption": not agreed, "agreed_by": agreed, "complete": True,
+                "processes": 2, "database": "postgresql", "redis": "real",
+                "machine": {"cores": 4}, "revision": "a" * 40, "phases": [row], **more}
+
+    def test_the_summary_leads_with_a_missed_objective_and_names_it(self):
+        """G8: CI's load job is green while its profile is only an assumption."""
+        said = load_mixed.summary(self.report(met=False))
+        self.assertIn("AN OBJECTIVE WAS MISSED", said.splitlines()[0])
+        self.assertIn("| burst (4x) | home | 9 | 1.0 | 2202.0 | 3.0 | 1000 | **missed** |", said)
+        self.assertIn("missed: pages and answers |", said)
+        self.assertIn("| burst (4x) | web-9 | 0.7 | 301 |", said)
+        self.assertIn("nobody has agreed", said)
+        self.assertNotIn("files changed", said)
+        self.assertIn("with files changed since it", load_mixed.summary(
+            self.report(revision="a" * 40 + "-changed")))
+        held = load_mixed.summary(self.report(agreed="Sam"))
+        self.assertIn("every objective held", held.splitlines()[0])
+        self.assertNotIn("missed", held.lower())
+        stopped = load_mixed.broken({"name": "burst", "times": 4, "seconds": 30}, KeyError("x"))
+        said = load_mixed.summary(self.report(met=False, complete=False, phases=[stopped]))
+        self.assertIn("stopped: KeyError", said)
+        self.assertIn("A trial", said)
+
+    def command(self, found, *flags):
+        def run(profile, redis, server, report, processes, keep):
+            for row in found["phases"]:
+                report(row)
+            keep(found)
+            return found
+
+        with patch.object(load_mixed, "run", run):
+            call_command("load_mixed", *flags, stdout=StringIO())
+
+    def test_a_missed_objective_fails_an_agreed_profile_and_is_written_either_way(self):
+        with tempfile.TemporaryDirectory() as folder:
+            kept, page = Path(folder) / "k.json", Path(folder) / "s.md"
+            page.write_text("before\n", encoding="utf-8")
             flags = ("--json", str(kept), "--summary", str(page))
             self.command(self.report(met=False), *flags)
             self.assertFalse(json.loads(kept.read_text(encoding="utf-8"))["met"])
@@ -1190,6 +1235,17 @@ class MixedLoadTests(SimpleTestCase):
                 self.command(self.report(met=False), "--check")
             self.command(self.report(agreed="Sam"), "--check")
 
+    def test_repeats_keep_the_order_the_phases_are_in(self):
+        asked = []
+
+        def run(profile, *given):
+            asked.extend(phase["name"] for phase in profile["phases"])
+            return self.report()
+
+        with patch.object(load_mixed, "run", run):
+            call_command("load_mixed", "--repeat", "2", stdout=StringIO())
+        self.assertEqual(asked, [*load_mixed.MANDATORY] * 2)
+
     def test_a_phase_that_breaks_is_missed_and_the_rest_is_kept(self):
         from contextlib import nullcontext
 
@@ -1198,9 +1254,6 @@ class MixedLoadTests(SimpleTestCase):
         def one(port, people, profile, spec, folder):
             if spec["name"] == "burst":
                 raise RuntimeError("The load clients failed")
-        self.assertNotIn("files changed", said)
-        self.assertIn("with files changed since it", load_mixed.summary(
-            self.report(revision="a" * 40 + "-changed")))
             return {"phase": spec["name"], "met": True}
 
         with (
@@ -1235,17 +1288,6 @@ class LiveEvaluationEstimateTests(TestCase):
                 input_rate=Decimal(rates[0]), output_rate=Decimal(rates[1]),
                 configured_by=self.owner,
             )
-    def test_repeats_keep_the_order_the_phases_are_in(self):
-        asked = []
-
-        def run(profile, *given):
-            asked.extend(phase["name"] for phase in profile["phases"])
-            return self.report()
-
-        with patch.object(load_mixed, "run", run):
-            call_command("load_mixed", "--repeat", "2", stdout=StringIO())
-        self.assertEqual(asked, [*load_mixed.MANDATORY] * 2)
-
         measure_agents.load_questions(self.app, self.owner)
 
     def said(self):

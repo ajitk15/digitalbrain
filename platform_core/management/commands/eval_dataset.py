@@ -6,6 +6,10 @@
     manage.py eval_dataset FILE --questions written.csv --reviewer NAME --out NEW.json
     manage.py eval_dataset FILE --sheet review.csv --reviewer NAME
     manage.py eval_dataset FILE --reviews review.csv --reviewer NAME --out NEW.json
+    manage.py eval_dataset FILE --reopen --out NEW.json # decisions that no longer hold
+
+Each row of a sheet says which version of its question it shows. One somebody has
+changed since is refused: export a new sheet. The others in the same sheet are read.
 
 Free: scoring goes through benchmark.score (no model). See platform_core.eval_dataset.
 """
@@ -35,6 +39,8 @@ class Command(BaseCommand):
                             help="Add what --reviewer wrote: question, expected, domain.")
         parser.add_argument("--sheet", metavar="CSV", help="Write what is left for --reviewer.")
         parser.add_argument("--reviews", metavar="CSV", help="Read --reviewer's decisions back.")
+        parser.add_argument("--reopen", action="store_true",
+                            help="Ask again about questions whose decisions no longer hold.")
         parser.add_argument("--reviewer", default="", help="A name or id the team agreed to use.")
         parser.add_argument("--out", metavar="FILE", help="Where the reviewed dataset is written.")
 
@@ -45,7 +51,7 @@ class Command(BaseCommand):
             data = eval_dataset.load(file)
         except (OSError, ValueError) as failure:
             raise CommandError(f"Cannot read {file}: {type(failure).__name__}") from None
-        if any(options[key] for key in ("questions", "sheet", "reviews", "progress")):
+        if any(options[key] for key in ("questions", "sheet", "reviews", "reopen", "progress")):
             return self.reviewing(data, options)
         report = eval_dataset.check(data)
         output = {
@@ -83,10 +89,10 @@ class Command(BaseCommand):
         else:
             check = output["check"]
             self.stdout.write(f"{'ok  ' if check['ok'] else 'FAIL'} {check['counts']}")
-            for line in check["errors"]:
-                self.stdout.write(f"  error: {line}")
-            for line in check["warnings"]:
-                self.stdout.write(f"  warning: {line}")
+            for said in check["errors"]:
+                self.stdout.write(f"  error: {said}")
+            for said in check["warnings"]:
+                self.stdout.write(f"  warning: {said}")
             if "score" in output:
                 s = output["score"]
                 which = "reviewed only" if s["reviewed_only"] else "drafts included"
@@ -105,18 +111,31 @@ class Command(BaseCommand):
             if not reviewer:
                 raise CommandError("Say who it is for with --reviewer.")
             rows = eval_dataset.sheet(data, reviewer)
-            with new_file(options["sheet"]).open("w", encoding="utf-8-sig", newline="") as out:
+            with created(new_file(options["sheet"]), encoding="utf-8-sig", newline="") as out:
                 writer = csv.DictWriter(out, eval_dataset.SHEET, restval="")
                 writer.writeheader()
                 writer.writerows(rows)
             self.stdout.write(f"{len(rows)} question(s) for {reviewer} in {options['sheet']}.")
-        if options["questions"] and options["reviews"]:
-            raise CommandError("Add questions and read reviews one at a time.")
+        if sum(bool(options[key]) for key in ("questions", "reviews", "reopen")) > 1:
+            raise CommandError("Add questions, read reviews and reopen one at a time.")
+        if options["reopen"]:
+            target = new_file(options["out"])
+            asked = eval_dataset.reopen(data)
+            if not asked:
+                raise CommandError("Nothing to reopen, so nothing was written.")
+            write(target, data)
+            self.stdout.write(f"{len(asked)} question(s) to review again in {target}: "
+                              + ", ".join(asked))
         if given := options["questions"] or options["reviews"]:
             target = new_file(options["out"])
             try:
                 with open(given, encoding="utf-8-sig", newline="") as found:
-                    rows = list(csv.DictReader(found))
+                    sheet = csv.DictReader(found)
+                    rows = list(sheet)
+                wanted = {"question"} if options["questions"] else {"id", "decision"}
+                if not wanted <= set(sheet.fieldnames or ()):
+                    raise ValueError(f"it has no {' or '.join(sorted(wanted))} column: save it "
+                                     "as comma-separated values")
                 done, refused = (
                     eval_dataset.add_questions(data, rows, reviewer) if options["questions"]
                     else eval_dataset.apply_reviews(
@@ -128,7 +147,7 @@ class Command(BaseCommand):
                 self.stdout.write(f"  refused: {said}")
             if not done:
                 raise CommandError("Nothing was accepted, so nothing was written.")
-            target.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+            write(target, data)
             what = "question(s)" if options["questions"] else "decision(s)"
             self.stdout.write(f"{done} {what} by {reviewer} recorded in {target}.")
         found = eval_dataset.progress(data)
@@ -144,6 +163,19 @@ def new_file(name):
     if Path(name).exists():
         raise CommandError(f"{name} exists. Name a new file.")
     return Path(name)
+
+
+def created(path, **how):
+    """The file, made now: of two people naming one at the same moment, the second is told."""
+    try:
+        return path.open("x", **how)
+    except FileExistsError:
+        raise CommandError(f"{path} exists. Name a new file.") from None
+
+
+def write(path, data):
+    with created(path, encoding="utf-8") as out:
+        json.dump(data, out, indent=1, ensure_ascii=False)
 
 
 def line(figures):

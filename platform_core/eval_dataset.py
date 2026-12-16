@@ -27,10 +27,27 @@ person has not decided; they fill in `decision` - accept, change or reject - and
 `apply_reviews` reads it back. Nobody reviews a question they wrote, a `change`
 makes the reviewer its author and so waits for somebody else, and two people who
 disagree leave it a draft until it is settled. `progress` counts towards the
-target and never counts a draft, nor anything `check` finds wrong: a file edited by
-hand to say "reviewed" holds no decision, and a person is the same person however
-their name is spaced or capitalised (tracker F8). It names the dataset it counted by
-digest, so an approval of the count is of that dataset.
+target and never counts a draft, a question written down twice as two, nor anything
+`check` finds wrong: a file edited by hand to say "reviewed" holds no decision, and a
+person is the same person however their name is spaced, capitalised or stored (tracker
+F8). It names the dataset it counted by digest, so an approval of the count is of that
+dataset.
+
+**A decision is about one version of one question** (tracker F8). Two people hold
+sheets of one dataset at once, and the question one of them read may be another by
+the time their sheet comes back. So each row carries a `binding` - which dataset,
+which version of the question (`revision`: its id, words, expected sources, domain,
+author, split and how often it was changed) and whose sheet - worked out again from
+the dataset when the sheet is read. A row that is of another version, dataset or
+person is refused and says to export again; so is one with no binding, or whose cells
+no longer show what was exported, since cells are never taken as proof of anything.
+A row stays good whatever happens to other questions. The decision kept says which
+version it was `of`, and counts only while the question still is that one: edit a
+question and its reviews stop holding, a rejection as much as an acceptance, since
+leaving a question out changes the score too. What stops holding is moved to
+`superseded`, never dropped. Decisions kept before this say nothing of what they
+were about, so they do not count: `reopen` sets them aside and they are asked again.
+None of it is a signature: whoever can write the JSON can write a review in it.
 
 **A share says how sure it is** (`share`). Sixteen questions cannot tell 90% from
 75%, so each carries its 95% interval and whether that decides anything against
@@ -43,6 +60,7 @@ import hashlib
 import json
 import math
 import re
+import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -59,8 +77,11 @@ TOP_THREE = 0.9
 ALIKE = 0.75
 #: What a reviewer may write in the sheet's decision column.
 DECISIONS = ("accept", "change", "reject")
-SHEET = ("id", "question", "expected", "domain", "author", "decision", "new_expected",
-         "new_domain", "note")
+SHOWN = ("id", "question", "expected", "domain", "author")
+SHEET = (*SHOWN, "decision", "new_expected", "new_domain", "note", "binding")
+#: The form of a row's binding. A sheet of another form is exported again.
+BINDING = "b1"
+AGAIN = "export it again with --sheet and decide on what it says now"
 REQUIRED = ("id", "question", "expected", "domain", "review")
 
 
@@ -76,13 +97,26 @@ class Report:
 
 
 def normalised(question):
-    """The question as compared for duplicates: case, punctuation and spacing folded."""
-    return " ".join(re.findall(r"[a-z0-9]+", question.casefold()))
+    """The question as compared for duplicates: case, punctuation and spacing folded.
+
+    In any alphabet: read as a-z alone, every question in another was the same one.
+    """
+    return " ".join(re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", question).casefold()))
+
+
+def once(items):
+    """Each question's first item: one written down twice is still one question."""
+    first = {}
+    for item in items:
+        first.setdefault(normalised(item["question"]), item)
+    return list(first.values())
 
 
 def who(name):
-    """A name as people compare them."""
-    return " ".join(str(name or "").casefold().split())
+    """A name as people compare them: an accent is stored in two ways, and neither shows."""
+    read_as = unicodedata.normalize("NFKC", str(name or ""))
+    seen = "".join(c for c in read_as if unicodedata.category(c) != "Cf")
+    return " ".join(seen.casefold().split())
 
 
 def digest(data):
@@ -92,9 +126,47 @@ def digest(data):
     ).hexdigest()
 
 
+def identity(data):
+    """Which dataset this is, through every version of it.
+
+    One that was never given an id is known by what it says now, and the first thing
+    written to it keeps that (`pin`): sheets already out are still of this dataset.
+    """
+    return str(data.get("dataset_id") or digest(data))
+
+
+def pin(data, dataset):
+    data["version"], data["dataset_id"] = data.get("version", 0) + 1, dataset
+
+
 def named(data):
     return {"name": data.get("name", ""), "version": data.get("version"),
-            "sha256": digest(data)}
+            "id": identity(data), "sha256": digest(data)}
+
+
+def records(item, key="reviews"):
+    """The decisions kept with an item: a file somebody edited may hold anything."""
+    rows = item.get(key)
+    return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+
+
+def revision(item):
+    """The version of a question a decision is about: all of it that a decision rests on.
+
+    A question changed and changed back is not the one first read - two people argued
+    over it in between - so how often it was changed is part of it.
+    """
+    changes = sum(1 for row in records(item, "superseded") if row.get("decision") == "change")
+    return digest([
+        str(item.get("id")), item.get("question"), item.get("expected"), item.get("domain"),
+        item.get("author", ""), item.get("split") or split_for(str(item.get("id", ""))), changes,
+    ])
+
+
+def binding(data_id, item, reviewer):
+    """What a row of a sheet was exported as: the dataset, the question's version, for whom."""
+    return ".".join(
+        (BINDING, digest(data_id)[:16], revision(item)[:32], digest(who(reviewer))[:16]))
 
 
 def words(question):
@@ -118,20 +190,32 @@ def alike(items):
     ]
 
 
+#: What its reviewers must each have said for an item to be in this state.
+SETTLED = {"reviewed": "accept", "rejected": "reject"}
+
+
 def undecided(item):
-    """Why an item that says it is reviewed is not, or None."""
+    """Why an item that says it is reviewed, or rejected, is not, or None."""
     review = item["review"]
-    if not review.get("reviewer"):
-        return "a reviewed item names its reviewer"
-    if who(review["reviewer"]) == who(item.get("author")):
-        return "reviewed by its own author"
-    said = {name: decision for name, decision in decisions(item).items()
-            if name != who(item.get("author"))}
-    if said.get(who(review["reviewer"])) != "accept":
-        return "says it is reviewed, but nobody's decision is kept"
-    if set(said.values()) != {"accept"}:
-        return "says it is reviewed, but its reviewers disagree"
+    state, reviewer = review.get("state"), who(review.get("reviewer"))
+    if not reviewer:
+        return f"a {state} item names its reviewer"
+    if reviewer == who(item.get("author")):
+        return f"{state} by its own author"
+    said = decisions(item)
+    if said.get(reviewer) != SETTLED[state]:
+        return f"says it is {state}, but " + (
+            "its decisions are for another version of it, or do not say which: --reopen it"
+            if outdated(item) else "nobody's decision is kept")
+    if set(said.values()) != {SETTLED[state]}:
+        return f"says it is {state}, but its reviewers disagree"
     return None
+
+
+def standing(item):
+    """Where an item is, whatever its file says: settled only by decisions that hold."""
+    state = item["review"].get("state")
+    return state if state in SETTLED and not undecided(item) else "draft"
 
 
 def share(hits, of, target=TOP_THREE):
@@ -175,7 +259,7 @@ def check(data):
     for item_id, count in ids.items():
         if count > 1:
             report.errors.append(f"id {item_id} is used {count} times")
-    by_text = defaultdict(list)
+    by_text, reviewed = defaultdict(list), 0
     for position, item in enumerate(items, 1):
         where = f"item {position} ({item.get('id', '?')})"
         missing = [key for key in REQUIRED if key not in item]
@@ -192,8 +276,9 @@ def check(data):
         state = review.get("state")
         if state not in REVIEW_STATES:
             report.errors.append(f"{where}: review.state must be one of {REVIEW_STATES}")
-        if state == "reviewed" and (wrong := undecided(item)):
+        if state in SETTLED and (wrong := undecided({**item, "review": review})):
             report.errors.append(f"{where}: {wrong}")
+        reviewed += state == "reviewed" and not wrong
         by_text[normalised(item["question"])].append(item)
     for same in by_text.values():
         if len(same) > 1:
@@ -221,75 +306,124 @@ def check(data):
         "by_split": dict(Counter(item.get("split") for item in items)),
         "by_review_state": dict(states),
         "by_domain": dict(Counter(item.get("domain") for item in items)),
-        "reviewed": states.get("reviewed", 0),
+        "reviewed": reviewed,
     }
     return report
 
 
+def outdated(item):
+    """Decisions kept with an item that are not about it as it now reads, or do not say."""
+    now = revision(item)
+    return [row for row in records(item) if row.get("of") != now]
+
+
 def decisions(item):
-    """Each reviewer's latest decision on an item as it now reads, by name."""
-    return {who(row["reviewer"]): row["decision"] for row in item.get("reviews", [])}
+    """Each reviewer's latest decision on an item as it now reads, by name. Never its author's."""
+    now = revision(item)
+    return {who(row.get("reviewer")): row.get("decision") for row in records(item)
+            if row.get("of") == now
+            and who(row.get("reviewer")) not in {"", who(item.get("author"))}}
+
+
+def shown(item):
+    """What a reviewer sees of an item. A cell a spreadsheet would run is written as text."""
+    row = {
+        "id": str(item["id"]),
+        "question": item["question"],
+        "expected": " | ".join(item["expected"]),
+        "domain": item["domain"],
+        "author": item.get("author", ""),
+    }
+    return {key: "'" + text if text[:1] in "=+-@" and text else text
+            for key, text in row.items()}
+
+
+def plain(cell):
+    """A cell as two are compared: a spreadsheet may unquote it or end its lines otherwise."""
+    text = " ".join(str(cell or "").split())
+    return text[1:] if text[:1] == "'" and text[1:2] in tuple("=+-@") else text
 
 
 def sheet(data, reviewer=""):
     """Rows for a reviewer: what is not settled, what they wrote or decided left out."""
-    rows = []
-    for item in data["items"]:
-        if item["review"].get("state") != "draft":
-            continue
-        if reviewer and (who(item.get("author")) == who(reviewer)
-                         or who(reviewer) in decisions(item)):
-            continue
-        row = {
-            "id": item["id"],
-            "question": item["question"],
-            "expected": " | ".join(item["expected"]),
-            "domain": item["domain"],
-            "author": item.get("author", ""),
-        }
-        # A cell a spreadsheet would run as a formula is written as text.
-        rows.append({key: "'" + text if text[:1] in "=+-@" and text else text
-                     for key, text in row.items()})
-    return rows
+    return [
+        {**shown(item), "binding": binding(identity(data), item, reviewer)}
+        for item in data["items"]
+        if standing(item) == "draft" and not (reviewer and (
+            who(item.get("author")) == who(reviewer) or who(reviewer) in decisions(item)))
+    ]
+
+
+def misread(row, item, wanted):
+    """Why a row does not show its reviewer this question as it now reads, or None."""
+    given, now = plain(row.get("binding")).split("."), wanted.split(".")
+    if len(given) != len(now) or given[0] != now[0]:
+        return f"this sheet does not say which version it shows: {AGAIN}"
+    for part, said in (
+        (1, "this sheet is of another dataset"),
+        (3, "this sheet was exported for somebody else"),
+        (2, "it has changed since this sheet was exported"),
+    ):
+        if given[part] != now[part]:
+            return f"{said}: {AGAIN}"
+    edited = [key for key, text in shown(item).items() if plain(row.get(key)) != plain(text)]
+    if edited:
+        return (f"edited in the sheet ({', '.join(edited)}): write a change in new_expected or "
+                f"new_domain, or {AGAIN}")
+    return None
 
 
 def apply_reviews(data, rows, reviewer, today):
     """Record one person's decisions. Returns (how many, what was refused and why)."""
-    if not reviewer.strip():
+    if not who(reviewer):
         raise ValueError("Name the reviewer.")
-    items = {str(item["id"]): item for item in data["items"]}
+    dataset = identity(data)
+    items, ids = ({str(item["id"]): item for item in data["items"]},
+                  Counter(str(item["id"]) for item in data["items"]))
+    decided = [(plain(row.get("id")), (row.get("decision") or "").strip().casefold(), row)
+               for row in rows]
+    decided = [row for row in decided if row[1]]
+    times = Counter(item_id for item_id, _, _ in decided)
     done, refused = 0, []
-    for row in rows:
-        item_id = (row.get("id") or "").strip().lstrip("'")
-        decision = (row.get("decision") or "").strip().casefold()
-        if not decision:
-            continue
+    for item_id, decision, row in decided:
         item = items.get(item_id)
         new = [part.strip() for part in (row.get("new_expected") or "").split("|") if part.strip()]
         domain = (row.get("new_domain") or "").strip()
         if item is None:
             refused.append(f"{item_id or '(no id)'}: not in this dataset")
+        elif ids[item_id] > 1:
+            refused.append(f"{item_id}: {ids[item_id]} questions have this id")
+        elif times[item_id] > 1:
+            refused.append(f"{item_id}: decided more than once in this sheet")
         elif decision not in DECISIONS:
             refused.append(f"{item_id}: decision must be accept, change or reject")
         elif who(item.get("author")) == who(reviewer):
             refused.append(f"{item_id}: {reviewer} wrote it, so somebody else reviews it")
+        elif wrong := misread(row, item, binding(dataset, item, reviewer)):
+            refused.append(f"{item_id}: {wrong}")
+        elif decisions(item).get(who(reviewer)) == decision:
+            refused.append(f"{item_id}: {reviewer} already decided this: {decision}")
         elif decision == "change" and not (new or domain):
             refused.append(f"{item_id}: change needs new_expected or new_domain")
-        elif (row.get("question") or "").strip().lstrip("'") not in {"", item["question"]}:
-            refused.append(f"{item_id}: the question was edited in the sheet")
+        elif decision == "change" and (
+            (new or item["expected"]) == item["expected"]
+            and (domain or item["domain"]) == item["domain"]
+        ):
+            refused.append(f"{item_id}: it already says that; accept it instead")
         else:
             done += 1
             decide(item, decision, reviewer, today, new, domain, (row.get("note") or "").strip())
     if done:
-        data["version"] = data.get("version", 0) + 1
+        pin(data, dataset)
     return done, refused
 
 
 def add_questions(data, rows, author):
     """Take in what one person wrote, as drafts. Returns (how many, what was refused and why)."""
     author = author.strip()
-    if not author:
+    if not who(author):
         raise ValueError("Name who wrote them.")
+    dataset = identity(data)
     items, taken = data["items"], {str(item.get("id")) for item in data["items"]}
     held = [(item["id"], normalised(item["question"]), words(item["question"])) for item in items]
     name, number, done, refused = data.get("name") or "q", 0, 0, []
@@ -320,42 +454,70 @@ def add_questions(data, rows, author):
             })
             done += 1
     if done:
-        data["version"] = data.get("version", 0) + 1
+        pin(data, dataset)
     return done, refused
 
 
 def decide(item, decision, reviewer, today, new, domain, note):
-    entry = {"reviewer": reviewer, "decision": decision, "at": today}
+    entry = {"reviewer": reviewer, "decision": decision, "at": today, "of": revision(item)}
     if note:
         entry["note"] = note
     if decision == "change":
         # What it says now is this person's, and earlier decisions were about
         # something else: they are kept as history, not as agreement.
-        item["superseded"] = [*item.get("superseded", []), *item.get("reviews", []),
-                              {**entry, "was": item["expected"], "was_domain": item["domain"]}]
+        item["superseded"] = [
+            *records(item, "superseded"), *records(item),
+            {**entry, "was": item["expected"], "was_domain": item["domain"],
+             "was_author": item.get("author", "")}]
         item["expected"] = new or item["expected"]
         item["domain"] = domain or item["domain"]
         item["author"], item["reviews"] = reviewer, []
-        item["review"] = {"state": "draft", "reviewer": "", "reviewed_at": ""}
-        return
-    item["reviews"] = [row for row in item.get("reviews", [])
-                       if who(row["reviewer"]) != who(reviewer)]
-    item["reviews"].append(entry)
-    said = set(decisions(item).values())
-    state = "draft" if len(said) > 1 else "reviewed" if said == {"accept"} else "rejected"
-    item["review"] = {
-        "state": state,
-        "reviewer": reviewer if state != "draft" else "",
-        "reviewed_at": today if state != "draft" else "",
-    }
+    else:
+        item["reviews"] = [*records(item), entry]
+    settle(item)
+
+
+def settle(item):
+    """Set aside what no longer holds, as history, and say where the rest leaves an item."""
+    now, rows = revision(item), records(item)
+    # Somebody's latest decision is the one that holds; each before it is history too.
+    latest = {who(row.get("reviewer")): place for place, row in enumerate(rows)
+              if row.get("of") == now
+              and who(row.get("reviewer")) not in {"", who(item.get("author"))}}
+    holds = set(latest.values())
+    kept = [row for place, row in enumerate(rows) if place in holds]
+    if past := [row for place, row in enumerate(rows) if place not in holds]:
+        item["superseded"] = [*records(item, "superseded"), *past]
+    said = {row.get("decision") for row in kept}
+    state = next((state for state, wanted in SETTLED.items() if said == {wanted}), "draft")
+    last = kept[-1] if state != "draft" else {}
+    item["reviews"] = kept
+    item["review"] = {"state": state, "reviewer": last.get("reviewer", ""),
+                      "reviewed_at": last.get("at", "")}
+
+
+def reopen(data):
+    """Ask again about each question whose decisions do not hold. Returns their ids.
+
+    A question edited after its review, or reviewed before a decision said what it
+    was about. The decisions stay in the file as history.
+    """
+    dataset = identity(data)
+    found = [item for item in data["items"]
+             if outdated(item) or item["review"].get("state") in SETTLED and undecided(item)]
+    for item in found:
+        settle(item)
+    if found:
+        pin(data, dataset)
+    return [str(item["id"]) for item in found]
 
 
 def progress(data, target=TARGET):
     """How far a dataset is from `target` reviewed questions, and how people agreed."""
     items = data["items"]
     report = check(data)
-    reviewed = [item for item in items
-                if item["review"].get("state") == "reviewed" and not undecided(item)]
+    stands = Counter(standing(item) for item in items)
+    reviewed = once(item for item in items if standing(item) == "reviewed")
     twice = [decisions(item) for item in items if len(decisions(item)) > 1]
     agreed = sum(1 for said in twice if len(set(said.values())) == 1)
     by_domain = Counter(item["domain"] for item in reviewed)
@@ -369,8 +531,10 @@ def progress(data, target=TARGET):
         "target": target,
         "left": max(0, target - len(reviewed)),
         "met": len(reviewed) >= target,
-        "waiting": sum(1 for item in items if item["review"].get("state") == "draft"),
-        "rejected": sum(1 for item in items if item["review"].get("state") == "rejected"),
+        "waiting": stands["draft"],
+        "rejected": stands["rejected"],
+        # Questions holding a decision about another version of themselves: --reopen them.
+        "stale": sum(1 for item in items if outdated(item)),
         "disputed": sum(1 for item in items if len(set(decisions(item).values())) > 1),
         "by_split": dict(Counter(item.get("split") for item in reviewed)),
         "by_domain": dict(sorted(by_domain.items())),
@@ -392,19 +556,19 @@ def score(app, revision, data, split="dev", reviewed_only=True):
     """Found / in the top three / MRR, overall and per domain, with denominators.
 
     An item with several acceptable sources is found at the best rank any of
-    them reached. Rejected items are never scored; drafts only when asked.
+    them reached. Rejected items are never scored; drafts only when asked, and an
+    item whose review no longer holds is a draft (`standing`).
     """
     from .benchmark import matches
     from .benchmark import score as rank
     from .models import KnowledgeEntry
 
-    chosen = [
+    chosen = once(
         item
         for item in data["items"]
         if item.get("split") == split
-        and item["review"].get("state") != "rejected"
-        and (item["review"].get("state") == "reviewed" or not reviewed_only)
-    ]
+        and standing(item) in (("reviewed",) if reviewed_only else ("reviewed", "draft"))
+    )
     asked = [Asked(item["question"], expected) for item in chosen for expected in item["expected"]]
     outcomes = iter(rank(app, revision, asked)) if asked else iter(())
     rows = []

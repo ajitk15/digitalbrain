@@ -262,6 +262,18 @@ def agreed(data, path, role, given):
     return person({"by": named}) in approvers, f"{path} is {named}, not who approved it as {role}"
 
 
+def same_as(data, path, other, folder):
+    """Whether the figure at `path` is the one another evidence file holds.
+
+    A model measured on other questions than the ones reviewed was measured on nothing.
+    """
+    name, _, key = other.partition(":")
+    here, there = value(data, path), value(read(Path(folder) / name) or {}, key)
+    if here is MISSING or there is MISSING:
+        return None, f"{path} and the {key} of {name} are not both recorded"
+    return here == there, f"{path} is not the {key} of {name}"
+
+
 def within(data, path, term, given):
     """Whether the figure at `path` is no more than what was agreed as `term`.
 
@@ -327,6 +339,8 @@ def judge(gates, folder, today=None):
                         agreed(data, path, against, counting(given, gate, folder, today)))
                 elif test == "within":
                     answers.append(within(data, path, against, given))
+                elif test == "same":
+                    answers.append(same_as(data, path, against, folder))
                 else:
                     answers.append(checked(data, path, test, against))
         answers.append(approval(given, gate, folder, today))

@@ -173,7 +173,8 @@ And on the restored system, with the manifest recorded when the backup was taken
 manage.py verify_restore --compare manifest.json --json > D4-restore-check.json
 ```
 
-It reads every original, key and record count against the manifest; the gate needs `ok` and `complete`
+It reads every original, key, index and record count against the manifest, and names an index, unique key or
+table's row security that the restore left out (a dump restored past an error does). The gate needs `ok` and `complete`
 (compared, and no file left unread). `restore_minutes` runs from deciding to restore until people can work. The targets are 60 and 15.
 WAL archiving, base backups and a standby are **not** part of `docker-compose.yaml`: the operator
 provides them, or a managed PostgreSQL does.
@@ -209,10 +210,31 @@ manage.py eval_dataset questions-2.json --progress > F3-progress.json
 
 The `decision` column takes *accept*, *change* or *reject*. Nobody reviews a question they wrote,
 under any spelling of their name; a change waits for another person; a disagreement is a draft again.
-The sheet never says which half a question is in. A question counts only while somebody else's *accept*
-is kept beside it, so a file edited by hand to say "reviewed" is an error, and the gate refuses it. Two
-questions worded almost alike on opposite sides of the split are pointed out: merge or reword one. At about three minutes a question, 500 is 25 hours of writing and 25 of review:
-split it across domains and say where each question came from.
+The sheet never says which half a question is in. Two questions worded almost alike on opposite sides of the
+split are pointed out: merge or reword one. At about three minutes a question, 500 is 25 hours of writing and
+25 of review: split it across domains and say where each question came from.
+
+**A decision is about the version its reviewer was shown.** Each row ends in a `binding` column: leave it as it
+is. It names the dataset, the question's version - its text, expected sources, domain, author, split and how
+often it was changed - and whose sheet it is. A row is refused, and the rest of the sheet still read, when the
+question has changed since, when the sheet is of another dataset or was exported for somebody else, or when
+what it shows was edited: write a change in `new_expected` or `new_domain`. Two people can work at once, in any
+order. When one changes a question the other has, the other's decision on that question is refused: export
+their sheet again, which holds only what is still theirs to decide.
+
+The same is asked of what is already kept. A question counts only while somebody else's *accept*, of the
+question as it now reads, is beside it. Edit the file by hand and the question is `stale`, the command fails
+and the gate refuses it. A dataset reviewed before this existed is stale too, because nothing recorded what
+each person saw:
+
+```
+manage.py eval_dataset old.json --reopen --out new.json
+```
+
+makes those questions drafts again and keeps every old decision as history. Sheets without the column are
+refused whole: export them again. The binding finds a stale, mixed-up or edited sheet. It is not a signature:
+whoever can write the dataset file can write anything in it, so who reviewed what is confirmed with the people
+named, as every approval is.
 
 ## F6 — Live-model evaluation
 
@@ -227,11 +249,13 @@ CarePath set is synthetic), the provider, and an amount; enter that amount as th
 monthly budget, which is what stops a run. Then `--run --repeat 3`, and write `F6-live-evaluation.json`:
 
 ```json
-{"revision": "<full commit>", "approved_budget": 0, "spent": 0, "questions": 0, "top_three_share": 0, "claim_support_share": 0,
+{"revision": "<full commit>", "dataset": "<dataset.sha256 of F3-progress.json>", "approved_budget": 0, "spent": 0, "questions": 0, "top_three_share": 0, "claim_support_share": 0,
  "disclosures": 0, "agents_not_worse": true, "drift_within_tolerance": true}
 ```
 
-Measured on the reviewed questions of F3, held-out ones reported apart. `top_three_share` (at least
+Measured on the reviewed questions of F3, held-out ones reported apart. `dataset` is the digest of the file
+measured, as `eval_dataset --score --json` prints it; the gate refuses a measurement of any other file than the
+one F3 counted. `top_three_share` (at least
 0.90): the right source among the first three cited; today, with no model, 12 of 16 (0.75, 95%
 interval 0.51 to 0.90) on unreviewed drafts. The gate asks for 0.90 measured; `eval_dataset --score`
 also says whether the sample settles it. Of 500 questions, 464 right is where it does. `claim_support_share` (at least 0.95): sentences their cited passage supports,

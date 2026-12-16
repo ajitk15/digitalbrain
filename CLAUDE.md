@@ -2755,7 +2755,9 @@ enterprise's own approval system** records; its `authorization` stays empty and 
 `recovery_drill.py`, `availability.py` (time nobody watched counts as down), `usability.py`,
 `eval_dataset --questions/--sheet/--reviews/--progress` (people write and review in a spreadsheet; nobody
 reviews their own question under any spelling, a change waits for another person, "reviewed" needs
-somebody else's kept *accept*, and a share carries its 95% interval), `measure_agents --estimate` (prices a live evaluation, spends nothing), and
+somebody else's kept *accept* **of the question as it now reads** (each sheet row's `binding` names the
+dataset, version and reviewer it was exported for; `standing` is the one state anything counts or scores,
+and `--reopen` migrates older files), and a share carries its 95% interval), `measure_agents --estimate` (prices a live evaluation, spends nothing), and
 `load_mixed`: people, imports, permission refreshes and paid-call queues together at peak, twice it,
 in a burst and beside a noisy application (`--processes` as deployed; `load_probe` says where each request's
 time went; `--summary` is CI's page, where a missed objective leads), against `revalidation/pilot-profile.json` - whose rates

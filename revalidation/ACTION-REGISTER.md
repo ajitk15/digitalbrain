@@ -27,7 +27,7 @@ enterprise's own system: this repository is public and should hold no names.
 | **D5** Failover and rollback | Operations | The same staging, with a standby | Standby promoted, server restarted, previous release run, each with the application up |
 | **D6** Availability | Operations | A machine outside the deployment for 30 days or more, and the maintenance windows | `availability.py`: at least 99.9%, time nobody watched counted as down |
 | **E11** Usability | Product owner | Ten or more people, at least three in each role, some using a screen reader or Windows scaling | `usability.py`: over 90% unassisted, first answer under 5 minutes, setup under 15, score over 80 |
-| **F3** Questions | Knowledge owner | Subject experts to write 484 more and review all 500 | `eval_dataset --progress`: 500 reviewed, two or more reviewers, 80 or more held out, none disputed |
+| **F3** Questions | Knowledge owner | Subject experts to write 484 more and review all 500 | `eval_dataset --progress`: 500 reviewed, two or more reviewers, 80 or more held out, none disputed, none decided on an earlier version |
 | **F6** Live model | Data owner and budget owner | Approved data, a provider credential and an amount | At least 90% right in the first three, 95% of claims supported, nothing shown to anybody who may not see it, inside the amount |
 | **G2** Peak load | Pilot owner | The real peak, in requests a minute, and the limits; the pilot's own machine | `load_mixed`, the whole profile and every repeat, on PostgreSQL and Redis |
 | **G3** Twice peak | Pilot owner | Agreement to the limits at twice peak | The same run |

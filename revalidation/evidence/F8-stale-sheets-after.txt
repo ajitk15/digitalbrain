@@ -1,0 +1,83 @@
+F8 after its correction, on the code of branch revalidation/run8, 2026-12-16. Every question and reviewer here is made up.
+
+== The evaluation's own reproduction, word for word
+Found 1 test(s).
+System check identified no issues (0 silenced).
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.001s
+OK
+
+== Every case, the dataset's tests and the gates' tests
+Found 131 test(s).
+System check identified no issues (0 silenced).
+...................................................................................................................................
+----------------------------------------------------------------------
+Ran 131 tests in 9.380s
+OK
+
+== F10: one question written down twice, and questions in another alphabet
+250 questions, each written down twice: reviewed = 250
+two different questions in Hindi: warnings = []
+
+== At the command line, from files on disk
+
+== Two reviewers export the same two questions. C changes q1 from billing-v1 to billing-v2
+$ manage.py eval_dataset v1.json --sheet b.csv --reviewer B
+2 question(s) for B in b.csv.
+  version 1, content 051eb96717e3: {"ok": true, "reviewed": 0, "waiting": 2, "stale": 0, "disputed": 0, "reviewers": 0}
+exit 0
+
+$ manage.py eval_dataset v1.json --sheet c.csv --reviewer C
+2 question(s) for C in c.csv.
+  version 1, content 051eb96717e3: {"ok": true, "reviewed": 0, "waiting": 2, "stale": 0, "disputed": 0, "reviewers": 0}
+exit 0
+
+$ manage.py eval_dataset v1.json --reviews c.csv --reviewer C --out v2.json
+1 decision(s) by C recorded in v2.json.
+  version 2, content be7de6dd2171: {"ok": true, "reviewed": 0, "waiting": 2, "stale": 0, "disputed": 0, "reviewers": 0}
+exit 0
+
+== B accepts both on the sheet that showed billing-v1: q1 is refused, q2 is read
+$ manage.py eval_dataset v2.json --reviews b.csv --reviewer B --out v3.json
+  refused: q1: it has changed since this sheet was exported: export it again with --sheet and decide on what it says now
+1 decision(s) by B recorded in v3.json.
+  version 3, content ee86c0781700: {"ok": true, "reviewed": 1, "waiting": 1, "stale": 0, "disputed": 0, "reviewers": 1}
+exit 0
+
+$ manage.py eval_dataset v3.json --progress
+  version 3, content ee86c0781700: {"ok": true, "reviewed": 1, "waiting": 1, "stale": 0, "disputed": 0, "reviewers": 1}
+exit 0
+
+== B exports again and accepts what q1 says now
+$ manage.py eval_dataset v3.json --sheet b2.csv --reviewer B
+1 question(s) for B in b2.csv.
+  version 3, content ee86c0781700: {"ok": true, "reviewed": 1, "waiting": 1, "stale": 0, "disputed": 0, "reviewers": 1}
+exit 0
+
+$ manage.py eval_dataset v3.json --reviews b2.csv --reviewer B --out v4.json
+1 decision(s) by B recorded in v4.json.
+  version 4, content e43823d8a220: {"ok": true, "reviewed": 2, "waiting": 0, "stale": 0, "disputed": 0, "reviewers": 1}
+exit 0
+
+$ manage.py eval_dataset v4.json --progress
+  version 4, content e43823d8a220: {"ok": true, "reviewed": 2, "waiting": 0, "stale": 0, "disputed": 0, "reviewers": 1}
+exit 0
+
+== Somebody edits q1 in the file afterwards: it no longer counts
+$ manage.py eval_dataset v5.json --progress
+CommandError: The dataset has errors, so it is evidence of nothing.
+  version 4, content 9e0004f82525: {"ok": false, "reviewed": 1, "waiting": 1, "stale": 1, "disputed": 0, "reviewers": 1, "wrong": ["item 1 (q1): says it is reviewed, but its decisions are for another version of it, or do not say which: --reopen it"]}
+exit 1
+
+$ manage.py eval_dataset v5.json --reopen --out v6.json
+1 question(s) to review again in v6.json: q1
+  version 5, content 0dcf7da9ca66: {"ok": true, "reviewed": 1, "waiting": 1, "stale": 0, "disputed": 0, "reviewers": 1}
+exit 0
+
+$ manage.py eval_dataset v6.json --progress
+  version 5, content 0dcf7da9ca66: {"ok": true, "reviewed": 1, "waiting": 1, "stale": 0, "disputed": 0, "reviewers": 1}
+exit 0
+
+== Each guard taken out of a copy in turn (F8-mutation.json)
+21 of 21 noticed by a test
