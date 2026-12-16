@@ -200,7 +200,17 @@ jobs:
           (umask 077 && printf '%s' ci-only > "$secrets/database_password")
           printf '\n[database]\nname = "digitalbrain"\nuser = "brain"\nhost = "127.0.0.1"\nport = 5432\n' >> config/local.toml
       - run: uv run python manage.py collectstatic --noinput
-      - run: uv run python manage.py load_mixed --redis 127.0.0.1:6379 --json mixed-load.json
+      # Two web processes, as a deployment with Redis runs. Missing an objective of
+      # a profile nobody agreed does not fail the job; its page and this warning
+      # say so (tracker G8). An agreed profile fails it.
+      - run: >-
+          uv run python manage.py load_mixed --redis 127.0.0.1:6379 --processes 2
+          --json mixed-load.json --summary "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        run: |
+          if [ "$(jq -r '.met and .complete' mixed-load.json)" != "true" ]; then
+            echo "::warning title=Mixed load::An objective was missed, or a phase did not finish. See this job's summary."
+          fi
       - if: always()
         uses: actions/upload-artifact@v7
         with:

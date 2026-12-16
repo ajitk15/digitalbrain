@@ -167,13 +167,13 @@ class Streams:
             SyncToAsync.thread_sensitive_context.reset(token)
 
 
-def build(trusted_proxy="", workers=24):
+def build(trusted_proxy="", workers=24, stream_threads=None):
     from a2wsgi import WSGIMiddleware
 
     from digitalbrain.wsgi import application as wsgi_application
 
     return Router(
-        Streams(),
+        Streams(threads=stream_threads),
         WSGIMiddleware(wsgi_application, workers=workers),
         trusted_proxy=trusted_proxy,
     )

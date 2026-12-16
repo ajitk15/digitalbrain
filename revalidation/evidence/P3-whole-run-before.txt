@@ -1,0 +1,56 @@
+Commit: e192ed1f41c9a4cbf767941f665b20e6848a0078 plus the tests of this change
+Command: manage.py test platform_core.tests.test_open_gates.WholeRunTests
+FF.FFFFFF
+======================================================================
+FAIL: test_a_trial_cut_short_is_not_evidence (platform_core.tests.test_open_gates.WholeRunTests.test_a_trial_cut_short_is_not_evidence) [G2]
+----------------------------------------------------------------------
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+======================================================================
+FAIL: test_a_trial_cut_short_is_not_evidence (platform_core.tests.test_open_gates.WholeRunTests.test_a_trial_cut_short_is_not_evidence) [G3]
+----------------------------------------------------------------------
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+======================================================================
+FAIL: test_every_repeat_of_a_phase_has_to_hold (platform_core.tests.test_open_gates.WholeRunTests.test_every_repeat_of_a_phase_has_to_hold) [[True, False]]
+----------------------------------------------------------------------
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+======================================================================
+FAIL: test_every_repeat_of_a_phase_has_to_hold (platform_core.tests.test_open_gates.WholeRunTests.test_every_repeat_of_a_phase_has_to_hold) [[True, True, False]]
+----------------------------------------------------------------------
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+======================================================================
+FAIL: test_the_code_measured_has_to_be_a_commit (platform_core.tests.test_open_gates.WholeRunTests.test_the_code_measured_has_to_be_a_commit) []
+----------------------------------------------------------------------
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+======================================================================
+FAIL: test_the_code_measured_has_to_be_a_commit (platform_core.tests.test_open_gates.WholeRunTests.test_the_code_measured_has_to_be_a_commit) [aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-changed]
+----------------------------------------------------------------------
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+======================================================================
+FAIL: test_the_code_measured_has_to_be_a_commit (platform_core.tests.test_open_gates.WholeRunTests.test_the_code_measured_has_to_be_a_commit) [main]
+----------------------------------------------------------------------
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+======================================================================
+FAIL: test_whoever_agreed_the_profile_is_who_approves_it (platform_core.tests.test_open_gates.WholeRunTests.test_whoever_agreed_the_profile_is_who_approves_it)
+----------------------------------------------------------------------
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+----------------------------------------------------------------------
+Ran 5 tests in 0.051s
+FAILED (failures=8)
+Found 5 test(s).
+System check identified no issues (0 silenced).

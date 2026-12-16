@@ -18,6 +18,11 @@ trust_proxy = false
 # of a repository, so the walk stays bounded - reaching the bound is reported to
 # the person importing rather than silently truncating their documentation set.
 import_max_files = 100
+# How many processes answer requests, 1 to 4, beside one running the background
+# lanes. Unset: 2 where [redis] is set (so uvicorn serves), otherwise 1. More
+# than one needs [redis] or shared_streams, or Stop would not reach an answer
+# another process is writing. Each holds its own copy of the application.
+# web_processes = 2
 
 [database]
 name = "digital_brain"

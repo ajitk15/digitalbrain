@@ -62,6 +62,7 @@ def load_config():
         "claude_use_host_login",
         "claude_messages_api",
         "web_server",
+        "web_processes",
         "allow_self_approval",
         "allow_demo_reset",
         "demonstration",
@@ -189,6 +190,20 @@ def load_config():
         raise ImproperlyConfigured("claude_prompt_caching must be a boolean.")
     if web_server(config) not in {"waitress", "uvicorn"}:
         raise ImproperlyConfigured('web_server must be "waitress" or "uvicorn".')
+    named = config.get("web_processes", 1)
+    if type(named) is not int or not 1 <= named <= MAX_WEB_PROCESSES:
+        raise ImproperlyConfigured(
+            f"web_processes must be a whole number from 1 to {MAX_WEB_PROCESSES}."
+        )
+    if named > 1 and (
+        web_server(config) != "uvicorn"
+        or not (config.get("redis") or config.get("shared_streams"))
+    ):
+        # Stop, and following an answer, must reach the process writing it.
+        raise ImproperlyConfigured(
+            "web_processes over 1 needs uvicorn, and redis or shared_streams so that "
+            "every process can reach an answer another one is writing."
+        )
     if type(config.get("allow_self_approval", False)) is not bool:
         raise ImproperlyConfigured("allow_self_approval must be a boolean.")
     if type(config.get("demonstration", False)) is not bool:
@@ -581,6 +596,29 @@ def web_server(config):
     so waitress, which has served longer, stays the default there.
     """
     return config.get("web_server") or ("uvicorn" if config.get("redis") else "waitress")
+
+
+#: Each process holds database connections of its own (`digitalbrain/servers.py`
+#: shares the threads out between them), and an answer it is writing holds one
+#: more. Past four they would not fit PostgreSQL's hundred; run replicas with a
+#: larger server instead.
+MAX_WEB_PROCESSES = 4
+
+
+def web_processes(config):
+    """How many processes answer requests: the number named, else two where Redis is set.
+
+    One Python process runs one thing at a time however many threads and cores
+    it has. With the background lanes in it as well, it was asked for more than
+    it can do at about thirteen requests a second, and every page then waited
+    its turn for seconds (`manage.py load_mixed`, tracker G7). With more than
+    one, `scripts/serve.py` answers no request itself: it runs the lanes and
+    keeps the web processes up.
+    """
+    named = config.get("web_processes")
+    if named:
+        return named
+    return 2 if web_server(config) == "uvicorn" and config.get("redis") else 1
 
 
 #: Purposes an outside MCP server's tools may serve: those that already read

@@ -33,7 +33,7 @@ Keep that folder out of this repository: it is public, and the folder will name 
 |---|---|---|
 | A9 Delegated access | `manage.py delegated_access` compares each person's own token with what they should open | Supply a test tenant, an app registration with delegated consent, two or more people's tokens |
 | A10 Metadata rule | [Rule](A10-metadata-visibility-rule.md) written, each line held by a test; version sizes now follow the reader | Approve it, or change it |
-| B9 Revocation delay | `[permissions]` hours may be shortened in configuration, never lengthened | Agree the number |
+| B9 Revocation delay | `[permissions]` hours may be shortened in configuration, never lengthened; `permission_rate --hours` says what a deployment enforces | Agree the number, then set it |
 | B10 Live Jira rate | `manage.py permission_rate` asks a real board's own questions, read-only and bounded | Approve a Jira to ask |
 | D4 Restore, RTO/RPO | `recovery_drill.py` does it on PostgreSQL 16 in CI | Do it on the deployment's engine, storage and data size |
 | D5 Failover, rollback | The same drill: standby promoted, server restarted, previous release run | Do it in staging |
@@ -83,6 +83,14 @@ expires_hours = 12
 or `DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS` / `_EXPIRES_HOURS` in the container. Longer is refused.
 Shorter costs more questions to Jira: check the number with B10 before agreeing it.
 
+The number agreed has to be the number enforced. In the deployment, once it is set:
+
+```
+manage.py permission_rate --hours --json B9-permission-windows.json
+```
+
+The gate compares its `expires_hours` with the approval: 24 agreed while the deployment allows 72 is *not met*.
+
 ## B10 — Live Jira throughput
 
 `manage.py permission_rate --project --records 5000 --members 60 --ms 120` works the sums out with no
@@ -107,7 +115,7 @@ staging, do the same five things with the engine's own tools - `manage.py verify
 before and `--compare` after - and write `D4-recovery.json` with the same names:
 
 ```json
-{"environment": "staging", "passed": true, "restore_minutes": 0, "recovery_point_minutes": 0,
+{"environment": "staging", "passed": true, "revision": "<full commit>", "restore_minutes": 0, "recovery_point_minutes": 0,
  "outcome": {"point_in_time": true, "lost_server": true, "failover": true, "restart": true, "rollback": true}}
 ```
 
@@ -160,7 +168,7 @@ CarePath set is synthetic), the provider, and an amount; enter that amount as th
 monthly budget, which is what stops a run. Then `--run --repeat 3`, and write `F6-live-evaluation.json`:
 
 ```json
-{"approved_budget": 0, "spent": 0, "questions": 0, "top_three_share": 0, "claim_support_share": 0,
+{"revision": "<full commit>", "approved_budget": 0, "spent": 0, "questions": 0, "top_three_share": 0, "claim_support_share": 0,
  "disclosures": 0, "agents_not_worse": true, "drift_within_tolerance": true}
 ```
 
@@ -181,12 +189,19 @@ may take. **They are an engineering assumption** for 50 people in 5 applications
 so until `agreed_by` names somebody. Replace them, then on the pilot's own machine:
 
 ```
-manage.py load_mixed --redis host:port --json G2-mixed-load.json --check
+manage.py load_mixed --redis host:port --processes 2 --json G2-mixed-load.json
 ```
 
-Throwaway database and a throwaway Redis; no model and no Jira is called. `peak`, `burst` and
-`noisy-neighbour` are G2; `twice-peak` is G3. CI runs it on every push and keeps
-`mixed-load-evidence`; its runner is small and shared, so its times are a trend, not a verdict.
+`--processes` is the deployment's `web_processes`. Throwaway database and a throwaway Redis; no model and
+no Jira is called. `peak`, `burst` and `noisy-neighbour` are G2; `twice-peak` is G3.
+
+What counts: the whole profile, not one phase or a shorter one; every repeat of a phase, if it is run more
+than once; a burst of at least four times peak; a committed revision with no file changed since; and an
+`agreed_by` that is the person who approves the gate. An agreed profile that leaves a phase out is refused,
+and one that misses an objective fails the command.
+
+CI runs it on every push, leads the job's summary with a missed objective and keeps `mixed-load-evidence`;
+its runner is small and shared, so its times are a trend, not a verdict.
 
 ## H5 — The pilot
 

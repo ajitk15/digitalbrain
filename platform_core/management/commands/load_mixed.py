@@ -9,6 +9,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
+from digitalbrain.configuration import MAX_WEB_PROCESSES
 from platform_core import load_mixed
 
 
@@ -19,10 +20,19 @@ class Command(BaseCommand):
         parser.add_argument("--profile", default=str(load_mixed.PROFILE))
         parser.add_argument("--redis", default="fake")
         parser.add_argument("--server", default="uvicorn", choices=("uvicorn", "waitress"))
+        parser.add_argument(
+            "--processes", type=int, default=1,
+            help="Processes answering people, beside this one: web_processes as deployed.",
+        )
         parser.add_argument("--phase", action="append", help="Only this phase (repeatable).")
+        parser.add_argument("--repeat", type=int, default=1, help="Run each phase this often.")
         parser.add_argument("--seconds", type=int, help="Every phase this long, for a trial.")
-        parser.add_argument("--json", metavar="FILE")
-        parser.add_argument("--check", action="store_true", help="Fail when an objective missed.")
+        parser.add_argument("--json", metavar="FILE", help="Written after every phase.")
+        parser.add_argument("--summary", metavar="FILE", help="Add the result to it as Markdown.")
+        parser.add_argument(
+            "--check", action="store_true",
+            help="Fail when an objective missed. An agreed profile always does.",
+        )
 
     def handle(self, *args, **options):
         try:
@@ -33,20 +43,40 @@ class Command(BaseCommand):
             profile["phases"] = [p for p in profile["phases"] if p["name"] in options["phase"]]
             if not profile["phases"]:
                 raise CommandError("The profile has no such phase.")
+            profile["trial"] = True
         if options["seconds"]:
+            profile["trial"] = True
             profile["phases"] = [{**p, "seconds": options["seconds"]} for p in profile["phases"]]
-        found = load_mixed.run(profile, options["redis"], options["server"], self.say)
+        if not 1 <= options["repeat"] <= 10:
+            raise CommandError("--repeat is from 1 to 10.")
+        if not 1 <= options["processes"] <= MAX_WEB_PROCESSES:
+            raise CommandError(f"--processes is from 1 to {MAX_WEB_PROCESSES}.")
+        profile["phases"] = [p for p in profile["phases"] for _ in range(options["repeat"])]
+
+        def keep(found):
+            if options["json"]:
+                Path(options["json"]).write_text(json.dumps(found, indent=1), encoding="utf-8")
+
+        try:
+            found = load_mixed.run(profile, options["redis"], options["server"], self.say,
+                                   options["processes"], keep)
+        except ValueError as failure:
+            raise CommandError(str(failure)) from None
+        if options["summary"]:
+            with open(options["summary"], "a", encoding="utf-8") as page:
+                page.write(load_mixed.summary(found))
         if found["assumption"]:
             self.stdout.write(
                 "The profile's rates and limits are an assumption: nobody is named in agreed_by."
             )
-        if options["json"]:
-            Path(options["json"]).write_text(json.dumps(found, indent=1), encoding="utf-8")
         self.stdout.write("Every objective held." if found["met"] else "An objective was missed.")
-        if options["check"] and not found["met"]:
+        if not found["met"] and (options["check"] or not found["assumption"]):
             raise CommandError("An objective was missed.")
 
     def say(self, row):
+        if "stopped_by" in row:
+            self.stdout.write(f"{row['phase']}: stopped by {row['stopped_by']} - MISSED")
+            return
         self.stdout.write(
             f"{row['phase']} ({row['times_peak']}x, {row['seconds']} s): "
             f"{row['offered']} offered, {row['failures_percent']}% failed, graph waited "
@@ -56,8 +86,14 @@ class Command(BaseCommand):
         for kind, figures in row["kinds"].items():
             self.stdout.write(
                 f"    {kind:<10} {figures['asked']:>5}  p50 {figures['p50_ms']}  "
-                f"p95 {figures['p95_ms']} of {figures['limit_ms']} ms"
+                f"p95 {figures['p95_ms']} of {figures['limit_ms']} ms  p99 {figures['p99_ms']}"
                 + (f"  {figures['statuses']}" if figures["statuses"] else "")
+            )
+        for name, seen in row["inside"]["processes"].items():
+            self.stdout.write(
+                f"    {name}: {seen['cores_mean']} cores, {seen['requests_waiting_max']} waiting "
+                f"and {seen['requests_running_max']} running at most, a thread waited "
+                f"{seen['thread_waited_p95_ms']} ms to run (p95)"
             )
         for said in (*row["work"]["first_failures"], *row["first_errors"]):
             self.stdout.write(f"    ! {said}")

@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management.base import BaseCommand, CommandError
@@ -22,6 +23,10 @@ class Command(BaseCommand):
         parser.add_argument("--as", dest="username", help="An owner of its application.")
         parser.add_argument("--calls", type=int, default=200)
         parser.add_argument("--project", action="store_true")
+        parser.add_argument(
+            "--hours", action="store_true",
+            help="Say how long this deployment believes a check, with no request (gate B9).",
+        )
         parser.add_argument("--records", type=int, default=0)
         parser.add_argument("--members", type=int, default=0)
         parser.add_argument("--ms", type=float, default=0)
@@ -29,8 +34,11 @@ class Command(BaseCommand):
         parser.add_argument("--json", metavar="FILE", help="Also keep the figures here.")
 
     def handle(self, *args, connector=None, username=None, calls=200, project=False, records=0,
-               members=0, ms=0, every=60, json=None, **options):
-        if project:
+               members=0, ms=0, every=60, json=None, hours=False, **options):
+        if hours:
+            found = {"mode": "production" if settings.PRODUCTION else "development",
+                     **settings.PERMISSION_CHECKS}
+        elif project:
             if min(records, members, every) < 1 or ms <= 0:
                 raise CommandError("--project needs --records, --members and --ms.")
             found = {"board": permission_rate.project(records, members, ms, every)}

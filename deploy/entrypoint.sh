@@ -49,6 +49,13 @@ case "$REDIS" in
     *:*) ;;
     *) echo "entrypoint: DIGITAL_BRAIN_REDIS must be host:port." >&2; exit 1 ;;
 esac
+# Processes answering requests, beside the one running the background lanes:
+# two where Redis is set unless this says otherwise (configuration.web_processes).
+WEB_PROCESSES="${DIGITAL_BRAIN_WEB_PROCESSES:-}"
+case "$WEB_PROCESSES" in
+    ""|[1-4]) ;;
+    *) echo "entrypoint: DIGITAL_BRAIN_WEB_PROCESSES must be 1 to 4." >&2; exit 1 ;;
+esac
 # An OTLP/HTTP collector as host:port (docker-compose.observability.yaml runs
 # one). Set, traces and metrics go to it over https, its certificate issued by
 # the same CA as Postgres's. Unset, nothing is sent and the SDK is never loaded.
@@ -215,6 +222,9 @@ else
         # so the database lease is only for a split deployment without it.
         if [ "$ROLE" != "all" ] && [ -z "$REDIS" ]; then
             echo 'shared_streams = true'
+        fi
+        if [ -n "$WEB_PROCESSES" ]; then
+            echo "web_processes = $WEB_PROCESSES"
         fi
         echo "import_max_files = ${DIGITAL_BRAIN_IMPORT_MAX_FILES:-100}"
         # Scanned PDF pages and images are read by the Tesseract this image

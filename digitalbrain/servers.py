@@ -11,6 +11,10 @@ from platform_core.agent_runtime.streaming import MAX_ACTIVE_STREAMS, MAX_ASYNC_
 #: complement of answers leaves nothing to serve the Stop button that would end
 #: them. Under uvicorn streams do not use the pool, so it serves pages alone.
 REQUEST_THREADS = MAX_ACTIVE_STREAMS * 2
+#: Seconds a web process may go without answering its supervisor before it is
+#: replaced. uvicorn's own five would kill a process that is only busy, and
+#: with it every answer it is writing.
+HEALTHCHECK_SECONDS = 60
 #: Open connections either server accepts before refusing more.
 CONNECTION_LIMIT = 100
 MAX_REQUEST_HEADER = 32768
@@ -45,11 +49,31 @@ def waitress_options(trusted_proxy=""):
     return options
 
 
-def uvicorn_application(trusted_proxy=""):
+def page_threads(processes=1):
+    """Threads each of `processes` serves pages from: the one pool, shared out.
+
+    Every thread keeps a database connection, so more processes share the same
+    number rather than multiplying it. More threads would not serve more pages
+    either: the processor is the limit, and one process runs one at a time.
+    """
+    return max(4, REQUEST_THREADS // processes)
+
+
+def stream_threads(processes=1):
+    from .asgi import STREAM_THREADS
+
+    return max(2, STREAM_THREADS // processes)
+
+
+def uvicorn_application(trusted_proxy="", processes=1):
     from .asgi import MAX_BODY, build
 
     assert MAX_BODY == MAX_REQUEST_BODY, "keep in step with waitress's max_request_body_size"
-    return build(trusted_proxy=trusted_proxy, workers=REQUEST_THREADS)
+    return build(
+        trusted_proxy=trusted_proxy,
+        workers=page_threads(processes),
+        stream_threads=stream_threads(processes),
+    )
 
 
 def uvicorn_options():

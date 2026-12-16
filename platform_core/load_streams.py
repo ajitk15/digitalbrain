@@ -68,6 +68,18 @@ def fake_worker(seconds):
     return worker
 
 
+def stand_ins(seconds):
+    """What every process under a load test replaces: the model, and Redis's password.
+
+    A context manager each, for the caller to enter.
+    """
+    return [
+        patch("platform_core.chat_views.answer_worker", fake_worker(seconds)),
+        # A throwaway Redis has no password, whatever the secret directory holds.
+        patch("platform_core.broker.password", return_value=None),
+    ]
+
+
 # ── the process under test ────────────────────────────────────────────────────
 
 
@@ -90,7 +102,24 @@ def throwaway_database():
             yield
         finally:
             connections.close_all()
+            release(connections["default"])
             teardown_databases(old, verbosity=0)
+
+
+def release(connection):
+    """Let go of a throwaway PostgreSQL database the page threads still hold.
+
+    Each keeps its connection for the next request, as deployed, and a pool's
+    threads outlive the server; PostgreSQL drops no database in use.
+    """
+    if connection.vendor != "postgresql":
+        return
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+            "WHERE datname = current_database() AND pid <> pg_backend_pid()"
+        )
+    connection.close()
 
 
 @contextmanager
@@ -124,8 +153,22 @@ def redis(address):
         yield
 
 
+def probed(probe=None, processes=1):
+    """The uvicorn application as deployed, its pages timed by `probe` if there is one."""
+    from digitalbrain import servers
+
+    if probe is None:
+        return servers.uvicorn_application(processes=processes)
+    from digitalbrain.wsgi import application
+
+    with patch("digitalbrain.wsgi.application", probe.wsgi(application)):
+        router = servers.uvicorn_application(processes=processes)
+    router.pages = probe.asgi(router.pages)
+    return router
+
+
 @contextmanager
-def running(server):
+def running(server, probe=None):
     """`server` on a free local port, as deployment runs it. Yields the port."""
     from digitalbrain import servers
 
@@ -148,7 +191,7 @@ def running(server):
     import uvicorn
 
     instance = uvicorn.Server(uvicorn.Config(
-        servers.uvicorn_application(), host="127.0.0.1", port=0, **servers.uvicorn_options()
+        probed(probe), host="127.0.0.1", port=0, **servers.uvicorn_options()
     ))
     thread = threading.Thread(target=instance.run, name="load-uvicorn", daemon=True)
     thread.start()

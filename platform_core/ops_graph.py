@@ -29,6 +29,7 @@ from .models import KnowledgeEntry, OperationsGraph, OpsEdge, OpsNode
 from .serviceops import (
     CANDIDATE_LIMIT,
     CONCEPT_WORDS,
+    IS_INCIDENT,
     incident_queryset,
     is_open,
     is_resolved,
@@ -52,6 +53,9 @@ SHARED = (
 )
 
 
+IS_CHANGE = Q(source__icontains="change_request.do")
+
+
 def change_queryset(app):
     """Imported change requests, which is what the connector's source says they are.
 
@@ -61,7 +65,7 @@ def change_queryset(app):
     return (
         KnowledgeEntry.objects.filter(application=app)
         .answerable()
-        .filter(source__icontains="change_request.do")
+        .filter(IS_CHANGE)
     )
 
 
@@ -118,17 +122,14 @@ def records_fingerprint(app):
     re-links the documents."""
     from .graphs import published_revision
 
+    # One read of the application's records, not one a kind: every incident page
+    # asks this first, and each kind is a scan of the same text.
     rows = sorted(
-        {
-            (str(pk), digest)
-            for queryset in (
-                incident_queryset(app),
-                change_queryset(app),
-                article_queryset(app),
-                automation_queryset(app),
-            )
-            for pk, digest in queryset.values_list("pk", "digest")
-        }
+        (str(pk), digest)
+        for pk, digest in KnowledgeEntry.objects.filter(application=app)
+        .answerable()
+        .filter(IS_INCIDENT | IS_CHANGE | typed("Knowledge article") | typed("Automation"))
+        .values_list("pk", "digest")
     )
     published = published_revision(app.pk)
     rows.append(("published", str(published.pk) if published else ""))

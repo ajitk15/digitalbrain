@@ -29,12 +29,15 @@ from .policy import application_for
 from .services import audit, feature_enabled
 
 
-def access(user, pk, feature, write=False):
+def access(user, pk, feature, write=False, also=()):
+    """The application and this person's grant, read now; `also` names the other
+    features a page needs, held to the one grant read rather than read again."""
     app, grant = application_for(user, pk)
-    if not feature_enabled(feature, app):
-        from .services import FeatureOff
+    for wanted in (feature, *also):
+        if not feature_enabled(wanted, app):
+            from .services import FeatureOff
 
-        raise FeatureOff(app, feature, grant.role)
+            raise FeatureOff(app, wanted, grant.role)
     if write and grant.role not in {"owner", "contributor"}:
         raise PermissionDenied
     return app, grant

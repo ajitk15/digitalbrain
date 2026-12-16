@@ -12,6 +12,12 @@ measures what people wait when other people's work is going on:
   sources imported, the graph lane rebuilding after each, a Jira's permissions
   refreshed, and paid calls queueing for the gateway's slots.
 
+`processes` is how many answer the people. One is this process, which then does
+all of it on one interpreter. More are processes of their own beside this one,
+as `scripts/serve.py` runs them (`load_web`); the work, the rates, the limits
+and the machine are the same. Either way `load_probe` records where each
+request's time went.
+
 Only two things are stood in for: the model, by a worker that writes words at a
 provider's pace, and Jira, by an answer that takes as long as one. Nothing is
 paid for and nothing leaves the machine.
@@ -28,21 +34,27 @@ result; run it where the pilot will run.
 
 import json
 import logging
+import os
+import platform
 import subprocess
 import sys
+import tempfile
 import threading
 import time
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
+from . import load_probe, load_web
 from .load_clients import ANSWER_SECONDS, percentile
-from .load_streams import ROOT, fake_worker, quiet, redis, running, throwaway_database
+from .load_streams import ROOT, quiet, redis, running, stand_ins, throwaway_database
 
 PROFILE = ROOT / "revalidation" / "pilot-profile.json"
 #: What people do, and what the platform does, in a profile's `per_minute`.
 PEOPLE = ("home", "search", "incidents", "incident", "chat")
 WORK = ("import", "permission_refresh", "ai_call")
+#: The phases an agreed profile cannot leave out, and the least each may ask for.
+MANDATORY = {"peak": 1, "twice-peak": 2, "burst": 4, "noisy-neighbour": 1}
 #: How much more than its share the noisy application asks for.
 NOISY = 10
 
@@ -71,6 +83,13 @@ def load_profile(path=PROFILE):
     for phase in profile["phases"]:
         if not (phase.get("name") and phase.get("seconds", 0) > 0 and phase.get("times", 0) > 0):
             raise ValueError("A phase has a name, seconds and times (the multiple of peak).")
+    if str(profile.get("agreed_by") or "").strip():
+        # Once somebody agreed it, it is what a release is held to: all of it.
+        for name, times in MANDATORY.items():
+            if not any(phase["name"] == name and phase["times"] >= times
+                       and (name != "noisy-neighbour" or phase.get("noisy"))
+                       for phase in profile["phases"]):
+                raise ValueError(f"An agreed profile has a {name} phase, at least {times}x peak.")
     return profile
 
 
@@ -299,6 +318,28 @@ def timetable(rates, people, times, noisy=False):
     return rows
 
 
+#: Seconds each step of a phase's timeline covers.
+STEP = 5
+
+
+def timeline(results):
+    """What people waited in each `STEP` seconds of a phase, by when they asked.
+
+    A server that is slow only as it starts and one that falls behind have the
+    same percentiles over a whole phase, and different reasons.
+    """
+    steps = {}
+    for row in results:
+        if len(row) > 4:
+            steps.setdefault(int(row[4] // STEP) * STEP, []).append(row[3])
+    return [
+        {"from_second": start, "asked": len(times),
+         "p50_ms": percentile([t for t in times if t is not None], 50),
+         "p95_ms": percentile([t for t in times if t is not None], 95)}
+        for start, times in sorted(steps.items())
+    ]
+
+
 def judged(found, work, graph_wait, objectives, noisy=False):
     """One phase's figures and whether each objective held. Pure arithmetic."""
     kinds, every = {}, 0
@@ -314,7 +355,9 @@ def judged(found, work, graph_wait, objectives, noisy=False):
         p95 = percentile(times, 95)
         kinds[kind] = {
             "asked": len(rows), "failed": failed, "statuses": statuses,
-            "p50_ms": percentile(times, 50), "p95_ms": p95, "limit_ms": objectives[kind],
+            "p50_ms": percentile(times, 50), "p95_ms": p95,
+            "p99_ms": percentile(times, 99), "max_ms": percentile(times, 100),
+            "limit_ms": objectives[kind],
             "met": p95 is not None and p95 <= objectives[kind],
         }
     lost = found["not_sent"] + found["unfinished"]
@@ -331,6 +374,7 @@ def judged(found, work, graph_wait, objectives, noisy=False):
         "unfinished": found["unfinished"], "sent_late_ms": found["sent_late_ms"],
         "kinds": kinds, "failures_percent": share, "work": work,
         "longest_graph_wait_seconds": round(graph_wait, 1),
+        "timeline": timeline(found["results"]),
         "checks": checks, "met": all(checks.values()),
     }
 
@@ -367,7 +411,7 @@ class GraphWait:
         self.thread.join(10)
 
 
-def phase(port, people, profile, spec):
+def phase(port, people, profile, spec, probe):
     noisy, times, seconds = bool(spec.get("noisy")), spec["times"], spec["seconds"]
     rates = profile["per_minute"]
     sent = {key: value for key, value in (
@@ -377,6 +421,7 @@ def phase(port, people, profile, spec):
         ("timetable", timetable(rates, len(people), times, noisy)),
     )}
     own = {kind: rates[kind] * times for kind in WORK}
+    began = time.time()
     with quiet() as errors, GraphWait() as waited, Work(people, own, seconds) as work:
         done = subprocess.run(
             [sys.executable, "-m", "platform_core.load_mixed_clients"], input=json.dumps(sent),
@@ -385,44 +430,158 @@ def phase(port, people, profile, spec):
         )
     if done.returncode:
         raise RuntimeError(f"The load clients failed: {done.stderr.strip()[-500:]}")
+    ended = time.time()
+    # Each process writes what it saw a moment after it saw it.
+    time.sleep(load_probe.EVERY * 3)
     figures = {
         "done": work.done, "failed": work.failed, "first_failures": work.failures,
         "ai_wait_p95_ms": percentile([wait * 1000 for wait in work.waits], 95),
     }
     result = judged(json.loads(done.stdout), figures, waited.longest, profile["objectives"], noisy)
     return {"phase": spec["name"], "times_peak": times, "seconds": seconds, "noisy": noisy,
-            **result, "errors_logged": errors.count, "first_errors": errors.first}
+            **result, "errors_logged": errors.count, "first_errors": errors.first,
+            "inside": load_probe.told(probe, began, ended)}
 
 
-def run(profile, redis_at="fake", server="uvicorn", report=print):
+def revision():
+    """The commit measured, marked when the files are not exactly it."""
+    def git(*words):
+        return subprocess.run(["git", *words], cwd=ROOT, capture_output=True, text=True,
+                              check=False).stdout.strip()
+
+    try:
+        return git("rev-parse", "HEAD") + ("-changed" if git("status", "--porcelain", "-uno")
+                                           else "")
+    except OSError:
+        return ""
+
+
+@contextmanager
+def redis_for(address, processes):
+    """`redis`, reachable from every process: a fake one is then served over TCP."""
+    from django.conf import settings
+
+    if address != "fake" or processes == 1:
+        with redis(address):
+            yield dict(settings.REDIS)
+        return
+    import fakeredis
+
+    server = fakeredis.TcpFakeServer(("127.0.0.1", 0), server_type="redis")
+    server.daemon_threads = True
+    thread = threading.Thread(target=server.serve_forever, daemon=True, name="load-redis")
+    thread.start()
+    try:
+        with redis(f"127.0.0.1:{server.server_address[1]}"):
+            yield dict(settings.REDIS)
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def broken(spec, failure):
+    """The row of a phase that never finished: missed, and why, by its class only."""
+    return {"phase": spec["name"], "times_peak": spec["times"], "seconds": spec["seconds"],
+            "noisy": bool(spec.get("noisy")), "met": False, "stopped_by": type(failure).__name__}
+
+
+def summary(found):
+    """The report as Markdown, for the page somebody opens when a job is green."""
+    held = sum(1 for row in found["phases"] if row["met"])
+    lines = [
+        f"## Mixed load: {'every objective held' if found['met'] else 'AN OBJECTIVE WAS MISSED'}",
+        "",
+        f"{held} of {len(found['phases'])} phases held. {found['processes']} web process(es), "
+        f"{found['database']}, {found['redis']} Redis, {found['machine']['cores']} cores, "
+        f"revision `{found['revision'][:12]}`."
+        + ("" if found["complete"] else " A trial: not the whole profile."),
+    ]
+    if found["assumption"]:
+        lines += ["", "The profile is an assumption: nobody has agreed its rates or limits, so "
+                      "a pass is not a pilot's."]
+    lines += ["", "| Phase | Kind | Asked | p50 ms | p95 ms | p99 ms | Limit ms | |",
+              "|---|---|---|---|---|---|---|---|"]
+    for row in found["phases"]:
+        name = f"{row['phase']} ({row['times_peak']}x)"
+        if "stopped_by" in row:
+            lines.append(f"| {name} | stopped: {row['stopped_by']} | | | | | | **missed** |")
+            continue
+        for kind, seen in row["kinds"].items():
+            said = "held" if seen["met"] else "**missed**"
+            lines.append(
+                f"| {name} | {kind} | {seen['asked']} | {seen['p50_ms']} | {seen['p95_ms']} | "
+                f"{seen['p99_ms']} | {seen['limit_ms']} | {said} |"
+            )
+        missed = [check.replace("_", " ") for check, good in row["checks"].items() if not good]
+        if missed:
+            lines.append(f"| {name} | missed: {', '.join(missed)} | | | | | | **missed** |")
+    return "\n".join(lines) + "\n"
+
+
+def run(profile, redis_at="fake", server="uvicorn", report=print, processes=1,
+        keep=lambda found: None):
+    """Every phase of `profile`; `keep` is handed the report so far after each.
+
+    A phase that breaks is a phase that was missed: the others still run, and
+    what was measured before it is already kept.
+    """
     from django.db import connection
+
+    from digitalbrain.warm import warm
 
     from .document_worker import default_concurrency, lanes_named, start_lanes
 
-    phases = []
+    if processes > 1 and server != "uvicorn":
+        raise ValueError("Only uvicorn runs as several processes.")
+    phases, answer_seconds = [], profile.get("answer_seconds", 6)
+    agreed = str(profile.get("agreed_by") or "").strip()
+    about = {
+        "profile": profile["name"], "agreed_by": agreed,
+        "assumption": not agreed, "server": server, "processes": processes,
+        "database": connection.vendor, "revision": revision(),
+        "machine": {"cores": os.cpu_count(), "system": platform.system(),
+                    "python": platform.python_version()},
+        "redis": "fake" if redis_at == "fake" else "real",
+    }
+
+    def told():
+        names = {row["phase"] for row in phases if "stopped_by" not in row}
+        return {
+            **about, "phases": phases, "met": all(row["met"] for row in phases),
+            # The profile as written, all of it: not a phase, or a minute, of it.
+            "complete": not profile.get("trial")
+            and names == {spec["name"] for spec in profile["phases"]},
+        }
+
     with ExitStack() as stack:
+        folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="load-probe-"))
         stack.enter_context(throwaway_database())
-        stack.enter_context(redis(redis_at))
-        stack.enter_context(patch("platform_core.chat_views.answer_worker",
-                                  fake_worker(profile.get("answer_seconds", 6))))
+        shared = stack.enter_context(redis_for(redis_at, processes))
+        for context in stand_ins(answer_seconds):
+            stack.enter_context(context)
         stack.enter_context(patch("platform_core.connector_kinds.api_json", jira))
         people = workspace(profile)
+        probe = load_probe.Probe(folder, "all" if processes == 1 else "lanes")
+        stack.enter_context(probe.watching())
+        web = running(server, probe) if processes == 1 else load_web.running(
+            processes, {"NAME": connection.settings_dict["NAME"]}, shared, answer_seconds, folder
+        )
         stop = threading.Event()
+        if processes == 1:
+            warm()  # As `scripts/serve.py` does before this process listens.
         lanes = start_lanes(lanes_named(["graph"]), stop, default_concurrency())
         try:
-            with running(server) as port:
+            with web as port:
                 for spec in profile["phases"]:
-                    phases.append(phase(port, people, profile, spec))
+                    try:
+                        phases.append(phase(port, people, profile, spec, folder))
+                    except Exception as failure:
+                        logger.exception("load_phase_failed")
+                        phases.append(broken(spec, failure))
                     report(phases[-1])
+                    keep(told())
         finally:
             stop.set()
             for thread in lanes:
                 thread.join(60)
-        vendor = connection.vendor
-    agreed = str(profile.get("agreed_by") or "").strip()
-    return {
-        "profile": profile["name"], "agreed_by": agreed,
-        "assumption": not agreed, "server": server, "database": vendor,
-        "redis": "fake" if redis_at == "fake" else "real",
-        "phases": phases, "met": all(row["met"] for row in phases),
-    }
+    return told()

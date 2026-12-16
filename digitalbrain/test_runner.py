@@ -32,6 +32,7 @@ def hermetic(settings_holder):
     settings_holder.OTEL = {}
     settings_holder.SHARED_STREAMS = False
     settings_holder.WEB_SERVER = "waitress"
+    settings_holder.WEB_PROCESSES = 1
     # Development switches the agents' tools on; a test asks for the path it
     # means with override_settings, so the suite reads the same on every machine.
     settings_holder.CODE_FACTORY_AGENT_TOOLS = False
@@ -45,7 +46,8 @@ def hermetic(settings_holder):
     settings_holder.CLAUDE_PROMPT_CACHING = False
     settings_holder.CONFIG = {
         key: value for key, value in settings_holder.CONFIG.items()
-        if key not in {"clamd", "scanner", "redis", "otel", "originals", "web_server"}
+        if key not in {"clamd", "scanner", "redis", "otel", "originals", "web_server",
+                       "web_processes"}
     }
 
 
@@ -106,12 +108,29 @@ def named_skips(skipped):
     )
 
 
+def unpooled(databases):
+    """Every connection closed when its request or thread is done with it.
+
+    Served, a thread keeps its PostgreSQL connection for the next request. A
+    test's thread that did would hold the test database open when the run ends
+    and has to drop it.
+    """
+    for database in databases.values():
+        database.update(CONN_MAX_AGE=0, CONN_HEALTH_CHECKS=False)
+
+
 class HermeticRunner(DiscoverRunner):
     parallel_test_suite = HermeticSuite
 
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)
         hermetic(settings)
+
+    def setup_databases(self, **kwargs):
+        from django.db import connections
+
+        unpooled(connections.settings)
+        return super().setup_databases(**kwargs)
 
     def suite_result(self, suite, result, **kwargs):
         failures = super().suite_result(suite, result, **kwargs)

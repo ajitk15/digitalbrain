@@ -442,7 +442,10 @@ def main(argv=None):
     base = allocate(given.parent)
     servers, d = Servers(), Drill(base)
     report = {"environment": "containers made for the drill", "image": IMAGE,
-              "commit": sh("git", "rev-parse", "HEAD", cwd=ROOT).stdout.strip()[:12],
+              # Said to be changed when the files are not exactly that commit's.
+              "revision": sh("git", "rev-parse", "HEAD", cwd=ROOT).stdout.strip() + (
+                  "-changed" if sh("git", "status", "--porcelain", "-uno", cwd=ROOT).stdout.strip()
+                  else ""),
               "at": datetime.now(UTC).isoformat(timespec="seconds"), "outcome": {}}
     try:
         report["outcome"] = drill(base, servers, d)

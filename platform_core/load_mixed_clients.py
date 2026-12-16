@@ -80,7 +80,7 @@ async def chat(port, person, number, due):
         writer.close()
 
 
-async def one(port, kind, person, number, due, results):
+async def one(port, kind, person, number, due, after, results):
     try:
         if kind == "chat":
             status, took = await chat(port, person, number, due)
@@ -92,7 +92,9 @@ async def one(port, kind, person, number, due, results):
             took = (time.monotonic() - due) * 1000
     except (TimeoutError, OSError, ValueError, KeyError):
         status, took = 0, None
-    results.append([kind, person["tenant"], status, took if status == 200 else None])
+    results.append([
+        kind, person["tenant"], status, took if status == 200 else None, round(after, 2)
+    ])
 
 
 async def drive(spec):
@@ -114,7 +116,7 @@ async def drive(spec):
             not_sent += 1
             continue
         task = asyncio.ensure_future(
-            one(spec["port"], kind, spec["people"][tenant], step, due, results)
+            one(spec["port"], kind, spec["people"][tenant], step, due, after, results)
         )
         running.add(task)
         task.add_done_callback(running.discard)

@@ -11,6 +11,7 @@ from .configuration import (
     load_config,
     read_secret,
     self_approval_allowed,
+    web_processes,
     web_server,
 )
 
@@ -39,6 +40,8 @@ CLAUDE_MESSAGES_API = bool(CONFIG.get("claude_messages_api", True))
 #: stream endpoints on its event loop and the rest as WSGI (`digitalbrain/asgi.py`).
 #: Uvicorn wherever Redis is configured, unless `web_server` says otherwise.
 WEB_SERVER = web_server(CONFIG)
+#: Processes answering requests, beside the one running the background lanes.
+WEB_PROCESSES = web_processes(CONFIG)
 #: Let one person both write and approve a change plan. A single-operator
 #: instance cannot otherwise run the pipeline end to end, because whoever starts
 #: a run authors its plan and may not review their own work. Honoured in every
@@ -315,6 +318,12 @@ elif CONFIG.get("database"):
                 "connect_timeout": 5,
                 "options": "-c statement_timeout=10000 -c lock_timeout=5000",
             },
+            # As in production. Without them every request opened a connection of
+            # its own, which is not what is deployed and not what CI should
+            # measure. The test runner sets both back: a test's threads would
+            # leave connections open on the database it has to drop.
+            "CONN_MAX_AGE": 60,
+            "CONN_HEALTH_CHECKS": True,
         }
     }
 else:

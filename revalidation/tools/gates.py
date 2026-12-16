@@ -28,6 +28,7 @@ import argparse
 import hashlib
 import itertools
 import json
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -37,12 +38,9 @@ MISSING = object()
 
 
 def value(data, path):
-    """`a.b`, or `phase:<name>.b` for a list of phases. MISSING when it is not there."""
+    """`a.b`. MISSING when it is not there."""
     for part in path.split("."):
-        if part.startswith("phase:"):
-            rows = data.get("phases", []) if isinstance(data, dict) else []
-            data = next((row for row in rows if row.get("phase") == part[6:]), MISSING)
-        elif isinstance(data, dict) and part in data:
+        if isinstance(data, dict) and part in data:
             data = data[part]
         else:
             return MISSING
@@ -56,12 +54,32 @@ def number(found):
 
 
 def checked(data, path, test, wanted):
-    """(True, False or None for no evidence, what to say about it)."""
+    """(True, False or None for no evidence, what to say about it).
+
+    `phase:<name>.b` is asked of every phase of that name, and the worst answer
+    is the answer: a run that held once in three has not held.
+    """
+    if path.startswith("phase:"):
+        name, _, rest = path[6:].partition(".")
+        rows = data.get("phases")
+        rows = [row for row in rows if isinstance(row, dict) and row.get("phase") == name] \
+            if isinstance(rows, list) else []
+        answers = [checked(row, rest, test, wanted) for row in rows]
+        for state in (False, None):
+            for good, text in answers:
+                if good is state:
+                    return good, f"{name}: {text}"
+        return (True, f"{path} held in all {len(rows)}") if rows else (
+            None, f"{path} is not recorded")
     found = value(data, path)
     if found is MISSING:
         return None, f"{path} is not recorded"
     if test == "is":
         return found == wanted and type(found) is type(wanted), f"{path} is {found}"
+    if test == "commit":
+        # Not a branch, and not files changed since it: something to go back to.
+        good = isinstance(found, str) and bool(re.fullmatch(r"[0-9a-f]{40}", found))
+        return good is wanted, f"{path} is {found or 'empty'}, needs a commit"
     if isinstance(wanted, str):
         wanted = value(data, wanted)
     if not number(found) or not number(wanted):
@@ -178,6 +196,39 @@ def approval(given, gate, folder, today):
     return None, "; ".join([f"no approval that counts from {', '.join(missing)}", *why])
 
 
+def agreed(data, path, role, given):
+    """Whether who the evidence names at `path` is who approved it in `role`.
+
+    A profile somebody else agreed is not the approver's own peak.
+    """
+    named = value(data, path)
+    if not isinstance(named, str) or not named.strip():
+        return None, f"{path} names nobody"
+    rows = given if isinstance(given, list) else [given]
+    approvers = {person(row) for row in rows
+                 if isinstance(row, dict) and said(row, "role") == role} - {""}
+    if not approvers:
+        return None, f"nobody has approved it as {role}"
+    return person({"by": named}) in approvers, f"{path} is {named}, not who approved it as {role}"
+
+
+def within(data, path, term, given):
+    """Whether the figure at `path` is no more than what was agreed as `term`.
+
+    A delay agreed at 24 hours is not met by a deployment that allows 72.
+    """
+    found = value(data, path)
+    rows = given if isinstance(given, list) else [given]
+    agreed = [
+        row["terms"][term]["value"] for row in rows
+        if isinstance(row, dict) and isinstance(row.get("terms"), dict)
+        and isinstance(row["terms"].get(term), dict) and number(row["terms"][term].get("value"))
+    ]
+    if not number(found) or not agreed:
+        return None, f"{path} and an agreed {term} are not both numbers"
+    return found <= min(agreed), f"{path} is {found}, and {min(agreed)} was agreed"
+
+
 def person(row):
     return " ".join(said(row, "by").casefold().split())
 
@@ -206,7 +257,12 @@ def judge(gates, folder, today=None):
             if data is None:
                 answers.append((None, f"{wanted['file']} is not here: {wanted['tool']}"))
                 continue
-            answers += [checked(data, *check) for check in wanted["checks"]]
+            for path, test, against in wanted["checks"]:
+                asked = {"approver": agreed, "within": within}.get(test)
+                answers.append(
+                    asked(data, path, against, approvals.get(gate["id"])) if asked
+                    else checked(data, path, test, against)
+                )
         answers.append(approval(approvals.get(gate["id"]), gate, folder, today))
         states = [state for state, _ in answers]
         state = ("not met" if False in states else "no evidence" if None in states else "attested")

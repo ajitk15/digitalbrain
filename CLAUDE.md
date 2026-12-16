@@ -2435,6 +2435,22 @@ anyone else, and a body over `MAX_BODY` (413) or of no stated length (411) is re
 before Django reads it. `digitalbrain/servers.py` holds both servers' options, for
 `serve.py` and the load test alike.
 
+**Two processes answer where Redis is, beside the one running the lanes**
+(`web_processes`, 1 to `MAX_WEB_PROCESSES`, `configuration.web_processes`, `digitalbrain/web_process.py`).
+One interpreter runs one thing at a time whatever the cores: pages, graph rebuilds and permission
+checks in one fell behind at about thirteen requests a second, with everybody waiting. So
+`scripts/serve.py` runs the lanes and supervises uvicorn's workers, which answer. It is unset by default:
+2 with `[redis]`, else 1, and more than one is refused without `[redis]` or `shared_streams`, because
+Stop would not reach an answer another process is writing. The processes **share** the page and stream
+threads (`servers.page_threads`, `stream_threads`) rather than multiplying them, since each thread keeps
+a database connection. A child ends when its supervisor does (`follow`), and `runtime-common.ps1`
+recognises it by the parent it names. The children import `serve.py` again, so nothing in it runs
+outside `main()`. **A server loads before it listens** (`digitalbrain/warm.py`): URLs, templates and the
+modules pages need, or a restart under load kept the first seconds' requests waiting on one another's
+imports. It leaves out the provider SDKs, and a failure there is logged, never fatal. Development on
+PostgreSQL keeps connections between requests as production does; `test_runner.unpooled` stops tests
+doing so, because a kept connection holds the database a test run has to drop.
+
 **Stream views share `STREAM_THREADS` lanes** (`asgi.Streams`). Django's ASGI handler
 gives each request a thread for as long as its response lasts (asgiref's
 `ThreadSensitiveContext`), so 400 open streams held 400 idle threads; one shared
@@ -2730,7 +2746,8 @@ ids a gate lists, for the criteria, evidence and policy digests `--bind` prints.
 `eval_dataset --sheet/--reviews/--progress` (nobody reviews their own question, a change waits for
 another person), `measure_agents --estimate` (prices a live evaluation, spends nothing), and
 `load_mixed`: people, imports, permission refreshes and paid-call queues together at peak, twice it,
-in a burst and beside a noisy application, against `revalidation/pilot-profile.json` - whose rates
+in a burst and beside a noisy application (`--processes` as deployed; `load_probe` says where each request's
+time went; `--summary` is CI's page, where a missed objective leads), against `revalidation/pilot-profile.json` - whose rates
 are **an assumption until `agreed_by` names somebody**. Never fill in an approval or a figure on
 anybody's behalf.
 

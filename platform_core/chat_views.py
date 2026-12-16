@@ -57,8 +57,7 @@ logger = logging.getLogger(__name__)
 @login_required
 @require_http_methods(["GET", "POST"])
 def chat(request, pk):
-    app, grant = access(request.user, pk, "chat")
-    access(request.user, pk, "knowledge")
+    app, grant = access(request.user, pk, "chat", also=("knowledge",))
     conversations = ChatConversation.objects.filter(application=app, user=request.user)
     selected_id = (
         request.POST.get("conversation")

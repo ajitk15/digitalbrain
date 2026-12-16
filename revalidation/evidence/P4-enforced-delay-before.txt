@@ -1,0 +1,26 @@
+Commit: e192ed1f41c9a4cbf767941f665b20e6848a0078 plus this branch's uncommitted work, before this fix
+Command: manage.py test platform_core.tests.test_open_gates.ApprovalTests
+....FF..E
+======================================================================
+ERROR: test_what_is_enforced_is_read_from_the_running_configuration (platform_core.tests.test_open_gates.ApprovalTests.test_what_is_enforced_is_read_from_the_running_configuration)
+----------------------------------------------------------------------
+django.core.management.base.CommandError: Error: unrecognized arguments: --hours
+======================================================================
+FAIL: test_an_agreed_delay_is_what_the_deployment_enforces (platform_core.tests.test_open_gates.ApprovalTests.test_an_agreed_delay_is_what_the_deployment_enforces) (enforced=72, agreed=24)
+B9: 24 hours agreed while the configuration still believes a check for 72.
+----------------------------------------------------------------------
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+======================================================================
+FAIL: test_an_agreed_delay_is_what_the_deployment_enforces (platform_core.tests.test_open_gates.ApprovalTests.test_an_agreed_delay_is_what_the_deployment_enforces) (enforced=None, agreed=24)
+B9: 24 hours agreed while the configuration still believes a check for 72.
+----------------------------------------------------------------------
+AssertionError: 'attested' != 'no evidence'
+- attested
++ no evidence
+----------------------------------------------------------------------
+Ran 8 tests in 0.021s
+FAILED (failures=2, errors=1)
+Found 8 test(s).
+System check identified no issues (0 silenced).

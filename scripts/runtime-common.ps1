@@ -70,6 +70,16 @@ function Stop-ConverterChildren {
             if ($result.ReturnValue -ne 0 -and (Get-Process -Id $descendant.ProcessId -ErrorAction SilentlyContinue)) {
                 throw 'Could not stop the verified Claude SDK process.'
             }
+        } elseif (($descendant.ExecutablePath -eq $State.BasePython -or $descendant.ExecutablePath -eq $PythonExecutable) -and
+            $descendant.CommandLine.Contains('from multiprocessing.spawn import spawn_main') -and
+            $descendant.CommandLine.Contains("parent_pid=$ServiceProcessId,")) {
+            # A web process (web_processes over 1): an interpreter our verified server
+            # started, naming it as its parent. An answer it is writing may own a CLI.
+            Stop-ConverterChildren -ServiceProcessId $descendant.ProcessId -State $State
+            $result = Invoke-CimMethod -InputObject $descendant -MethodName Terminate
+            if ($result.ReturnValue -ne 0 -and (Get-Process -Id $descendant.ProcessId -ErrorAction SilentlyContinue)) {
+                throw 'Could not stop the verified web process.'
+            }
         } else {
             throw 'Unexpected converter child; refusing to terminate it.' 
         }

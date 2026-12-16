@@ -348,7 +348,12 @@ metric: it is drawn on the agent's own page (Settings → AI → Agents).
   migration job, web replicas (`DIGITAL_BRAIN_WEB_REPLICAS`), a worker, a
   sandbox for the lanes that hand outside content to other programs, Redis and
   clamd. On its own, `docker-compose.yaml` still runs everything in one
-  container, and that is a single process.
+  container: two processes answer requests and a third runs the background
+  lanes and keeps them up. `DIGITAL_BRAIN_WEB_PROCESSES` (1 to 4) changes how
+  many answer; each replica of the split runs as many. One process does one
+  thing at a time whatever the cores, and with the lanes in it too it fell
+  behind at about thirteen requests a second (`manage.py load_mixed`). Each
+  holds its own copy of the application in memory.
 - **PostgreSQL availability.** One database container, no replica and no
   point-in-time recovery. A managed PostgreSQL with both is the production
   answer; nothing here sets one up or rehearses a restore.

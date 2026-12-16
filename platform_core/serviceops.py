@@ -198,16 +198,20 @@ class ManualIncidentForm(forms.Form):
     )
 
 
+#: What makes an imported record an incident: its address, or its header line.
+IS_INCIDENT = (
+    Q(source__icontains="incident.do")
+    | Q(content__icontains="\nType: Incident\n")
+    | Q(content__icontains="\nType: Incident\r\n")
+)
+
+
 def incident_queryset(app):
     """Only active incident sources inside the already-authorized application.
 
     Answerable: a restricted incident is in neither the operations graph nor
     any triage pack, so no model reads it."""
-    return KnowledgeEntry.objects.filter(application=app).answerable().filter(
-        Q(source__icontains="incident.do")
-        | Q(content__icontains="\nType: Incident\n")
-        | Q(content__icontains="\nType: Incident\r\n")
-    )
+    return KnowledgeEntry.objects.filter(application=app).answerable().filter(IS_INCIDENT)
 
 
 def hidden_incidents(app, user):
@@ -761,8 +765,7 @@ def list_state(params):
 @require_http_methods(["GET", "POST"])
 def serviceops(request, pk):
     """The incident list, or one incident: its triage and the evidence behind it."""
-    app, grant = access(request.user, pk, "service_ops")
-    access(request.user, pk, "knowledge")
+    app, grant = access(request.user, pk, "service_ops", also=("knowledge",))
     if request.method == "POST":
         access(request.user, pk, "service_ops", write=True)
         if request.POST.get("action") == "manual":
