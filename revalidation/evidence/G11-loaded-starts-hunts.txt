@@ -1,0 +1,118 @@
+Two hunts for a start that does not answer, 2026-12-16, Windows 11, 14 cores: web_processes = 2, four servers starting at once,
+28 busy processes beside them, up to 150 s each. Both on uncommitted builds of this pass's supervisor, kept because they did not all pass.
+
+== Before a failed start was tried again later each time (it gave up after five at once): 51 of 54 answered
+{"ok": true, "s": 16.6, "lane": 3, "k": 0, "why": ""}
+{"ok": true, "s": 17.2, "lane": 0, "k": 0, "why": ""}
+{"ok": true, "s": 19.1, "lane": 2, "k": 0, "why": ""}
+{"ok": true, "s": 29.0, "lane": 1, "k": 0, "why": ""}
+{"ok": true, "s": 16.5, "lane": 0, "k": 1, "why": ""}
+{"ok": true, "s": 20.3, "lane": 3, "k": 1, "why": ""}
+{"ok": true, "s": 20.5, "lane": 2, "k": 1, "why": ""}
+{"ok": true, "s": 23.4, "lane": 1, "k": 1, "why": ""}
+{"ok": true, "s": 20.2, "lane": 0, "k": 2, "why": ""}
+{"ok": true, "s": 17.2, "lane": 2, "k": 2, "why": ""}
+{"ok": true, "s": 21.9, "lane": 3, "k": 2, "why": ""}
+{"ok": true, "s": 12.7, "lane": 1, "k": 2, "why": ""}
+{"ok": true, "s": 18.7, "lane": 0, "k": 3, "why": ""}
+{"ok": true, "s": 18.7, "lane": 2, "k": 3, "why": ""}
+{"ok": true, "s": 21.4, "lane": 3, "k": 3, "why": ""}
+{"ok": true, "s": 15.0, "lane": 1, "k": 3, "why": ""}
+{"ok": true, "s": 16.5, "lane": 2, "k": 4, "why": ""}
+{"ok": true, "s": 20.8, "lane": 0, "k": 4, "why": ""}
+{"ok": true, "s": 19.7, "lane": 1, "k": 4, "why": ""}
+{"ok": true, "s": 21.4, "lane": 3, "k": 4, "why": ""}
+{"ok": true, "s": 19.7, "lane": 2, "k": 5, "why": ""}
+{"ok": true, "s": 19.1, "lane": 3, "k": 5, "why": ""}
+{"ok": true, "s": 13.9, "lane": 2, "k": 6, "why": ""}
+{"ok": true, "s": 34.4, "lane": 0, "k": 5, "why": ""}
+{"ok": true, "s": 29.4, "lane": 1, "k": 5, "why": ""}
+{"ok": true, "s": 18.6, "lane": 3, "k": 6, "why": ""}
+{"ok": true, "s": 21.2, "lane": 0, "k": 6, "why": ""}
+{"ok": true, "s": 22.4, "lane": 2, "k": 7, "why": ""}
+{"ok": true, "s": 15.5, "lane": 3, "k": 7, "why": ""}
+{"ok": true, "s": 35.0, "lane": 1, "k": 6, "why": ""}
+{"ok": true, "s": 13.8, "lane": 3, "k": 8, "why": ""}
+{"ok": true, "s": 14.9, "lane": 1, "k": 7, "why": ""}
+{"ok": true, "s": 31.1, "lane": 0, "k": 7, "why": ""}
+{"ok": true, "s": 34.4, "lane": 2, "k": 8, "why": ""}
+{"ok": true, "s": 19.2, "lane": 3, "k": 9, "why": ""}
+{"ok": false, "s": 16.8, "lane": 1, "k": 8, "why": "It never answered: after 16.8 s the server had exited with code 3, and the last request got ConnectionRefusedError. It said:\n{\"timestamp\":\"2026-12-16T11:58:21.689996+00:00\",\"level\":\"WARNING\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_replaced\",\"failure_kind\":\"ended\",\"exit_code\":3221225794}\n{\"timestamp\":\"2026-12-16T11:58:21.919812+00:00\",\"level\":\"WARNING\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_replaced\",\"failure_kind\":\"ended\",\"exit_code\":3221225794}\n{\"timestamp\":\"2026-12-16T11:58:22.700268+00:00\",\"level\":\"WARNING\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_replaced\",\"failure_kind\":\"ended\",\"exit_code\":3221225794}\n{\"timestamp\":\"2026-12-16T11:58:22.883873+00:00\",\"level\":\"WARNING\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_replaced\",\"failure_kind\":\"ended\",\"exit_code\":3221225794}\n{\"timestamp\":\"2026-12-16T11:58:23.702517+00:00\",\"level\":\"ERROR\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_failed_to_start\",\"count\":5,\"failure_kind\":\"ended\",\"exit_code\":3221225794}"}
+{"ok": true, "s": 12.2, "lane": 2, "k": 9, "why": ""}
+{"ok": true, "s": 19.2, "lane": 3, "k": 10, "why": ""}
+{"ok": true, "s": 33.4, "lane": 0, "k": 8, "why": ""}
+{"ok": true, "s": 19.2, "lane": 2, "k": 10, "why": ""}
+{"ok": true, "s": 20.8, "lane": 3, "k": 11, "why": ""}
+{"ok": true, "s": 34.8, "lane": 1, "k": 9, "why": ""}
+{"ok": true, "s": 20.7, "lane": 0, "k": 9, "why": ""}
+{"ok": false, "s": 6.2, "lane": 1, "k": 10, "why": "It never answered: after 6.2 s the server had exited with code 3221227274, and the last request got ConnectionRefusedError. It said nothing."}
+{"ok": true, "s": 22.4, "lane": 2, "k": 11, "why": ""}
+{"ok": true, "s": 16.1, "lane": 3, "k": 12, "why": ""}
+{"ok": true, "s": 16.0, "lane": 2, "k": 12, "why": ""}
+{"ok": true, "s": 20.7, "lane": 0, "k": 10, "why": ""}
+{"ok": true, "s": 19.8, "lane": 3, "k": 13, "why": ""}
+{"ok": true, "s": 31.0, "lane": 1, "k": 11, "why": ""}
+{"ok": true, "s": 22.4, "lane": 0, "k": 11, "why": ""}
+{"ok": false, "s": 12.6, "lane": 1, "k": 12, "why": "It never answered: after 12.6 s the server had exited with code 3, and the last request got ConnectionRefusedError. It said:\n{\"timestamp\":\"2026-12-16T11:59:47.519291+00:00\",\"level\":\"WARNING\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_replaced\",\"failure_kind\":\"ended\",\"exit_code\":3221225794}\n{\"timestamp\":\"2026-12-16T11:59:47.624548+00:00\",\"level\":\"WARNING\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_replaced\",\"failure_kind\":\"ended\",\"exit_code\":3221225794}\n{\"timestamp\":\"2026-12-16T11:59:48.272018+00:00\",\"level\":\"WARNING\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_replaced\",\"failure_kind\":\"ended\",\"exit_code\":3221225794}\n{\"timestamp\":\"2026-12-16T11:59:48.399095+00:00\",\"level\":\"WARNING\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_replaced\",\"failure_kind\":\"ended\",\"exit_code\":3221225794}\n{\"timestamp\":\"2026-12-16T11:59:49.125569+00:00\",\"level\":\"ERROR\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_failed_to_start\",\"count\":5,\"failure_kind\":\"ended\",\"exit_code\":3221225794}"}
+{"ok": true, "s": 35.0, "lane": 2, "k": 13, "why": ""}
+{"ok": true, "s": 14.9, "lane": 0, "k": 12, "why": ""}
+hung or slow 3 of 54
+
+== With the pause, as committed in 54f4a11: 55 of 56 answered
+{"ok": true, "s": 14.4, "lane": 2, "k": 0, "why": ""}
+{"ok": true, "s": 16.0, "lane": 0, "k": 0, "why": ""}
+{"ok": true, "s": 21.3, "lane": 1, "k": 0, "why": ""}
+{"ok": true, "s": 22.0, "lane": 3, "k": 0, "why": ""}
+{"ok": true, "s": 16.1, "lane": 0, "k": 1, "why": ""}
+{"ok": true, "s": 14.5, "lane": 3, "k": 1, "why": ""}
+{"ok": true, "s": 24.6, "lane": 2, "k": 1, "why": ""}
+{"ok": true, "s": 21.9, "lane": 1, "k": 1, "why": ""}
+{"ok": true, "s": 18.1, "lane": 0, "k": 2, "why": ""}
+{"ok": true, "s": 18.9, "lane": 3, "k": 2, "why": ""}
+{"ok": true, "s": 16.6, "lane": 2, "k": 2, "why": ""}
+{"ok": true, "s": 20.4, "lane": 1, "k": 2, "why": ""}
+{"ok": true, "s": 19.2, "lane": 0, "k": 3, "why": ""}
+{"ok": true, "s": 18.7, "lane": 2, "k": 3, "why": ""}
+{"ok": true, "s": 20.3, "lane": 3, "k": 3, "why": ""}
+{"ok": true, "s": 17.0, "lane": 1, "k": 3, "why": ""}
+{"ok": true, "s": 17.7, "lane": 0, "k": 4, "why": ""}
+{"ok": true, "s": 17.1, "lane": 2, "k": 4, "why": ""}
+{"ok": true, "s": 17.7, "lane": 3, "k": 4, "why": ""}
+{"ok": true, "s": 14.4, "lane": 0, "k": 5, "why": ""}
+{"ok": true, "s": 23.0, "lane": 1, "k": 4, "why": ""}
+{"ok": true, "s": 16.1, "lane": 3, "k": 5, "why": ""}
+{"ok": true, "s": 18.2, "lane": 2, "k": 5, "why": ""}
+{"ok": true, "s": 19.4, "lane": 1, "k": 5, "why": ""}
+{"ok": true, "s": 20.8, "lane": 0, "k": 6, "why": ""}
+{"ok": true, "s": 17.7, "lane": 3, "k": 6, "why": ""}
+{"ok": true, "s": 21.3, "lane": 2, "k": 6, "why": ""}
+{"ok": true, "s": 19.2, "lane": 1, "k": 6, "why": ""}
+{"ok": true, "s": 21.4, "lane": 0, "k": 7, "why": ""}
+{"ok": true, "s": 19.3, "lane": 3, "k": 7, "why": ""}
+{"ok": true, "s": 17.7, "lane": 2, "k": 7, "why": ""}
+{"ok": true, "s": 17.1, "lane": 1, "k": 7, "why": ""}
+{"ok": true, "s": 17.1, "lane": 0, "k": 8, "why": ""}
+{"ok": true, "s": 16.1, "lane": 3, "k": 8, "why": ""}
+{"ok": true, "s": 17.1, "lane": 2, "k": 8, "why": ""}
+{"ok": true, "s": 17.1, "lane": 1, "k": 8, "why": ""}
+{"ok": true, "s": 16.6, "lane": 3, "k": 9, "why": ""}
+{"ok": true, "s": 16.5, "lane": 2, "k": 9, "why": ""}
+{"ok": true, "s": 22.0, "lane": 0, "k": 9, "why": ""}
+{"ok": true, "s": 16.1, "lane": 3, "k": 10, "why": ""}
+{"ok": true, "s": 16.6, "lane": 2, "k": 10, "why": ""}
+{"ok": true, "s": 15.6, "lane": 0, "k": 10, "why": ""}
+{"ok": false, "s": 29.6, "lane": 1, "k": 9, "why": "It never answered: after 29.6 s the server had exited with code 3, and the last request got ConnectionRefusedError. It said:\n{\"timestamp\":\"2026-12-16T12:06:19.610845+00:00\",\"level\":\"WARNING\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_replaced\",\"failure_kind\":\"ended\",\"exit_code\":3221225794}\n{\"timestamp\":\"2026-12-16T12:06:20.810668+00:00\",\"level\":\"WARNING\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_replaced\",\"failure_kind\":\"ended\",\"exit_code\":3221225794}\n{\"timestamp\":\"2026-12-16T12:06:23.538789+00:00\",\"level\":\"WARNING\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_replaced\",\"failure_kind\":\"ended\",\"exit_code\":3221225794}\n{\"timestamp\":\"2026-12-16T12:06:26.759777+00:00\",\"level\":\"WARNING\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_replaced\",\"failure_kind\":\"ended\",\"exit_code\":3221225794}\n{\"timestamp\":\"2026-12-16T12:06:31.484457+00:00\",\"level\":\"WARNING\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_replaced\",\"failure_kind\":\"ended\",\"exit_code\":3221225794}\n{\"timestamp\":\"2026-12-16T12:06:36.744727+00:00\",\"level\":\"ERROR\",\"logger\":\"digitalbrain.supervisor\",\"event\":\"web_process_failed_to_start\",\"count\":6,\"failure_kind\":\"ended\",\"exit_code\":3221225794}"}
+{"ok": true, "s": 14.5, "lane": 3, "k": 11, "why": ""}
+{"ok": true, "s": 16.6, "lane": 0, "k": 11, "why": ""}
+{"ok": true, "s": 19.9, "lane": 2, "k": 11, "why": ""}
+{"ok": true, "s": 18.7, "lane": 1, "k": 10, "why": ""}
+{"ok": true, "s": 19.2, "lane": 3, "k": 12, "why": ""}
+{"ok": true, "s": 18.7, "lane": 0, "k": 12, "why": ""}
+{"ok": true, "s": 17.7, "lane": 2, "k": 12, "why": ""}
+{"ok": true, "s": 17.7, "lane": 1, "k": 11, "why": ""}
+{"ok": true, "s": 19.8, "lane": 3, "k": 13, "why": ""}
+{"ok": true, "s": 17.1, "lane": 0, "k": 13, "why": ""}
+{"ok": true, "s": 17.7, "lane": 2, "k": 13, "why": ""}
+{"ok": true, "s": 15.1, "lane": 1, "k": 12, "why": ""}
+{"ok": true, "s": 13.9, "lane": 1, "k": 13, "why": ""}
+hung or slow 1 of 56

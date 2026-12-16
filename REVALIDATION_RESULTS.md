@@ -7,7 +7,8 @@ reports (`DIGITAL_BRAIN_REVIEW.md`, `DIGITAL_BRAIN_REVALIDATION.md`) are unchang
 
 Sections 1-4 describe the **first pass** (merged as PR 2, `872fe5b`). Section 8 is the **second
 pass**, the desktop handover. Section 9 is the **third pass**, the fifth independent evaluation.
-Section 10 is the **fourth pass**, the sixth. Sections 5-7 are current: they cover all four.
+Section 10 is the **fourth pass**, the sixth. Section 11 is the **fifth pass**, the seventh.
+Sections 5-7 are current: they cover all five.
 
 ## 1. Environment and method
 
@@ -161,7 +162,8 @@ demo's own connectors.
 
 See `REVALIDATION_TRACKER.md` for every row's tests and evidence, and
 [P-blocked-gates.md](revalidation/P-blocked-gates.md) for what each blocked gate needs, from whom,
-and the command that measures it. Summary of the four passes:
+and the command that measures it. [ACTION-REGISTER.md](revalidation/ACTION-REGISTER.md) says who must do what next.
+The table is the 95-row baseline; the fifth pass's own rows are in section 11:
 
 | Workstream | Verified | Blocked: owner and next action |
 |---|---|---|
@@ -193,8 +195,10 @@ These rest on the evidence and the blockers it leaves, not on a green run.
 - **Retrieval is below its target.** The right source is found for 16 of 16 benchmark questions and
   is in the first three for 12 (75%), against 90%. All 16 are unreviewed. Embeddings, which would
   help two of the four, need an approved credential.
-- **Revocation delay** is up to 72 h for a record not re-checked. A deployment can now set it
-  shorter; which number is a policy decision (B9).
+- **Revocation delay** is up to 72 h for a record not re-checked, measured at 71.5 h in simulation when Jira
+  stops answering and 23.5 h when it keeps up (section 11). A deployment can set it shorter; which number is
+  a policy decision (B9).
+- **No release owner and no approval system are named.** Until they are, nothing here can become an approval.
 - **Migration 0131 stops imports** for each connector nobody has classified, and **0135 closes
   learned sources** built from records with an access list, the day each deploys. Both say why on
   the row, and owners need telling first.
@@ -464,3 +468,127 @@ and `scorecard --check` exit 0, and the restore drill 7 of 7 (`evidence/Z3-final
 
 The nine new rows are this evaluation's findings and checks, not original defects. **Readiness is unchanged**: section 6 stands,
 a restricted pilot with conditions and a hold on everything wider, because every remaining condition needs a person or an environment.
+
+## 11. Fifth pass: the seventh independent evaluation
+
+Base `b7e8f59`, branch `revalidation/run7`. No migration. Nothing paid for, no live system asked, no approval recorded. The
+evaluation accepted both corrections of the fourth pass; neither was changed. Environment for every local figure: Windows 11,
+14 cores, 15.5 GB, Python 3.12, SQLite.
+
+### What was asked, and what came of it
+
+| Row | Expected | Found | Now |
+|---|---|---|---|
+| G11 | The two-process server starts, or says why it did not | The Run 7 timeout gave no reason: the test discarded everything the server wrote. Looking for it found five defects, below | Each failure names the exit code, the time waited and the server's own log. 112 overloaded starts on the corrected code: 111 answered, one stopped and said why |
+| G12 | Run 6's and Run 7's revisions compared fairly, 30 repetitions or more | No regression: the two revisions are within 3.7 ms of each other on every page, with the same queries | `bench_compare.py`: alternating blocks, the same code measured twice as a control, load recorded |
+| P5 | Approvals end, can be taken back, and never become a release here | An approval lasted for ever; "revoked" counted for nothing; one name twice in the file hid the first | An end date, refusals that stand, unknown words refused, and a package whose digest the enterprise records |
+| P6 | The gates ask for all the handover lists | D4 accepted `passed` with nothing about files or keys; A9 never asked about access taken away | Both do, and `delegated_access --before` measures the second |
+| F8 | The count of reviewed questions cannot be wrong by accident | A file edited to say "reviewed", and an author reviewing under another spelling, both counted towards 500 | Neither does. People add questions from a spreadsheet, near-duplicates across the split are pointed out, and a share carries its 95% interval |
+| B12 | A measured revocation delay to agree B9 on | Only the configured windows were known | Never past the window in twelve simulated runs, whatever Jira does |
+| Z4 | Every gate on the final code | - | 4,080 tests, the five local gates and all seven CI jobs pass |
+
+### The startup timeout
+
+Run 7 saw a server running, refusing connections and silent for 60 seconds. **Its cause cannot be proved afterwards**: nothing was
+kept. These are what repeated starts found, each reproduced before it was changed:
+
+1. **Nothing was said.** The supervisor logged a replaced process at a level this platform does not write, and several log calls
+   carried no event name, so their lines were empty.
+2. **One silent process hid another that had ended, for up to a minute.** uvicorn waits on each in turn. This gives exactly Run 7's
+   symptom, and needs only one process slow and one refused - which Windows does when it is short of memory (exit code 0xC0000142,
+   seen on this machine).
+3. **A shared socket can be refused its own `listen`** (error 10022) when two processes start together: 987 of 3,000 pairs made to,
+   none of 3,000 once they take turns (`evidence/G11-listen-race.json`, `G11-listen-race-in-turn.json`).
+4. **A process that could never start was started again for ever**, about 180 times before it was stopped by hand.
+5. **Stopping sent Ctrl+Break to the whole console**, which ended the test run itself, and any terminal the server was started from.
+
+`digitalbrain/supervisor.py` corrects all five. Overloaded starts, 28 busy processes on 14 cores and four servers at once, 56 of each:
+
+| | Answered | Middle | Slowest |
+|---|---:|---:|---:|
+| Before, `b7e8f59` | 56 of 56 | 21.3 s | 40.5 s |
+| Now | 56 of 56 | 19.8 s | 29.9 s |
+
+So load alone did not reproduce the failure on either. Another 56 under the same load on the corrected code answered 55 and stopped the
+last after 30 s with a reason: Windows had refused six starts in a row (`evidence/G11-loaded-starts-hunts.txt`, with an earlier build's 51 of 54). That is still possible on a machine out of memory; it now exits with
+code 3 instead of holding a port nobody answers. CI's Windows job now runs these tests; it never had.
+
+### The dashboard
+
+Run 7 read four pages up to twice as slow from five requests each, while other tests ran. Repeated with `bench_compare.py`: `7770191` against
+`b7e8f59`, 500 applications, one machine, identical data and warm-up, 21 blocks of ten requests a page for each revision (210), turn about, and
+`7770191` measured a second time as a control. Other work used 5% of the machine (middle), 14% at most. Times in milliseconds.
+
+| Page | Queries | `7770191` middle / p95 | `b7e8f59` middle / p95 | Change (95% interval) | Same code against itself |
+|---|---|---|---|---|---|
+| Owner, Overview | 88, 88 | 187.3 / 255.6 | 191.0 / 261.7 | +2.0% (-1.2% to +7.4%) | +1.4% |
+| Viewer, Overview | 72, 72 | 110.4 / 179.1 | 110.5 / 184.8 | +0.1% (-4.1% to +6.2%) | -0.9% |
+| Owner, Home | 49, 49 | 50.8 / 122.7 | 51.8 / 123.2 | +2.0% (-2.0% to +6.5%) | +3.5% |
+| Viewer, Home | 38, 38 | 47.7 / 117.0 | 50.2 / 119.3 | +5.4% (+0.3% to +9.7%) | +1.8% |
+
+The rule, fixed before any figure was read: slower only when the whole interval is over +5%. None is, so nothing was profiled. A first run of nine blocks, kept
+as well, gave changes of -7.4% to +1.1% with two blocks disturbed by other work. **What it cannot rule out** is a rise under about 10%, at most 5 ms on a home page.
+Processor time is recorded too, but Windows counts it in steps of 15.6 ms, too coarse to judge these pages by. Every request is in
+`evidence/G12-dashboard-repeat.json` and `G12-dashboard-first.json`.
+
+### How long a removed person goes on reading
+
+The platform's own refresh, run hourly against a simulated Jira and clock: 40 issues, 10 members, one removed
+(`evidence/B12-revocation-delay.json`). It says nothing about a real Jira's speed, which is B10.
+
+| Jira | Longest, at 24 and 72 hours | Longest, at 4 and 12 hours |
+|---|---:|---:|
+| Answers everything in one import | 23.5 h | 3.5 h |
+| One question in four fails and is asked again | 23.5 h | 3.5 h |
+| Needs twelve imports for the whole board | 23.5 h | 11.5 h |
+| Says "slow down" after 30 questions | 23.5 h | 11.5 h |
+| Needs longer than access is believed | 69.5 h | 11.5 h |
+| Stops answering at the moment of removal | 71.5 h | 11.5 h |
+
+### Retrieval
+
+**No ranking change was made.** The right source is found for 16 of 16 questions and is in the first three for 12: 75%, with a 95% interval of
+51% to 90%. Sixteen unreviewed questions cannot choose a ranking, and the variants already tried each lost something
+(`evidence/F7-retrieval-variants.json`). Of the four misses, two need meaning rather than words and two need a person to say whether
+another source answers as well. Both are in the action register.
+
+### The fourteen blocked gates
+
+None moved: 0 of 14 met, 0 attested (`evidence/P5-approval-after.txt`). A9, D4 and F3 now ask for more, so evidence gathered later cannot pass
+by leaving something out. Criteria are version 4.
+
+### Deploying and rolling back
+
+- No migration and no new setting. An approval written for version 3 of the criteria needs its new digest and an end date; none exists.
+- A server with several web processes that cannot start any now exits with code 3. A service manager that restarts on failure will restart it.
+- Rollback is the previous release.
+
+### Final verification
+
+CI run 49804035280 on `abbd61f`, read from its logs. Commits after it change documents and evidence only.
+
+| Job | Result |
+|---|---|
+| verify (SQLite, Chrome, coverage) | 4,080 tests OK, 66 skipped; 88% coverage; scorecard: no regressions |
+| postgres (PostgreSQL 16, pgvector, Redis) | 36 role, isolation and vector tests OK, 1 skipped; then 4,080 tests OK, 15 skipped; scorecard: no regressions |
+| desktop (Windows, Chrome and Edge required) | 51 tests OK, none skipped, the startup tests among them for the first time |
+| recovery | 5 of 5 |
+| mixed-load | Every objective held in every phase; burst p95 108-208 ms, on an assumed peak (`evidence/Z4-mixed-load-ci.json`) |
+| audit, slo-rules | No known vulnerabilities; rules valid and alerts fire |
+
+On this machine: 4,080 tests OK with 68 skipped, Chrome and Edge required; 120 desktop screens with no problem; ruff clean, no missing migration,
+`production_preflight` and `scorecard --check` exit 0; restore drill 7 of 7; 875 disclosure checks, 0 disclosures (`evidence/Z4-final-gates.txt`).
+
+### Compared with Run 7
+
+| | Run 7 (`b7e8f59`) | Now |
+|---|---|---|
+| Original 55 rows | 41 verified, 14 blocked | 41 verified, 14 blocked |
+| Baseline of 95 rows | 81 verified, 14 blocked | 81 verified, 14 blocked |
+| External gates met | 0 of 14 | 0 of 14 |
+| Right source found / in first three | 16 / 12 of 16 | 16 / 12 of 16 |
+| Reviewed evaluation questions | 0 | 0 |
+
+**Readiness is unchanged.** Section 6 stands: a restricted pilot with conditions, and a hold on departmental, enterprise and multi-customer use.
+8.5 of 10 stays the evaluators' provisional figure; nothing here is a reason to raise it, because every condition left needs a person or an
+environment.

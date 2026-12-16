@@ -1,0 +1,30 @@
+Every gate on the final code of the fifth pass, commit abbd61f, 2026-12-16. Commits after it change documents and evidence only.
+The local suite ran on 9e8afbf, whose code is the same: two evidence files had a local path taken out before anything was pushed.
+
+== ruff check digitalbrain platform_core scripts manage.py
+All checks passed!
+== manage.py makemigrations --check --dry-run
+No changes detected
+== manage.py check; scripts/production_preflight.py
+exit 0; exit 0
+== manage.py test, Chrome and Edge required (DIGITAL_BRAIN_REQUIRE_BROWSER=1, DIGITAL_BRAIN_REQUIRE_EDGE=1)
+Ran 4080 tests in 651.327s
+OK (skipped=68)
+written by that run: disclosure matrix 875 checks, 794 where the reader may not open the record, 0 disclosures, 0 permitted reads missing
+== manage.py test platform_core.tests.test_browser_desktop test_browser_start test_browser.PagesTests test_web_processes, both browsers required
+Ran 52 tests in 156.598s
+OK       60 desktop screens in Chrome and 60 in Edge, 0 problems
+== manage.py scorecard --check
+No regressions against the baseline.
+== revalidation/tools/restore_drill.py (SQLite)
+7 of 7, passed
+== revalidation/tools/gates.py revalidation/evidence
+0 of 14 met, 0 attested but unconfirmed: no-go
+== CI run 49804035280: verify, postgres, desktop, recovery, mixed-load, audit, slo-rules - all success
+verify      4080 tests, OK (skipped=66), coverage 88%; scorecard: no regressions
+postgres    36 role, isolation and vector tests, OK (skipped=1); 4080 tests, OK (skipped=15); scorecard: no regressions
+desktop     51 tests, OK, none skipped, Chrome and Edge required; the startup tests run here for the first time
+recovery    point in time, lost server, failover, restart, rollback: 5 of 5
+mixed-load  every objective held in every phase (Z4-mixed-load-ci.json); the traffic is still an assumption
+audit       no known vulnerabilities
+slo-rules   rules valid, alerts fire

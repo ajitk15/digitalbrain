@@ -2445,7 +2445,14 @@ Stop would not reach an answer another process is writing. The processes **share
 threads (`servers.page_threads`, `stream_threads`) rather than multiplying them, since each thread keeps
 a database connection. A child ends when its supervisor does (`follow`), and `runtime-common.ps1`
 recognises it by the parent it names. The children import `serve.py` again, so nothing in it runs
-outside `main()`. **A server loads before it listens** (`digitalbrain/warm.py`): URLs, templates and the
+outside `main()`. **The supervisor is this repository's** (`digitalbrain/supervisor.py`, over uvicorn's
+`Multiprocess`): it never waits on one process to look at another, logs each one that ends
+(`web_process_replaced`, with its exit code), tries a failed start again a little later each time, and
+after `FAILED_STARTS` with none serving stops with code 3 rather than hold a port nobody answers. On
+Windows a stop goes over the process's own pipe - uvicorn's Ctrl+Break reached every program on the
+console - and they start listening one at a time, since a socket duplicated just before another listened
+is refused its own (error 10022, one pair in three). A server's test says why it never answered:
+`tests/serving.Served` keeps what it wrote and its exit code. **A server loads before it listens** (`digitalbrain/warm.py`): URLs, templates and the
 modules pages need, or a restart under load kept the first seconds' requests waiting on one another's
 imports. It leaves out the provider SDKs, and a failure there is logged, never fatal. Development on
 PostgreSQL keeps connections between requests as production does; `test_runner.unpooled` stops tests
@@ -2740,11 +2747,15 @@ loop both work against the real CLI.
 (`revalidation/P-blocked-gates.md`). `revalidation/gates.json` names each gate's figures and who
 approves it; `revalidation/tools/gates.py <folder>` reads them and says *attested*, *not met* or
 *no evidence*, never *met*: a local file cannot prove who approved. An approval counts only from the role
-ids a gate lists, for the criteria, evidence and policy digests `--bind` prints. The measuring is ready:
+ids a gate lists, for the criteria, evidence and policy digests `--bind` prints, and until the date it
+names (at most a year); declined, revoked, withdrawn or rejected stands until the same person approves on a
+later day. `--package` writes what a release would be decided on and prints its digest, which **the
+enterprise's own approval system** records; its `authorization` stays empty and `--verify` says what changed. The measuring is ready:
 `delegated_access` (each person's own token against SharePoint or ServiceNow), `permission_rate`,
 `recovery_drill.py`, `availability.py` (time nobody watched counts as down), `usability.py`,
-`eval_dataset --sheet/--reviews/--progress` (nobody reviews their own question, a change waits for
-another person), `measure_agents --estimate` (prices a live evaluation, spends nothing), and
+`eval_dataset --questions/--sheet/--reviews/--progress` (people write and review in a spreadsheet; nobody
+reviews their own question under any spelling, a change waits for another person, "reviewed" needs
+somebody else's kept *accept*, and a share carries its 95% interval), `measure_agents --estimate` (prices a live evaluation, spends nothing), and
 `load_mixed`: people, imports, permission refreshes and paid-call queues together at peak, twice it,
 in a burst and beside a noisy application (`--processes` as deployed; `load_probe` says where each request's
 time went; `--summary` is CI's page, where a missed objective leads), against `revalidation/pilot-profile.json` - whose rates
