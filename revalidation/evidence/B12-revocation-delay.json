@@ -1,0 +1,178 @@
+{
+ "what": "Hours an issue stayed open to somebody Jira had removed from it. The platform's own refresh, an import an hour, simulated Jira and clock.",
+ "board": {
+  "issues": 40,
+  "members": 10,
+  "questions": 400
+ },
+ "runs": [
+  {
+   "scenario": "every record checked by one import",
+   "recheck_hours": 24,
+   "expires_hours": 72,
+   "issues_open_to_them_before": 40,
+   "delay_hours": {
+    "median": 23.5,
+    "longest": 23.5
+   },
+   "requests": 3600,
+   "retries": 0,
+   "imports": 194,
+   "failed_imports": 0
+  },
+  {
+   "scenario": "backlog: twelve imports to check every record",
+   "recheck_hours": 24,
+   "expires_hours": 72,
+   "issues_open_to_them_before": 40,
+   "delay_hours": {
+    "median": 6.0,
+    "longest": 23.5
+   },
+   "requests": 3268,
+   "retries": 0,
+   "imports": 194,
+   "failed_imports": 0
+  },
+  {
+   "scenario": "backlog: longer than access is believed",
+   "recheck_hours": 24,
+   "expires_hours": 72,
+   "issues_open_to_them_before": 40,
+   "delay_hours": {
+    "median": 32.5,
+    "longest": 71.5
+   },
+   "requests": 970,
+   "retries": 0,
+   "imports": 194,
+   "failed_imports": 0
+  },
+  {
+   "scenario": "slowed down after 30 questions an import",
+   "recheck_hours": 24,
+   "expires_hours": 72,
+   "issues_open_to_them_before": 40,
+   "delay_hours": {
+    "median": 6.5,
+    "longest": 23.5
+   },
+   "requests": 3273,
+   "retries": 0,
+   "imports": 194,
+   "failed_imports": 0
+  },
+  {
+   "scenario": "every fourth question fails and is asked again",
+   "recheck_hours": 24,
+   "expires_hours": 72,
+   "issues_open_to_them_before": 40,
+   "delay_hours": {
+    "median": 23.5,
+    "longest": 23.5
+   },
+   "requests": 4789,
+   "retries": 1188,
+   "imports": 194,
+   "failed_imports": 0
+  },
+  {
+   "scenario": "no answer from the moment of removal",
+   "recheck_hours": 24,
+   "expires_hours": 72,
+   "issues_open_to_them_before": 40,
+   "delay_hours": {
+    "median": 71.5,
+    "longest": 71.5
+   },
+   "requests": 2444,
+   "retries": 0,
+   "imports": 194,
+   "failed_imports": 74
+  },
+  {
+   "scenario": "every record checked by one import",
+   "recheck_hours": 4,
+   "expires_hours": 12,
+   "issues_open_to_them_before": 40,
+   "delay_hours": {
+    "median": 3.5,
+    "longest": 3.5
+   },
+   "requests": 11600,
+   "retries": 0,
+   "imports": 114,
+   "failed_imports": 0
+  },
+  {
+   "scenario": "backlog: twelve imports to check every record",
+   "recheck_hours": 4,
+   "expires_hours": 12,
+   "issues_open_to_them_before": 40,
+   "delay_hours": {
+    "median": 5.5,
+    "longest": 11.5
+   },
+   "requests": 3876,
+   "retries": 0,
+   "imports": 114,
+   "failed_imports": 0
+  },
+  {
+   "scenario": "backlog: longer than access is believed",
+   "recheck_hours": 4,
+   "expires_hours": 12,
+   "issues_open_to_them_before": 40,
+   "delay_hours": {
+    "median": 0.0,
+    "longest": 11.5
+   },
+   "requests": 570,
+   "retries": 0,
+   "imports": 114,
+   "failed_imports": 0
+  },
+  {
+   "scenario": "slowed down after 30 questions an import",
+   "recheck_hours": 4,
+   "expires_hours": 12,
+   "issues_open_to_them_before": 40,
+   "delay_hours": {
+    "median": 5.5,
+    "longest": 11.5
+   },
+   "requests": 3534,
+   "retries": 0,
+   "imports": 114,
+   "failed_imports": 0
+  },
+  {
+   "scenario": "every fourth question fails and is asked again",
+   "recheck_hours": 4,
+   "expires_hours": 12,
+   "issues_open_to_them_before": 40,
+   "delay_hours": {
+    "median": 3.5,
+    "longest": 3.5
+   },
+   "requests": 15429,
+   "retries": 3828,
+   "imports": 114,
+   "failed_imports": 0
+  },
+  {
+   "scenario": "no answer from the moment of removal",
+   "recheck_hours": 4,
+   "expires_hours": 12,
+   "issues_open_to_them_before": 40,
+   "delay_hours": {
+    "median": 11.5,
+    "longest": 11.5
+   },
+   "requests": 10084,
+   "retries": 0,
+   "imports": 114,
+   "failed_imports": 14
+  }
+ ]
+}
