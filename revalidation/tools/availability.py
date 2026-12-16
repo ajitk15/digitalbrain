@@ -119,6 +119,8 @@ def report(rows, days, target, maintenance=(), now=None):
     return {
         "window": {"days": days, "from": start.isoformat(), "to": now.isoformat()},
         "target": target,
+        # Left out of every figure below, so it is said: an approver judges it.
+        "maintenance_minutes": round(((now - start) - whole).total_seconds() / 60, 1),
         "answers": len(inside),
         "watched_percent": covered,
         "up_of_time_watched": percent(up, watched),

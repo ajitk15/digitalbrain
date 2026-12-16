@@ -200,15 +200,16 @@ jobs:
           (umask 077 && printf '%s' ci-only > "$secrets/database_password")
           printf '\n[database]\nname = "digitalbrain"\nuser = "brain"\nhost = "127.0.0.1"\nport = 5432\n' >> config/local.toml
       - run: uv run python manage.py collectstatic --noinput
-      # Two web processes, as a deployment with Redis runs. Missing an objective of
-      # a profile nobody agreed does not fail the job; its page and this warning
-      # say so (tracker G8). An agreed profile fails it.
+      # Two web processes, as a deployment with Redis runs. A missed objective fails
+      # the job, leads its page and is a warning on the run (tracker G7, G8): every
+      # phase holds here with several times to spare, so a miss is a regression.
+      # A pass is still not a pilot's: nobody has agreed the profile.
       - run: >-
           uv run python manage.py load_mixed --redis 127.0.0.1:6379 --processes 2
-          --json mixed-load.json --summary "$GITHUB_STEP_SUMMARY"
+          --json mixed-load.json --summary "$GITHUB_STEP_SUMMARY" --check
       - if: always()
         run: |
-          if [ "$(jq -r '.met and .complete' mixed-load.json)" != "true" ]; then
+          if [ "$(jq -r '.met and .complete' mixed-load.json || true)" != "true" ]; then
             echo "::warning title=Mixed load::An objective was missed, or a phase did not finish. See this job's summary."
           fi
       - if: always()

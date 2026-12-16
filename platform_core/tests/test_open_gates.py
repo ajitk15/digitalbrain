@@ -342,6 +342,14 @@ class AvailabilityTests(SimpleTestCase):
         self.assertIn("less than 30 days", found["why"])
         self.assertFalse(self.tool.report([], 30, 99.9)["met"])
 
+    def test_maintenance_is_said_so_an_approver_sees_what_was_left_out(self):
+        """D6: thirty days, all but an hour of them called maintenance, reads as met."""
+        rows = self.log(24)
+        start, end = rows[0]["at"], rows[-1]["at"]
+        found = self.tool.report(rows, 1, 99.9, [(start, end)])
+        self.assertAlmostEqual(found["maintenance_minutes"], 1440, delta=2)
+        self.assertEqual(self.tool.report(rows, 1, 99.9)["maintenance_minutes"], 0)
+
     def test_agreed_maintenance_leaves_the_window(self):
         rows = self.log(24, down=[(60, 120)])
         window = [["2027-01-01T01:00:00+00:00", "2027-01-01T02:00:00+00:00"]]

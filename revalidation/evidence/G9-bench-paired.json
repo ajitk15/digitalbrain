@@ -1,0 +1,141 @@
+{
+ "what": "Overview and application home, p50 ms of 15 requests, four runs of each revision in alternating order from sibling folders on one laptop, SQLite",
+ "before": "77701912d3baac0ff83f9a122f1144857430d101",
+ "after": "67b4dfb",
+ "runs": {
+  "1 grants, owner/dashboard": {
+   "before": [
+    24.5,
+    23.7,
+    22.8,
+    23.7
+   ],
+   "after": [
+    23.7,
+    24.2,
+    24.3,
+    23.5
+   ]
+  },
+  "1 grants, owner/application": {
+   "before": [
+    28.4,
+    28.7,
+    27.3,
+    28.1
+   ],
+   "after": [
+    28.1,
+    28.4,
+    28.3,
+    27.8
+   ]
+  },
+  "1 grants, viewer/dashboard": {
+   "before": [
+    17.8,
+    17.2,
+    17.1,
+    17.6
+   ],
+   "after": [
+    16.9,
+    18.3,
+    18.2,
+    17.0
+   ]
+  },
+  "1 grants, viewer/application": {
+   "before": [
+    27.4,
+    25.9,
+    24.9,
+    24.8
+   ],
+   "after": [
+    25.8,
+    27.0,
+    25.5,
+    25.0
+   ]
+  },
+  "10 grants, owner/dashboard": {
+   "before": [
+    47.2,
+    47.1,
+    43.3,
+    45.2
+   ],
+   "after": [
+    45.9,
+    45.1,
+    45.6,
+    45.2
+   ]
+  },
+  "10 grants, owner/application": {
+   "before": [
+    29.2,
+    30.1,
+    29.2,
+    29.2
+   ],
+   "after": [
+    31.7,
+    30.3,
+    29.8,
+    30.0
+   ]
+  },
+  "10 grants, viewer/dashboard": {
+   "before": [
+    37.4,
+    38.8,
+    38.1,
+    37.9
+   ],
+   "after": [
+    39.1,
+    38.4,
+    37.9,
+    37.3
+   ]
+  },
+  "10 grants, viewer/application": {
+   "before": [
+    27.5,
+    26.8,
+    26.0,
+    26.5
+   ],
+   "after": [
+    27.3,
+    30.1,
+    26.6,
+    25.2
+   ]
+  }
+ },
+ "at_500_grants_after": {
+  "owner/dashboard": {
+   "p50_ms": 172.8,
+   "p95_ms": 241.2,
+   "queries_max": 88
+  },
+  "owner/application": {
+   "p50_ms": 49.5,
+   "p95_ms": 125.4,
+   "queries_max": 49
+  },
+  "viewer/dashboard": {
+   "p50_ms": 100.7,
+   "p95_ms": 170.6,
+   "queries_max": 72
+  },
+  "viewer/application": {
+   "p50_ms": 47.0,
+   "p95_ms": 48.0,
+   "queries_max": 38
+  }
+ }
+}

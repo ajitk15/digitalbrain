@@ -353,7 +353,8 @@ metric: it is drawn on the agent's own page (Settings → AI → Agents).
   many answer; each replica of the split runs as many. One process does one
   thing at a time whatever the cores, and with the lanes in it too it fell
   behind at about thirteen requests a second (`manage.py load_mixed`). Each
-  holds its own copy of the application in memory.
+  holds its own copy of the application, about 110 MB before it has cached a
+  graph.
 - **PostgreSQL availability.** One database container, no replica and no
   point-in-time recovery. A managed PostgreSQL with both is the production
   answer; nothing here sets one up or rehearses a restore.
