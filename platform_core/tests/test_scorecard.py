@@ -155,6 +155,25 @@ class CommandTests(TestCase):
                     call_command("scorecard", "--check", stdout=StringIO())
         self.assertIn("graph_found: 15 -> 13", str(failed.exception))
 
+    def test_a_fall_names_the_questions_it_is_about(self):
+        baseline, fallen = card(graph_top3=2, merge_recall=100), card(graph_top3=1, merge_recall=90)
+        fallen["details"] = {"questions": [
+            {"question": "Placed?", "graph_rank": 3, "keyword_rank": None},
+            {"question": "Sixth?", "graph_rank": 6, "keyword_rank": 1},
+            {"question": "Nowhere?", "graph_rank": None, "keyword_rank": 1},
+        ]}
+        with patch.object(scorecard, "BENCH") as bench:
+            bench.__truediv__.return_value.is_file.return_value = True
+            bench.__truediv__.return_value.read_text.return_value = json.dumps(baseline)
+            with patch.object(scorecard, "measure", return_value=fallen):
+                with self.assertRaises(CommandError) as failed:
+                    call_command("scorecard", "--check", stdout=StringIO())
+        said = str(failed.exception)
+        self.assertIn('graph: "Sixth?" is at 6', said)
+        self.assertIn('graph: "Nowhere?" is at no place', said)
+        self.assertNotIn("Placed?", said)
+        self.assertNotIn("keyword", said)
+
     def test_a_replay_cannot_become_the_baseline(self):
         replayed = {**card(), "replayed": True}
         with patch.object(scorecard, "replay", return_value=replayed):

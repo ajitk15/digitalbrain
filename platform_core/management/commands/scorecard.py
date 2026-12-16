@@ -57,8 +57,23 @@ class Command(BaseCommand):
             found = scorecard.regressions(card, json.loads(baseline.read_text(encoding="utf-8")))
             if found:
                 lines = [f"  {name}: {was} -> {now}" for name, was, now in found]
+                lines += self.misplaced(card, {name.split("_")[0] for name, _, _ in found})
                 raise CommandError("Scorecard regressed:\n" + "\n".join(lines))
             self.stdout.write(self.style.SUCCESS("No regressions against the baseline."))
+
+    @staticmethod
+    def misplaced(card, paths):
+        """The questions a fallen retrieval score is about: which source order to read.
+
+        The two databases do not offer passages alike, so a fall on PostgreSQL alone
+        cannot be looked into on a machine that has none.
+        """
+        return [
+            f"  {path}: \"{row['question']}\" is at {row[f'{path}_rank'] or 'no place'}"
+            for path in sorted(paths)
+            for row in card["details"].get("questions", [])
+            if f"{path}_rank" in row and (row[f"{path}_rank"] or 99) > 3
+        ]
 
     def report(self, card):
         aspect = None

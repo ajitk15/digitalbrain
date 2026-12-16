@@ -31,7 +31,13 @@ jobs:
           DIGITAL_BRAIN_LIST_SKIPS: "1"
       - run: uv run coverage report
       - run: uv run python scripts/production_preflight.py
-      - run: uv run python manage.py scorecard --check
+      - run: uv run python manage.py scorecard --check --json scorecard.json
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scorecard-sqlite
+          path: scorecard.json
+          if-no-files-found: warn
 
   # The same suite and scorecard on PostgreSQL, which production runs: the
   # advisory lane locks, SKIP LOCKED job claims, full-text indexes and the
@@ -112,7 +118,15 @@ jobs:
           # Roles and the superuser-only cases ran in the step above; everything
           # else PostgreSQL, pgvector, row security or Redis needs must run here.
           DIGITAL_BRAIN_FORBID_SKIPS: "postgres,pgvector,rowsecurity,redis"
-      - run: uv run python manage.py scorecard --check
+      # Kept whole: the two databases choose passages differently, and which question
+      # moved cannot be seen on a machine without PostgreSQL.
+      - run: uv run python manage.py scorecard --check --json scorecard.json
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: scorecard-postgres
+          path: scorecard.json
+          if-no-files-found: warn
 
   # People use this on Windows, in Edge: the desktop journeys and every main
   # screen's geometry there, in the Edge and the Chrome GitHub's Windows image
