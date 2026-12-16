@@ -49,6 +49,15 @@ leaving a question out changes the score too. What stops holding is moved to
 were about, so they do not count: `reopen` sets them aside and they are asked again.
 None of it is a signature: whoever can write the JSON can write a review in it.
 
+**There is one reviewed count** (`tally`, tracker F10), and the check, the progress,
+every split, every domain and the score all give it. It counts questions, not rows: one
+written down twice counts once, by the row with the lowest id and whichever way round
+the file lists them, and counts for nothing while its rows stand by different answers or
+are in both halves. Counts of rows are named `rows`. A question with no usable source
+cannot be accepted or counted, however it got into the file: nothing could be found for
+it, and it would be one of the five hundred. `reviewers` are the people whose acceptance
+a counted question rests on; `participants` is everybody who decided anything.
+
 **A share says how sure it is** (`share`). Sixteen questions cannot tell 90% from
 75%, so each carries its 95% interval and whether that decides anything against
 `TOP_THREE`. Two questions that ask the same thing in other words, one on each side
@@ -59,7 +68,6 @@ confirms nothing.
 import hashlib
 import json
 import math
-import re
 import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -77,10 +85,17 @@ TOP_THREE = 0.9
 ALIKE = 0.75
 #: What a reviewer may write in the sheet's decision column.
 DECISIONS = ("accept", "change", "reject")
+#: A source is named by at least this much of its title or link, as on the Quality page:
+#: less is part of nearly every title, and whatever ranked first would be the right one.
+LABEL_LENGTH = 3
+#: Pairs printed for somebody to read side by side; the count beside them is of all.
+MAX_PAIRS = 50
 SHOWN = ("id", "question", "expected", "domain", "author")
 SHEET = (*SHOWN, "decision", "new_expected", "new_domain", "note", "binding")
 #: The form of a row's binding. A sheet of another form is exported again.
 BINDING = "b1"
+#: What a spreadsheet row says when a comma in a cell was taken for the end of one.
+SPILLED = "it has more cells than columns: put quotes round a cell with a comma in it"
 AGAIN = "export it again with --sheet and decide on what it says now"
 REQUIRED = ("id", "question", "expected", "domain", "review")
 
@@ -96,20 +111,32 @@ class Report:
         return not self.errors
 
 
+def unseen(char):
+    """Whether nobody reading a question could see this: a joiner, or how to draw a letter."""
+    return (
+        unicodedata.category(char) == "Cf" or char == "\u034f"
+        or "\ufe00" <= char <= "\ufe0f" or "\U000e0100" <= char <= "\U000e01ef"
+    )
+
+
 def normalised(question):
     """The question as compared for duplicates: case, punctuation and spacing folded.
 
     In any alphabet: read as a-z alone, every question in another was the same one.
+    A vowel sign or an accent is part of its word - without them two Hindi words are
+    one - and the two ways of storing one are the same (Unicode's compatibility
+    caseless match). A mark that follows no letter belongs to none.
     """
-    return " ".join(re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", question).casefold()))
-
-
-def once(items):
-    """Each question's first item: one written down twice is still one question."""
-    first = {}
-    for item in items:
-        first.setdefault(normalised(item["question"]), item)
-    return list(first.values())
+    text = "".join(c for c in unicodedata.normalize("NFD", question) if not unseen(c))
+    for _ in range(2):
+        text = unicodedata.normalize("NFKD", text.casefold())
+    read = []
+    for char in text:
+        if char.isalnum() or unicodedata.category(char) in ("Mn", "Mc") and read[-1:] > [" "]:
+            read.append(char)
+        elif read[-1:] != [" "]:
+            read.append(" ")
+    return "".join(read).strip()
 
 
 def who(name):
@@ -122,7 +149,7 @@ def who(name):
 def digest(data):
     """What this dataset says, whichever way its file is laid out."""
     return hashlib.sha256(
-        json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8", "surrogatepass")
     ).hexdigest()
 
 
@@ -170,23 +197,99 @@ def binding(data_id, item, reviewer):
 
 
 def words(question):
-    from .ranking import terms
+    """What a question asks about: its words, in any alphabet, and the references it names."""
+    from .ranking import STOP_WORDS, identifiers, term
 
-    return set(terms(str(question)))
+    return {term(word) for word in normalised(question).split()
+            if word not in STOP_WORDS and (len(word) >= 3 or not word.isascii())
+            } | set(identifiers(question))
 
 
 def near(left, right):
     return bool(left and right) and len(left & right) / len(left | right) >= ALIKE
 
 
+def usable(label):
+    """Whether a source could be found by this."""
+    return len(label.strip()) >= LABEL_LENGTH and bool(normalised(label))
+
+
+def broken(item):
+    """Why a record cannot be read as a question at all. Nothing else here sees one that cannot."""
+    if not isinstance(item, dict):
+        return ["not a question: it must be an object with " + ", ".join(REQUIRED)]
+    if missing := [key for key in REQUIRED if key not in item]:
+        return [f"missing {', '.join(missing)}"]
+    wrong = []
+    if not isinstance(item["id"], str | int) or not str(item["id"]).strip():
+        wrong.append("id must be text")
+    wrong += [f"{key} must be text" for key in ("question", "domain", "author")
+              if not isinstance(item.get(key) or "", str) or key in REQUIRED and item[key] is None]
+    if not isinstance(item["expected"], list) or not all(
+        isinstance(name, str) for name in item["expected"]
+    ):
+        wrong.append("expected must be a list of source names")
+    if item.get("split") not in SPLITS:
+        wrong.append(f"split must be one of {SPLITS}")
+    if not isinstance(item["review"], dict) or item["review"].get("state") not in REVIEW_STATES:
+        wrong.append(f"review.state must be one of {REVIEW_STATES}")
+    return wrong
+
+
+def readable(data):
+    """The records that are questions, whatever else is in the file."""
+    items = data.get("items") if isinstance(data, dict) else None
+    return [item for item in items if not broken(item)] if isinstance(items, list) else []
+
+
+def blank(item):
+    """The fields that say nothing, without which a question cannot be accepted."""
+    said = {
+        "question": normalised(item["question"]),
+        "expected": item["expected"] and all(usable(name) for name in item["expected"]),
+        "domain": normalised(item["domain"]),
+        "author": who(item.get("author")),  # Or nobody could say that its reviewer is not.
+    }
+    return [key for key, found in said.items() if not found]
+
+
+def structure(data):
+    """What is wrong with a dataset before what any question of it says. Never raises."""
+    if not isinstance(data, dict):
+        return ["a dataset is an object with a version and items"]
+    errors = []
+    if not isinstance(data.get("version"), int) or isinstance(data["version"], bool):
+        errors.append("version must be an integer")
+    items = data.get("items")
+    if not isinstance(items, list) or not items:
+        return [*errors, "items must be a non-empty list"]
+    return errors + [
+        f"{place(position, item)}: {wrong}"
+        for position, item in enumerate(items, 1) for wrong in broken(item)
+    ]
+
+
+def place(position, item):
+    return f"item {position} ({item.get('id', '?') if isinstance(item, dict) else '?'})"
+
+
+def questions(items):
+    """The rows of each question: one written down twice is still one question."""
+    rows = defaultdict(list)
+    for item in items:
+        if text := normalised(item["question"]):
+            rows[text].append(item)
+    return list(rows.values())
+
+
 def alike(items):
     """Pairs of questions that share most of their words, and may ask the same thing."""
-    read = [(item, words(item.get("question", ""))) for item in items if isinstance(item, dict)]
+    read = [(rows[0], words(rows[0]["question"])) for rows in questions(items)]
     return [
         (one, other)
         for n, (one, left) in enumerate(read)
         for other, right in read[n + 1:]
-        if near(left, right) and normalised(one["question"]) != normalised(other["question"])
+        if near(left, right)
     ]
 
 
@@ -202,6 +305,8 @@ def undecided(item):
         return f"a {state} item names its reviewer"
     if reviewer == who(item.get("author")):
         return f"{state} by its own author"
+    if state == "reviewed" and (gaps := blank(item)):
+        return f"says it is reviewed, but has no {' or '.join(gaps)}"
     said = decisions(item)
     if said.get(reviewer) != SETTLED[state]:
         return f"says it is {state}, but " + (
@@ -216,6 +321,44 @@ def standing(item):
     """Where an item is, whatever its file says: settled only by decisions that hold."""
     state = item["review"].get("state")
     return state if state in SETTLED and not undecided(item) else "draft"
+
+
+def answer(item):
+    """The answer an item gives, however its sources are typed and in whatever order."""
+    return frozenset(who(name) for name in item["expected"]), who(item["domain"])
+
+
+def ambiguous(rows, state="reviewed"):
+    """Whether the rows of one question, in one state, stand by different answers.
+
+    Two accepted, or one that somebody else rejected. Rejecting the wrong one settles it.
+    """
+    given = {answer(row) for row in rows if standing(row) == state}
+    refused = {answer(row) for row in rows if standing(row) == "rejected"}
+    return len(given) > 1 or bool(given & refused)
+
+
+def stands_for(rows, state="reviewed"):
+    """The one row a question is counted and scored by, or None where it counts for nothing."""
+    given = [row for row in rows if standing(row) == state and not blank(row)]
+    if not given or ambiguous(rows, state) or len({row["split"] for row in rows}) > 1:
+        return None
+    return min(given, key=lambda row: str(row["id"]))
+
+
+def reviewed(items):
+    """The questions somebody else's acceptance stands behind, one row each."""
+    return [row for rows in questions(items) if (row := stands_for(rows))]
+
+
+def tally(items):
+    """How many questions are reviewed, and where: the only count of them there is."""
+    rows = reviewed(items)
+    return {
+        "reviewed": len(rows),
+        "by_split": dict(sorted(Counter(row["split"] for row in rows).items())),
+        "by_domain": dict(sorted(Counter(row["domain"] for row in rows).items())),
+    }
 
 
 def share(hits, of, target=TOP_THREE):
@@ -241,72 +384,62 @@ def split_for(item_id):
 
 def load(path):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    for item in data.get("items", []):
-        item.setdefault("split", split_for(str(item.get("id", ""))))
+    if not isinstance(data, dict):
+        raise ValueError("A dataset is an object with a version and items.")
+    items = data.get("items")
+    for item in items if isinstance(items, list) else []:
+        if isinstance(item, dict):
+            item.setdefault("split", split_for(str(item.get("id", ""))))
     return data
 
 
 def check(data):
     """Everything wrong with a dataset, and its counts. Never raises on content."""
-    report = Report()
-    if not isinstance(data.get("version"), int):
-        report.errors.append("version must be an integer")
-    items = data.get("items")
+    report = Report(errors=structure(data))
+    items = data.get("items") if isinstance(data, dict) else None
     if not isinstance(items, list) or not items:
-        report.errors.append("items must be a non-empty list")
         return report
-    ids = Counter(str(item.get("id")) for item in items)
-    for item_id, count in ids.items():
+    good = readable(data)
+    for item_id, count in Counter(str(item["id"]) for item in good).items():
         if count > 1:
             report.errors.append(f"id {item_id} is used {count} times")
-    by_text, reviewed = defaultdict(list), 0
     for position, item in enumerate(items, 1):
-        where = f"item {position} ({item.get('id', '?')})"
-        missing = [key for key in REQUIRED if key not in item]
-        if missing:
-            report.errors.append(f"{where}: missing {', '.join(missing)}")
+        if broken(item):
             continue
-        if not isinstance(item["expected"], list) or not all(
-            isinstance(e, str) and e.strip() for e in item["expected"]
-        ):
-            report.errors.append(f"{where}: expected must be a list of source names")
-        if item.get("split") not in SPLITS:
-            report.errors.append(f"{where}: split must be one of {SPLITS}")
-        review = item["review"] if isinstance(item["review"], dict) else {}
-        state = review.get("state")
-        if state not in REVIEW_STATES:
-            report.errors.append(f"{where}: review.state must be one of {REVIEW_STATES}")
-        if state in SETTLED and (wrong := undecided({**item, "review": review})):
-            report.errors.append(f"{where}: {wrong}")
-        reviewed += state == "reviewed" and not wrong
-        by_text[normalised(item["question"])].append(item)
-    for same in by_text.values():
-        if len(same) > 1:
-            splits = {item.get("split") for item in same}
-            names = ", ".join(str(item.get("id")) for item in same)
-            if len(splits) > 1:
-                report.errors.append(
-                    f"held-out leak: the same question is in dev and held-out ({names})"
-                )
-            else:
-                report.warnings.append(f"duplicate question ({names})")
-    for one, other in alike([same[0] for same in by_text.values()]):
+        if gaps := blank(item):
+            report.errors += [
+                f"{place(position, item)}: {key} is blank"
+                + (f", or names a source in under {LABEL_LENGTH} characters"
+                   if key == "expected" else "")
+                for key in gaps
+            ]
+        elif item["review"]["state"] in SETTLED and (wrong := undecided(item)):
+            report.errors.append(f"{place(position, item)}: {wrong}")
+    asked = questions(good)
+    for same in asked:
+        names = ", ".join(sorted(str(item["id"]) for item in same))
+        if len({item["split"] for item in same}) > 1:
+            report.errors.append(
+                f"held-out leak: the same question is in dev and held-out ({names})")
+        elif ambiguous(same):
+            report.errors.append(
+                f"one question with different answers ({names}): it counts once all but one "
+                "of them are rejected, or they agree")
+        elif len(same) > 1:
+            report.warnings.append(f"duplicate question ({names})" + (
+                ": their answers differ" if len({answer(item) for item in same}) > 1 else ""))
+    for one, other in alike(good):
         report.warnings.append(
-            f"{one['id']} ({one.get('split')}) and {other['id']} ({other.get('split')}) may ask "
-            "the same thing"
-            + (": one is held out" if one.get("split") != other.get("split") else "")
+            f"{one['id']} ({one['split']}) and {other['id']} ({other['split']}) may ask "
+            "the same thing" + (": one is held out" if one["split"] != other["split"] else "")
         )
-    states = Counter(
-        item.get("review", {}).get("state")
-        for item in items
-        if isinstance(item.get("review"), dict)
-    )
     report.counts = {
-        "items": len(items),
-        "by_split": dict(Counter(item.get("split") for item in items)),
-        "by_review_state": dict(states),
-        "by_domain": dict(Counter(item.get("domain") for item in items)),
-        "reviewed": reviewed,
+        "rows": len(items),
+        "rows_by_split": dict(Counter(item["split"] for item in good)),
+        "rows_by_review_state": dict(Counter(item["review"]["state"] for item in good)),
+        "rows_by_domain": dict(Counter(item["domain"] for item in good)),
+        "questions": len(asked),
+        **tally(good),
     }
     return report
 
@@ -317,12 +450,24 @@ def outdated(item):
     return [row for row in records(item) if row.get("of") != now]
 
 
+def holding(item):
+    """Where each decision that holds is kept, by whose it is.
+
+    Somebody's latest, on the item as it now reads. Never its author's, and never the
+    acceptance of a question that says nothing to accept.
+    """
+    now, rows = revision(item), records(item)
+    latest = {who(row.get("reviewer")): at for at, row in enumerate(rows)
+              if row.get("of") == now
+              and who(row.get("reviewer")) not in {"", who(item.get("author"))}}
+    return {name: at for name, at in latest.items()
+            if rows[at].get("decision") != "accept" or not blank(item)}
+
+
 def decisions(item):
-    """Each reviewer's latest decision on an item as it now reads, by name. Never its author's."""
-    now = revision(item)
-    return {who(row.get("reviewer")): row.get("decision") for row in records(item)
-            if row.get("of") == now
-            and who(row.get("reviewer")) not in {"", who(item.get("author"))}}
+    """Each reviewer's decision that holds, by name."""
+    rows = records(item)
+    return {name: rows[at].get("decision") for name, at in holding(item).items()}
 
 
 def shown(item):
@@ -348,10 +493,15 @@ def sheet(data, reviewer=""):
     """Rows for a reviewer: what is not settled, what they wrote or decided left out."""
     return [
         {**shown(item), "binding": binding(identity(data), item, reviewer)}
-        for item in data["items"]
+        for item in readable(data)
         if standing(item) == "draft" and not (reviewer and (
             who(item.get("author")) == who(reviewer) or who(reviewer) in decisions(item)))
     ]
+
+
+def spilled(row):
+    """Whether a spreadsheet row says something past its last column."""
+    return any((cell or "").strip() for cell in row.get(None) or ())
 
 
 def misread(row, item, wanted):
@@ -378,8 +528,8 @@ def apply_reviews(data, rows, reviewer, today):
     if not who(reviewer):
         raise ValueError("Name the reviewer.")
     dataset = identity(data)
-    items, ids = ({str(item["id"]): item for item in data["items"]},
-                  Counter(str(item["id"]) for item in data["items"]))
+    items, ids = ({str(item["id"]): item for item in readable(data)},
+                  Counter(str(item["id"]) for item in readable(data)))
     decided = [(plain(row.get("id")), (row.get("decision") or "").strip().casefold(), row)
                for row in rows]
     decided = [row for row in decided if row[1]]
@@ -395,6 +545,8 @@ def apply_reviews(data, rows, reviewer, today):
             refused.append(f"{item_id}: {ids[item_id]} questions have this id")
         elif times[item_id] > 1:
             refused.append(f"{item_id}: decided more than once in this sheet")
+        elif spilled(row):
+            refused.append(f"{item_id}: {SPILLED}")
         elif decision not in DECISIONS:
             refused.append(f"{item_id}: decision must be accept, change or reject")
         elif who(item.get("author")) == who(reviewer):
@@ -403,8 +555,15 @@ def apply_reviews(data, rows, reviewer, today):
             refused.append(f"{item_id}: {wrong}")
         elif decisions(item).get(who(reviewer)) == decision:
             refused.append(f"{item_id}: {reviewer} already decided this: {decision}")
+        elif decision == "accept" and (gaps := blank(item)):
+            refused.append(f"{item_id}: there is no {' or '.join(gaps)} to accept: change it")
         elif decision == "change" and not (new or domain):
             refused.append(f"{item_id}: change needs new_expected or new_domain")
+        elif decision == "change" and not (
+            all(map(usable, new)) and (not domain or normalised(domain))
+        ):
+            refused.append(f"{item_id}: name each source in new_expected by at least "
+                           f"{LABEL_LENGTH} characters, and new_domain in words")
         elif decision == "change" and (
             (new or item["expected"]) == item["expected"]
             and (domain or item["domain"]) == item["domain"]
@@ -423,25 +582,34 @@ def add_questions(data, rows, author):
     author = author.strip()
     if not who(author):
         raise ValueError("Name who wrote them.")
-    dataset = identity(data)
-    items, taken = data["items"], {str(item.get("id")) for item in data["items"]}
-    held = [(item["id"], normalised(item["question"]), words(item["question"])) for item in items]
+    dataset, items = identity(data), data["items"]
+    taken = {str(item.get("id")) for item in items if isinstance(item, dict)}
+    held = [(item["id"], normalised(item["question"]), words(item["question"]))
+            for item in readable(data)]
     name, number, done, refused = data.get("name") or "q", 0, 0, []
-    for place, row in enumerate(rows, 2):
+    for line, row in enumerate(rows, 2):
         question, domain = ((row.get(key) or "").strip() for key in ("question", "domain"))
         expected = [part.strip() for part in (row.get("expected") or "").split("|")
                     if part.strip()]
+        if spilled(row):
+            refused.append(f"row {line}: {SPILLED}")
+            continue
         if not (question or domain or expected):
             continue
         plain, read = normalised(question), words(question)
+        gaps = [wanted for wanted, good in (
+            ("a question", plain), ("a domain", normalised(domain)),
+            (f"an expected source of at least {LABEL_LENGTH} characters",
+             expected and all(map(usable, expected))),
+        ) if not good]
         asked = next((pk for pk, text, _ in held if text == plain), None)
         close = next((pk for pk, _, theirs in held if near(read, theirs)), None)
-        if not (question and domain and expected):
-            refused.append(f"row {place}: needs a question, an expected source and a domain")
+        if gaps:
+            refused.append(f"row {line}: needs {' and '.join(gaps)}")
         elif asked:
-            refused.append(f"row {place}: already asked as {asked}")
+            refused.append(f"row {line}: already asked as {asked}")
         elif close:
-            refused.append(f"row {place}: may ask the same as {close}; reword it or leave it out")
+            refused.append(f"row {line}: may ask the same as {close}; reword it or leave it out")
         else:
             while (item_id := f"{name}-{number:03d}") in taken or not number:
                 number += 1
@@ -479,14 +647,9 @@ def decide(item, decision, reviewer, today, new, domain, note):
 
 def settle(item):
     """Set aside what no longer holds, as history, and say where the rest leaves an item."""
-    now, rows = revision(item), records(item)
-    # Somebody's latest decision is the one that holds; each before it is history too.
-    latest = {who(row.get("reviewer")): place for place, row in enumerate(rows)
-              if row.get("of") == now
-              and who(row.get("reviewer")) not in {"", who(item.get("author"))}}
-    holds = set(latest.values())
-    kept = [row for place, row in enumerate(rows) if place in holds]
-    if past := [row for place, row in enumerate(rows) if place not in holds]:
+    rows, holds = records(item), set(holding(item).values())
+    kept = [row for at, row in enumerate(rows) if at in holds]
+    if past := [row for at, row in enumerate(rows) if at not in holds]:
         item["superseded"] = [*records(item, "superseded"), *past]
     said = {row.get("decision") for row in kept}
     state = next((state for state, wanted in SETTLED.items() if said == {wanted}), "draft")
@@ -503,7 +666,7 @@ def reopen(data):
     was about. The decisions stay in the file as history.
     """
     dataset = identity(data)
-    found = [item for item in data["items"]
+    found = [item for item in readable(data)
              if outdated(item) or item["review"].get("state") in SETTLED and undecided(item)]
     for item in found:
         settle(item)
@@ -514,33 +677,44 @@ def reopen(data):
 
 def progress(data, target=TARGET):
     """How far a dataset is from `target` reviewed questions, and how people agreed."""
-    items = data["items"]
-    report = check(data)
+    items, report = readable(data), check(data)
     stands = Counter(standing(item) for item in items)
-    reviewed = once(item for item in items if standing(item) == "reviewed")
+    counts = tally(items)
+    # Whose acceptance a counted question rests on. Somebody whose every vote was a
+    # rejection, was outdated or was on a second copy took part, and reviewed none of them.
+    stood_by = Counter(name for item in reviewed(items) for name in decisions(item))
+    took_part = {who(row.get("reviewer")) for item in items
+                 for key in ("reviews", "superseded") for row in records(item, key)} - {""}
     twice = [decisions(item) for item in items if len(decisions(item)) > 1]
     agreed = sum(1 for said in twice if len(set(said.values())) == 1)
-    by_domain = Counter(item["domain"] for item in reviewed)
+    across = sorted(sorted((str(one["id"]), str(other["id"]))) for one, other in alike(items)
+                    if one["split"] != other["split"])
     return {
-        "dataset": named(data),
+        "dataset": named(data if isinstance(data, dict) else {}),
         "ok": report.ok,
         "wrong": report.errors,
-        "alike_across_splits": sum(
-            1 for one, other in alike(items) if one.get("split") != other.get("split")),
-        "reviewed": len(reviewed),
+        "note": "A count, and it approves nothing: the knowledge owner does, having read the "
+                "pairs in to_compare.",
+        **counts,
         "target": target,
-        "left": max(0, target - len(reviewed)),
-        "met": len(reviewed) >= target,
+        "left": max(0, target - counts["reviewed"]),
+        "count_reached": counts["reviewed"] >= target,
+        "reviewers": len(stood_by),
+        "reviewed_each": sorted(stood_by.values(), reverse=True),
+        "participants": len(took_part),
+        "rows": len(items),
         "waiting": stands["draft"],
         "rejected": stands["rejected"],
+        # Questions whose rows stand by different answers: none of them counts.
+        "ambiguous": sum(1 for rows in questions(items) if ambiguous(rows)),
         # Questions holding a decision about another version of themselves: --reopen them.
         "stale": sum(1 for item in items if outdated(item)),
         "disputed": sum(1 for item in items if len(set(decisions(item).values())) > 1),
-        "by_split": dict(Counter(item.get("split") for item in reviewed)),
-        "by_domain": dict(sorted(by_domain.items())),
-        "reviewers": len({name for item in items for name in decisions(item)}),
         "judged_twice": len(twice),
         "agreed": agreed,
+        # Two wordings of one question, one on each side, would confirm what was tuned.
+        "alike_across_splits": len(across),
+        "to_compare": across[:MAX_PAIRS],
     }
 
 
@@ -550,6 +724,18 @@ class Asked:
 
     question: str
     expected: str
+
+
+def chosen(data, split, reviewed_only=True):
+    """The questions of one half that are scored: each counted one, and drafts if asked."""
+    rows = []
+    for same in questions(readable(data)):
+        row = stands_for(same)
+        if not (row or reviewed_only or any(standing(item) == "reviewed" for item in same)):
+            row = stands_for(same, "draft")
+        if row and row["split"] == split:
+            rows.append(row)
+    return rows
 
 
 def score(app, revision, data, split="dev", reviewed_only=True):
@@ -563,16 +749,11 @@ def score(app, revision, data, split="dev", reviewed_only=True):
     from .benchmark import score as rank
     from .models import KnowledgeEntry
 
-    chosen = once(
-        item
-        for item in data["items"]
-        if item.get("split") == split
-        and standing(item) in (("reviewed",) if reviewed_only else ("reviewed", "draft"))
-    )
-    asked = [Asked(item["question"], expected) for item in chosen for expected in item["expected"]]
+    scored = chosen(data, split, reviewed_only)
+    asked = [Asked(item["question"], expected) for item in scored for expected in item["expected"]]
     outcomes = iter(rank(app, revision, asked)) if asked else iter(())
     rows = []
-    for item in chosen:
+    for item in scored:
         ranks = [next(outcomes)["rank"] for _ in item["expected"]]
         found = [r for r in ranks if r is not None]
         rows.append(
@@ -581,10 +762,10 @@ def score(app, revision, data, split="dev", reviewed_only=True):
 
     # A label naming nothing in the library is the label's fault, not the ranking's.
     sources = list(KnowledgeEntry.objects.filter(application=app).answerable())
-    nowhere = [
-        item["id"] for item in chosen
-        if not any(matches(source, name) for name in item["expected"] for source in sources)
-    ]
+    answering = {
+        item["id"]: [sum(matches(source, name) for source in sources) for name in item["expected"]]
+        for item in scored
+    }
 
     def figures(selected):
         total = len(selected)
@@ -608,6 +789,8 @@ def score(app, revision, data, split="dev", reviewed_only=True):
             domain: figures([r for r in rows if r["domain"] == domain]) for domain in domains
         },
         "misses": [row["id"] for row in rows if row["rank"] is None],
-        "no_such_source": nowhere,
+        "no_such_source": [pk for pk, found in answering.items() if not any(found)],
+        # Found when any of them is, so a loose label flatters the ranking.
+        "several_sources": [pk for pk, found in answering.items() if max(found) > 1],
         "rows": rows,
     }

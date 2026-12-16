@@ -448,6 +448,7 @@ class AnyOrderTests(SimpleTestCase):
     """
 
     people = ("ana", "ben", "cal", "dee", "eve")
+    sources = ("Runbook", "Retention", "KAN-4", "Export guide", "Risk register")
 
     def says(self, item):
         return (item["question"], tuple(item["expected"]), item["domain"], item["author"],
@@ -464,7 +465,7 @@ class AnyOrderTests(SimpleTestCase):
                     item = next(item for item in data["items"] if item["id"] == row["id"])
                     out.append((person, row, self.says(item)))
             elif chance.random() < 0.1:  # Somebody edits the file itself.
-                chance.choice(data["items"])["expected"] = [chance.choice("vwxyz")]
+                chance.choice(data["items"])["expected"] = [chance.choice(self.sources)]
                 data.setdefault("dataset_id", "set")
             else:
                 person, row, showed = chance.choice(out)
@@ -472,7 +473,7 @@ class AnyOrderTests(SimpleTestCase):
                 now = self.says(item)
                 decision = chance.choice(("accept", "accept", "reject", "change"))
                 done, refused = eval_dataset.apply_reviews(data, [
-                    {**row, "decision": decision, "new_expected": chance.choice("vwxyz")}],
+                    {**row, "decision": decision, "new_expected": chance.choice(self.sources)}],
                     person, f"day {step}")
                 self.assertEqual(done + len(refused), 1)
                 if done:

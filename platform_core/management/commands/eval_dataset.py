@@ -50,7 +50,7 @@ class Command(BaseCommand):
         try:
             data = eval_dataset.load(file)
         except (OSError, ValueError) as failure:
-            raise CommandError(f"Cannot read {file}: {type(failure).__name__}") from None
+            raise CommandError(f"Cannot read {file}: {failure}") from None
         if any(options[key] for key in ("questions", "sheet", "reviews", "reopen", "progress")):
             return self.reviewing(data, options)
         report = eval_dataset.check(data)
@@ -100,6 +100,9 @@ class Command(BaseCommand):
                 if s["no_such_source"]:
                     self.stdout.write("  no source here answers to the label of: "
                                       + ", ".join(s["no_such_source"]))
+                if s["several_sources"]:
+                    self.stdout.write("  more than one source answers to the label of: "
+                                      + ", ".join(s["several_sources"]))
                 for domain, figures in s["by_domain"].items():
                     self.stdout.write(f"  {domain}: " + line(figures))
         if not report.ok:
@@ -107,6 +110,10 @@ class Command(BaseCommand):
 
     def reviewing(self, data, options):
         reviewer = options["reviewer"].strip()
+        if not options["progress"] and (wrong := eval_dataset.structure(data)):
+            # Nothing is written out of a file that cannot be read whole.
+            raise CommandError("\n  ".join([
+                f"{len(wrong)} thing(s) in this dataset cannot be read:", *wrong[:20]]))
         if options["sheet"]:
             if not reviewer:
                 raise CommandError("Say who it is for with --reviewer.")
@@ -132,9 +139,10 @@ class Command(BaseCommand):
                 with open(given, encoding="utf-8-sig", newline="") as found:
                     sheet = csv.DictReader(found)
                     rows = list(sheet)
-                wanted = {"question"} if options["questions"] else {"id", "decision"}
-                if not wanted <= set(sheet.fieldnames or ()):
-                    raise ValueError(f"it has no {' or '.join(sorted(wanted))} column: save it "
+                wanted = ({"question", "expected", "domain"} if options["questions"]
+                          else {"id", "decision"})
+                if missing := sorted(wanted - set(sheet.fieldnames or ())):
+                    raise ValueError(f"it has no {' or '.join(missing)} column: save it "
                                      "as comma-separated values")
                 done, refused = (
                     eval_dataset.add_questions(data, rows, reviewer) if options["questions"]
@@ -165,17 +173,22 @@ def new_file(name):
     return Path(name)
 
 
-def created(path, **how):
+def created(path, mode="", **how):
     """The file, made now: of two people naming one at the same moment, the second is told."""
     try:
-        return path.open("x", **how)
+        return path.open("x" + mode, **how)
     except FileExistsError:
         raise CommandError(f"{path} exists. Name a new file.") from None
 
 
 def write(path, data):
-    with created(path, encoding="utf-8") as out:
-        json.dump(data, out, indent=1, ensure_ascii=False)
+    """A whole dataset or no file: all of it is made before the file is."""
+    try:
+        text = json.dumps(data, indent=1, ensure_ascii=False).encode("utf-8")
+    except ValueError as failure:
+        raise CommandError(f"Nothing was written: {failure}") from None
+    with created(path, mode="b") as out:
+        out.write(text)
 
 
 def line(figures):
