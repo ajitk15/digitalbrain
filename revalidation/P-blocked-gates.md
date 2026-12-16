@@ -16,7 +16,8 @@ A missing file, a missing figure, an unnamed or future approval is *no evidence*
 criteria are in [gates.json](gates.json). Approvals go in `approvals.json` in the same folder:
 
 ```json
-{"B9": {"by": "full name", "role": "data-owner", "on": "2027-01-15", "decision": "approved",
+{"B9": {"by": "full name", "role": "data-owner", "on": "2027-01-15", "until": "2027-07-15",
+  "decision": "approved",
   "criteria": "<digest>", "evidence": {},
   "terms": {"maximum_revocation_delay": {"value": 24, "unit": "hours",
             "scope": "every connector that checks source permissions"}}}}
@@ -25,7 +26,35 @@ criteria are in [gates.json](gates.json). Approvals go in `approvals.json` in th
 `gates.py <folder> --bind B9` prints the digests to copy in. Roles are the ids in `approvers`; a gate with
 two needs a list of two approvals from different people. Changed criteria, evidence or policy text ends an approval.
 
+An approval says when it ends (`until`). The reader refuses one longer than 365 days; that is this tool's own
+ceiling, not the enterprise's policy, which may well be shorter. To take one back, the same person adds an
+entry with `"decision": "revoked"` (or declined, withdrawn, rejected): it stands until they approve again on
+a later day. A decision word the reader does not know blocks the gate rather than passing it.
+
 Keep that folder out of this repository: it is public, and the folder will name people and systems.
+
+## From attested to authorized
+
+This repository holds no release authority, and nothing in it can grant one. What it makes is a package to
+take to whoever does:
+
+```
+python revalidation/tools/gates.py <folder> --package release.json
+python revalidation/tools/gates.py <folder> --verify release.json
+```
+
+The package lists the criteria, each file's SHA-256, the policy versions and the attestations, and leaves
+`authorization` empty. Its own SHA-256 is printed. **The release owner records that digest, with their decision,
+in the enterprise's existing approval system** - a change ticket, a signed document, whatever already says who
+signed - and that record is the authorization. `--verify` says what changed since: a file, a criterion, an
+approval that ended or was taken back.
+
+| Question | Who answers it |
+|---|---|
+| Who is the release owner? | Not named yet. The enterprise names one person, and a deputy |
+| Which system records the decision and proves who made it? | Not named yet. One that signs people in and keeps history |
+| Is each attested approval real? | The release owner asks each person named, outside this folder |
+| Does the package still describe what is being released? | `--verify`, on the day, at the commit being released |
 
 ## At a glance
 
@@ -57,7 +86,11 @@ can be relied on depends on the tenant, and this measures that first.
 2. Mount each as the secret file `delegated_<name>`; names are labels such as `reader-a`.
 3. The tenant's administrator writes the scenario: each record and who may open it. Include records
    somebody is refused, or the check says it proves nothing.
-4. `manage.py delegated_access scenario.json --json A9-servicenow.json` (and `A9-sharepoint.json`).
+4. `manage.py delegated_access scenario.json --json first.json`.
+5. The administrator removes somebody from a record and takes them off its `may_open`. Run again:
+   `manage.py delegated_access scenario.json --before first.json --json A9-servicenow.json` (and
+   `A9-sharepoint.json`). The gate needs `revocation.proved`: opened then, refused now. Note how long
+   after the change you asked: caches in the source system are its own.
 
 It reads one field of each record, stores nothing, and treats an expired token or no answer as a
 failure, not a refusal. **If it passes**, per-member access for that system becomes engineering work
@@ -82,6 +115,21 @@ expires_hours = 12
 
 or `DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS` / `_EXPIRES_HOURS` in the container. Longer is refused.
 Shorter costs more questions to Jira: check the number with B10 before agreeing it.
+
+What the windows mean in hours somebody goes on reading, from the platform's own refresh run hourly against a
+simulated Jira and clock ([figures](evidence/B12-revocation-delay.json); a real Jira's speed is B10's):
+
+| Jira | Longest, at 24 and 72 | Longest, at 4 and 12 | Requests, 4 and 12 against 24 and 72 |
+|---|---:|---:|---:|
+| Answers everything in one import | 23.5 h | 3.5 h | about 5.5 times as many an import |
+| Needs twelve imports for the whole board | 23.5 h | 11.5 h | about 2 times |
+| Says "slow down" after 30 questions | 23.5 h | 11.5 h | about 1.8 times |
+| Needs longer than access is believed | 69.5 h | 11.5 h | the same: access closes instead |
+| Stops answering at the moment of removal | 71.5 h | 11.5 h | - |
+
+So the number to agree is `expires_hours`: it holds whatever Jira does. The usual delay is `recheck_hours`, and
+only where imports keep up. After setting it, prove it once on the real board: remove a test account from one
+issue, and note when it stops opening here.
 
 The number agreed has to be the number enforced. In the deployment, once it is set:
 
@@ -119,7 +167,14 @@ before and `--compare` after - and write `D4-recovery.json` with the same names:
  "outcome": {"point_in_time": true, "lost_server": true, "failover": true, "restart": true, "rollback": true}}
 ```
 
-`restore_minutes` runs from deciding to restore until people can work. The targets are 60 and 15.
+And on the restored system, with the manifest recorded when the backup was taken:
+
+```
+manage.py verify_restore --compare manifest.json --json > D4-restore-check.json
+```
+
+It reads every original, key and record count against the manifest; the gate needs `ok` and `complete`
+(compared, and no file left unread). `restore_minutes` runs from deciding to restore until people can work. The targets are 60 and 15.
 WAL archiving, base backups and a standby are **not** part of `docker-compose.yaml`: the operator
 provides them, or a managed PostgreSQL does.
 
@@ -142,17 +197,21 @@ tests do not stand in for this.
 
 ## F3 — 500 reviewed questions
 
-There are 16, all drafts. For each reviewer:
+There are 16, all drafts. Somebody writes questions in a spreadsheet with the columns `question`,
+`expected` (source names, ` | ` between them) and `domain`; then, for each reviewer:
 
 ```
+manage.py eval_dataset old.json --questions ana.csv --reviewer ana --out questions.json
 manage.py eval_dataset questions.json --sheet ben.csv --reviewer ben
 manage.py eval_dataset questions.json --reviews ben.csv --reviewer ben --out questions-2.json
 manage.py eval_dataset questions-2.json --progress > F3-progress.json
 ```
 
-The `decision` column takes *accept*, *change* or *reject*. Nobody reviews a question they wrote; a
-change waits for another person; a disagreement is a draft again. The sheet never says which half a
-question is in. At about three minutes a question, 500 is 25 hours of writing and 25 of review:
+The `decision` column takes *accept*, *change* or *reject*. Nobody reviews a question they wrote,
+under any spelling of their name; a change waits for another person; a disagreement is a draft again.
+The sheet never says which half a question is in. A question counts only while somebody else's *accept*
+is kept beside it, so a file edited by hand to say "reviewed" is an error, and the gate refuses it. Two
+questions worded almost alike on opposite sides of the split are pointed out: merge or reword one. At about three minutes a question, 500 is 25 hours of writing and 25 of review:
 split it across domains and say where each question came from.
 
 ## F6 — Live-model evaluation
@@ -173,8 +232,9 @@ monthly budget, which is what stops a run. Then `--run --repeat 3`, and write `F
 ```
 
 Measured on the reviewed questions of F3, held-out ones reported apart. `top_three_share` (at least
-0.90): the right source among the first three cited; today, with no model, 12 of 16 (0.75) on
-unreviewed drafts. `claim_support_share` (at least 0.95): sentences their cited passage supports,
+0.90): the right source among the first three cited; today, with no model, 12 of 16 (0.75, 95%
+interval 0.51 to 0.90) on unreviewed drafts. The gate asks for 0.90 measured; `eval_dataset --score`
+also says whether the sample settles it. Of 500 questions, 464 right is where it does. `claim_support_share` (at least 0.95): sentences their cited passage supports,
 graded by a person, or by `claim_support.py` once a person has checked it against enough of their own
 grades - it reads words, not meaning. `disclosures`: answers showing the asker anything their source
 system keeps from them; it must be 0.

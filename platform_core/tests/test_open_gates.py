@@ -229,7 +229,7 @@ class DelegatedAccessTests(SimpleTestCase):
         ],
     }
 
-    def run_as(self, opens, scenario=None, tokens=None):
+    def run_as(self, opens, scenario=None, tokens=None, before=None):
         """`opens(token, record id)` is an HTTP status, or None for no answer."""
         asked = []
 
@@ -249,7 +249,7 @@ class DelegatedAccessTests(SimpleTestCase):
                 override_settings(SECRET_DIRECTORY=Path(folder)),
                 patch("platform_core.delegated_access.fetch", side_effect=fetch),
             ):
-                return delegated_access.run(scenario or self.scenario), asked
+                return delegated_access.run(scenario or self.scenario, before), asked
 
     def test_a_grant_that_behaves_passes(self):
         def opens(token, record):
@@ -280,6 +280,32 @@ class DelegatedAccessTests(SimpleTestCase):
                     for row in self.scenario["records"]]
         found, _ = self.run_as(lambda token, record: 200, {**self.scenario, "records": everyone})
         self.assertEqual((found["passed"], found["proves_something"]), (False, False))
+
+    def test_access_taken_away_is_asked_again(self):
+        """A grant that opens the right things on one day says nothing of the day after
+        somebody is removed, which is the half that leaks."""
+        def opens(token, record):
+            return 404 if (token, record) == ("token-reader-b", "a1") else 200
+
+        first, _ = self.run_as(opens)
+        self.assertIsNone(first["revocation"])
+        kb = {"table": "kb_knowledge"}
+        later = {**self.scenario, "records": [
+            {**kb, "id": "b2", "may_open": ["reader-a"]},
+            {**kb, "id": "a1", "may_open": ["reader-a"]},
+        ]}
+        found, _ = self.run_as(
+            lambda token, record: 404 if token == "token-reader-b" else 200, later, before=first)
+        self.assertEqual(found["revocation"],
+                         {"taken_away": 1, "still_open": 0, "unclear": 0, "proved": True})
+        self.assertNotIn("a1", json.dumps(found["rows"]))  # An id is the tenant's.
+        found, _ = self.run_as(opens, later, before=first)
+        self.assertEqual((found["passed"], found["revocation"]["proved"]), (False, False))
+        # Nobody was removed, so nothing about removing them is known.
+        found, _ = self.run_as(opens, before=first)
+        self.assertEqual((found["passed"], found["revocation"]["proved"]), (True, False))
+        with self.assertRaisesMessage(ValidationError, "earlier"):
+            self.run_as(opens, before={"system": "sharepoint"})
 
     def test_two_people_with_one_token_compare_nothing(self):
         same = {"reader-a": "same", "reader-b": "same"}
@@ -499,7 +525,8 @@ class GatesTests(SimpleTestCase):
             ["ok", "is", True], ["a.minutes", "<=", 60], ["phase:peak.met", "is", True],
         ]}],
     }]
-    person = {"by": "Sam", "role": "data-owner", "on": "2027-01-10", "decision": "approved"}
+    person = {"by": "Sam", "role": "data-owner", "on": "2027-01-10", "until": "2027-06-30",
+              "decision": "approved"}
     good = {"ok": True, "a": {"minutes": 12}, "phases": [{"phase": "peak", "met": True}]}
 
     @classmethod
@@ -545,6 +572,37 @@ class GatesTests(SimpleTestCase):
             with self.subTest(evidence=evidence, approval=approval):
                 self.assertEqual(self.state(evidence, approval), ("not met", False))
 
+    def test_recovery_and_delegated_access_ask_for_the_whole_of_what_was_agreed(self):
+        """`passed` typed into a file said a restore held the files, keys and records."""
+        gates = {gate["id"]: gate for gate in json.loads(
+            self.tool.GATES.read_text(encoding="utf-8"))["gates"]}
+        drill = {"passed": True, "revision": "a" * 40, "environment": "staging",
+                 "restore_minutes": 20, "recovery_point_minutes": 5,
+                 "outcome": {"point_in_time": True, "lost_server": True}}
+        whole = {"ok": True, "complete": True}
+        access = {"passed": True, "revocation": {"proved": True}}
+        for gate, files, state in (
+            ("D4", {"D4-recovery.json": drill, "D4-restore-check.json": whole}, "attested"),
+            ("D4", {"D4-recovery.json": drill}, "no evidence"),
+            ("D4", {"D4-recovery.json": drill,
+                    "D4-restore-check.json": {"ok": True, "complete": False}}, "not met"),
+            ("D4", {"D4-recovery.json": {**drill, "outcome": {"point_in_time": True}},
+                    "D4-restore-check.json": whole}, "no evidence"),
+            ("A9", {"A9-sharepoint.json": access, "A9-servicenow.json": access}, "attested"),
+            ("A9", {"A9-sharepoint.json": access,
+                    "A9-servicenow.json": {"passed": True, "revocation": None}}, "no evidence"),
+        ):
+            with self.subTest(gate=gate, files=files), tempfile.TemporaryDirectory() as folder:
+                for name, held in files.items():
+                    (Path(folder) / name).write_text(json.dumps(held), encoding="utf-8")
+                bound = self.tool.binding(gates[gate], folder)
+                (Path(folder) / "approvals.json").write_text(json.dumps({gate: [
+                    {**bound, **self.person, "by": f"Person {n}", "role": role}
+                    for n, role in enumerate(gates[gate]["approvers"])
+                ]}), encoding="utf-8")
+                found = self.tool.judge([gates[gate]], folder, date(2027, 2, 1))
+                self.assertEqual(found["gates"][0]["state"], state)
+
     def test_every_open_gate_is_listed_and_nothing_committed_meets_one(self):
         gates = json.loads(self.tool.GATES.read_text(encoding="utf-8"))["gates"]
         self.assertEqual(
@@ -584,7 +642,8 @@ class ApprovalTests(SimpleTestCase):
         """The gate's state for one approval a role, each changed as given."""
         rows = [
             {**self.tool.binding(gate, folder), "by": f"Person {n}", "role": role,
-             "on": "2027-01-10", "decision": "approved", **(changes[n] if n < len(changes) else {})}
+             "on": "2027-01-10", "until": "2027-06-30", "decision": "approved",
+             **(changes[n] if n < len(changes) else {})}
             for n, role in enumerate(gate["approvers"])
         ]
         with patch.object(self.tool, "read", return_value={gate["id"]: rows}):
@@ -603,7 +662,8 @@ class ApprovalTests(SimpleTestCase):
                         {"mode": "production", "recheck_hours": 4, "expires_hours": enforced}
                     ), encoding="utf-8")
                     row = {**self.tool.binding(gate, folder), "by": "Sam", "role": "data-owner",
-                           "on": "2027-01-10", "decision": "approved", "terms": {
+                           "on": "2027-01-10", "until": "2027-06-30",
+                           "decision": "approved", "terms": {
                                "maximum_revocation_delay": {
                                    "value": agreed, "unit": "hours", "scope": scope}}}
                     (folder / "approvals.json").write_text(
@@ -657,7 +717,7 @@ class ApprovalTests(SimpleTestCase):
             folder = Path(name)
             (folder / "x.json").write_text('{"ok": true}', encoding="utf-8")
             row = {**self.tool.binding(gate, folder), "by": "Sam", "role": "data-owner",
-                   "on": "2027-01-10", "decision": "approved"}
+                   "on": "2027-01-10", "until": "2027-06-30", "decision": "approved"}
             (folder / "approvals.json").write_text(json.dumps({"X2": row}), encoding="utf-8")
 
             def state(asked=gate):
@@ -669,6 +729,129 @@ class ApprovalTests(SimpleTestCase):
                              "no evidence")
             (folder / "x.json").write_text('{"ok": true, "again": 1}', encoding="utf-8")
             self.assertEqual(state(), "no evidence")
+
+    def held(self, rows, today=date(2027, 2, 1), approvers=("data-owner",), text=None):
+        """What the reader says of these rows, read from a real approvals.json."""
+        gate = {**self.gate("A10"), "approvers": list(approvers)}
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            bound = self.tool.binding(gate, folder)
+            given = [{**bound, "by": "Ann Lee", "role": "data-owner", "on": "2027-01-10",
+                      "until": "2027-06-30", "decision": "approved", **row} for row in rows]
+            (folder / "approvals.json").write_text(
+                text(given) if text else json.dumps({"A10": given}), encoding="utf-8")
+            found = self.tool.judge([gate], folder, today)["gates"][0]
+        return found["state"]
+
+    def test_what_was_taken_back_does_not_count(self):
+        """P5: an approval followed by its own revocation still read as attested."""
+        for word in ("revoked", "Revoked", "withdrawn", "declined", "Declined", "rejected"):
+            for later in ("2027-01-20", "2027-01-10", None):
+                with self.subTest(word=word, later=later):
+                    self.assertEqual(
+                        self.held([{}, {"decision": word, "on": later}]), "not met")
+        # Somebody else's refusal counts as much, and only they can lift it, later.
+        other = {"by": "Bo Ray", "role": "security-officer", "decision": "revoked",
+                 "on": "2027-01-20"}
+        self.assertEqual(self.held([{}, other]), "not met")
+        self.assertEqual(
+            self.held([{}, other, {"by": "Bo Ray", "on": "2027-01-25"}]), "attested")
+
+    def test_a_decision_it_cannot_read_is_not_passed_over(self):
+        for word in ("on hold", "", None, True, ["approved"]):
+            with self.subTest(word):
+                self.assertEqual(self.held([{}, {"by": "Bo Ray", "decision": word}]),
+                                 "no evidence")
+
+    def test_an_approval_ends(self):
+        """P5: one given years ago, for as long as anybody liked, still counted."""
+        self.assertEqual(self.held([{}], today=date(2027, 6, 30)), "attested")
+        self.assertEqual(self.held([{}], today=date(2027, 7, 1)), "no evidence")
+        for until in (None, "", "next year", "2027-01-09", "2028-01-12", 20270630):
+            with self.subTest(until):
+                self.assertEqual(self.held([{"until": until}]), "no evidence")
+        self.assertEqual(self.held([{"until": "2028-01-10"}]), "attested")
+        # Given again, by the same person, it counts again.
+        self.assertEqual(
+            self.held([{}, {"on": "2027-07-01", "until": "2027-12-31"}],
+                      today=date(2027, 8, 1)), "attested")
+
+    def test_one_person_written_two_ways_is_one_person(self):
+        both = ("security-officer", "privacy-officer")
+        for other in ("ann lee", " Ann\u00a0 Lee", "Ann\u200b Lee", "\uff21nn Lee"):
+            with self.subTest(other.encode("unicode_escape")):
+                self.assertEqual(
+                    self.held([{"role": both[0]}, {"role": both[1], "by": other}],
+                              approvers=both), "no evidence")
+        self.assertEqual(
+            self.held([{"role": both[0]}, {"role": both[1], "by": "Bo Ray"}], approvers=both),
+            "attested")
+
+    def test_a_gate_written_twice_hides_nothing(self):
+        """JSON keeps the last of two keys of one name: a refusal above was never read."""
+        def twice(given):
+            declined = json.dumps([{**given[0], "decision": "declined"}])
+            return f'{{"A10": {declined}, "A10": {json.dumps(given)}}}'
+
+        self.assertEqual(self.held([{}]), "attested")
+        self.assertEqual(self.held([{}], text=twice), "no evidence")
+
+    def test_a_number_has_to_be_one(self):
+        gate = {"id": "X4", "title": "T", "approvers": ["data-owner"], "evidence": [
+            {"file": "x.json", "tool": "a tool", "checks": [["reviewed", ">=", 500]]}]}
+        with tempfile.TemporaryDirectory() as name:
+            for text in ('{"reviewed": Infinity}', '{"reviewed": NaN}', '{"reviewed": 1e999}'):
+                with self.subTest(text):
+                    (Path(name) / "x.json").write_text(text, encoding="utf-8")
+                    found = self.tool.judge([gate], name)["gates"][0]
+                    self.assertFalse([why for why in found["why"] if "Infinity" in why])
+                    self.assertTrue(found["why"][0].endswith("to compare")
+                                    or "not here" in found["why"][0], found["why"])
+
+    def test_the_package_names_what_was_decided_on_and_authorizes_nothing(self):
+        gate = self.gate("B9")
+        with tempfile.TemporaryDirectory() as name:
+            folder, out = Path(name) / "evidence", Path(name) / "package.json"
+            folder.mkdir()
+            evidence = folder / "B9-permission-windows.json"
+            evidence.write_text('{"mode": "production", "expires_hours": 24}', encoding="utf-8")
+            row = {**self.tool.binding(gate, folder), "by": "Ann Lee", "role": "data-owner",
+                   "on": "2026-12-10", "until": "2027-06-30", "decision": "approved",
+                   "terms": {"maximum_revocation_delay": {
+                       "value": 24, "unit": "hours", "scope": gate["terms"][0]["scope"]}}}
+            (folder / "approvals.json").write_text(json.dumps({"B9": row}), encoding="utf-8")
+            with patch("sys.stdout", StringIO()) as said:
+                self.assertEqual(self.tool.main([str(folder), "--package", str(out)]), 1)
+            package = json.loads(out.read_text(encoding="utf-8"))
+            b9 = next(one for one in package["gates"] if one["id"] == "B9")
+            self.assertEqual(b9["evidence"], {evidence.name: self.tool.digest(evidence)})
+            self.assertEqual(b9["criteria"], self.tool.criteria(gate))
+            self.assertEqual([(one["by"], one["role"], one["on"], one["until"])
+                              for one in b9["approvals"]],
+                             [("Ann Lee", "data-owner", "2026-12-10", "2027-06-30")])
+            self.assertEqual(package["authorization"]["decision"], None)
+            self.assertIn(self.tool.digest(out), said.getvalue())
+
+            def unchanged():
+                with patch("sys.stdout", StringIO()) as told:
+                    code = self.tool.main([str(folder), "--verify", str(out)])
+                return code, told.getvalue()
+
+            # Unchanged is still not a release: 1, as every answer of this tool is.
+            self.assertIn("is what was packaged", unchanged()[1])
+            evidence.write_text('{"mode": "production", "expires_hours": 23}', encoding="utf-8")
+            code, told = unchanged()
+            self.assertEqual(code, 1)
+            self.assertIn("B9: B9-permission-windows.json", told)
+            evidence.write_text('{"mode": "production", "expires_hours": 24}', encoding="utf-8")
+            (folder / "approvals.json").write_text("{}", encoding="utf-8")
+            self.assertIn("B9: approvals", unchanged()[1])
+            # Even one somebody filled a decision into.
+            package["authorization"]["decision"] = "go"
+            out.write_text(json.dumps(package), encoding="utf-8")
+            code, told = unchanged()
+            self.assertEqual(code, 1)
+            self.assertIn("This is not an approval: no-go", told)
 
     def test_a_gate_that_asks_for_nothing_is_never_attested(self):
         gate = {"id": "X3", "title": "T", "approvers": ["data-owner"], "evidence": []}
@@ -772,7 +955,7 @@ class WholeRunTests(SimpleTestCase):
                    for name, times in load_mixed.MANDATORY.items()],
     }
 
-    def state(self, gate="G2", by="Sam Pilot", **changed):
+    def state(self, gate="G2", by="Sam Pilot", also=None, **changed):
         reader = tool("gates")
         wanted = next(row for row in json.loads(reader.GATES.read_text(encoding="utf-8"))["gates"]
                       if row["id"] == gate)
@@ -781,9 +964,10 @@ class WholeRunTests(SimpleTestCase):
                    if value is not None}
             (Path(folder) / "G2-mixed-load.json").write_text(json.dumps(run), encoding="utf-8")
             given = {**reader.binding(wanted, folder), "by": by, "role": "pilot-owner",
-                     "on": "2027-01-10", "decision": "approved"}
+                     "on": "2027-01-10", "until": "2027-06-30", "decision": "approved"}
             (Path(folder) / "approvals.json").write_text(
-                json.dumps({gate: given}), encoding="utf-8")
+                json.dumps({gate: [given, {**given, **also}] if also else given}),
+                encoding="utf-8")
             return reader.judge([wanted], folder, date(2027, 2, 1))["gates"][0]["state"]
 
     def test_a_whole_run_the_approver_agreed_is_attested(self):
@@ -818,6 +1002,12 @@ class WholeRunTests(SimpleTestCase):
 
     def test_whoever_agreed_the_profile_is_who_approves_it(self):
         self.assertEqual(self.state(by="Somebody Else"), "not met")
+
+    def test_an_approval_that_does_not_count_agreed_nothing(self):
+        """The one who agreed the profile let theirs lapse; somebody else's counts."""
+        lapsed = {"by": "Sam Pilot", "role": "pilot-owner", "on": "2025-01-10",
+                  "until": "2025-06-30", "decision": "approved"}
+        self.assertEqual(self.state(by="Somebody Else", also=lapsed), "not met")
 
 
 class MixedLoadTests(SimpleTestCase):

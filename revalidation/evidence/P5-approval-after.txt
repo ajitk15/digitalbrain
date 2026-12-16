@@ -1,0 +1,51 @@
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.660s
+
+OK
+Found 27 test(s).
+System check identified no issues (0 silenced).
+no evidence  A9   Delegated access behaves as each person's own
+                  A9-sharepoint.json is not here: manage.py delegated_access --before
+                  A9-servicenow.json is not here: manage.py delegated_access --before
+                  nobody has approved it: needs security-owner, tenant-administrator
+no evidence  A10  Metadata visibility rule approved
+                  nobody has approved it: needs data-owner
+no evidence  B9   Maximum revocation delay agreed
+                  B9-permission-windows.json is not here: manage.py permission_rate --hours in the deployment
+                  nobody has approved it: needs data-owner
+no evidence  B10  A live Jira keeps up with permission checks
+                  B10-permission-rate.json is not here: manage.py permission_rate
+                  nobody has approved it: needs jira-administrator
+no evidence  D4   Point-in-time restore within 60 minutes, losing at most 15
+                  D4-recovery.json is not here: revalidation/tools/recovery_drill.py on the deployment's own engine and data size
+                  D4-restore-check.json is not here: manage.py verify_restore --compare --json, on the restored system
+                  nobody has approved it: needs operations-lead
+no evidence  D5   Failover, restart and rollback in staging
+                  D4-recovery.json is not here: revalidation/tools/recovery_drill.py
+                  nobody has approved it: needs operations-lead
+no evidence  D6   99.9% available over the agreed window
+                  D6-availability.json is not here: revalidation/tools/availability.py report
+                  nobody has approved it: needs operations-lead
+no evidence  E11  People do the work unassisted and rate it usable
+                  E11-usability.json is not here: revalidation/tools/usability.py score
+                  nobody has approved it: needs product-owner
+no evidence  F3   500 independently reviewed questions
+                  F3-progress.json is not here: manage.py eval_dataset --progress
+                  nobody has approved it: needs knowledge-owner
+no evidence  F6   Live-model evaluation within its approved budget
+                  F6-live-evaluation.json is not here: filled in from manage.py measure_agents --run
+                  nobody has approved it: needs data-owner, budget-owner
+no evidence  G2   Mixed work at the pilot's peak
+                  G2-mixed-load.json is not here: manage.py load_mixed --json
+                  nobody has approved it: needs pilot-owner
+no evidence  G3   Twice the pilot's peak
+                  G2-mixed-load.json is not here: manage.py load_mixed --json
+                  nobody has approved it: needs pilot-owner
+no evidence  H5   Pilot outcomes: 3-5 applications, 30-50 people, 4-6 weeks
+                  H5-pilot.json is not here: filled in from manage.py pilot_report and the pilot's baseline
+                  nobody has approved it: needs business-sponsor
+no evidence  H6   Independent security assessment and privacy review
+                  H6-assurance.json is not here: the assessor's own summary
+                  nobody has approved it: needs security-officer, privacy-officer
+0 of 14 met, 0 attested but unconfirmed: no-go

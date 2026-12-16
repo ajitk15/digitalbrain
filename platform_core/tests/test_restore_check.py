@@ -142,3 +142,13 @@ class RestoreCheckTests(TestCase):
         self.assertEqual(work["held_by_a_stopped_process"], 1)
         report = restore_check.run()
         self.assertTrue(report["ok"], report)
+
+    def test_a_check_that_left_something_out_says_so(self):
+        """Sound by itself, and silent on whether anything was lost or the files are there."""
+        before = restore_check.manifest()
+        for options, complete in (
+            ({"before": before}, True), ({}, False), ({"before": before, "originals": False}, False)
+        ):
+            with self.subTest(options=options):
+                report = restore_check.run(**options)
+                self.assertEqual((report["ok"], report["complete"]), (True, complete))

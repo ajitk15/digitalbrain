@@ -1,0 +1,183 @@
+Creating test database for alias 'default'...
+...........EEE...............................EE.EEEEEE....FFFF....................................
+======================================================================
+ERROR: test_a_check_that_left_something_out_says_so (platform_core.tests.test_restore_check.RestoreCheckTests.test_a_check_that_left_something_out_says_so) (options={'before': {'manifest_version': 1, 'recorded_at': '2026-12-16T12:29:16.810003+00:00', 'database': 'sqlite', 'figures': {'counts': {'applications': 2, 'users': 3, 'grants': 2, 'sources_active': 1, 'sources_all': 1, 'documents': 1, 'graph_versions': 0, 'audit_events': 2, 'receipts': 0, 'benchmark_asked': 0, 'benchmark_found': 0, 'credentials_unreadable': 0, 'masking_keys_unreadable': 0}, 'fingerprints': {'sources': '83395e259c7dfb8a20358779b806e748eaefbc78a3e1b75213281595638b8516', 'published': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'documents': 'f0d71f4b535b13cc94b0831909382212d1ddc87624546d7738c6deb61a07e03b'}, 'newest': {'audit_event': '2026-12-16T12:29:16.810003+00:00', 'source': '2026-12-16T12:29:16.799106+00:00', 'receipt': None}}}})
+Sound by itself, and silent on whether anything was lost or the files are there.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_restore_check.py", line 154, in test_a_check_that_left_something_out_says_so
+    self.assertEqual((report["ok"], report["complete"]), (True, complete))
+                                    ~~~~~~^^^^^^^^^^^^
+KeyError: 'complete'
+
+======================================================================
+ERROR: test_a_check_that_left_something_out_says_so (platform_core.tests.test_restore_check.RestoreCheckTests.test_a_check_that_left_something_out_says_so) (options={})
+Sound by itself, and silent on whether anything was lost or the files are there.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_restore_check.py", line 154, in test_a_check_that_left_something_out_says_so
+    self.assertEqual((report["ok"], report["complete"]), (True, complete))
+                                    ~~~~~~^^^^^^^^^^^^
+KeyError: 'complete'
+
+======================================================================
+ERROR: test_a_check_that_left_something_out_says_so (platform_core.tests.test_restore_check.RestoreCheckTests.test_a_check_that_left_something_out_says_so) (options={'before': {'manifest_version': 1, 'recorded_at': '2026-12-16T12:29:16.810003+00:00', 'database': 'sqlite', 'figures': {'counts': {'applications': 2, 'users': 3, 'grants': 2, 'sources_active': 1, 'sources_all': 1, 'documents': 1, 'graph_versions': 0, 'audit_events': 2, 'receipts': 0, 'benchmark_asked': 0, 'benchmark_found': 0, 'credentials_unreadable': 0, 'masking_keys_unreadable': 0}, 'fingerprints': {'sources': '83395e259c7dfb8a20358779b806e748eaefbc78a3e1b75213281595638b8516', 'published': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', 'documents': 'f0d71f4b535b13cc94b0831909382212d1ddc87624546d7738c6deb61a07e03b'}, 'newest': {'audit_event': '2026-12-16T12:29:16.810003+00:00', 'source': '2026-12-16T12:29:16.799106+00:00', 'receipt': None}}}, 'originals': False})
+Sound by itself, and silent on whether anything was lost or the files are there.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_restore_check.py", line 154, in test_a_check_that_left_something_out_says_so
+    self.assertEqual((report["ok"], report["complete"]), (True, complete))
+                                    ~~~~~~^^^^^^^^^^^^
+KeyError: 'complete'
+
+======================================================================
+ERROR: test_a_grant_that_behaves_passes (platform_core.tests.test_open_gates.DelegatedAccessTests.test_a_grant_that_behaves_passes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 258, in test_a_grant_that_behaves_passes
+    found, asked = self.run_as(opens)
+                   ^^^^^^^^^^^^^^^^^^
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 252, in run_as
+    return delegated_access.run(scenario or self.scenario, before), asked
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: run() takes 1 positional argument but 2 were given
+
+======================================================================
+ERROR: test_a_grant_that_opens_everything_fails (platform_core.tests.test_open_gates.DelegatedAccessTests.test_a_grant_that_opens_everything_fails)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 265, in test_a_grant_that_opens_everything_fails
+    found, _ = self.run_as(lambda token, record: 200)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 252, in run_as
+    return delegated_access.run(scenario or self.scenario, before), asked
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: run() takes 1 positional argument but 2 were given
+
+======================================================================
+ERROR: test_a_scenario_that_could_not_fail_does_not_pass (platform_core.tests.test_open_gates.DelegatedAccessTests.test_a_scenario_that_could_not_fail_does_not_pass)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 281, in test_a_scenario_that_could_not_fail_does_not_pass
+    found, _ = self.run_as(lambda token, record: 200, {**self.scenario, "records": everyone})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 252, in run_as
+    return delegated_access.run(scenario or self.scenario, before), asked
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: run() takes 1 positional argument but 2 were given
+
+======================================================================
+ERROR: test_access_taken_away_is_asked_again (platform_core.tests.test_open_gates.DelegatedAccessTests.test_access_taken_away_is_asked_again)
+A grant that opens the right things on one day says nothing of the day after
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 290, in test_access_taken_away_is_asked_again
+    first, _ = self.run_as(opens)
+               ^^^^^^^^^^^^^^^^^^
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 252, in run_as
+    return delegated_access.run(scenario or self.scenario, before), asked
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: run() takes 1 positional argument but 2 were given
+
+======================================================================
+ERROR: test_an_expired_token_or_no_answer_is_not_a_refusal (platform_core.tests.test_open_gates.DelegatedAccessTests.test_an_expired_token_or_no_answer_is_not_a_refusal) [401]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 275, in test_an_expired_token_or_no_answer_is_not_a_refusal
+    found, _ = self.run_as(opens)
+               ^^^^^^^^^^^^^^^^^^
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 252, in run_as
+    return delegated_access.run(scenario or self.scenario, before), asked
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: run() takes 1 positional argument but 2 were given
+
+======================================================================
+ERROR: test_an_expired_token_or_no_answer_is_not_a_refusal (platform_core.tests.test_open_gates.DelegatedAccessTests.test_an_expired_token_or_no_answer_is_not_a_refusal) [500]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 275, in test_an_expired_token_or_no_answer_is_not_a_refusal
+    found, _ = self.run_as(opens)
+               ^^^^^^^^^^^^^^^^^^
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 252, in run_as
+    return delegated_access.run(scenario or self.scenario, before), asked
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: run() takes 1 positional argument but 2 were given
+
+======================================================================
+ERROR: test_an_expired_token_or_no_answer_is_not_a_refusal (platform_core.tests.test_open_gates.DelegatedAccessTests.test_an_expired_token_or_no_answer_is_not_a_refusal) [None]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 275, in test_an_expired_token_or_no_answer_is_not_a_refusal
+    found, _ = self.run_as(opens)
+               ^^^^^^^^^^^^^^^^^^
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 252, in run_as
+    return delegated_access.run(scenario or self.scenario, before), asked
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: run() takes 1 positional argument but 2 were given
+
+======================================================================
+ERROR: test_two_people_with_one_token_compare_nothing (platform_core.tests.test_open_gates.DelegatedAccessTests.test_two_people_with_one_token_compare_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 313, in test_two_people_with_one_token_compare_nothing
+    self.run_as(lambda token, record: 200, tokens=same)
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 252, in run_as
+    return delegated_access.run(scenario or self.scenario, before), asked
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: run() takes 1 positional argument but 2 were given
+
+======================================================================
+FAIL: test_recovery_and_delegated_access_ask_for_the_whole_of_what_was_agreed (platform_core.tests.test_open_gates.GatesTests.test_recovery_and_delegated_access_ask_for_the_whole_of_what_was_agreed) (gate='D4', files={'D4-recovery.json': {'passed': True, 'revision': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'environment': 'staging', 'restore_minutes': 20, 'recovery_point_minutes': 5, 'outcome': {'point_in_time': True, 'lost_server': True}}})
+`passed` typed into a file said a restore held the files, keys and records.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 604, in test_recovery_and_delegated_access_ask_for_the_whole_of_what_was_agreed
+    self.assertEqual(found["gates"][0]["state"], state)
+AssertionError: 'attested' != 'no evidence'
+- attested
++ no evidence
+
+
+======================================================================
+FAIL: test_recovery_and_delegated_access_ask_for_the_whole_of_what_was_agreed (platform_core.tests.test_open_gates.GatesTests.test_recovery_and_delegated_access_ask_for_the_whole_of_what_was_agreed) (gate='D4', files={'D4-recovery.json': {'passed': True, 'revision': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'environment': 'staging', 'restore_minutes': 20, 'recovery_point_minutes': 5, 'outcome': {'point_in_time': True, 'lost_server': True}}, 'D4-restore-check.json': {'ok': True, 'complete': False}})
+`passed` typed into a file said a restore held the files, keys and records.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 604, in test_recovery_and_delegated_access_ask_for_the_whole_of_what_was_agreed
+    self.assertEqual(found["gates"][0]["state"], state)
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_recovery_and_delegated_access_ask_for_the_whole_of_what_was_agreed (platform_core.tests.test_open_gates.GatesTests.test_recovery_and_delegated_access_ask_for_the_whole_of_what_was_agreed) (gate='D4', files={'D4-recovery.json': {'passed': True, 'revision': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'environment': 'staging', 'restore_minutes': 20, 'recovery_point_minutes': 5, 'outcome': {'point_in_time': True}}, 'D4-restore-check.json': {'ok': True, 'complete': True}})
+`passed` typed into a file said a restore held the files, keys and records.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 604, in test_recovery_and_delegated_access_ask_for_the_whole_of_what_was_agreed
+    self.assertEqual(found["gates"][0]["state"], state)
+AssertionError: 'attested' != 'no evidence'
+- attested
++ no evidence
+
+
+======================================================================
+FAIL: test_recovery_and_delegated_access_ask_for_the_whole_of_what_was_agreed (platform_core.tests.test_open_gates.GatesTests.test_recovery_and_delegated_access_ask_for_the_whole_of_what_was_agreed) (gate='A9', files={'A9-sharepoint.json': {'passed': True, 'revocation': {'proved': True}}, 'A9-servicenow.json': {'passed': True, 'revocation': None}})
+`passed` typed into a file said a restore held the files, keys and records.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 604, in test_recovery_and_delegated_access_ask_for_the_whole_of_what_was_agreed
+    self.assertEqual(found["gates"][0]["state"], state)
+AssertionError: 'attested' != 'no evidence'
+- attested
++ no evidence
+
+
+----------------------------------------------------------------------
+Ran 91 tests in 5.014s
+
+FAILED (failures=4, errors=11)
+Destroying test database for alias 'default'...
+Found 91 test(s).
+System check identified no issues (0 silenced).

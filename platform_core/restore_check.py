@@ -388,6 +388,9 @@ def run(originals=True, before=None):
     elapsed = time.monotonic() - started
     return {
         "ok": all(check.ok for check in found) and not differences,
+        # Compared with what was backed up, and every file read: sound is not the same
+        # as nothing lost. This is what gate D4 asks for.
+        "complete": originals and before is not None and now is not None,
         "checks": [asdict(check) for check in found],
         "figures": now,
         "compared_with": before.get("recorded_at") if before else None,

@@ -22,8 +22,15 @@ scenario. Requests are read-only, go through `fetching`, and nothing of a
 record is kept or printed: only whether it opened. **An answer that is neither
 yes nor no is a failure**, and so is a scenario where nobody is refused
 anything - it would pass against a grant that opens everything.
+
+**Access taken away is the half that leaks**, so it is asked twice: run once, have
+the administrator remove somebody from a record, take them off its `may_open`, and
+run again with the first result (`--before`). `revocation.proved` is true when
+somebody could open a record then and cannot now - which says nothing of how long it
+took, only that this grant stops.
 """
 
+import hashlib
 import re
 
 from django.conf import settings
@@ -90,8 +97,30 @@ def opened(url, token):
     return True
 
 
-def run(scenario):
+def label(scenario, record):
+    """A record as two runs can name it without keeping the tenant's id."""
+    return hashlib.sha256(address(scenario, record).encode()).hexdigest()[:16]
+
+
+def revocation(before, rows):
+    """What became of access the earlier run found and this scenario takes away."""
+    opened_then = {(row["key"], row["person"]) for row in before["rows"] if row["opened"] is True}
+    taken = [row for row in rows
+             if (row["key"], row["person"]) in opened_then and not row["should_open"]]
+    still, unclear = (sum(1 for row in taken if row["opened"] is told) for told in (True, None))
+    return {"taken_away": len(taken), "still_open": still, "unclear": unclear,
+            "proved": bool(taken) and not (still or unclear)}
+
+
+def run(scenario, before=None):
     scenario = checked(scenario)
+    if before is not None and (
+        not isinstance(before, dict) or before.get("system") != scenario["system"]
+        or not isinstance(before.get("rows"), list)
+        or not all(isinstance(row, dict) and {"key", "person", "opened"} <= set(row)
+                   for row in before["rows"])
+    ):
+        raise ValidationError("The earlier result is not one of this system's.")
     tokens = {}
     for name in scenario["people"]:
         try:
@@ -108,6 +137,7 @@ def run(scenario):
             )
             rows.append({
                 "record": number,
+                "key": label(scenario, record),
                 "person": name,
                 "should_open": wanted,
                 "opened": found if isinstance(found, bool) else None,
@@ -126,5 +156,6 @@ def run(scenario):
         "unclear": sum(1 for r in rows if r["opened"] is None),
         "proves_something": bool(refused and allowed),
         "passed": bool(refused and allowed) and all(row["as_expected"] for row in rows),
+        "revocation": revocation(before, rows) if before is not None else None,
         "rows": rows,
     }

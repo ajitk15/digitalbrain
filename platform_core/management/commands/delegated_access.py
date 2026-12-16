@@ -19,11 +19,13 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("scenario")
         parser.add_argument("--json", metavar="FILE", help="Keep the result: no record's content.")
+        parser.add_argument("--before", metavar="FILE",
+                            help="The result kept before somebody's access was taken away.")
 
-    def handle(self, *args, scenario, json=None, **options):
+    def handle(self, *args, scenario, json=None, before=None, **options):
         try:
-            given = load(scenario)
-            found = delegated_access.run(given)
+            given, earlier = load(scenario), load(before) if before else None
+            found = delegated_access.run(given, earlier)
         except (OSError, ValueError) as failure:
             raise CommandError(f"Cannot read {scenario}: {type(failure).__name__}") from None
         except ValidationError as failure:

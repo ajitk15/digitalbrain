@@ -1,0 +1,356 @@
+FFFFF..F.FFF..F.FFusage: manage.py [-h] [--json FILE] [--bind GATE] folder
+manage.py: error: unrecognized arguments: --package <home>\AppData\Local\Temp\tmpar3vew6n\package.json
+E..FFFFFFFFFFFFFFFF.......F...
+======================================================================
+ERROR: test_the_package_names_what_was_decided_on_and_authorizes_nothing (platform_core.tests.test_open_gates.ApprovalTests.test_the_package_names_what_was_decided_on_and_authorizes_nothing)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 766, in test_the_package_names_what_was_decided_on_and_authorizes_nothing
+    self.assertEqual(self.tool.main([str(folder), "--package", str(out)]), 1)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\workspace\digitalbrain\revalidation\tools\gates.py", line 285, in main
+    given = parser.parse_args(argv)
+            ^^^^^^^^^^^^^^^^^^^^^^^
+  File "<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\argparse.py", line 1908, in parse_args
+    self.error(msg)
+  File "<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\argparse.py", line 2650, in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+  File "<home>\AppData\Roaming\uv\python\cpython-3.12-windows-x86_64-none\Lib\argparse.py", line 2637, in exit
+    _sys.exit(status)
+SystemExit: 2
+
+======================================================================
+FAIL: test_a_decision_it_cannot_read_is_not_passed_over (platform_core.tests.test_open_gates.ApprovalTests.test_a_decision_it_cannot_read_is_not_passed_over) [on hold]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 705, in test_a_decision_it_cannot_read_is_not_passed_over
+    self.assertEqual(self.held([{}, {"by": "Bo Ray", "decision": word}]),
+AssertionError: 'attested' != 'no evidence'
+- attested
++ no evidence
+
+
+======================================================================
+FAIL: test_a_decision_it_cannot_read_is_not_passed_over (platform_core.tests.test_open_gates.ApprovalTests.test_a_decision_it_cannot_read_is_not_passed_over) []
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 705, in test_a_decision_it_cannot_read_is_not_passed_over
+    self.assertEqual(self.held([{}, {"by": "Bo Ray", "decision": word}]),
+AssertionError: 'attested' != 'no evidence'
+- attested
++ no evidence
+
+
+======================================================================
+FAIL: test_a_decision_it_cannot_read_is_not_passed_over (platform_core.tests.test_open_gates.ApprovalTests.test_a_decision_it_cannot_read_is_not_passed_over) [None]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 705, in test_a_decision_it_cannot_read_is_not_passed_over
+    self.assertEqual(self.held([{}, {"by": "Bo Ray", "decision": word}]),
+AssertionError: 'attested' != 'no evidence'
+- attested
++ no evidence
+
+
+======================================================================
+FAIL: test_a_decision_it_cannot_read_is_not_passed_over (platform_core.tests.test_open_gates.ApprovalTests.test_a_decision_it_cannot_read_is_not_passed_over) [True]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 705, in test_a_decision_it_cannot_read_is_not_passed_over
+    self.assertEqual(self.held([{}, {"by": "Bo Ray", "decision": word}]),
+AssertionError: 'attested' != 'no evidence'
+- attested
++ no evidence
+
+
+======================================================================
+FAIL: test_a_decision_it_cannot_read_is_not_passed_over (platform_core.tests.test_open_gates.ApprovalTests.test_a_decision_it_cannot_read_is_not_passed_over) [['approved']]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 705, in test_a_decision_it_cannot_read_is_not_passed_over
+    self.assertEqual(self.held([{}, {"by": "Bo Ray", "decision": word}]),
+AssertionError: 'attested' != 'no evidence'
+- attested
++ no evidence
+
+
+======================================================================
+FAIL: test_a_gate_written_twice_hides_nothing (platform_core.tests.test_open_gates.ApprovalTests.test_a_gate_written_twice_hides_nothing)
+JSON keeps the last of two keys of one name: a refusal above was never read.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 739, in test_a_gate_written_twice_hides_nothing
+    self.assertEqual(self.held([{}], text=twice), "no evidence")
+AssertionError: 'attested' != 'no evidence'
+- attested
++ no evidence
+
+
+======================================================================
+FAIL: test_a_number_has_to_be_one (platform_core.tests.test_open_gates.ApprovalTests.test_a_number_has_to_be_one) [{"reviewed": Infinity}]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 750, in test_a_number_has_to_be_one
+    self.assertTrue(found["why"][0].endswith("to compare")
+AssertionError: False is not true : ['nobody has approved it: needs data-owner']
+
+======================================================================
+FAIL: test_a_number_has_to_be_one (platform_core.tests.test_open_gates.ApprovalTests.test_a_number_has_to_be_one) [{"reviewed": NaN}]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 750, in test_a_number_has_to_be_one
+    self.assertTrue(found["why"][0].endswith("to compare")
+AssertionError: False is not true : ['reviewed is nan, needs >= 500', 'nobody has approved it: needs data-owner']
+
+======================================================================
+FAIL: test_a_number_has_to_be_one (platform_core.tests.test_open_gates.ApprovalTests.test_a_number_has_to_be_one) [{"reviewed": 1e999}]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 750, in test_a_number_has_to_be_one
+    self.assertTrue(found["why"][0].endswith("to compare")
+AssertionError: False is not true : ['nobody has approved it: needs data-owner']
+
+======================================================================
+FAIL: test_an_approval_ends (platform_core.tests.test_open_gates.ApprovalTests.test_an_approval_ends)
+P5: one given years ago, for as long as anybody liked, still counted.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 711, in test_an_approval_ends
+    self.assertEqual(self.held([{}], today=date(2027, 7, 1)), "no evidence")
+AssertionError: 'attested' != 'no evidence'
+- attested
++ no evidence
+
+
+======================================================================
+FAIL: test_one_person_written_two_ways_is_one_person (platform_core.tests.test_open_gates.ApprovalTests.test_one_person_written_two_ways_is_one_person) [b'Ann\\u200b Lee']
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 725, in test_one_person_written_two_ways_is_one_person
+    self.assertEqual(
+AssertionError: 'attested' != 'no evidence'
+- attested
++ no evidence
+
+
+======================================================================
+FAIL: test_one_person_written_two_ways_is_one_person (platform_core.tests.test_open_gates.ApprovalTests.test_one_person_written_two_ways_is_one_person) [b'\\uff21nn Lee']
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 725, in test_one_person_written_two_ways_is_one_person
+    self.assertEqual(
+AssertionError: 'attested' != 'no evidence'
+- attested
++ no evidence
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='revoked', later='2027-01-20')
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='revoked', later='2027-01-10')
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='revoked', later=None)
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='Revoked', later='2027-01-20')
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='Revoked', later='2027-01-10')
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='Revoked', later=None)
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='withdrawn', later='2027-01-20')
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='withdrawn', later='2027-01-10')
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='withdrawn', later=None)
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='Declined', later='2027-01-20')
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='Declined', later='2027-01-10')
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='Declined', later=None)
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='rejected', later='2027-01-20')
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='rejected', later='2027-01-10')
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count) (word='rejected', later=None)
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 693, in test_what_was_taken_back_does_not_count
+    self.assertEqual(
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_what_was_taken_back_does_not_count (platform_core.tests.test_open_gates.ApprovalTests.test_what_was_taken_back_does_not_count)
+P5: an approval followed by its own revocation still read as attested.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 698, in test_what_was_taken_back_does_not_count
+    self.assertEqual(self.held([{}, other]), "not met")
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+======================================================================
+FAIL: test_an_approval_that_does_not_count_agreed_nothing (platform_core.tests.test_open_gates.WholeRunTests.test_an_approval_that_does_not_count_agreed_nothing)
+The one who agreed the profile let theirs lapse; somebody else's counts.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\workspace\digitalbrain\platform_core\tests\test_open_gates.py", line 950, in test_an_approval_that_does_not_count_agreed_nothing
+    self.assertEqual(self.state(by="Somebody Else", also=lapsed), "not met")
+AssertionError: 'attested' != 'not met'
+- attested
++ not met
+
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.717s
+
+FAILED (failures=29, errors=1)
+Found 26 test(s).
+System check identified no issues (0 silenced).
