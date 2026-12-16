@@ -333,6 +333,7 @@ class IncidentQueueTests(BrowserTestCase):
         self.assertEqual(self.page.locator(".incident-table tbody tr").first.inner_text(), newest)
 
 
+LONG_NAME = "Integrated Member Eligibility, Enrolment and Consent Reconciliation Service"
 LONG_TITLE = (
     "EligibilityReconciliationBatchProcessor {0} does not finish before the overnight window "
     "closes and blocks the enrolment feed for every region until somebody restarts it"
@@ -340,6 +341,17 @@ LONG_TITLE = (
 #: Rows drawn whole in the window, before anybody scrolls.
 ROWS_IN_VIEW = """() => [...document.querySelectorAll('.incident-table tbody tr')]
   .filter((row) => row.getBoundingClientRect().bottom <= window.innerHeight).length"""
+
+#: The fewest rows a person must see without scrolling, in full and compact rows. On
+#: a scaled laptop it is the evaluation's own minimum (Run 9); above it, what the
+#: queue shows in the widest font it is drawn in, or a row or two fewer.
+LEAST_ROWS = {
+    "monitor-1920x1080": (7, 16),
+    "laptop-1366x768": (2, 7),
+    "laptop-1280x720": (1, 5),
+    "1366x768-at-125": (1, 3),
+    "1536x864-at-150": (1, 3),
+}
 
 
 class CompactQueueTests(BrowserTestCase):
@@ -380,8 +392,65 @@ class CompactQueueTests(BrowserTestCase):
             Path(evidence_folder(), f"E20-rows-in-view-{self.channel or 'chrome'}.json").write_text(
                 json.dumps(seen, indent=1), encoding="utf-8", newline="\n"
             )
+        for size, (full, compact) in LEAST_ROWS.items():
+            with self.subTest(size):
+                self.assertGreaterEqual(seen[size]["full"], full)
+                self.assertGreaterEqual(seen[size]["compact"], compact)
 
         # Kept for the session, beside the filters, until it is put back.
+        self.keeps_its_place()
+
+    def test_a_scaled_laptop_shows_incidents_under_a_long_name_and_setup(self):
+        """Run 9: 1024x576 showed no incident whole, under headings saying one name twice."""
+        Application.objects.filter(pk=self.app.pk).update(name=LONG_NAME)
+        for size in ("1366x768-at-125", "1536x864-at-150"):
+            width, height = SIZES[size]
+            self.page.set_viewport_size({"width": width, "height": height})
+            for rows, least in zip(("full", "compact"), LEAST_ROWS[size], strict=True):
+                with self.subTest(size=size, rows=rows):
+                    self.open("serviceops", self.app.pk, query=f"?rows={rows}")
+                    if evidence_folder():
+                        shots = Path(evidence_folder(), "queue")
+                        shots.mkdir(exist_ok=True)
+                        name = f"{self.channel or 'chrome'}-{size}-{rows}.png"
+                        self.page.screenshot(path=str(shots / name))
+                    self.assertGreaterEqual(self.page.evaluate(ROWS_IN_VIEW), least)
+                    self.assertLessEqual(self.page.evaluate(GEOMETRY)["overflow"], 1)
+                    self.assertEqual(self.page.evaluate(UNNAMED), [])
+                    self.assertEqual(self.page.evaluate(CONTRAST), [])
+                    # Nothing somebody works with was taken away to make the room.
+                    for wanted in (
+                        ".app-trail", "h1:text-is('Incident triage')", ".setup-strip .setup-link",
+                        "a:has-text('How triage works')", "a:has-text('Add incident')",
+                        ".knowledge-tabs a:has-text('Triage runs')", "#incident-q",
+                        ".filter-chips a:has-text('Needs triage')", "th a:has-text('Priority')",
+                        ".incident-table tbody tr:first-child .incident-priority",
+                        ".incident-table tbody tr:first-child a:has-text('Preview')",
+                        f"a:has-text('{'Compact' if rows == 'full' else 'Full'} rows')",
+                    ):
+                        box = self.page.locator(wanted).first.bounding_box()
+                        self.assertIsNotNone(box, wanted)
+                        self.assertLessEqual(box["y"] + box["height"], height, wanted)
+                        self.assertGreaterEqual(box["height"], 16, wanted)
+                    self.assertIn(LONG_NAME, self.page.inner_text(".app-trail"))
+                    # Nor only in Segoe UI: Verdana is as wide as Linux's own font.
+                    self.page.evaluate(SET_FONT, "Verdana, 'DejaVu Sans', sans-serif")
+                    self.assertGreaterEqual(self.page.evaluate(ROWS_IN_VIEW), least, "wide font")
+            # The keyboard reaches a row, its focus shows, and Preview gives it back.
+            link = self.page.locator(".incident-table tbody tr a:has-text('Preview')").first
+            link.focus()
+            self.page.keyboard.press("Enter")
+            self.page.wait_for_selector("#peek")
+            self.page.locator("#peek a:has-text('Close preview')").focus()
+            self.page.keyboard.press("Enter")
+            self.page.wait_for_selector(".incident-table:not(:has(.is-peeked))")
+            self.assertTrue(
+                self.page.evaluate("document.activeElement.id").startswith("incident-"))
+            self.assertNotIn(self.page.evaluate(
+                "getComputedStyle(document.activeElement).outlineStyle"), {"none"})
+        self.assertNoScriptErrors()
+
+    def keeps_its_place(self):
         self.page.set_viewport_size({"width": 1366, "height": 768})
         self.open("documents", self.app.pk)
         self.open("serviceops", self.app.pk, query="?show=all&q=processor+7")
@@ -417,6 +486,12 @@ class CompactQueueTests(BrowserTestCase):
         self.page.wait_for_selector(".incident-table:not(.is-compact)")
         self.assertEqual(self.page.input_value("#incident-q"), "processor 7")
         self.assertNoScriptErrors()
+
+
+class EdgeCompactQueueTests(CompactQueueTests):
+    """The same queue in Edge, as `EdgeDesktopTests` is of every screen."""
+
+    channel = "msedge"
 
 
 class ChatEvidenceTests(BrowserTestCase):
@@ -581,8 +656,7 @@ class DesktopGeometryTests(BrowserTestCase):
 
     def setUp(self):
         super().setUp()
-        long = "Integrated Member Eligibility, Enrolment and Consent Reconciliation Service"
-        Application.objects.filter(pk=self.app.pk).update(name=long)
+        Application.objects.filter(pk=self.app.pk).update(name=LONG_NAME)
         Product.objects.filter(pk=self.app.product_id).update(name="Care Coordination Platform")
         for number in range(1, 8):
             title, body = incident(

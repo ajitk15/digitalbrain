@@ -4986,6 +4986,34 @@
     .answer-settings { margin-top: var(--s-1); }
     .answer-settings > summary { padding-top: 2px; padding-bottom: 2px; }
   }
+  /* The same laptop's incident list showed no incident: its window is 576 to 640px
+     high and the headings took 500. What goes is said elsewhere on the screen - the
+     application's name in the bar just above, how triage works behind its link -
+     and what stays keeps its place and its size to press, in less space around it. */
+  @media (max-height: 680px) and (min-width: 901px) {
+    main:has(.incident-split) { padding-top: var(--s-2); }
+    main:has(.incident-split) .setup-strip { margin-bottom: var(--s-1); padding-top: 3px; padding-bottom: 3px; }
+    main:has(.incident-split) .serviceops-heading { align-items: center; margin-bottom: 0; }
+    main:has(.incident-split) .serviceops-heading :is(.eyebrow, .muted) { display: none; }
+    main:has(.incident-split) .serviceops-heading h1 { margin: 0; font-size: var(--t-17); }
+    main:has(.incident-split) .heading-actions { margin-top: 0; }
+    main:has(.incident-split) .heading-actions .button { min-height: 32px; padding-top: 4px; padding-bottom: 4px; }
+    main:has(.incident-split) .knowledge-tabs { margin-bottom: var(--s-2); }
+    main:has(.incident-split) .knowledge-tabs a { min-height: 34px; padding-top: var(--s-1); padding-bottom: var(--s-1); }
+    main:has(.incident-split) > .section { margin-top: 0; }
+    main:has(.incident-split) :is(.list-search, .filter-chips) { margin-bottom: var(--s-2); }
+    main:has(.incident-split) .list-search input[type="search"] { padding-top: 6px; padding-bottom: 6px; }
+    .incident-split .table-wrap { margin-top: 0; }
+    .incident-split .incident-table th { padding-top: 6px; padding-bottom: 6px; }
+    .incident-split .incident-table:not(.is-compact) td { padding-top: var(--s-2); padding-bottom: var(--s-2); }
+    /* What is left of the width goes to the title, which says what happened. */
+    .incident-split .incident-table :is(th, td) { padding-left: 10px; padding-right: 10px; }
+    .incident-split:not(.has-peek) .incident-table:not(.is-compact) th:first-child { width: 62%; }
+    .incident-split:not(.has-peek) .incident-table.is-compact th:nth-child(2) { width: 100px; }
+    .incident-split:not(.has-peek) .incident-table.is-compact th:nth-child(3) { width: 92px; }
+    .incident-split:not(.has-peek) .incident-table.is-compact th:nth-child(4) { width: 138px; }
+    .incident-split:not(.has-peek) .incident-table.is-compact th:nth-child(5) { width: 74px; }
+  }
   /* Who can read a source written from restricted records (`source_audience.html`). */
   .audience-now { display: flex; gap: var(--s-6, 32px); margin: var(--s-3) 0; }
   .audience-now div { display: grid; gap: 2px; }
