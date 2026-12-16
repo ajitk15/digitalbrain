@@ -27,6 +27,7 @@ existed.
 
 import hashlib
 import logging
+from collections import Counter
 
 from django.db import connection
 from django.db.models import F, Q
@@ -170,7 +171,8 @@ def candidates(app, question, viewer=EVERYONE):
 
 
 def ranked_sources(app, question, entry_ids):
-    """`entry_ids`' sources by the passage of each that answers best, best first.
+    """`entry_ids`' sources, best first, twice: by the passage of each that answers
+    best, and by all its matching passages together.
 
     `retrieve`'s candidates and ranking, reading no more than that takes: a
     passage counted before is known by its digest, so only its key is read.
@@ -180,12 +182,20 @@ def ranked_sources(app, question, entry_ids):
 
     query = query_terms(question)
     if not query:
-        return []
+        return [], []
     # Only these before the limit, not after it: another's passages take no place.
     keys = searchable(app).filter(entry_id__in=entry_ids)
     rows = list(matching(keys.values("pk", "entry_id", "digest", "heading"), question))
-    index = BM25(counts=counted_passages(rows))
-    return list(dict.fromkeys(rows[at]["entry_id"] for _, at in index.rank_covering(query)))
+    passages, whole = counted_passages(rows), {}
+    for row, (counts, length) in zip(rows, passages, strict=True):
+        held, size = whole.get(row["entry_id"], (Counter(), 0))
+        # Only what is asked about: nothing else can place a source.
+        held.update({term: counts[term] for term in query if term in counts})
+        whole[row["entry_id"]] = held, size + length
+    best = [rows[at]["entry_id"] for _, at in BM25(counts=passages).rank_covering(query)]
+    sources = list(whole)
+    together = BM25(counts=whole.values()).rank_covering(query)
+    return list(dict.fromkeys(best)), [sources[at] for _, at in together]
 
 
 def matching(rows, question):

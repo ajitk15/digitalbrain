@@ -20,7 +20,7 @@
    "unit": "of 16",
    "better": "higher",
    "tolerance": 0,
-   "value": 12
+   "value": 14
   },
   "graph_mrr": {
    "aspect": "Retrieval",
@@ -28,7 +28,7 @@
    "unit": "",
    "better": "higher",
    "tolerance": 0.005,
-   "value": 0.769
+   "value": 0.83
   },
   "keyword_found": {
    "aspect": "Retrieval",
@@ -348,7 +348,7 @@
    "unit": "",
    "better": "higher",
    "tolerance": 0.005,
-   "value": 0.847
+   "value": 0.896
   },
   "capability_keyword_mrr": {
    "aspect": "Capabilities",

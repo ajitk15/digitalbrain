@@ -1,0 +1,3692 @@
+{
+ "what": "How graph answers place a source (graph_ai.passage_order). CarePath scorecard workspace, SQLite, no model, no embeddings. Questions are sampled by rule from source text (revalidation/tools/retrieval_lab.py): they compare variants and are not a quality figure. Every candidate is one the person asking may open.",
+ "chosen": "Beside its best relationship and its best passage, a source is placed by all its matching passages together (weight 1.5) and by the share of the question's words its title holds (0.25).",
+ "how_it_was_chosen": "On the development half: the highest MRR among variants that rank none of the benchmark's 16 questions lower than Run 5's order. The benchmark was the guard for every variant, so its 14 of 16 is not independent proof. The held-out half was first read after the weights were fixed, and has been read again since only with the same weights (a faster build, then counts by area), with the same figures. Run 5 had read the same held-out sources with three of these seven kinds of question.",
+ "development": {
+  "best passage (Run 5)": {
+   "weights": {
+    "whole": 0,
+    "title": 0
+   },
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 62,
+     "top3": 61,
+     "mrr": 0.939
+    },
+    "passage": {
+     "asked": 64,
+     "found": 61,
+     "top3": 55,
+     "mrr": 0.78
+    },
+    "source": {
+     "asked": 64,
+     "found": 64,
+     "top3": 59,
+     "mrr": 0.815
+    },
+    "open line": {
+     "asked": 64,
+     "found": 63,
+     "top3": 63,
+     "mrr": 0.938
+    },
+    "open passage": {
+     "asked": 64,
+     "found": 64,
+     "top3": 60,
+     "mrr": 0.792
+    },
+    "phrase": {
+     "asked": 64,
+     "found": 64,
+     "top3": 64,
+     "mrr": 0.958
+    },
+    "topic": {
+     "asked": 64,
+     "found": 64,
+     "top3": 64,
+     "mrr": 0.977
+    },
+    "all": {
+     "asked": 448,
+     "found": 442,
+     "top3": 426,
+     "mrr": 0.886
+    }
+   },
+   "by_area": {
+    "00-overview": {
+     "asked": 28,
+     "found": 28,
+     "top3": 27,
+     "mrr": 0.762,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "02-design": {
+     "asked": 112,
+     "found": 112,
+     "top3": 110,
+     "mrr": 0.918,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "03-build": {
+     "asked": 28,
+     "found": 28,
+     "top3": 28,
+     "mrr": 0.929,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "04-test": {
+     "asked": 28,
+     "found": 28,
+     "top3": 28,
+     "mrr": 0.946,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "05-release": {
+     "asked": 28,
+     "found": 28,
+     "top3": 28,
+     "mrr": 1.0,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "06-operate": {
+     "asked": 56,
+     "found": 54,
+     "top3": 51,
+     "mrr": 0.818,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "07-govern": {
+     "asked": 56,
+     "found": 56,
+     "top3": 53,
+     "mrr": 0.857,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "08-quality-samples": {
+     "asked": 84,
+     "found": 84,
+     "top3": 82,
+     "mrr": 0.953,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "tickets": {
+     "asked": 28,
+     "found": 24,
+     "top3": 19,
+     "mrr": 0.651,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    }
+   },
+   "against_run_5": {
+    "better": 0,
+    "worse": 0,
+    "out_of_top3": 0,
+    "into_top3": 0
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 12,
+    "mrr": 0.769
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    6,
+    1,
+    1,
+    1,
+    7
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "relationships only": {
+   "weights": null,
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 426,
+     "top3": 388,
+     "mrr": 0.793
+    }
+   },
+   "against_run_5": {
+    "better": 1,
+    "worse": 102,
+    "out_of_top3": 38,
+    "into_top3": 0
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 15,
+    "top3": 12,
+    "mrr": 0.711
+   },
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    null,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    8,
+    1,
+    1,
+    1,
+    6
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 1.5, title 0.25 (chosen)": {
+   "weights": {
+    "whole": 1.5,
+    "title": 0.25
+   },
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 64,
+     "top3": 62,
+     "mrr": 0.922
+    },
+    "passage": {
+     "asked": 64,
+     "found": 64,
+     "top3": 60,
+     "mrr": 0.881
+    },
+    "source": {
+     "asked": 64,
+     "found": 64,
+     "top3": 63,
+     "mrr": 0.913
+    },
+    "open line": {
+     "asked": 64,
+     "found": 64,
+     "top3": 63,
+     "mrr": 0.907
+    },
+    "open passage": {
+     "asked": 64,
+     "found": 64,
+     "top3": 64,
+     "mrr": 0.93
+    },
+    "phrase": {
+     "asked": 64,
+     "found": 64,
+     "top3": 64,
+     "mrr": 0.94
+    },
+    "topic": {
+     "asked": 64,
+     "found": 64,
+     "top3": 64,
+     "mrr": 1.0
+    },
+    "all": {
+     "asked": 448,
+     "found": 448,
+     "top3": 440,
+     "mrr": 0.927
+    }
+   },
+   "by_area": {
+    "00-overview": {
+     "asked": 28,
+     "found": 28,
+     "top3": 28,
+     "mrr": 0.839,
+     "better": 6,
+     "worse": 1,
+     "out_of_top3": 0,
+     "into_top3": 1
+    },
+    "02-design": {
+     "asked": 112,
+     "found": 112,
+     "top3": 112,
+     "mrr": 0.957,
+     "better": 12,
+     "worse": 3,
+     "out_of_top3": 0,
+     "into_top3": 2
+    },
+    "03-build": {
+     "asked": 28,
+     "found": 28,
+     "top3": 28,
+     "mrr": 0.964,
+     "better": 4,
+     "worse": 2,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "04-test": {
+     "asked": 28,
+     "found": 28,
+     "top3": 28,
+     "mrr": 0.935,
+     "better": 1,
+     "worse": 3,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "05-release": {
+     "asked": 28,
+     "found": 28,
+     "top3": 28,
+     "mrr": 0.982,
+     "better": 0,
+     "worse": 1,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "06-operate": {
+     "asked": 56,
+     "found": 56,
+     "top3": 53,
+     "mrr": 0.867,
+     "better": 14,
+     "worse": 4,
+     "out_of_top3": 0,
+     "into_top3": 2
+    },
+    "07-govern": {
+     "asked": 56,
+     "found": 56,
+     "top3": 56,
+     "mrr": 0.943,
+     "better": 13,
+     "worse": 1,
+     "out_of_top3": 0,
+     "into_top3": 3
+    },
+    "08-quality-samples": {
+     "asked": 84,
+     "found": 84,
+     "top3": 84,
+     "mrr": 0.98,
+     "better": 6,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 2
+    },
+    "tickets": {
+     "asked": 28,
+     "found": 28,
+     "top3": 23,
+     "mrr": 0.73,
+     "better": 11,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 4
+    }
+   },
+   "against_run_5": {
+    "better": 67,
+    "worse": 15,
+    "out_of_top3": 0,
+    "into_top3": 14
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 14,
+    "mrr": 0.83
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    3
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 0, title 0.15": {
+   "weights": {
+    "whole": 0,
+    "title": 0.15
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 442,
+     "top3": 426,
+     "mrr": 0.872
+    }
+   },
+   "against_run_5": {
+    "better": 3,
+    "worse": 20,
+    "out_of_top3": 0,
+    "into_top3": 0
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 13,
+    "mrr": 0.786
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    3
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 0, title 0.25": {
+   "weights": {
+    "whole": 0,
+    "title": 0.25
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 442,
+     "top3": 425,
+     "mrr": 0.849
+    }
+   },
+   "against_run_5": {
+    "better": 4,
+    "worse": 45,
+    "out_of_top3": 1,
+    "into_top3": 0
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 13,
+    "mrr": 0.797
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 0, title 0.35": {
+   "weights": {
+    "whole": 0,
+    "title": 0.35
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 442,
+     "top3": 422,
+     "mrr": 0.834
+    }
+   },
+   "against_run_5": {
+    "better": 4,
+    "worse": 58,
+    "out_of_top3": 4,
+    "into_top3": 0
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 13,
+    "mrr": 0.797
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 0, title 0.5": {
+   "weights": {
+    "whole": 0,
+    "title": 0.5
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 442,
+     "top3": 420,
+     "mrr": 0.815
+    }
+   },
+   "against_run_5": {
+    "better": 4,
+    "worse": 75,
+    "out_of_top3": 6,
+    "into_top3": 0
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 13,
+    "mrr": 0.797
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 1, title 0": {
+   "weights": {
+    "whole": 1,
+    "title": 0
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 446,
+     "top3": 439,
+     "mrr": 0.932
+    }
+   },
+   "against_run_5": {
+    "better": 65,
+    "worse": 8,
+    "out_of_top3": 0,
+    "into_top3": 13
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 11,
+    "mrr": 0.69
+   },
+   "benchmark_ranks": [
+    1,
+    4,
+    1,
+    2,
+    1,
+    1,
+    4,
+    4,
+    2,
+    1,
+    1,
+    8,
+    1,
+    1,
+    1,
+    6
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 1, title 0.15": {
+   "weights": {
+    "whole": 1,
+    "title": 0.15
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 446,
+     "top3": 439,
+     "mrr": 0.924
+    }
+   },
+   "against_run_5": {
+    "better": 63,
+    "worse": 13,
+    "out_of_top3": 0,
+    "into_top3": 13
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 13,
+    "mrr": 0.792
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    6,
+    1,
+    1,
+    1,
+    4
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 1, title 0.25": {
+   "weights": {
+    "whole": 1,
+    "title": 0.25
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 446,
+     "top3": 437,
+     "mrr": 0.916
+    }
+   },
+   "against_run_5": {
+    "better": 60,
+    "worse": 18,
+    "out_of_top3": 0,
+    "into_top3": 11
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 14,
+    "mrr": 0.802
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    3
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 1, title 0.35": {
+   "weights": {
+    "whole": 1,
+    "title": 0.35
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 446,
+     "top3": 437,
+     "mrr": 0.899
+    }
+   },
+   "against_run_5": {
+    "better": 57,
+    "worse": 31,
+    "out_of_top3": 0,
+    "into_top3": 11
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 14,
+    "mrr": 0.812
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 1, title 0.5": {
+   "weights": {
+    "whole": 1,
+    "title": 0.5
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 446,
+     "top3": 436,
+     "mrr": 0.882
+    }
+   },
+   "against_run_5": {
+    "better": 56,
+    "worse": 46,
+    "out_of_top3": 1,
+    "into_top3": 11
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 14,
+    "mrr": 0.802
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    3,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 1.5, title 0": {
+   "weights": {
+    "whole": 1.5,
+    "title": 0
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 448,
+     "top3": 440,
+     "mrr": 0.938
+    }
+   },
+   "against_run_5": {
+    "better": 69,
+    "worse": 10,
+    "out_of_top3": 0,
+    "into_top3": 14
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 11,
+    "mrr": 0.721
+   },
+   "benchmark_ranks": [
+    1,
+    4,
+    1,
+    1,
+    1,
+    1,
+    4,
+    4,
+    2,
+    1,
+    1,
+    8,
+    1,
+    1,
+    1,
+    6
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 1.5, title 0.15": {
+   "weights": {
+    "whole": 1.5,
+    "title": 0.15
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 448,
+     "top3": 440,
+     "mrr": 0.931
+    }
+   },
+   "against_run_5": {
+    "better": 68,
+    "worse": 14,
+    "out_of_top3": 0,
+    "into_top3": 14
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 13,
+    "mrr": 0.776
+   },
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    6,
+    1,
+    1,
+    1,
+    6
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 1.5, title 0.35": {
+   "weights": {
+    "whole": 1.5,
+    "title": 0.35
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 448,
+     "top3": 439,
+     "mrr": 0.912
+    }
+   },
+   "against_run_5": {
+    "better": 64,
+    "worse": 27,
+    "out_of_top3": 0,
+    "into_top3": 13
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 14,
+    "mrr": 0.833
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    3
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 1.5, title 0.5": {
+   "weights": {
+    "whole": 1.5,
+    "title": 0.5
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 448,
+     "top3": 439,
+     "mrr": 0.897
+    }
+   },
+   "against_run_5": {
+    "better": 61,
+    "worse": 37,
+    "out_of_top3": 0,
+    "into_top3": 13
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 14,
+    "mrr": 0.844
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 2, title 0": {
+   "weights": {
+    "whole": 2,
+    "title": 0
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 448,
+     "top3": 440,
+     "mrr": 0.933
+    }
+   },
+   "against_run_5": {
+    "better": 69,
+    "worse": 16,
+    "out_of_top3": 1,
+    "into_top3": 15
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 11,
+    "mrr": 0.72
+   },
+   "benchmark_ranks": [
+    1,
+    4,
+    1,
+    1,
+    1,
+    1,
+    4,
+    4,
+    2,
+    1,
+    1,
+    8,
+    1,
+    1,
+    1,
+    7
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 2, title 0.15": {
+   "weights": {
+    "whole": 2,
+    "title": 0.15
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 448,
+     "top3": 440,
+     "mrr": 0.928
+    }
+   },
+   "against_run_5": {
+    "better": 68,
+    "worse": 19,
+    "out_of_top3": 1,
+    "into_top3": 15
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 12,
+    "mrr": 0.769
+   },
+   "benchmark_ranks": [
+    1,
+    4,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    7,
+    1,
+    1,
+    1,
+    6
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 2, title 0.25": {
+   "weights": {
+    "whole": 2,
+    "title": 0.25
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 448,
+     "top3": 440,
+     "mrr": 0.927
+    }
+   },
+   "against_run_5": {
+    "better": 68,
+    "worse": 20,
+    "out_of_top3": 1,
+    "into_top3": 15
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 13,
+    "mrr": 0.776
+   },
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    6,
+    1,
+    1,
+    1,
+    6
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 2, title 0.35": {
+   "weights": {
+    "whole": 2,
+    "title": 0.35
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 448,
+     "top3": 440,
+     "mrr": 0.921
+    }
+   },
+   "against_run_5": {
+    "better": 66,
+    "worse": 22,
+    "out_of_top3": 1,
+    "into_top3": 15
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 14,
+    "mrr": 0.83
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    3
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 2, title 0.5": {
+   "weights": {
+    "whole": 2,
+    "title": 0.5
+   },
+   "dev": {
+    "all": {
+     "asked": 448,
+     "found": 448,
+     "top3": 438,
+     "mrr": 0.9
+    }
+   },
+   "against_run_5": {
+    "better": 64,
+    "worse": 39,
+    "out_of_top3": 2,
+    "into_top3": 14
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 14,
+    "mrr": 0.833
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    3
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  }
+ },
+ "heldout": {
+  "best passage (Run 5)": {
+   "weights": {
+    "whole": 0,
+    "title": 0
+   },
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 90,
+     "top3": 86,
+     "mrr": 0.829
+    },
+    "passage": {
+     "asked": 96,
+     "found": 91,
+     "top3": 75,
+     "mrr": 0.632
+    },
+    "source": {
+     "asked": 96,
+     "found": 92,
+     "top3": 71,
+     "mrr": 0.577
+    },
+    "open line": {
+     "asked": 96,
+     "found": 95,
+     "top3": 93,
+     "mrr": 0.876
+    },
+    "open passage": {
+     "asked": 96,
+     "found": 91,
+     "top3": 79,
+     "mrr": 0.694
+    },
+    "phrase": {
+     "asked": 96,
+     "found": 88,
+     "top3": 85,
+     "mrr": 0.799
+    },
+    "topic": {
+     "asked": 96,
+     "found": 96,
+     "top3": 95,
+     "mrr": 0.938
+    },
+    "all": {
+     "asked": 672,
+     "found": 643,
+     "top3": 584,
+     "mrr": 0.764
+    }
+   },
+   "by_area": {
+    "01-requirements": {
+     "asked": 112,
+     "found": 110,
+     "top3": 103,
+     "mrr": 0.81,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "02-design": {
+     "asked": 84,
+     "found": 84,
+     "top3": 80,
+     "mrr": 0.868,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "03-build": {
+     "asked": 28,
+     "found": 28,
+     "top3": 26,
+     "mrr": 0.9,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "04-test": {
+     "asked": 56,
+     "found": 56,
+     "top3": 50,
+     "mrr": 0.807,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "05-release": {
+     "asked": 84,
+     "found": 81,
+     "top3": 71,
+     "mrr": 0.808,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "06-operate": {
+     "asked": 28,
+     "found": 28,
+     "top3": 25,
+     "mrr": 0.826,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "07-govern": {
+     "asked": 28,
+     "found": 28,
+     "top3": 24,
+     "mrr": 0.768,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "08-quality-samples": {
+     "asked": 84,
+     "found": 84,
+     "top3": 81,
+     "mrr": 0.747,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "tickets": {
+     "asked": 168,
+     "found": 144,
+     "top3": 124,
+     "mrr": 0.618,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    }
+   },
+   "against_run_5": {
+    "better": 0,
+    "worse": 0,
+    "out_of_top3": 0,
+    "into_top3": 0
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 12,
+    "mrr": 0.769
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    6,
+    1,
+    1,
+    1,
+    7
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 1.5, title 0.25 (chosen)": {
+   "weights": {
+    "whole": 1.5,
+    "title": 0.25
+   },
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 96,
+     "top3": 90,
+     "mrr": 0.856
+    },
+    "passage": {
+     "asked": 96,
+     "found": 94,
+     "top3": 86,
+     "mrr": 0.773
+    },
+    "source": {
+     "asked": 96,
+     "found": 96,
+     "top3": 86,
+     "mrr": 0.771
+    },
+    "open line": {
+     "asked": 96,
+     "found": 95,
+     "top3": 94,
+     "mrr": 0.871
+    },
+    "open passage": {
+     "asked": 96,
+     "found": 95,
+     "top3": 90,
+     "mrr": 0.824
+    },
+    "phrase": {
+     "asked": 96,
+     "found": 92,
+     "top3": 86,
+     "mrr": 0.822
+    },
+    "topic": {
+     "asked": 96,
+     "found": 96,
+     "top3": 96,
+     "mrr": 0.983
+    },
+    "all": {
+     "asked": 672,
+     "found": 664,
+     "top3": 628,
+     "mrr": 0.843
+    }
+   },
+   "by_area": {
+    "01-requirements": {
+     "asked": 112,
+     "found": 111,
+     "top3": 107,
+     "mrr": 0.896,
+     "better": 30,
+     "worse": 7,
+     "out_of_top3": 1,
+     "into_top3": 5
+    },
+    "02-design": {
+     "asked": 84,
+     "found": 84,
+     "top3": 84,
+     "mrr": 0.94,
+     "better": 16,
+     "worse": 4,
+     "out_of_top3": 0,
+     "into_top3": 4
+    },
+    "03-build": {
+     "asked": 28,
+     "found": 28,
+     "top3": 27,
+     "mrr": 0.935,
+     "better": 3,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 1
+    },
+    "04-test": {
+     "asked": 56,
+     "found": 56,
+     "top3": 55,
+     "mrr": 0.882,
+     "better": 14,
+     "worse": 1,
+     "out_of_top3": 0,
+     "into_top3": 5
+    },
+    "05-release": {
+     "asked": 84,
+     "found": 82,
+     "top3": 76,
+     "mrr": 0.813,
+     "better": 16,
+     "worse": 8,
+     "out_of_top3": 1,
+     "into_top3": 6
+    },
+    "06-operate": {
+     "asked": 28,
+     "found": 28,
+     "top3": 27,
+     "mrr": 0.824,
+     "better": 5,
+     "worse": 3,
+     "out_of_top3": 0,
+     "into_top3": 2
+    },
+    "07-govern": {
+     "asked": 28,
+     "found": 28,
+     "top3": 27,
+     "mrr": 0.866,
+     "better": 8,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 3
+    },
+    "08-quality-samples": {
+     "asked": 84,
+     "found": 84,
+     "top3": 84,
+     "mrr": 0.817,
+     "better": 27,
+     "worse": 11,
+     "out_of_top3": 0,
+     "into_top3": 3
+    },
+    "tickets": {
+     "asked": 168,
+     "found": 163,
+     "top3": 141,
+     "mrr": 0.756,
+     "better": 72,
+     "worse": 2,
+     "out_of_top3": 0,
+     "into_top3": 17
+    }
+   },
+   "against_run_5": {
+    "better": 191,
+    "worse": 36,
+    "out_of_top3": 2,
+    "into_top3": 46
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 14,
+    "mrr": 0.83
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    3
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  }
+ },
+ "also_tried_on_an_earlier_sample_of_development_questions": {
+  "note": "Same sources, questions sampled a little differently (320 and 448), so compare each with the first row of its own file only.",
+  "320 questions": {
+   "Run 5's order": {
+    "dev": {
+     "asked": 320,
+     "found": 313,
+     "top3": 302,
+     "mrr": 0.885
+    },
+    "benchmark": {
+     "asked": 16,
+     "found": 16,
+     "top3": 12,
+     "mrr": 0.769
+    },
+    "ranks": [
+     1,
+     1,
+     1,
+     4,
+     1,
+     1,
+     1,
+     4,
+     2,
+     1,
+     1,
+     6,
+     1,
+     1,
+     1,
+     7
+    ]
+   },
+   "neighbouring words, weight 0.5": {
+    "dev": {
+     "asked": 320,
+     "found": 315,
+     "top3": 300,
+     "mrr": 0.864
+    },
+    "benchmark": {
+     "asked": 16,
+     "found": 16,
+     "top3": 10,
+     "mrr": 0.643
+    },
+    "ranks": [
+     1,
+     1,
+     1,
+     4,
+     1,
+     1,
+     4,
+     4,
+     2,
+     1,
+     1,
+     6,
+     1,
+     2,
+     4,
+     8
+    ]
+   },
+   "neighbouring words, weight 1": {
+    "dev": {
+     "asked": 320,
+     "found": 315,
+     "top3": 300,
+     "mrr": 0.859
+    },
+    "benchmark": {
+     "asked": 16,
+     "found": 16,
+     "top3": 10,
+     "mrr": 0.638
+    },
+    "ranks": [
+     1,
+     1,
+     1,
+     4,
+     1,
+     1,
+     6,
+     4,
+     2,
+     1,
+     1,
+     6,
+     1,
+     2,
+     4,
+     8
+    ]
+   },
+   "title words counted inside each passage": {
+    "dev": {
+     "asked": 320,
+     "found": 314,
+     "top3": 302,
+     "mrr": 0.883
+    },
+    "benchmark": {
+     "asked": 16,
+     "found": 16,
+     "top3": 13,
+     "mrr": 0.75
+    },
+    "ranks": [
+     1,
+     2,
+     1,
+     4,
+     1,
+     1,
+     1,
+     4,
+     2,
+     1,
+     1,
+     6,
+     1,
+     1,
+     1,
+     3
+    ]
+   }
+  },
+  "448 questions": {
+   "Run 5's order": {
+    "dev": {
+     "asked": 448,
+     "found": 439,
+     "top3": 425,
+     "mrr": 0.88
+    },
+    "benchmark": {
+     "asked": 16,
+     "found": 16,
+     "top3": 12,
+     "mrr": 0.769
+    },
+    "ranks": [
+     1,
+     1,
+     1,
+     4,
+     1,
+     1,
+     1,
+     4,
+     2,
+     1,
+     1,
+     6,
+     1,
+     1,
+     1,
+     7
+    ]
+   },
+   "title as a place of its own 0.5, whole source 1: 15 of 16 and not taken": {
+    "dev": {
+     "asked": 448,
+     "found": 444,
+     "top3": 395,
+     "mrr": 0.733
+    },
+    "benchmark": {
+     "asked": 16,
+     "found": 16,
+     "top3": 15,
+     "mrr": 0.849
+    },
+    "ranks": [
+     1,
+     1,
+     1,
+     3,
+     1,
+     1,
+     1,
+     4,
+     2,
+     1,
+     1,
+     2,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "title by its own length 1, whole source 1: 15 of 16 and not taken": {
+    "dev": {
+     "asked": 448,
+     "found": 445,
+     "top3": 418,
+     "mrr": 0.794
+    },
+    "benchmark": {
+     "asked": 16,
+     "found": 16,
+     "top3": 15,
+     "mrr": 0.87
+    },
+    "ranks": [
+     1,
+     1,
+     1,
+     3,
+     1,
+     1,
+     1,
+     4,
+     1,
+     1,
+     1,
+     3,
+     1,
+     1,
+     1,
+     1
+    ]
+   },
+   "title words counted 20 times in the whole source, weight 1": {
+    "dev": {
+     "asked": 448,
+     "found": 445,
+     "top3": 435,
+     "mrr": 0.921
+    },
+    "benchmark": {
+     "asked": 16,
+     "found": 16,
+     "top3": 13,
+     "mrr": 0.787
+    },
+    "ranks": [
+     1,
+     1,
+     1,
+     2,
+     1,
+     1,
+     1,
+     4,
+     2,
+     1,
+     1,
+     7,
+     1,
+     1,
+     1,
+     5
+    ]
+   }
+  }
+ },
+ "benchmark_before": {
+  "summary": {
+   "asked": 16,
+   "found": 16,
+   "top_three": 12,
+   "mrr": 0.769,
+   "ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    6,
+    1,
+    1,
+    1,
+    7
+   ],
+   "ranks_by_domain": {
+    "tickets": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     4
+    ],
+    "06-operate": [
+     4,
+     2,
+     1
+    ],
+    "05-release": [
+     1
+    ],
+    "02-design": [
+     1,
+     6
+    ],
+    "07-govern": [
+     1,
+     7
+    ],
+    "01-requirements": [
+     1
+    ]
+   },
+   "ms": {
+    "p50": 7.7,
+    "p95": 15.3,
+    "answers": 240
+   },
+   "expected_label_names_no_source": []
+  },
+  "questions": [
+   {
+    "question": "Is patient consent checked before a FHIR export?",
+    "domain": "tickets",
+    "expected": "KAN-4",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "CARE-401 - Patient consent is not checked before a record is exported to a partner",
+      "relationship": 1,
+      "best_passage": 1
+     }
+    ],
+    "terms": [
+     "patient",
+     "consent",
+     "check",
+     "fhir",
+     "export"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "CARE-401 - Patient consent is not checked before a record is exported to a partner",
+      "relationship": 1,
+      "best_passage": 1
+     },
+     {
+      "source": "05-release/release-notes-1.0.0.html",
+      "relationship": 3,
+      "best_passage": 2
+     },
+     {
+      "source": "06-operate/service-level-objectives.xlsx",
+      "relationship": 2,
+      "best_passage": 4
+     },
+     {
+      "source": "06-operate/operations-runbook.txt",
+      "relationship": 4,
+      "best_passage": 5
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 8.6
+   },
+   {
+    "question": "Why can a partner download records of people who said no?",
+    "domain": "tickets",
+    "expected": "KAN-4",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "CARE-401 - Patient consent is not checked before a record is exported to a partner",
+      "relationship": 3,
+      "best_passage": 6
+     }
+    ],
+    "terms": [
+     "partner",
+     "download",
+     "record",
+     "people",
+     "said"
+    ],
+    "terms_no_expected_source_holds": [
+     "download",
+     "people",
+     "said"
+    ],
+    "cited_first": [
+     {
+      "source": "CARE-401 - Patient consent is not checked before a record is exported to a partner",
+      "relationship": 3,
+      "best_passage": 6
+     },
+     {
+      "source": "02-design/security-design.docx",
+      "relationship": 2,
+      "best_passage": 8
+     },
+     {
+      "source": "02-design/data-model.md",
+      "relationship": 10,
+      "best_passage": 1
+     },
+     {
+      "source": "03-build/coding-standards.md",
+      "relationship": 7,
+      "best_passage": 4
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.5
+   },
+   {
+    "question": "What limits the page size of patient search?",
+    "domain": "tickets",
+    "expected": "KAN-5",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "CARE-412 - Patient search accepts an unbounded limit",
+      "relationship": 1,
+      "best_passage": 1
+     }
+    ],
+    "terms": [
+     "limit",
+     "page",
+     "size",
+     "patient",
+     "search"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "CARE-412 - Patient search accepts an unbounded limit",
+      "relationship": 1,
+      "best_passage": 1
+     },
+     {
+      "source": "06-operate/incident-2026-08-14-postmortem.docx",
+      "relationship": 2,
+      "best_passage": 2
+     },
+     {
+      "source": "03-build/coding-standards.md",
+      "relationship": 3,
+      "best_passage": 4
+     },
+     {
+      "source": "03-build/api-specification.html",
+      "relationship": 6,
+      "best_passage": 3
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 8.6
+   },
+   {
+    "question": "Why did the service fail on 14 August?",
+    "domain": "06-operate",
+    "expected": "incident-2026-08-14",
+    "rank": 4,
+    "expected_sources": [
+     {
+      "source": "06-operate/incident-2026-08-14-postmortem.docx",
+      "relationship": 9,
+      "best_passage": 1
+     }
+    ],
+    "terms": [
+     "service",
+     "fail",
+     "august"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "06-operate/service-level-objectives.xlsx",
+      "relationship": 1,
+      "best_passage": 5
+     },
+     {
+      "source": "07-govern/change-management.docx",
+      "relationship": 2,
+      "best_passage": 4
+     },
+     {
+      "source": "02-design/architecture.html",
+      "relationship": 4,
+      "best_passage": 3
+     },
+     {
+      "source": "06-operate/incident-2026-08-14-postmortem.docx",
+      "relationship": 9,
+      "best_passage": 1
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 6.7
+   },
+   {
+    "question": "Which log line leaks the patient name and date of birth?",
+    "domain": "tickets",
+    "expected": "KAN-6",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "CARE-418 - Patient name and date of birth are written to the application log",
+      "relationship": 1,
+      "best_passage": 1
+     }
+    ],
+    "terms": [
+     "log",
+     "line",
+     "leak",
+     "patient",
+     "name",
+     "date",
+     "birth"
+    ],
+    "terms_no_expected_source_holds": [
+     "leak"
+    ],
+    "cited_first": [
+     {
+      "source": "CARE-418 - Patient name and date of birth are written to the application log",
+      "relationship": 1,
+      "best_passage": 1
+     },
+     {
+      "source": "04-test/test-plan.docx",
+      "relationship": 4,
+      "best_passage": 2
+     },
+     {
+      "source": "01-requirements/non-functional-requirements.xlsx",
+      "relationship": 3,
+      "best_passage": 3
+     },
+     {
+      "source": "05-release/release-readiness-review.pptx",
+      "relationship": 5,
+      "best_passage": 4
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 8.6
+   },
+   {
+    "question": "Are referral status changes written to the audit trail?",
+    "domain": "tickets",
+    "expected": "KAN-7",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "CARE-425 - Referral status changes are not written to the audit trail",
+      "relationship": 1,
+      "best_passage": 1
+     }
+    ],
+    "terms": [
+     "referral",
+     "status",
+     "chang",
+     "written",
+     "audit",
+     "trail"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "CARE-425 - Referral status changes are not written to the audit trail",
+      "relationship": 1,
+      "best_passage": 1
+     },
+     {
+      "source": "05-release/release-notes-1.0.0.html",
+      "relationship": 2,
+      "best_passage": 2
+     },
+     {
+      "source": "04-test/traceability-matrix.xlsx",
+      "relationship": 5,
+      "best_passage": 3
+     },
+     {
+      "source": "07-govern/hipaa-control-matrix.xlsx",
+      "relationship": 4,
+      "best_passage": 6
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.9
+   },
+   {
+    "question": "What should an auditor see when reading a patient record?",
+    "domain": "tickets",
+    "expected": "KAN-8",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "CARE-431 - An auditor receives the full patient record, including telephone and address",
+      "relationship": 1,
+      "best_passage": 4
+     }
+    ],
+    "terms": [
+     "auditor",
+     "see",
+     "read",
+     "patient",
+     "record"
+    ],
+    "terms_no_expected_source_holds": [
+     "see"
+    ],
+    "cited_first": [
+     {
+      "source": "CARE-431 - An auditor receives the full patient record, including telephone and address",
+      "relationship": 1,
+      "best_passage": 4
+     },
+     {
+      "source": "02-design/security-design.docx",
+      "relationship": 4,
+      "best_passage": 1
+     },
+     {
+      "source": "04-test/traceability-matrix.xlsx",
+      "relationship": 5,
+      "best_passage": 2
+     },
+     {
+      "source": "02-design/architecture.html",
+      "relationship": 3,
+      "best_passage": 5
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 10.4
+   },
+   {
+    "question": "How is login protected against credential stuffing?",
+    "domain": "tickets",
+    "expected": "KAN-9",
+    "rank": 4,
+    "expected_sources": [
+     {
+      "source": "CARE-437 - Rate limit the authentication path",
+      "relationship": 4,
+      "best_passage": 3
+     }
+    ],
+    "terms": [
+     "login",
+     "protect",
+     "credential",
+     "stuff"
+    ],
+    "terms_no_expected_source_holds": [
+     "login",
+     "protect"
+    ],
+    "cited_first": [
+     {
+      "source": "01-requirements/non-functional-requirements.xlsx",
+      "relationship": 3,
+      "best_passage": 1
+     },
+     {
+      "source": "07-govern/risk-register.xlsx",
+      "relationship": 2,
+      "best_passage": 2
+     },
+     {
+      "source": "02-design/security-design.docx",
+      "relationship": 1,
+      "best_passage": 4
+     },
+     {
+      "source": "CARE-437 - Rate limit the authentication path",
+      "relationship": 4,
+      "best_passage": 3
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 6.1
+   },
+   {
+    "question": "Which deployment names does the operations runbook use?",
+    "domain": "06-operate",
+    "expected": "operations-runbook",
+    "rank": 2,
+    "expected_sources": [
+     {
+      "source": "06-operate/operations-runbook.txt",
+      "relationship": 2,
+      "best_passage": 2
+     }
+    ],
+    "terms": [
+     "deploy",
+     "name",
+     "operation",
+     "runbook",
+     "use"
+    ],
+    "terms_no_expected_source_holds": [
+     "name",
+     "use"
+    ],
+    "cited_first": [
+     {
+      "source": "CARE-444 - Operations runbook names a deployment that was retired",
+      "relationship": 1,
+      "best_passage": 1
+     },
+     {
+      "source": "06-operate/operations-runbook.txt",
+      "relationship": 2,
+      "best_passage": 2
+     },
+     {
+      "source": "05-release/deployment-runbook.md",
+      "relationship": 3,
+      "best_passage": 4
+     },
+     {
+      "source": "00-overview/sdlc-map.pptx",
+      "relationship": 5,
+      "best_passage": 3
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.1
+   },
+   {
+    "question": "How is a release deployed and rolled back?",
+    "domain": "05-release",
+    "expected": "deployment-runbook",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "05-release/deployment-runbook.md",
+      "relationship": 1,
+      "best_passage": 1
+     }
+    ],
+    "terms": [
+     "release",
+     "deploy",
+     "roll",
+     "back"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "05-release/deployment-runbook.md",
+      "relationship": 1,
+      "best_passage": 1
+     },
+     {
+      "source": "02-design/architecture.html",
+      "relationship": 2,
+      "best_passage": 3
+     },
+     {
+      "source": "00-overview/sdlc-map.pptx",
+      "relationship": 3,
+      "best_passage": 7
+     },
+     {
+      "source": "CARE-444 - Operations runbook names a deployment that was retired",
+      "relationship": 5,
+      "best_passage": 5
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.3
+   },
+   {
+    "question": "Why was SQLite chosen for release one?",
+    "domain": "02-design",
+    "expected": "0001-sqlite",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "02-design/adr/0001-sqlite-for-release-one.md",
+      "relationship": 1,
+      "best_passage": 1
+     }
+    ],
+    "terms": [
+     "sqlite",
+     "chosen",
+     "release",
+     "one"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "02-design/adr/0001-sqlite-for-release-one.md",
+      "relationship": 1,
+      "best_passage": 1
+     },
+     {
+      "source": "00-overview/sdlc-map.pptx",
+      "relationship": 2,
+      "best_passage": 3
+     },
+     {
+      "source": "02-design/data-model.md",
+      "relationship": 3,
+      "best_passage": 2
+     },
+     {
+      "source": "05-release/deployment-runbook.md",
+      "relationship": 6,
+      "best_passage": 5
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.6
+   },
+   {
+    "question": "How are API tokens issued and rotated?",
+    "domain": "02-design",
+    "expected": "0002-static-token",
+    "rank": 6,
+    "expected_sources": [
+     {
+      "source": "02-design/adr/0002-static-token-directory.md",
+      "relationship": 8,
+      "best_passage": 6
+     }
+    ],
+    "terms": [
+     "api",
+     "token",
+     "issu",
+     "rotat"
+    ],
+    "terms_no_expected_source_holds": [
+     "api",
+     "issu",
+     "rotat"
+    ],
+    "cited_first": [
+     {
+      "source": "06-operate/operations-runbook.txt",
+      "relationship": 1,
+      "best_passage": 1
+     },
+     {
+      "source": "03-build/api-specification.html",
+      "relationship": 2,
+      "best_passage": 2
+     },
+     {
+      "source": "05-release/deployment-runbook.md",
+      "relationship": 3,
+      "best_passage": 3
+     },
+     {
+      "source": "02-design/security-design.docx",
+      "relationship": 5,
+      "best_passage": 7
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.2
+   },
+   {
+    "question": "Which HIPAA controls are not implemented?",
+    "domain": "07-govern",
+    "expected": "hipaa-control-matrix",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "07-govern/hipaa-control-matrix.xlsx",
+      "relationship": 1,
+      "best_passage": 1
+     }
+    ],
+    "terms": [
+     "hipaa",
+     "control",
+     "imple"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "07-govern/hipaa-control-matrix.xlsx",
+      "relationship": 1,
+      "best_passage": 1
+     },
+     {
+      "source": "CARE-401 - Patient consent is not checked before a record is exported to a partner",
+      "relationship": 2,
+      "best_passage": 3
+     },
+     {
+      "source": "00-overview/sdlc-map.pptx",
+      "relationship": 3,
+      "best_passage": 2
+     },
+     {
+      "source": "01-requirements/regulatory-requirements.pdf",
+      "relationship": 5,
+      "best_passage": 4
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 5.9
+   },
+   {
+    "question": "What availability target does the service commit to?",
+    "domain": "06-operate",
+    "expected": "service-level-objectives",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "06-operate/service-level-objectives.xlsx",
+      "relationship": 1,
+      "best_passage": 2
+     }
+    ],
+    "terms": [
+     "availability",
+     "target",
+     "service",
+     "commit"
+    ],
+    "terms_no_expected_source_holds": [
+     "commit"
+    ],
+    "cited_first": [
+     {
+      "source": "06-operate/service-level-objectives.xlsx",
+      "relationship": 1,
+      "best_passage": 2
+     },
+     {
+      "source": "01-requirements/business-requirements.docx",
+      "relationship": 2,
+      "best_passage": 4
+     },
+     {
+      "source": "02-design/adr/0001-sqlite-for-release-one.md",
+      "relationship": 3,
+      "best_passage": 3
+     },
+     {
+      "source": "05-release/release-plan.docx",
+      "relationship": 7,
+      "best_passage": 1
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.4
+   },
+   {
+    "question": "What does minimum necessary disclosure require?",
+    "domain": "01-requirements",
+    "expected": "regulatory-requirements",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "01-requirements/regulatory-requirements.pdf",
+      "relationship": 1,
+      "best_passage": 1
+     }
+    ],
+    "terms": [
+     "minimum",
+     "necessary",
+     "disclosure",
+     "require"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "01-requirements/regulatory-requirements.pdf",
+      "relationship": 1,
+      "best_passage": 1
+     },
+     {
+      "source": "CARE-431 - An auditor receives the full patient record, including telephone and address",
+      "relationship": 2,
+      "best_passage": 3
+     },
+     {
+      "source": "07-govern/hipaa-control-matrix.xlsx",
+      "relationship": 3,
+      "best_passage": 2
+     },
+     {
+      "source": "04-test/traceability-matrix.xlsx",
+      "relationship": 4,
+      "best_passage": 4
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 8.2
+   },
+   {
+    "question": "Which risks are still open?",
+    "domain": "07-govern",
+    "expected": "risk-register",
+    "rank": 7,
+    "expected_sources": [
+     {
+      "source": "07-govern/risk-register.xlsx",
+      "relationship": 6,
+      "best_passage": 8
+     }
+    ],
+    "terms": [
+     "risk",
+     "still",
+     "open"
+    ],
+    "terms_no_expected_source_holds": [
+     "still"
+    ],
+    "cited_first": [
+     {
+      "source": "02-design/architecture.html",
+      "relationship": 1,
+      "best_passage": 1
+     },
+     {
+      "source": "06-operate/incident-2026-08-14-postmortem.docx",
+      "relationship": 8,
+      "best_passage": 3
+     },
+     {
+      "source": "04-test/test-strategy.docx",
+      "relationship": 2,
+      "best_passage": 11
+     },
+     {
+      "source": "04-test/test-plan.docx",
+      "relationship": 4,
+      "best_passage": 9
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 6.4
+   }
+  ]
+ },
+ "benchmark_after": {
+  "summary": {
+   "asked": 16,
+   "found": 16,
+   "top_three": 14,
+   "mrr": 0.83,
+   "ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    3
+   ],
+   "ranks_by_domain": {
+    "tickets": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     4
+    ],
+    "06-operate": [
+     1,
+     2,
+     1
+    ],
+    "05-release": [
+     1
+    ],
+    "02-design": [
+     1,
+     5
+    ],
+    "07-govern": [
+     1,
+     3
+    ],
+    "01-requirements": [
+     1
+    ]
+   },
+   "ms": {
+    "p50": 8.3,
+    "p95": 17.2,
+    "answers": 240
+   },
+   "expected_label_names_no_source": []
+  },
+  "questions": [
+   {
+    "question": "Is patient consent checked before a FHIR export?",
+    "domain": "tickets",
+    "expected": "KAN-4",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "CARE-401 - Patient consent is not checked before a record is exported to a partner",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.78
+     }
+    ],
+    "terms": [
+     "patient",
+     "consent",
+     "check",
+     "fhir",
+     "export"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "CARE-401 - Patient consent is not checked before a record is exported to a partner",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.78
+     },
+     {
+      "source": "05-release/release-notes-1.0.0.html",
+      "relationship": 3,
+      "best_passage": 2,
+      "all_passages": 3,
+      "title_share": 0
+     },
+     {
+      "source": "02-design/architecture.html",
+      "relationship": 6,
+      "best_passage": 6,
+      "all_passages": 2,
+      "title_share": 0
+     },
+     {
+      "source": "06-operate/operations-runbook.txt",
+      "relationship": 4,
+      "best_passage": 5,
+      "all_passages": 9,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.9
+   },
+   {
+    "question": "Why can a partner download records of people who said no?",
+    "domain": "tickets",
+    "expected": "KAN-4",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "CARE-401 - Patient consent is not checked before a record is exported to a partner",
+      "relationship": 3,
+      "best_passage": 6,
+      "all_passages": 6,
+      "title_share": 0.32
+     }
+    ],
+    "terms": [
+     "partner",
+     "download",
+     "record",
+     "people",
+     "said"
+    ],
+    "terms_no_expected_source_holds": [
+     "download",
+     "people",
+     "said"
+    ],
+    "cited_first": [
+     {
+      "source": "CARE-401 - Patient consent is not checked before a record is exported to a partner",
+      "relationship": 3,
+      "best_passage": 6,
+      "all_passages": 6,
+      "title_share": 0.32
+     },
+     {
+      "source": "02-design/data-model.md",
+      "relationship": 10,
+      "best_passage": 1,
+      "all_passages": 2,
+      "title_share": 0
+     },
+     {
+      "source": "05-release/release-notes-1.0.0.html",
+      "relationship": 11,
+      "best_passage": 2,
+      "all_passages": 1,
+      "title_share": 0
+     },
+     {
+      "source": "03-build/coding-standards.md",
+      "relationship": 7,
+      "best_passage": 4,
+      "all_passages": 3,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 8.6
+   },
+   {
+    "question": "What limits the page size of patient search?",
+    "domain": "tickets",
+    "expected": "KAN-5",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "CARE-412 - Patient search accepts an unbounded limit",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.49
+     }
+    ],
+    "terms": [
+     "limit",
+     "page",
+     "size",
+     "patient",
+     "search"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "CARE-412 - Patient search accepts an unbounded limit",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.49
+     },
+     {
+      "source": "06-operate/incident-2026-08-14-postmortem.docx",
+      "relationship": 2,
+      "best_passage": 2,
+      "all_passages": 2,
+      "title_share": 0
+     },
+     {
+      "source": "03-build/api-specification.html",
+      "relationship": 6,
+      "best_passage": 3,
+      "all_passages": 3,
+      "title_share": 0
+     },
+     {
+      "source": "03-build/coding-standards.md",
+      "relationship": 3,
+      "best_passage": 4,
+      "all_passages": 5,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 8.8
+   },
+   {
+    "question": "Why did the service fail on 14 August?",
+    "domain": "06-operate",
+    "expected": "incident-2026-08-14",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "06-operate/incident-2026-08-14-postmortem.docx",
+      "relationship": 9,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0
+     }
+    ],
+    "terms": [
+     "service",
+     "fail",
+     "august"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "06-operate/incident-2026-08-14-postmortem.docx",
+      "relationship": 9,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0
+     },
+     {
+      "source": "02-design/architecture.html",
+      "relationship": 4,
+      "best_passage": 3,
+      "all_passages": 3,
+      "title_share": 0
+     },
+     {
+      "source": "06-operate/operations-runbook.txt",
+      "relationship": 8,
+      "best_passage": 2,
+      "all_passages": 2,
+      "title_share": 0
+     },
+     {
+      "source": "07-govern/change-management.docx",
+      "relationship": 2,
+      "best_passage": 4,
+      "all_passages": 5,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.3
+   },
+   {
+    "question": "Which log line leaks the patient name and date of birth?",
+    "domain": "tickets",
+    "expected": "KAN-6",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "CARE-418 - Patient name and date of birth are written to the application log",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.63
+     }
+    ],
+    "terms": [
+     "log",
+     "line",
+     "leak",
+     "patient",
+     "name",
+     "date",
+     "birth"
+    ],
+    "terms_no_expected_source_holds": [
+     "leak"
+    ],
+    "cited_first": [
+     {
+      "source": "CARE-418 - Patient name and date of birth are written to the application log",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.63
+     },
+     {
+      "source": "04-test/test-plan.docx",
+      "relationship": 4,
+      "best_passage": 2,
+      "all_passages": 2,
+      "title_share": 0
+     },
+     {
+      "source": "01-requirements/non-functional-requirements.xlsx",
+      "relationship": 3,
+      "best_passage": 3,
+      "all_passages": 3,
+      "title_share": 0
+     },
+     {
+      "source": "05-release/release-readiness-review.pptx",
+      "relationship": 5,
+      "best_passage": 4,
+      "all_passages": 7,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 10.1
+   },
+   {
+    "question": "Are referral status changes written to the audit trail?",
+    "domain": "tickets",
+    "expected": "KAN-7",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "CARE-425 - Referral status changes are not written to the audit trail",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 1.0
+     }
+    ],
+    "terms": [
+     "referral",
+     "status",
+     "chang",
+     "written",
+     "audit",
+     "trail"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "CARE-425 - Referral status changes are not written to the audit trail",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 1.0
+     },
+     {
+      "source": "05-release/release-notes-1.0.0.html",
+      "relationship": 2,
+      "best_passage": 2,
+      "all_passages": 2,
+      "title_share": 0
+     },
+     {
+      "source": "04-test/traceability-matrix.xlsx",
+      "relationship": 5,
+      "best_passage": 3,
+      "all_passages": 5,
+      "title_share": 0
+     },
+     {
+      "source": "05-release/deployment-runbook.md",
+      "relationship": 3,
+      "best_passage": 9,
+      "all_passages": 7,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 10.0
+   },
+   {
+    "question": "What should an auditor see when reading a patient record?",
+    "domain": "tickets",
+    "expected": "KAN-8",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "CARE-431 - An auditor receives the full patient record, including telephone and address",
+      "relationship": 1,
+      "best_passage": 4,
+      "all_passages": 5,
+      "title_share": 0.49
+     }
+    ],
+    "terms": [
+     "auditor",
+     "see",
+     "read",
+     "patient",
+     "record"
+    ],
+    "terms_no_expected_source_holds": [
+     "see"
+    ],
+    "cited_first": [
+     {
+      "source": "CARE-431 - An auditor receives the full patient record, including telephone and address",
+      "relationship": 1,
+      "best_passage": 4,
+      "all_passages": 5,
+      "title_share": 0.49
+     },
+     {
+      "source": "02-design/security-design.docx",
+      "relationship": 4,
+      "best_passage": 1,
+      "all_passages": 3,
+      "title_share": 0
+     },
+     {
+      "source": "04-test/traceability-matrix.xlsx",
+      "relationship": 5,
+      "best_passage": 2,
+      "all_passages": 2,
+      "title_share": 0
+     },
+     {
+      "source": "01-requirements/user-stories.docx",
+      "relationship": 6,
+      "best_passage": 3,
+      "all_passages": 1,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 11.0
+   },
+   {
+    "question": "How is login protected against credential stuffing?",
+    "domain": "tickets",
+    "expected": "KAN-9",
+    "rank": 4,
+    "expected_sources": [
+     {
+      "source": "CARE-437 - Rate limit the authentication path",
+      "relationship": 4,
+      "best_passage": 3,
+      "all_passages": 4
+     }
+    ],
+    "terms": [
+     "login",
+     "protect",
+     "credential",
+     "stuff"
+    ],
+    "terms_no_expected_source_holds": [
+     "login",
+     "protect"
+    ],
+    "cited_first": [
+     {
+      "source": "01-requirements/non-functional-requirements.xlsx",
+      "relationship": 3,
+      "best_passage": 1,
+      "all_passages": 1
+     },
+     {
+      "source": "02-design/security-design.docx",
+      "relationship": 1,
+      "best_passage": 4,
+      "all_passages": 2
+     },
+     {
+      "source": "07-govern/risk-register.xlsx",
+      "relationship": 2,
+      "best_passage": 2,
+      "all_passages": 3
+     },
+     {
+      "source": "CARE-437 - Rate limit the authentication path",
+      "relationship": 4,
+      "best_passage": 3,
+      "all_passages": 4
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 6.4
+   },
+   {
+    "question": "Which deployment names does the operations runbook use?",
+    "domain": "06-operate",
+    "expected": "operations-runbook",
+    "rank": 2,
+    "expected_sources": [
+     {
+      "source": "06-operate/operations-runbook.txt",
+      "relationship": 2,
+      "best_passage": 2,
+      "all_passages": 2,
+      "title_share": 0.35
+     }
+    ],
+    "terms": [
+     "deploy",
+     "name",
+     "operation",
+     "runbook",
+     "use"
+    ],
+    "terms_no_expected_source_holds": [
+     "name",
+     "use"
+    ],
+    "cited_first": [
+     {
+      "source": "CARE-444 - Operations runbook names a deployment that was retired",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.71
+     },
+     {
+      "source": "06-operate/operations-runbook.txt",
+      "relationship": 2,
+      "best_passage": 2,
+      "all_passages": 2,
+      "title_share": 0.35
+     },
+     {
+      "source": "05-release/deployment-runbook.md",
+      "relationship": 3,
+      "best_passage": 4,
+      "all_passages": 3,
+      "title_share": 0.35
+     },
+     {
+      "source": "00-overview/sdlc-map.pptx",
+      "relationship": 5,
+      "best_passage": 3,
+      "all_passages": 4,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 8.4
+   },
+   {
+    "question": "How is a release deployed and rolled back?",
+    "domain": "05-release",
+    "expected": "deployment-runbook",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "05-release/deployment-runbook.md",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.35
+     }
+    ],
+    "terms": [
+     "release",
+     "deploy",
+     "roll",
+     "back"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "05-release/deployment-runbook.md",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.35
+     },
+     {
+      "source": "02-design/architecture.html",
+      "relationship": 2,
+      "best_passage": 3,
+      "all_passages": 3,
+      "title_share": 0
+     },
+     {
+      "source": "CARE-444 - Operations runbook names a deployment that was retired",
+      "relationship": 5,
+      "best_passage": 5,
+      "all_passages": 5,
+      "title_share": 0.21
+     },
+     {
+      "source": "04-test/traceability-matrix.xlsx",
+      "relationship": 15,
+      "best_passage": 2,
+      "all_passages": 2,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.2
+   },
+   {
+    "question": "Why was SQLite chosen for release one?",
+    "domain": "02-design",
+    "expected": "0001-sqlite",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "02-design/adr/0001-sqlite-for-release-one.md",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.66
+     }
+    ],
+    "terms": [
+     "sqlite",
+     "chosen",
+     "release",
+     "one"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "02-design/adr/0001-sqlite-for-release-one.md",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.66
+     },
+     {
+      "source": "02-design/data-model.md",
+      "relationship": 3,
+      "best_passage": 2,
+      "all_passages": 2,
+      "title_share": 0
+     },
+     {
+      "source": "00-overview/sdlc-map.pptx",
+      "relationship": 2,
+      "best_passage": 3,
+      "all_passages": 5,
+      "title_share": 0
+     },
+     {
+      "source": "05-release/deployment-runbook.md",
+      "relationship": 6,
+      "best_passage": 5,
+      "all_passages": 4,
+      "title_share": 0.16
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 8.3
+   },
+   {
+    "question": "How are API tokens issued and rotated?",
+    "domain": "02-design",
+    "expected": "0002-static-token",
+    "rank": 5,
+    "expected_sources": [
+     {
+      "source": "02-design/adr/0002-static-token-directory.md",
+      "relationship": 8,
+      "best_passage": 6,
+      "all_passages": 7,
+      "title_share": 0.21
+     }
+    ],
+    "terms": [
+     "api",
+     "token",
+     "issu",
+     "rotat"
+    ],
+    "terms_no_expected_source_holds": [
+     "api",
+     "issu",
+     "rotat"
+    ],
+    "cited_first": [
+     {
+      "source": "06-operate/operations-runbook.txt",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0
+     },
+     {
+      "source": "03-build/api-specification.html",
+      "relationship": 2,
+      "best_passage": 2,
+      "all_passages": 2,
+      "title_share": 0.21
+     },
+     {
+      "source": "05-release/deployment-runbook.md",
+      "relationship": 3,
+      "best_passage": 3,
+      "all_passages": 3,
+      "title_share": 0
+     },
+     {
+      "source": "00-overview/sdlc-map.pptx",
+      "relationship": 11,
+      "best_passage": 4,
+      "all_passages": 4,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.6
+   },
+   {
+    "question": "Which HIPAA controls are not implemented?",
+    "domain": "07-govern",
+    "expected": "hipaa-control-matrix",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "07-govern/hipaa-control-matrix.xlsx",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.6
+     }
+    ],
+    "terms": [
+     "hipaa",
+     "control",
+     "imple"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "07-govern/hipaa-control-matrix.xlsx",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.6
+     },
+     {
+      "source": "00-overview/sdlc-map.pptx",
+      "relationship": 3,
+      "best_passage": 2,
+      "all_passages": 2,
+      "title_share": 0
+     },
+     {
+      "source": "CARE-401 - Patient consent is not checked before a record is exported to a partner",
+      "relationship": 2,
+      "best_passage": 3,
+      "all_passages": 3,
+      "title_share": 0
+     },
+     {
+      "source": "01-requirements/regulatory-requirements.pdf",
+      "relationship": 5,
+      "best_passage": 4,
+      "all_passages": 4,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.1
+   },
+   {
+    "question": "What availability target does the service commit to?",
+    "domain": "06-operate",
+    "expected": "service-level-objectives",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "06-operate/service-level-objectives.xlsx",
+      "relationship": 1,
+      "best_passage": 2,
+      "all_passages": 3,
+      "title_share": 0.2
+     }
+    ],
+    "terms": [
+     "availability",
+     "target",
+     "service",
+     "commit"
+    ],
+    "terms_no_expected_source_holds": [
+     "commit"
+    ],
+    "cited_first": [
+     {
+      "source": "06-operate/service-level-objectives.xlsx",
+      "relationship": 1,
+      "best_passage": 2,
+      "all_passages": 3,
+      "title_share": 0.2
+     },
+     {
+      "source": "02-design/adr/0001-sqlite-for-release-one.md",
+      "relationship": 3,
+      "best_passage": 3,
+      "all_passages": 2,
+      "title_share": 0
+     },
+     {
+      "source": "05-release/release-readiness-review.pptx",
+      "relationship": 6,
+      "best_passage": 5,
+      "all_passages": 1,
+      "title_share": 0
+     },
+     {
+      "source": "05-release/release-plan.docx",
+      "relationship": 7,
+      "best_passage": 1,
+      "all_passages": 4,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.4
+   },
+   {
+    "question": "What does minimum necessary disclosure require?",
+    "domain": "01-requirements",
+    "expected": "regulatory-requirements",
+    "rank": 1,
+    "expected_sources": [
+     {
+      "source": "01-requirements/regulatory-requirements.pdf",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.14
+     }
+    ],
+    "terms": [
+     "minimum",
+     "necessary",
+     "disclosure",
+     "require"
+    ],
+    "terms_no_expected_source_holds": [],
+    "cited_first": [
+     {
+      "source": "01-requirements/regulatory-requirements.pdf",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0.14
+     },
+     {
+      "source": "07-govern/hipaa-control-matrix.xlsx",
+      "relationship": 3,
+      "best_passage": 2,
+      "all_passages": 3,
+      "title_share": 0
+     },
+     {
+      "source": "04-test/traceability-matrix.xlsx",
+      "relationship": 4,
+      "best_passage": 4,
+      "all_passages": 2,
+      "title_share": 0
+     },
+     {
+      "source": "CARE-431 - An auditor receives the full patient record, including telephone and address",
+      "relationship": 2,
+      "best_passage": 3,
+      "all_passages": 4,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 8.5
+   },
+   {
+    "question": "Which risks are still open?",
+    "domain": "07-govern",
+    "expected": "risk-register",
+    "rank": 3,
+    "expected_sources": [
+     {
+      "source": "07-govern/risk-register.xlsx",
+      "relationship": 6,
+      "best_passage": 8,
+      "all_passages": 7,
+      "title_share": 0.27
+     }
+    ],
+    "terms": [
+     "risk",
+     "still",
+     "open"
+    ],
+    "terms_no_expected_source_holds": [
+     "still"
+    ],
+    "cited_first": [
+     {
+      "source": "02-design/architecture.html",
+      "relationship": 1,
+      "best_passage": 1,
+      "all_passages": 1,
+      "title_share": 0
+     },
+     {
+      "source": "01-requirements/user-stories.docx",
+      "relationship": 9,
+      "best_passage": 5,
+      "all_passages": 2,
+      "title_share": 0
+     },
+     {
+      "source": "07-govern/risk-register.xlsx",
+      "relationship": 6,
+      "best_passage": 8,
+      "all_passages": 7,
+      "title_share": 0.27
+     },
+     {
+      "source": "06-operate/incident-2026-08-14-postmortem.docx",
+      "relationship": 8,
+      "best_passage": 3,
+      "all_passages": 6,
+      "title_share": 0
+     }
+    ],
+    "sources_cited": 8,
+    "quotes_in_source": true,
+    "ms_p50": 7.6
+   }
+  ]
+ },
+ "time": "240 answers each, the two revisions turn about, three times over: p50 7.4, 7.7, 7.7 ms before and 8.1, 8.2, 8.3 ms after; p95 13.9, 16.5, 15.3 and 16.0, 17.2, 17.2.",
+ "not_changed": "Keyword and passage answers, Code Factory's evidence (it follows references and never asks for this order), an application with a source whose passages are not yet cut, and what may be cited: only relationships that verify."
+}

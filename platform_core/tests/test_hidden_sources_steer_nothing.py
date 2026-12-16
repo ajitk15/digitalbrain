@@ -194,7 +194,9 @@ class CandidateTests(TestCase):
                     self.assertEqual(self.titles(self.viewer, candidates=path), ["Front desk"])
                     self.assertEqual(self.titles(None, candidates=path), ["Front desk"])
             live = {self.open.pk}
-            self.assertEqual(chunks.ranked_sources(self.app, "badge", live), [self.open.pk])
+            self.assertEqual(
+                chunks.ranked_sources(self.app, "badge", live), ([self.open.pk], [self.open.pk])
+            )
 
     def test_nor_hidden_passages_nearest_by_meaning(self):
         entries = list(KnowledgeEntry.objects.filter(application=self.app))
@@ -227,10 +229,10 @@ class CandidateTests(TestCase):
             first, [c.entry_id for c in chunks.candidates(self.app, "kettle")]
         )
         self.assertEqual(
-            graph_ai.passage_order(
+            list(graph_ai.passage_order(
                 self.app.pk, "kettle",
                 {str(e.pk): e.digest for e in KnowledgeEntry.objects.filter(application=self.app)},
                 {str(e.pk): e for e in KnowledgeEntry.objects.filter(application=self.app)},
-            ),
+            )),
             [str(pk) for pk in first],
         )

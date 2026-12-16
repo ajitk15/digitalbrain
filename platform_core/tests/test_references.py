@@ -60,7 +60,9 @@ class ReferenceTests(TestCase):
     def test_a_question_naming_no_reference_follows_none(self):
         data = self.graph()
         question = "Does the partner export check consent?"
-        plain = citations_from(self.app.pk, data, 1, question, viewer=self.owner, limit=1)
+        # Code Factory's order, which a source's passages and title do not change.
+        with patch("platform_core.graph_ai.passage_order", return_value={}):
+            plain = citations_from(self.app.pk, data, 1, question, viewer=self.owner, limit=1)
         followed = citations_from(
             self.app.pk, data, 1, question, viewer=self.owner, limit=1, references=4
         )

@@ -112,6 +112,53 @@ class PassagePlacementTests(TestCase):
         self.assertNotIn(str(pair.pk), placed())
         self.assertNotIn("Finance travel", self.cited())
 
+    def placed(self, question):
+        """Sources by what `passage_order` found in their text, best first."""
+        live = KnowledgeEntry.objects.filter(application=self.app, active=True)
+        scores = graph_ai.passage_order(
+            self.app.pk, question,
+            {str(entry.pk): entry.digest for entry in live}, {str(e.pk): e for e in live},
+        )
+        names = {str(entry.pk): entry.title for entry in live}
+        return [names[key] for key in sorted(scores, key=lambda key: -scores[key])]
+
+    def test_a_document_about_it_comes_before_one_that_mentions_it(self):
+        """Run 9: all a source's matching passages count together, not its best alone."""
+        fill = "The canteen opens at noon and shuts at three on every working day. "
+        add_knowledge(self.owner, self.app.pk, "Minutes", f"Kestrel sensors were praised.\n{fill}")
+        add_knowledge(self.owner, self.app.pk, "Handbook", "\n".join(
+            f"{said}\n{fill * 40}"
+            for said in ("Kestrel units hang by the door.", "Sensors are cleaned weekly.",
+                         "Calibration happens each spring.", "Batteries last a year.")
+        ))
+        asked = "kestrel sensors calibration batteries"
+        self.assertEqual(self.placed(asked), ["Handbook", "Minutes"])
+        with patch.object(graph_ai, "WHOLE_WEIGHT", 0):
+            self.assertEqual(self.placed(asked), ["Minutes", "Handbook"])
+
+    def test_a_title_counts_by_how_much_of_the_question_it_holds(self):
+        titles = {1: "Badge register", 2: "Request badge", 3: "Parking request",
+                  4: "Canteen", 5: "Visitor request", 6: "Travel request"}
+        shares = graph_ai.named("Badge request", titles)
+        self.assertEqual(set(shares), {1, 2, 3, 5, 6})
+        self.assertEqual(shares[2], 1)
+        # The rarer word is worth more, and a word titles share is worth little.
+        self.assertGreater(shares[1], 0.5)
+        self.assertLess(shares[3], 0.5)
+        self.assertEqual(graph_ai.named("Badge request", {}), {})
+        self.assertEqual(graph_ai.named("Who?", titles), {})
+
+    def test_the_title_settles_what_the_text_leaves_level(self):
+        for title in ("Sparrow notes", "Heron notes"):
+            add_knowledge(self.owner, self.app.pk, title, "Binoculars are kept in the hut.\n")
+        rebuild(self.app.pk)
+        self.revision = GraphRevision.objects.filter(application=self.app).latest("number")
+        for name in ("Sparrow", "Heron"):
+            with self.subTest(name):
+                self.assertEqual(
+                    self.cited(question=f"{name} binoculars")[0], f"{name} notes"
+                )
+
     def test_until_every_source_has_passages_the_order_is_the_old_one(self):
         KnowledgeChunk.objects.filter(entry=self.guide).delete()
         KnowledgeEntry.objects.filter(pk=self.guide.pk).update(chunked_digest="")

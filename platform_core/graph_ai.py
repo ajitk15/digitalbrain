@@ -4,9 +4,10 @@ import hashlib
 import json
 import re
 import threading
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
+from functools import lru_cache
 from types import SimpleNamespace
 
 from django.core.exceptions import ValidationError
@@ -1139,8 +1140,19 @@ def referenced(question, ready, order, cited=frozenset()):
     return found
 
 
+#: What each place of a source counts for beside its best relationship's: its
+#: passages taken together, and a title holding every word asked about. Chosen on
+#: the development half of `revalidation/tools/retrieval_lab.py`'s questions.
+WHOLE_WEIGHT = 1.5
+TITLE_WEIGHT = 0.25
+
+
 def passage_order(app_id, question, sources, active):
-    """The version's sources by the passage of each that answers best, best first.
+    """How well the version's sources answer by what they say, {id: score}.
+
+    Three things a relationship, being one line, cannot show: the passage of a
+    source that answers best, all its matching passages together, and how much of
+    the question its title holds.
 
     `sources` is what the version read, {id: digest}, and `active` the ones this
     person may be shown. A source the version did not read, or that has changed
@@ -1151,10 +1163,53 @@ def passage_order(app_id, question, sources, active):
     from .chunks import complete, ranked_sources
 
     app = SimpleNamespace(pk=app_id)
-    live = {entry.pk for key, entry in active.items() if sources.get(key) == entry.digest}
+    live = {entry.pk: entry for key, entry in active.items() if sources.get(key) == entry.digest}
     if not live or not complete(app):
-        return []
-    return [str(pk) for pk in ranked_sources(app, question, live)]
+        return {}
+    best, together = ranked_sources(app, question, set(live))
+    scores = Counter()
+    for order, weight in ((best, 1), (together, WHOLE_WEIGHT)):
+        for rank, pk in enumerate(order, 1):
+            scores[str(pk)] += weight * place(rank)
+    for pk, share in named(question, {pk: entry.title for pk, entry in live.items()}).items():
+        scores[str(pk)] += TITLE_WEIGHT * share * place(1)
+    return scores
+
+
+def place(rank):
+    """What a place is worth, as `embeddings.fuse` counts it: the first is 1."""
+    from .embeddings import FUSION_K
+
+    return 1 / (FUSION_K + rank)
+
+
+def named(question, titles):
+    """How much of a question each title holds, {key: 0 to 1}, rarer words counting more.
+
+    A share and not a place: every title holding one common word would otherwise
+    have a first place to give somebody.
+    """
+    from .ranking import BM25, query_terms
+
+    query = query_terms(question)
+    held = {
+        key: {term: 1 for term in query if term in title_terms(title)}
+        for key, title in titles.items()
+    }
+    index = BM25(counts=[(found, 1) for found in held.values()])
+    total = sum(index.idf(term) for term in query)
+    return {
+        key: sum(index.idf(term) for term in found) / total
+        for key, found in held.items()
+        if found
+    }
+
+
+@lru_cache(maxsize=65536)
+def title_terms(title):
+    from .ranking import terms
+
+    return frozenset(terms(title))
 
 
 class InMemory:
@@ -1228,27 +1283,27 @@ class InMemory:
         return referenced(question, self.ready, self.order, cited)
 
 
-def placed_by_passage(matched, passages):
+def placed_by_passage(matched, scores):
     """Direct matches with each source placed by its relationships and its passages.
 
     A relationship is one line. A question whose words are spread over a
     paragraph matched no line of it well, and its source lost its place to others
-    holding two of those words in one. So each source has two places - its best
-    relationship's and its best passage's - and reciprocal rank fusion, at equal
-    weight, makes one order of them, as `embeddings.fuse` does for passages.
+    holding two of those words in one. So a source is placed by its best
+    relationship's place and by what `passage_order` found in its text, added up
+    as reciprocal rank fusion adds them.
 
     It only reorders: every item is a relationship that matched, the one cited
-    for a source is still its best, and each is verified as before. Measured by
-    `revalidation/tools/retrieval_lab.py` on sources it was not chosen by: the
-    right source in the first three for 231 of 288 questions, against 174.
+    for a source is still its best, and each is verified as before.
     """
-    from .embeddings import fuse
-
+    if not scores:
+        return matched
     best = {}
     for item in matched:
         best.setdefault(item[0].get("knowledge_id"), item)
-    order = fuse(list(best), [source for source in passages if source in best])
-    return [best[source] for source in order] + matched
+    worth = {
+        source: place(rank) + scores.get(source, 0) for rank, source in enumerate(best, 1)
+    }
+    return [best[source] for source in sorted(best, key=lambda key: -worth[key])] + matched
 
 
 def citations_from(
@@ -1333,8 +1388,8 @@ def citations_from(
     # ticket, whose words are in every passage, and placing its sources this way
     # cost it planted evidence (recall 100% to 92%).
     if not references:
-        passages = passage_order(app_id, question, version_sources, active)
-        matched = placed_by_passage(matched, passages)
+        scores = passage_order(app_id, question, version_sources, active)
+        matched = placed_by_passage(matched, scores)
     ordered = (
         boost(matched, first, source_of)
         + boost(paths[:MAX_WALKED], first, source_of)
