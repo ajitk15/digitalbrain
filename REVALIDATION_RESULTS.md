@@ -8,7 +8,7 @@ reports (`DIGITAL_BRAIN_REVIEW.md`, `DIGITAL_BRAIN_REVALIDATION.md`) are unchang
 Sections 1-4 describe the **first pass** (merged as PR 2, `872fe5b`). Section 8 is the **second
 pass**, the desktop handover. Section 9 is the **third pass**, the fifth independent evaluation.
 Section 10 is the **fourth pass**, the sixth. Section 11 is the **fifth pass**, the seventh.
-Sections 5-7 are current: they cover all five.
+Section 12 is the **sixth pass**, the eighth. Sections 5-7 are current: they cover all six.
 
 ## 1. Environment and method
 
@@ -163,7 +163,9 @@ demo's own connectors.
 See `REVALIDATION_TRACKER.md` for every row's tests and evidence, and
 [P-blocked-gates.md](revalidation/P-blocked-gates.md) for what each blocked gate needs, from whom,
 and the command that measures it. [ACTION-REGISTER.md](revalidation/ACTION-REGISTER.md) says who must do what next.
-The table is the 95-row baseline; the fifth pass's own rows are in section 11:
+The table is the first 95 rows. The fifth pass's seven are in section 11: all verified but F8, which the
+eighth evaluation reopened and section 12 corrects. Of the baseline of 102, 87 are verified, 14 blocked and
+F8 waits for somebody else to confirm it:
 
 | Workstream | Verified | Blocked: owner and next action |
 |---|---|---|
@@ -198,6 +200,9 @@ These rest on the evidence and the blockers it leaves, not on a green run.
 - **Revocation delay** is up to 72 h for a record not re-checked, measured at 71.5 h in simulation when Jira
   stops answering and 23.5 h when it keeps up (section 11). A deployment can set it shorter; which number is
   a policy decision (B9).
+- **A name typed on a command line is not a signature.** The evaluation dataset now refuses an outdated, mixed-up or
+  edited review sheet (F8), but whoever can write the file can write a decision into it. Who reviewed what is
+  confirmed with the people named, as every approval is.
 - **No release owner and no approval system are named.** Until they are, nothing here can become an approval.
 - **Migration 0131 stops imports** for each connector nobody has classified, and **0135 closes
   learned sources** built from records with an access list, the day each deploys. Both say why on
@@ -592,3 +597,119 @@ On this machine: 4,080 tests OK with 68 skipped, Chrome and Edge required; 120 d
 **Readiness is unchanged.** Section 6 stands: a restricted pilot with conditions, and a hold on departmental, enterprise and multi-customer use.
 8.5 of 10 stays the evaluators' provisional figure; nothing here is a reason to raise it, because every condition left needs a person or an
 environment.
+
+## 12. Sixth pass: the eighth independent evaluation
+
+Base `5a23a0a`, branch `revalidation/run8`. No migration and no new setting. Nothing paid for, no live system asked, and no
+review, approval or measurement recorded on anybody's behalf. The evaluation accepted everything in the fifth pass but F8, which it
+reopened. Environment for every local figure: Windows 11, 14 cores, 15.5 GB, Python 3.12, SQLite.
+
+### What was asked, and what came of it
+
+| Row | Expected | Found | Now |
+|---|---|---|---|
+| F8 | A review counts only for what the reviewer was shown | The evaluation's reproduction failed as it said: B's old sheet, showing billing-v1, approved billing-v2 | The same sheet is refused with what to do about it. **Verification pending**: somebody else has to confirm it |
+| F9 | Scoring a dataset prints a score | Without `--json` the command always crashed | It prints |
+| F10 | 500 questions are 500 different questions | One question written twice counted as two, and was scored as two | Counted and scored once |
+| P7 | The gates hold F3 and F6 to the above | F3 could pass on decisions out of date; F6 could be measured on questions nobody reviewed | Criteria version 5 refuses both |
+| D11 | A restore check covers files, keys and indexes, as the handover lists | A database missing the unique key that keeps one change from being worked twice was called whole | The missing key is named; so is missing row security |
+| G13 | Load evidence says what was used, and whether the service recovers | Neither was recorded | The peak is measured again straight after the burst; memory is kept for each process |
+| Z5 | Every gate on the final code | - | All pass, locally and in CI's seven jobs |
+
+### The outdated sheet
+
+A row of a sheet used to carry a question and an id. It now also carries what it was exported as: the dataset, the version of that one
+question - its text, expected sources, domain, author, split and how often it was changed - and the reviewer. A decision is kept with the
+version it was about, and that is asked again every time it is counted or scored. So:
+
+- **The evaluation's case**: refused, "it has changed since this sheet was exported: export it again". A fresh sheet is accepted
+  (`evidence/F8-stale-sheets-after.txt`, at the command line).
+- **Two people at once**: either may come back first. Where one changed a question, only that row of the other's sheet is refused. A
+  change to one question leaves every other row good.
+- **Changed and changed back** is still not the question on an old sheet: two people disagreed in between.
+- **A rejection** is held to the same rule as an acceptance. One whose question has changed no longer removes it from the score.
+- **History** is kept: each replaced, outdated or disputed decision stays in the file with who made it, when and what it was about.
+  Before, a person's second decision overwrote their first.
+- **Editing the file by hand** after a review makes that question `stale`: the count leaves it out, the command fails and the gate
+  refuses the file.
+
+Four further ways to a wrong count were found by taking the rule apart, and closed with it: one person's sheet read back under
+another's name, the same question decided twice in one sheet, a "change" that changed nothing but made the reviewer its author, and
+one name stored in two ways read as two people.
+
+How it was checked, beyond the cases written for it: 400 random orders of export, edit, decide and import against a separate, simpler
+model of the rule; and each of 21 guards taken out of a copy in turn, every one noticed by a test (`evidence/F8-mutation.json`).
+
+**What it does not do.** The binding finds a sheet that is out of date, mixed up or edited. It is not a signature: anybody who can write
+the dataset can write a decision into it. No question has been reviewed: the seed holds 16 drafts, and F3 stays at 0 of 500.
+
+### The five server tests that failed in the evaluation's sandbox
+
+The evaluation's log shows where each stopped: a new web process asked for its shared socket through a Windows named pipe the supervisor
+had opened, and Windows answered that no such pipe exists. The server then stopped with code 3 and said why, as G11 made it do. A sandbox
+that keeps the two processes' pipes apart would give exactly this; that is the likely cause, and it cannot be proved from here. The same
+tests pass outside it, here and in CI's Windows job. Nothing was changed.
+
+### The fourteen blocked gates
+
+None moved: 0 of 14 met, 0 attested. F3, F6, D4 and G2 now ask for more, so evidence gathered later cannot pass by leaving it
+out. Each was read again for work that needs nobody else; D11, G13 and P7 are what was left. Every one now waits on a
+person, an approval, an account or a server: [who, and what](revalidation/ACTION-REGISTER.md).
+
+### Deploying and rolling back
+
+- **No migration.** Nothing a running deployment does has changed. `verify_restore` can now fail where it passed, on a database that was
+  already missing something.
+- **Review sheets exported before this are refused whole**: export them again. No real review exists, so none is lost.
+- **A dataset with reviews from before this** needs `manage.py eval_dataset old.json --reopen --out new.json`: its questions become drafts and
+  each old decision is kept as history.
+- A manifest recorded before this still compares; it says nothing about the number of indexes.
+- Approvals written for criteria version 4 of F3, F6 or G2 need new digests; none exists. An agreed load profile needs an `after-burst`
+  phase straight after its `burst`.
+- Rollback is the previous release. It ignores what this one adds to a dataset file, and would count an outdated review again.
+
+### Test expectations that changed
+
+None was loosened. Review sheets in older tests are now built with their binding, and reviewed items in fixtures name the version reviewed;
+one score that counted the same question twice now expects it once; the assumed load profile has five phases, not four.
+
+### Final verification
+
+CI run 49846188545 on `e0c3c3a`, read from its logs. Commits after it change documents and evidence only.
+
+| Job | Result |
+|---|---|
+| verify (SQLite, Chrome, coverage) | 4,119 tests OK, 68 skipped; 88% coverage; scorecard: no regressions |
+| postgres (PostgreSQL 16, pgvector, Redis) | 36 role, isolation and vector tests OK, 1 skipped; then 4,119 tests OK, 15 skipped; scorecard: no regressions |
+| desktop (Windows, Chrome and Edge required) | 51 tests OK, none skipped |
+| recovery | 5 of 5 |
+| mixed-load | Every objective held in every phase; burst p95 89-190 ms, straight after it 63-141 ms, at most 192 MB a process, on an assumed peak (`evidence/Z5-mixed-load-ci.json`) |
+| audit, slo-rules | No known vulnerabilities; rules valid and alerts fire |
+
+The run before it, 49842073624, failed one new test on PostgreSQL: the test wrote to a system table its owner may not write to. The test was
+corrected; what it checks was not changed.
+
+On this machine, in a clean checkout: 4,119 tests OK with Chrome and Edge required, 70 skipped (two more than before, both needing
+PostgreSQL); 60 desktop screens in each browser with no problem; 875 permission checks with no disclosure; the restore drill 7 of 7; the
+scorecard with no regression (`evidence/Z5-final-gates.txt`).
+
+**In the working folder three tests of `test_factory_pack` fail**, and not because of this pass. Somebody's uncommitted correction of the
+CarePath search limit (CARE-412) takes out a bug those tests need to be there. It was left as it is and is not committed. If it is kept,
+that ticket's label in `benchmarks/factory-pack.json` has to change with it.
+
+### Compared with Run 8
+
+| | Run 8 (`5a23a0a`) | Now |
+|---|---|---|
+| Original 55 rows | 41 verified, 14 blocked | 41 verified, 14 blocked |
+| Baseline of 102 rows | 88 reported; 87 after F8 was reopened | 87 verified, F8 corrected and waiting for confirmation, 14 blocked |
+| Outdated sheet approves a changed question | Yes | Refused |
+| External gates met | 0 of 14 | 0 of 14 |
+| Right source found / in first three | 16 / 12 of 16 | 16 / 12 of 16 |
+| Reviewed evaluation questions | 0 | 0 |
+| Tests | 4,080 | 4,119 |
+| Restore missing a unique key | Called whole | Refused, and the key named |
+| Recovery after a burst, memory | Not measured | Held; at most 192 MB a process |
+
+**Readiness is unchanged.** Section 6 stands: a restricted pilot with conditions, and a hold on departmental, enterprise and
+multi-customer use. Once F8 is confirmed, no known engineering defect is open in the baseline.

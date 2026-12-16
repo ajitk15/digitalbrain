@@ -1,0 +1,42 @@
+Every gate on the final code of the sixth pass, commit e0c3c3a, 2026-12-16. Commits after it change documents and evidence only.
+The local gates ran on 12249d2, in a clean checkout. The one file changed since is platform_core/tests/test_restore_check.py: a test that
+only runs on PostgreSQL. It was run again here (13 tests, OK, 2 skipped) and CI ran all of it.
+
+== ruff check digitalbrain platform_core scripts manage.py
+All checks passed!
+== manage.py makemigrations --check --dry-run
+No changes detected
+== manage.py check; scripts/production_preflight.py
+exit 0; exit 0
+== manage.py test, Chrome and Edge required (DIGITAL_BRAIN_REQUIRE_BROWSER=1, DIGITAL_BRAIN_REQUIRE_EDGE=1)
+Ran 4119 tests in 686.067s
+OK (skipped=70)          68 before, and two new tests that need PostgreSQL
+written by that run: disclosure matrix 875 checks, 794 where the reader may not open the record, 0 disclosures, 0 permitted reads missing
+== manage.py test platform_core.tests.test_browser_desktop test_browser_start test_browser.PagesTests test_web_processes, both browsers required
+Ran 52 tests in 157.632s
+OK       60 desktop screens in Chrome and 60 in Edge, 0 problems
+== manage.py scorecard --check
+No regressions against the baseline.
+== revalidation/tools/restore_drill.py (SQLite)
+7 of 7, passed
+== revalidation/tools/review_mutation.py
+21 of 21 guards noticed when taken out (F8-mutation.json)
+== revalidation/tools/gates.py revalidation/evidence
+0 of 14 met, 0 attested but unconfirmed: no-go
+
+The same suite in the working folder, which also holds somebody's uncommitted correction of the CarePath search limit (CARE-412):
+Ran 4119 tests in 686.998s
+FAILED (failures=3, skipped=70)
+All three are test_factory_pack, whose labels need that planted bug to be there. Neither the correction nor the labels are part of this pass.
+
+== CI run 49842073624 on 12249d2: failed
+postgres    1 error of 4119: the new test for a half-built index wrote to pg_index, which the job's owner, not a superuser, may not.
+            The test was corrected to make such an index. The check it tests did not change.
+== CI run 49846188545 on e0c3c3a: verify, postgres, desktop, recovery, mixed-load, audit, slo-rules - all success
+verify      4119 tests, OK (skipped=68), coverage 88%; scorecard: no regressions
+postgres    36 role, isolation and vector tests, OK (skipped=1); 4119 tests, OK (skipped=15); scorecard: no regressions
+desktop     51 tests, OK, none skipped, Chrome and Edge required
+recovery    point in time, lost server, failover, restart, rollback: 5 of 5
+mixed-load  every objective held in every phase, the one after the burst among them (Z5-mixed-load-ci.json); the traffic is still an assumption
+audit       no known vulnerabilities
+slo-rules   rules valid, alerts fire
