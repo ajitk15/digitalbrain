@@ -95,19 +95,22 @@ def validate():
     """What a restored system must still do, beyond verify_restore's figures."""
     User = get_user_model()
     app = Application.objects.get(name="Drill App")
-    owner, viewer = User.objects.get(username="drill-owner"), User.objects.get(username="drill-viewer")
+    owner, viewer = (
+        User.objects.get(username=name) for name in ("drill-owner", "drill-viewer"))
     found = {}
     owner_hits = [e.title for _, e, _ in retrieve(app, "restricted audit finding", owner)]
     viewer_hits = [e.title for _, e, _ in retrieve(app, "restricted audit finding", viewer)]
     found["owner_retrieves_restricted"] = RESTRICTED[0] in owner_hits
     found["viewer_cannot_retrieve_restricted"] = RESTRICTED[0] not in viewer_hits
-    found["viewer_visible_count"] = KnowledgeEntry.objects.filter(application=app).visible_to(viewer).count()
+    found["viewer_visible_count"] = (
+        KnowledgeEntry.objects.filter(application=app).visible_to(viewer).count())
     found["retention_answer_found"] = "Retention policy" in [
         e.title for _, e, _ in retrieve(app, "how long are audit events kept", viewer)
     ]
     from platform_core.graph_ai import graph_citations
 
-    found["graph_answers_from_published"] = bool(graph_citations(app.pk, "audit events six years", user=viewer))
+    found["graph_answers_from_published"] = bool(
+        graph_citations(app.pk, "audit events six years", user=viewer))
     client = Client()
     client.force_login(viewer, backend="django.contrib.auth.backends.ModelBackend")
     page = client.get(reverse("tickets", args=[app.pk]))

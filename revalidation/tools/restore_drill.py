@@ -44,15 +44,20 @@ def run(root, *args, step=None):
         "command": " ".join(Path(c).name if i == 0 else str(c) for i, c in enumerate(command)),
         "exit": done.returncode,
         "seconds": round(time.monotonic() - started, 2),
-        "stdout_tail": [line for line in done.stdout.splitlines() if not line.startswith("{\"timestamp")][-25:],
-        "stderr_tail": [line for line in done.stderr.splitlines() if "Traceback" in line or "Error" in line][-5:],
+        "stdout_tail": [line for line in done.stdout.splitlines()
+                        if not line.startswith("{\"timestamp")][-25:],
+        "stderr_tail": [line for line in done.stderr.splitlines()
+                        if "Traceback" in line or "Error" in line][-5:],
     }
 
 
 def backup(source, target):
     """SQLite's online backup API for the database, a file copy for originals."""
     target.mkdir(parents=True)
-    with sqlite3.connect(source / "db.sqlite3") as live, sqlite3.connect(target / "db.sqlite3") as copy:
+    with (
+        sqlite3.connect(source / "db.sqlite3") as live,
+        sqlite3.connect(target / "db.sqlite3") as copy,
+    ):
         live.backup(copy)
     if (source / ".runtime/documents").exists():
         shutil.copytree(source / ".runtime/documents", target / ".runtime/documents")
@@ -72,7 +77,8 @@ def main(parent, sign_off=None):
     if sign_off is not None and Path(sign_off).exists():
         raise SystemExit(f"{sign_off} exists. Evidence is never written over; name a new file.")
     base = allocate(parent)
-    source, vault, restored, tampered = (base / n for n in ("source", "backup", "restored", "tampered"))
+    source, vault, restored, tampered = (
+        base / n for n in ("source", "backup", "restored", "tampered"))
     source.mkdir(parents=True)
     report = {"steps": {}}
     s = report["steps"]
@@ -80,29 +86,36 @@ def main(parent, sign_off=None):
     s["seed"] = run(source, step="seed")
     s["verify_source"] = run(source, "verify_restore")
     started = time.monotonic()
-    s["record_manifest"] = run(source, "verify_restore", "--record", str(base / "manifest.json"))
+    manifest = str(base / "manifest.json")
+    s["record_manifest"] = run(source, "verify_restore", "--record", manifest)
     backup(source, vault)
     report["backup_seconds"] = round(time.monotonic() - started, 2)
     # Work after the backup: it must not appear in the restore (recovery point).
     s["write_after_backup"] = run(source, "shell", "-c",
-        "from django.contrib.auth import get_user_model as U; from platform_core.models import Application as A; "
+        "from django.contrib.auth import get_user_model as U; "
+        "from platform_core.models import Application as A; "
         "from platform_core.workbench import add_knowledge as k; "
-        "k(U().objects.get(username='drill-owner'), A.objects.get().pk, 'Added after backup', 'Written after the backup was taken.')")
+        "k(U().objects.get(username='drill-owner'), A.objects.get().pk, "
+        "'Added after backup', 'Written after the backup was taken.')")
     started = time.monotonic()
     shutil.copytree(vault, restored)
-    s["verify_restored_against_manifest"] = run(restored, "verify_restore", "--compare", str(base / "manifest.json"))
+    s["verify_restored_against_manifest"] = run(
+        restored, "verify_restore", "--compare", manifest)
     report["restore_and_verify_seconds"] = round(time.monotonic() - started, 2)
     s["validate_restored"] = run(restored, step="validate")
     s["interrupted_job_in_restored"] = run(restored, step="interrupted_job")
     # D1: the same verifier must fail on an inconsistent copy.
     shutil.copytree(vault, tampered)
     with sqlite3.connect(tampered / "db.sqlite3") as db:
-        db.execute("UPDATE platform_core_knowledgeentry SET content = content || ' edited' WHERE title = 'Retention policy'")
-        db.execute("DELETE FROM platform_core_graphelement WHERE rowid IN (SELECT rowid FROM platform_core_graphelement LIMIT 1)")
+        db.execute("UPDATE platform_core_knowledgeentry SET content = content || ' edited' "
+                   "WHERE title = 'Retention policy'")
+        db.execute("DELETE FROM platform_core_graphelement WHERE rowid IN "
+                   "(SELECT rowid FROM platform_core_graphelement LIMIT 1)")
     for original in (tampered / ".runtime/documents").rglob("*.quarantine"):
         original.write_bytes(b"not what was uploaded")
-    s["verify_tampered_must_fail"] = run(tampered, "verify_restore", "--compare", str(base / "manifest.json"))
-    s["verify_source_after_change_must_differ"] = run(source, "verify_restore", "--compare", str(base / "manifest.json"))
+    s["verify_tampered_must_fail"] = run(tampered, "verify_restore", "--compare", manifest)
+    s["verify_source_after_change_must_differ"] = run(
+        source, "verify_restore", "--compare", manifest)
     report["outcome"] = {
         "seeded": s["seed"]["exit"] == 0,
         "source_consistent": s["verify_source"]["exit"] == 0,

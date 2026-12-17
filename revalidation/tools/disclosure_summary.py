@@ -34,12 +34,15 @@ out.write("# Source confidentiality matrix (generated)\n\n")
 out.write(
     f"From `{Path('revalidation/evidence/A-disclosure-matrix.json')}`: {data['checks']} checks, "
     f"{data['denied_checks']} where the reader may not open KAN-1, "
-    f"**{data['disclosures']} disclosures**, {data['permitted_reads_missing']} permitted reads missing.\n\n"
+    f"**{data['disclosures']} disclosures**, "
+    f"{data['permitted_reads_missing']} permitted reads missing.\n\n"
 )
 out.write("States, in order: " + "; ".join(states) + ".\n\n")
-out.write("Each cell lists the outcome per state: `shown` (may open, shown), `hidden` (200, marker absent), "
-          "`404` (not found), `not named here` (may open; the surface does not list tickets), `LEAK`, `MISSING` "
-          "(a listing or reading surface failed to show a permitted record). Repeated outcomes are collapsed.\n\n")
+out.write(
+    "Each cell lists the outcome per state: `shown` (may open, shown), `hidden` (200, marker "
+    "absent), `404` (not found), `not named here` (may open; the surface does not list tickets), "
+    "`LEAK`, `MISSING` (a listing or reading surface failed to show a permitted record). "
+    "Repeated outcomes are collapsed.\n\n")
 out.write("| Surface | " + " | ".join(people) + " |\n|---|" + "---|" * len(people) + "\n")
 for surface in surfaces:
     parts = []
@@ -59,7 +62,8 @@ from platform_core.connector_kinds import KINDS  # noqa: E402
 from platform_core.permissions import SUPPORTED, why_not_restricted  # noqa: E402
 
 out.write("\n## Connector kinds and the sharing modes they may use\n\n")
-out.write("| Kind | Restricted (checked per member) | Every member (owner-approved, audited) | Unclassified |\n|---|---|---|---|\n")
+out.write("| Kind | Restricted (checked per member) | Every member (owner-approved, audited) | "
+          "Unclassified |\n|---|---|---|---|\n")
 for key in KINDS:
     restricted = "yes" if key in SUPPORTED else "no - " + why_not_restricted(key)
     out.write(f"| {key} | {restricted} | yes | refused before any call (`require_classified`) |\n")

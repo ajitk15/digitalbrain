@@ -6,6 +6,7 @@ file missing, a question nobody reviewed - never reads as a pass.
 """
 
 import importlib.util
+import itertools
 import json
 import re
 import sys
@@ -777,6 +778,89 @@ class EvidenceTests(SimpleTestCase):
                     self.judged("F6", self.progress, {**self.live, **change})[0],
                     "invalid evidence")
 
+    def test_the_held_out_hits_are_part_of_all_the_hits(self):
+        """450 of 500 with none of the 80 held out needs 450 right among the other 420."""
+        live = {**self.live, "top_three": 450, "top_three_share": 0.9, "claims": 100,
+                "claims_supported": 95, "claim_support_share": 0.95}
+        for hits, state in (
+            (0, "invalid evidence"), (29, "invalid evidence"), (30, "attested"),
+            (72, "attested"), (80, "attested"), (81, "invalid evidence"),
+        ):
+            with self.subTest(hits=hits):
+                held = {"questions": 80, "top_three": hits, "top_three_share": hits / 80}
+                found, why = self.judged("F6", self.progress, {**live, "heldout": held})
+                self.assertEqual(found, state)
+                if state != "attested":
+                    self.assertIn("heldout.top_three", why)
+
+    def test_no_impossible_split_is_attested_however_it_is_counted(self):
+        """Every way of sharing out the hits of a small set, against working it out by hand."""
+        ask = self.by_id["F6"]["evidence"][1]["checks"]
+        (path, test, wanted), = [row for row in ask if row[1] == "part"]
+        for of, hits, part_of, part in itertools.product(range(7), repeat=4):
+            data = {"questions": of, "top_three": hits,
+                    "heldout": {"questions": part_of, "top_three": part}}
+            can_be = any(
+                a + b == hits and a == part
+                for a in range(part_of + 1) for b in range(of - part_of + 1)
+            ) and part_of <= of
+            found, why = self.tool.checked(data, path, test, wanted)
+            self.assertIs(found, True if can_be else self.tool.INVALID, (data, why))
+
+    def test_a_part_is_missing_or_impossible_and_says_which(self):
+        for path, held, state in (
+            ("heldout.top_three", ..., "no evidence"), ("heldout.top_three", None, "no evidence"),
+            ("heldout.questions", ..., "no evidence"), ("top_three", ..., "no evidence"),
+            ("heldout.top_three", False, "invalid evidence"),
+            ("heldout.top_three", -1, "invalid evidence"),
+            ("heldout.top_three", 72.5, "invalid evidence"),
+        ):
+            with self.subTest(path=path, held=held):
+                self.assertEqual(
+                    self.judged("F6", self.progress, put(self.live, path, held))[0], state)
+        # One missing and one impossible: what cannot be is said, not hidden by the other.
+        both = put(put(self.live, "heldout.top_three_share", ...), "heldout.top_three", -1)
+        state, why = self.judged("F6", self.progress, both)
+        self.assertEqual(state, "invalid evidence")
+        self.assertIn("heldout.top_three is -1", why)
+        # By the check itself too, whichever of its numbers it reads first.
+        names = ("heldout.top_three_share", "heldout.top_three")
+        for paths in (names, names[::-1]):
+            self.assertIs(self.tool.first_wrong(both, paths)[0], self.tool.INVALID)
+        self.assertIsNone(self.tool.first_wrong(both, names[:1])[0])
+
+    def test_only_the_halves_a_dataset_has_are_counted(self):
+        for split, state in (
+            ({"extra": 420, "heldout": 80}, "invalid evidence"),
+            ({"dev": 420, "heldout": 80, "extra": 0}, "invalid evidence"),
+            ({"Dev": 420, "heldout": 80}, "invalid evidence"),
+            ({"heldout": 500}, "attested"),  # A half with nothing in it is not written.
+            ({"dev": 420, "heldout": 80}, "attested"),
+            ({"dev": 500}, "no evidence"), ({}, "invalid evidence"),
+            ({"dev": True, "heldout": 499}, "invalid evidence"),
+        ):
+            with self.subTest(split):
+                self.assertEqual(
+                    self.judged("F3", {**self.progress, "by_split": split})[0], state)
+                if state == "invalid evidence":
+                    self.assertEqual(self.judged(
+                        "F6", {**self.progress, "by_split": split}, self.live)[0], state)
+        for pk in ("F3", "F6"):
+            named = [wanted for path, test, wanted in self.by_id[pk]["evidence"][0]["checks"]
+                     if test == "keys"]
+            self.assertEqual(named, [list(eval_dataset.SPLITS)])
+
+    def test_an_approval_of_the_criteria_before_this_is_not_one_of_these(self):
+        """The rule is in gates.json, so the digest an approval carries says it was asked."""
+        for pk, test in (("F3", "keys"), ("F6", "keys"), ("F6", "part")):
+            with self.subTest(pk=pk, test=test):
+                gate = json.loads(json.dumps(self.by_id[pk]))
+                before = self.tool.criteria(gate)
+                for row in gate["evidence"]:
+                    row["checks"] = [check for check in row["checks"] if check[1] != test]
+                self.assertNotEqual(self.tool.criteria(gate), before)
+        self.assertGreaterEqual(self.gates["version"], 7)
+
     def test_the_edge_of_each_threshold(self):
         more = put(put(self.progress, "reviewed", 10000), "by_split.dev", 9920)
         whole = {**self.live, "questions": 10000}
@@ -816,8 +900,8 @@ class EvidenceTests(SimpleTestCase):
                     if test in (">=", "<=", "within"):
                         asked |= {path, *([wanted] if isinstance(wanted, str)
                                           and test != "within" else [])}
-                    elif test == "of":
-                        asked |= {path, *wanted[:2]}
+                    elif test in ("of", "part"):
+                        asked |= {path, *(key for key in wanted if isinstance(key, str))}
                     elif test == "equals":
                         asked.add(path)
         self.assertEqual(asked, set(units))

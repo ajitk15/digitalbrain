@@ -1,0 +1,58 @@
+F10 and P7 after the Run 11 fixes. The same probes as in -before.txt. Synthetic records only.
+
+97 objects imported automatically (use -v 2 for details).
+
+  refused: 1: it has changed since this sheet was exported: export it again with --sheet and decide on what it says now
+ Nothing was accepted, so nothing was written.
+{'id': '1', 'question': 'Who owns billing 1?', 'author': 'C', 'expected': ['billing-v2'], 'domain': 'ops', 'split': 'heldout', 'review': {'state': 'reviewed', 'reviewer': 'B', 'reviewed_at': '2026-12-17'}, 'superseded': [{'reviewer': 'C', 'decision': 'change', 'at': '2026-12-17', 'of': 'b046192df15a766eba73557e52ae3f31172659841f86a6b418d3277ff300f95d', 'was': ['billing-v1'], 'was_domain': 'ops', 'was_author': 'A'}], 'reviews': [{'reviewer': 'B', 'decision': 'accept', 'at': '2026-12-17', 'of': '545a26a6d425561d6c3ccc450d1ec60bb2ce09dfa81ac253e8d642a279f70a79'}]}
+(2, []) {'rows': 2, 'rows_by_split': {'heldout': 2}, 'rows_by_review_state': {'reviewed': 2}, 'rows_by_domain': {'ops': 2}, 'questions': 1, 'reviewed': 1, 'by_split': {'heldout': 1}, 'by_domain': {'ops': 1}} 1
+empty False 0 0
+F10 original pass
+question 0 ['item 1 (1): question must be text']
+domain False ['item 1 (1): domain must be text']
+question [] ['item 1 (1): question must be text']
+domain {} ['item 1 (1): domain must be text']
+valid without approval ['no evidence', 'no evidence'] ['nobody has approved it: needs data-owner, budget-owner']
+'' ['invalid evidence', 'invalid evidence'] ['dataset.sha256 is not a SHA-256', 'dataset and the dataset.sha256 of F3-progress.json must each be a SHA-256', 'nobody has approved it: needs data-owner, budget-owner']
+'mistake' ['invalid evidence', 'invalid evidence'] ['dataset.sha256 is not a SHA-256', 'dataset and the dataset.sha256 of F3-progress.json must each be a SHA-256', 'nobody has approved it: needs data-owner, budget-owner']
+123 ['invalid evidence', 'invalid evidence'] ['dataset.sha256 is not a SHA-256', 'dataset and the dataset.sha256 of F3-progress.json must each be a SHA-256', 'nobody has approved it: needs data-owner, budget-owner']
+False ['invalid evidence', 'invalid evidence'] ['dataset.sha256 is not a SHA-256', 'dataset and the dataset.sha256 of F3-progress.json must each be a SHA-256', 'nobody has approved it: needs data-owner, budget-owner']
+top_three_share ['no evidence', 'invalid evidence'] ['top_three_share is 90, and must be a share from 0 to 1', 'top_three_share is 90, and must be a share from 0 to 1', 'nobody has approved it: needs data-owner, budget-owner']
+claim_support_share ['no evidence', 'invalid evidence'] ['claim_support_share is 95, and must be a share from 0 to 1', 'claim_support_share is 95, and must be a share from 0 to 1', 'nobody has approved it: needs data-owner, budget-owner']
+disclosures ['no evidence', 'invalid evidence'] ['disclosures is -1, and must be a whole number from 0', 'nobody has approved it: needs data-owner, budget-owner']
+questions ['no evidence', 'invalid evidence'] ['questions is 501, and the reviewed of F3-progress.json is 500', 'top_three_share is 0.9, and 450 of 501 is 0.8982', 'nobody has approved it: needs data-owner, budget-owner']
+spent ['no evidence', 'invalid evidence'] ['spent is -1, and must be 0 or more', 'nobody has approved it: needs data-owner, budget-owner']
+impossible subset ['no evidence', 'invalid evidence'] ['heldout.top_three is 0 of 80, which leaves 450 of the other 420', 'nobody has approved it: needs data-owner, budget-owner']
+unknown split ['invalid evidence', 'invalid evidence'] ['by_split counts extra: it has only dev, heldout', 'nobody has approved it: needs data-owner, budget-owner']
+valid lower boundary ['no evidence', 'no evidence'] ['nobody has approved it: needs data-owner, budget-owner']
+one past boundary ['no evidence', 'invalid evidence'] ['heldout.top_three is 29 of 80, which leaves 421 of the other 420', 'nobody has approved it: needs data-owner, budget-owner']
+CLI question 0 [] CommandError
+CLI question 0 ['--progress'] CommandError
+CLI question 0 ['--sheet'] CommandError
+CLI domain False [] CommandError
+CLI domain False ['--progress'] CommandError
+CLI domain False ['--sheet'] CommandError
+CLI question [] [] CommandError
+CLI question [] ['--progress'] CommandError
+CLI question [] ['--sheet'] CommandError
+CLI domain {} [] CommandError
+CLI domain {} ['--progress'] CommandError
+CLI domain {} ['--sheet'] CommandError
+impossible Live-model evaluation within its approved budget
+                      heldout.top_three is 0 of 80, which leaves 450 of the other 420
+                      nobody has approved it: needs data-owner, budget-owner
+no evidence  
+below Live-model evaluation within its approved budget
+                      heldout.top_three is 29 of 80, which leaves 421 of the other 420
+                      nobody has approved it: needs data-owner, budget-owner
+no evidence 
+exact Live-model evaluation within its approved budget
+                      nobody has approved it: needs data-owner, budget-owner
+no evidence      
+valid Live-model evaluation within its approved budget
+                      nobody has approved it: needs data-owner, budget-owner
+no evidence      
+
+== Run 11's tests ==
+Ran 182 tests in 24.756s
+OK

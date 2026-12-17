@@ -531,6 +531,152 @@ class LabelTests(TestCase):
                         self.assertFalse(new.exists())
                         self.assertEqual(path.read_bytes(), before)
 
+#: One field at a time that is not what it must be, and the field the check must name.
+#: The first four are the tenth evaluation's: each is false, or empty, and each crashed.
+MALFORMED = (
+    ("question", 0), ("question", []), ("domain", False), ("domain", {}),
+    ("question", None), ("question", False), ("question", {}), ("question", 3),
+    ("domain", 0), ("domain", []), ("domain", None),
+    ("author", 0), ("author", False), ("author", []), ("author", {}),
+    ("id", None), ("id", False), ("id", True), ("id", []), ("id", ""), ("id", " "), ("id", 1.5),
+    ("expected", None), ("expected", 0), ("expected", ""), ("expected", {}),
+    ("expected", [0]), ("expected", [None]), ("expected", [["billing-v1"]]),
+    ("split", None), ("split", 0), ("split", []), ("split", "test"),
+    ("review", None), ("review", 0), ("review", []), ("review", {}),
+    ("review", {"state": []}), ("review", {"state": "draft", "reviewer": 0}),
+    ("review", {"state": "draft", "reviewer": {}}),
+    ("review", {"state": "reviewed", "reviewer": ["B"]}),
+    ("review", {"state": "draft", "reviewed_at": False}),
+    ("reviews", 0), ("reviews", {}), ("reviews", ""), ("reviews", [None]), ("reviews", ["yes"]),
+    ("reviews", [{"reviewer": [], "decision": "accept"}]),
+    ("reviews", [{"reviewer": "B", "decision": {}}]),
+    ("reviews", [{"reviewer": "B", "decision": ["accept"]}]),
+    ("reviews", [{"reviewer": "B", "decision": "accept", "of": 0}]),
+    ("superseded", 0), ("superseded", [1]), ("superseded", [{"decision": []}]),
+)
+
+
+class MalformedRecordTests(TestCase):
+    """F10: a value that is false was read as an empty one, and crashed what read it next."""
+
+    def record(self, n=1, **fields):
+        return {"id": f"q{n}", "question": f"Who owns billing {n}?", "author": "A",
+                "expected": ["billing-v1"], "domain": "ops", "split": "dev",
+                "review": {"state": "draft"}, **fields}
+
+    def data(self, *items):
+        return {"version": 1, "name": "billing", "items": list(items)}
+
+    def command(self, folder, data, *args):
+        """(what it printed and said, whether it ended well). Only a CommandError is an answer."""
+        path, out = Path(folder, "set.json"), StringIO()
+        path.write_text(json.dumps(data), encoding="utf-8")
+        try:
+            call_command("eval_dataset", str(path), *map(str, args), stdout=out)
+        except CommandError as failure:
+            return f"{out.getvalue()}\n{failure}", False
+        return out.getvalue(), True
+
+    def test_every_malformed_field_is_named_and_nothing_raises(self):
+        for key, held in MALFORMED:
+            with self.subTest(key=key, held=held):
+                data = self.data(self.record(1, **{key: held}), self.record(2))
+                report = eval_dataset.check(data)
+                self.assertFalse(report.ok)
+                fault = report.faults[0]
+                self.assertEqual((fault["record"], fault["field"]), (1, key))
+                self.assertIn(key, fault["error"])
+                self.assertIn(fault["error"], report.errors)
+                # The good one beside it is still read, and the bad one is nowhere counted.
+                self.assertEqual(report.counts["questions"], 1)
+                found = eval_dataset.progress(data)
+                self.assertEqual((found["ok"], found["reviewed"], found["waiting"]), (False, 0, 1))
+                self.assertEqual([row["id"] for row in eval_dataset.sheet(data, "B")], ["q2"])
+
+    def test_every_command_answers_in_words_and_writes_no_part_of_a_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            written = Path(folder, "written.csv")
+            written.write_text("question,expected,domain\nWho signs?,handbook,ops\n",
+                               encoding="utf-8")
+            review = Path(folder, "review.csv")
+            review.write_text("id,decision\nq2,accept\n", encoding="utf-8")
+            new = Path(folder, "new")
+            for key, held in MALFORMED:
+                data = self.data(self.record(1, **{key: held}), self.record(2))
+                for args in (
+                    (), ("--json",), ("--progress",), ("--sheet", new, "--reviewer", "B"),
+                    ("--questions", written, "--reviewer", "C", "--out", new),
+                    ("--reviews", review, "--reviewer", "B", "--out", new),
+                    ("--reopen", "--out", new), ("--score", "Nowhere"),
+                ):
+                    with self.subTest(key=key, held=held, args=args[:1]):
+                        new.unlink(missing_ok=True)  # One that fails is one, not every one.
+                        said, good = self.command(folder, data, *args)
+                        self.assertFalse(good, said)
+                        self.assertIn(key, said)
+                        self.assertIn("item 1", said)
+                        self.assertFalse(new.exists())
+
+    def test_the_json_names_the_record_and_the_field(self):
+        with tempfile.TemporaryDirectory() as folder:
+            said, _ = self.command(
+                folder, self.data(self.record(1), self.record(2, domain=False)), "--json")
+            found = json.loads(said[:said.rindex("}") + 1])
+        self.assertEqual(found["check"]["faults"], [
+            {"record": 2, "id": "q2", "field": "domain",
+             "error": "item 2 (q2): domain must be text"}])
+
+    def test_a_container_that_is_not_one_is_named(self):
+        for data in (
+            None, 0, [], "", "set", {"version": 1}, {"version": 1, "items": {}},
+            {"version": 1, "items": 0}, {"version": 1, "items": []},
+            {"version": True, "items": [self.record()]}, {"items": [self.record()]},
+            {"version": 1, "items": [self.record()], "name": 0},
+            {"version": 1, "items": [self.record()], "dataset_id": []},
+            *({"version": 1, "items": [held]} for held in (None, 0, False, "", [], {}, "q")),
+        ):
+            with self.subTest(data=data):
+                report = eval_dataset.check(data)
+                self.assertFalse(report.ok)
+                self.assertEqual([fault["error"] for fault in report.faults], report.errors)
+                self.assertFalse(eval_dataset.progress(data)["ok"])
+
+    def test_what_was_always_allowed_still_is(self):
+        """No author, no split, no history and a number for an id: files older than this."""
+        record = self.record(7, id=7)
+        del record["author"], record["split"]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "old.json")
+            path.write_text(json.dumps(self.data(record, self.record(
+                2, author=None, reviews=None, superseded=None,
+                review={"state": "draft", "reviewer": None, "reviewed_at": None}))),
+                encoding="utf-8")
+            data = eval_dataset.load(path)
+        self.assertEqual(eval_dataset.structure(data), [])
+        self.assertEqual({fault["field"] for fault in eval_dataset.check(data).faults}, {"author"})
+        self.assertEqual([row["author"] for row in eval_dataset.sheet(data, "B")], ["", ""])
+
+    def test_text_that_no_file_can_hold_leaves_no_part_of_a_sheet(self):
+        with tempfile.TemporaryDirectory() as folder:
+            new = Path(folder, "new.csv")
+            said, good = self.command(
+                folder, self.data(self.record(1), self.record(2, question="Who owns \ud800?")),
+                "--sheet", new, "--reviewer", "B")
+            self.assertFalse(good)
+            self.assertIn("Nothing was written", said)
+            self.assertFalse(new.exists())
+
+    def test_a_spreadsheet_that_cannot_be_read_is_said_to_be(self):
+        with tempfile.TemporaryDirectory() as folder:
+            wide, new = Path(folder, "wide.csv"), Path(folder, "new.json")
+            wide.write_text("id,decision\nq1," + "a" * 200_000 + "\n", encoding="utf-8")
+            said, good = self.command(folder, self.data(self.record()), "--reviews", wide,
+                                      "--reviewer", "B", "--out", new)
+            self.assertFalse(good)
+            self.assertIn("Cannot read", said)
+            self.assertFalse(new.exists())
+
+
 class ReviewerTests(TestCase):
     """F3: a reviewer is somebody whose acceptance a counted question rests on."""
 

@@ -110,6 +110,21 @@ GUARDS = {
     "a record that is not a question is not read": (
         "    return [item for item in items if not broken(item)] if",
         "    return [item for item in items if isinstance(item, dict)] if"),
+    "a value that is only false is not an empty cell": (
+        "    return held is None or isinstance(held, str)\n",
+        "    return isinstance(held or '', str)\n"),
+    "true is not an id": ('isinstance(item["id"], bool) or ', ""),
+    "a kept decision is read only if it can be": (
+        "    return wrong + [(key, said) for key in (\"reviews\", \"superseded\")\n"
+        "                    if (said := history(item, key))]", "    return wrong"),
+    "who reviewed it is text": (
+        '    elif odd := [key for key in ("reviewer", "reviewed_at") '
+        'if not is_text(review.get(key))]:\n'
+        '        wrong.append(("review", f"review.{odd[0]} must be text"))\n', ""),
+    "a dataset's own name is text": (
+        '    found += [fault(key, f"{key} must be text") for key in ("name", "dataset_id")\n'
+        "              if not is_text(data.get(key))]\n", ""),
+    "an error says which field it is about": ('        "field": key,\n', '        "field": "",\n'),
     "a cell past the last column is refused in a review": (
         '        elif spilled(row):\n', "        elif False:\n"),
     "a cell past the last column is refused in a question": (
@@ -152,6 +167,14 @@ GATE_GUARDS = {
         "return hits / of >= least,", "return held >= least,"),
     "no more are right than were asked": ("if not of or hits > of:", "if not of:"),
     "both files give one count": ("return here == there or INVALID,", "return True,"),
+    "no more are right in part than at all": ("0 <= every - hit <=", "every - hit <="),
+    "no more are left right than are left": (" <= whole - asked\n", "\n"),
+    "no more of a part are right than it has": ("0 <= hit <= asked and ", ""),
+    "only the halves a dataset has are counted": (
+        "    return not others or INVALID, (", "    return True, ("),
+    "what is impossible is said before what is missing": (
+        "    return next((found for found in wrong if found[0] is INVALID), "
+        "wrong[0] if wrong else None)", "    return wrong[0] if wrong else None"),
     "the halves add up": ("sum(listed.values()) == whole or INVALID", "True"),
     "what is enforced is a number that can be": (
         "    if wrong := impossible(data, path):\n        return wrong\n"

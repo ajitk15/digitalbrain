@@ -146,6 +146,10 @@ def checked(data, path, test, wanted):
         return sums(data, path, wanted)
     if test == "of":
         return share(data, path, *wanted)
+    if test == "part":
+        return part_of(data, path, *wanted)
+    if test == "keys":
+        return named_in(found, path, wanted)
     for asked in (path, *([wanted] if isinstance(wanted, str) else [])):
         if wrong := impossible(data, asked):
             return wrong
@@ -158,6 +162,34 @@ def checked(data, path, test, wanted):
 def hashed(found):
     """Whether this is a SHA-256: two files that both say nothing do not agree on anything."""
     return isinstance(found, str) and bool(re.fullmatch(r"[0-9a-f]{64}", found))
+
+
+def first_wrong(data, paths):
+    """Why one of these numbers cannot be read: what is impossible before what is missing."""
+    wrong = [found for path in paths if (found := impossible(data, path))]
+    return next((found for found in wrong if found[0] is INVALID), wrong[0] if wrong else None)
+
+
+def part_of(data, hits, of, all_hits, all_of):
+    """Whether these counts can be part of the others: 0 of 80 and 450 of 500 cannot both be.
+
+    The rest is `all_of - of` questions, and its hits are between none and all of them.
+    """
+    if wrong := first_wrong(data, (hits, of, all_hits, all_of)):
+        return wrong
+    hit, asked, every, whole = (value(data, key) for key in (hits, of, all_hits, all_of))
+    good = 0 <= hit <= asked and 0 <= every - hit <= whole - asked
+    return good or INVALID, (
+        f"{hits} is {hit} of {asked}, which leaves {every - hit} of the other {whole - asked}")
+
+
+def named_in(found, path, names):
+    """Whether what is listed at `path` is listed under these names and no others."""
+    if not isinstance(found, dict):
+        return INVALID, f"{path} must hold counts by name"
+    others = sorted(set(found) - set(names))
+    return not others or INVALID, (
+        f"{path} counts {', '.join(others) or 'nothing else'}: it has only {', '.join(names)}")
 
 
 def sums(data, path, total):
@@ -177,9 +209,8 @@ def share(data, path, part, whole, least=0):
 
     The counts decide: 8,999 in 10,000 is written 0.9, and is under nine in ten.
     """
-    for asked in (path, part, whole):
-        if wrong := impossible(data, asked):
-            return wrong
+    if wrong := first_wrong(data, (path, part, whole)):
+        return wrong
     held, hits, of = (value(data, key) for key in (path, part, whole))
     if not of or hits > of:
         return INVALID, f"{part} is {hits} of {of} {whole}"
@@ -202,7 +233,7 @@ def figures(gate):
     for row in gate.get("evidence", []):
         for path, test, wanted in row["checks"]:
             found.add(path.partition(".")[2] if path.startswith("phase:") else path)
-            if test in (">=", "<=", "sums", "of"):  # Also held against figures beside it.
+            if test in (">=", "<=", "sums", "of", "part"):  # Also held against figures beside it.
                 found |= {key for key in (wanted if isinstance(wanted, list) else [wanted])
                           if isinstance(key, str)}
     return sorted(found)

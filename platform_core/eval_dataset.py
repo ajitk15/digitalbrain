@@ -98,11 +98,15 @@ BINDING = "b1"
 SPILLED = "it has more cells than columns: put quotes round a cell with a comma in it"
 AGAIN = "export it again with --sheet and decide on what it says now"
 REQUIRED = ("id", "question", "expected", "domain", "review")
+#: What a kept decision says of itself, each of it text where it is said at all.
+DECIDED = ("reviewer", "decision", "at", "of", "note")
 
 
 @dataclass
 class Report:
     errors: list = field(default_factory=list)
+    #: The same errors where one record or field is at fault: which record, and which field.
+    faults: list = field(default_factory=list)
     warnings: list = field(default_factory=list)
     counts: dict = field(default_factory=dict)
 
@@ -214,26 +218,57 @@ def usable(label):
     return len(label.strip()) >= LABEL_LENGTH and bool(normalised(label))
 
 
+def is_text(held):
+    """Whether this is text, or nothing at all. A value that is only false is not nothing:
+    0, False, [] and {} were read as an empty cell and broke whatever folded one."""
+    return held is None or isinstance(held, str)
+
+
+def history(item, key):
+    """Why the decisions kept at `key` cannot be read, or None."""
+    rows = item.get(key)
+    if rows is None:
+        return None
+    if not isinstance(rows, list):
+        return f"{key} must be a list of decisions"
+    for at, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            return f"{key} {at} must be an object: who decided what, and when"
+        if wrong := [name for name in DECIDED if not is_text(row.get(name))]:
+            return f"{key} {at}: {' and '.join(wrong)} must be text"
+    return None
+
+
 def broken(item):
-    """Why a record cannot be read as a question at all. Nothing else here sees one that cannot."""
+    """[(field, why)] for a record that cannot be read as a question at all.
+
+    What a value is comes before what it says: nothing else here sees a record whose
+    fields are not of the kind they must be, so nothing else has to ask.
+    """
     if not isinstance(item, dict):
-        return ["not a question: it must be an object with " + ", ".join(REQUIRED)]
+        return [("", "not a question: it must be an object with " + ", ".join(REQUIRED))]
     if missing := [key for key in REQUIRED if key not in item]:
-        return [f"missing {', '.join(missing)}"]
+        return [(missing[0], f"missing {', '.join(missing)}")]
     wrong = []
-    if not isinstance(item["id"], str | int) or not str(item["id"]).strip():
-        wrong.append("id must be text")
-    wrong += [f"{key} must be text" for key in ("question", "domain", "author")
-              if not isinstance(item.get(key) or "", str) or key in REQUIRED and item[key] is None]
+    if isinstance(item["id"], bool) or not isinstance(item["id"], str | int) or (
+        not str(item["id"]).strip()
+    ):
+        wrong.append(("id", "id must be text"))
+    wrong += [(key, f"{key} must be text") for key in ("question", "domain", "author")
+              if not is_text(item.get(key)) or key in REQUIRED and item[key] is None]
     if not isinstance(item["expected"], list) or not all(
         isinstance(name, str) for name in item["expected"]
     ):
-        wrong.append("expected must be a list of source names")
+        wrong.append(("expected", "expected must be a list of source names"))
     if item.get("split") not in SPLITS:
-        wrong.append(f"split must be one of {SPLITS}")
-    if not isinstance(item["review"], dict) or item["review"].get("state") not in REVIEW_STATES:
-        wrong.append(f"review.state must be one of {REVIEW_STATES}")
-    return wrong
+        wrong.append(("split", f"split must be one of {SPLITS}"))
+    review = item["review"]
+    if not isinstance(review, dict) or review.get("state") not in REVIEW_STATES:
+        wrong.append(("review", f"review.state must be one of {REVIEW_STATES}"))
+    elif odd := [key for key in ("reviewer", "reviewed_at") if not is_text(review.get(key))]:
+        wrong.append(("review", f"review.{odd[0]} must be text"))
+    return wrong + [(key, said) for key in ("reviews", "superseded")
+                    if (said := history(item, key))]
 
 
 def readable(data):
@@ -255,18 +290,35 @@ def blank(item):
 
 def structure(data):
     """What is wrong with a dataset before what any question of it says. Never raises."""
+    return [fault["error"] for fault in malformed(data)]
+
+
+def malformed(data):
+    """The same, each with the record and the field it is about."""
     if not isinstance(data, dict):
-        return ["a dataset is an object with a version and items"]
-    errors = []
+        return [fault("", "a dataset is an object with a version and items")]
+    found = []
     if not isinstance(data.get("version"), int) or isinstance(data["version"], bool):
-        errors.append("version must be an integer")
+        found.append(fault("version", "version must be an integer"))
+    found += [fault(key, f"{key} must be text") for key in ("name", "dataset_id")
+              if not is_text(data.get(key))]
     items = data.get("items")
     if not isinstance(items, list) or not items:
-        return [*errors, "items must be a non-empty list"]
-    return errors + [
-        f"{place(position, item)}: {wrong}"
-        for position, item in enumerate(items, 1) for wrong in broken(item)
+        return [*found, fault("items", "items must be a non-empty list")]
+    return found + [
+        fault(key, wrong, position, item)
+        for position, item in enumerate(items, 1) for key, wrong in broken(item)
     ]
+
+
+def fault(key, wrong, position=None, item=None):
+    """One thing that is wrong. `record` is None where it is the dataset itself."""
+    return {
+        "record": position,
+        "id": str(item["id"]) if isinstance(item, dict) and item.get("id") is not None else None,
+        "field": key,
+        "error": f"{place(position, item)}: {wrong}" if position else wrong,
+    }
 
 
 def place(position, item):
@@ -395,7 +447,8 @@ def load(path):
 
 def check(data):
     """Everything wrong with a dataset, and its counts. Never raises on content."""
-    report = Report(errors=structure(data))
+    report = Report(faults=malformed(data))
+    report.errors = [found["error"] for found in report.faults]
     items = data.get("items") if isinstance(data, dict) else None
     if not isinstance(items, list) or not items:
         return report
@@ -406,15 +459,16 @@ def check(data):
     for position, item in enumerate(items, 1):
         if broken(item):
             continue
-        if gaps := blank(item):
-            report.errors += [
-                f"{place(position, item)}: {key} is blank"
-                + (f", or names a source in under {LABEL_LENGTH} characters"
-                   if key == "expected" else "")
-                for key in gaps
-            ]
-        elif item["review"]["state"] in SETTLED and (wrong := undecided(item)):
-            report.errors.append(f"{place(position, item)}: {wrong}")
+        found = [
+            fault(key, f"{key} is blank" + (
+                f", or names a source in under {LABEL_LENGTH} characters"
+                if key == "expected" else ""), position, item)
+            for key in blank(item)
+        ]
+        if not found and item["review"]["state"] in SETTLED and (wrong := undecided(item)):
+            found = [fault("review", wrong, position, item)]
+        report.faults += found
+        report.errors += [each["error"] for each in found]
     asked = questions(good)
     for same in asked:
         names = ", ".join(sorted(str(item["id"]) for item in same))
@@ -477,10 +531,10 @@ def shown(item):
         "question": item["question"],
         "expected": " | ".join(item["expected"]),
         "domain": item["domain"],
-        "author": item.get("author", ""),
+        "author": item.get("author") or "",
     }
-    return {key: "'" + text if text[:1] in "=+-@" and text else text
-            for key, text in row.items()}
+    return {key: "'" + said if said[:1] in "=+-@" and said else said
+            for key, said in row.items()}
 
 
 def plain(cell):

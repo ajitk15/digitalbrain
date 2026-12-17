@@ -15,6 +15,7 @@ Free: scoring goes through benchmark.score (no model). See platform_core.eval_da
 """
 
 import csv
+import io
 import json
 from pathlib import Path
 
@@ -49,7 +50,7 @@ class Command(BaseCommand):
     ):
         try:
             data = eval_dataset.load(file)
-        except (OSError, ValueError) as failure:
+        except (OSError, ValueError, RecursionError) as failure:
             raise CommandError(f"Cannot read {file}: {failure}") from None
         if any(options[key] for key in ("questions", "sheet", "reviews", "reopen", "progress")):
             return self.reviewing(data, options)
@@ -58,6 +59,7 @@ class Command(BaseCommand):
             "check": {
                 "ok": report.ok,
                 "errors": report.errors,
+                "faults": report.faults,
                 "warnings": report.warnings,
                 "counts": report.counts,
             }
@@ -118,10 +120,11 @@ class Command(BaseCommand):
             if not reviewer:
                 raise CommandError("Say who it is for with --reviewer.")
             rows = eval_dataset.sheet(data, reviewer)
-            with created(new_file(options["sheet"]), encoding="utf-8-sig", newline="") as out:
-                writer = csv.DictWriter(out, eval_dataset.SHEET, restval="")
-                writer.writeheader()
-                writer.writerows(rows)
+            written = io.StringIO(newline="")
+            writer = csv.DictWriter(written, eval_dataset.SHEET, restval="")
+            writer.writeheader()
+            writer.writerows(rows)
+            save(new_file(options["sheet"]), written.getvalue, "utf-8-sig")
             self.stdout.write(f"{len(rows)} question(s) for {reviewer} in {options['sheet']}.")
         if sum(bool(options[key]) for key in ("questions", "reviews", "reopen")) > 1:
             raise CommandError("Add questions, read reviews and reopen one at a time.")
@@ -149,7 +152,7 @@ class Command(BaseCommand):
                     else eval_dataset.apply_reviews(
                         data, rows, reviewer, timezone.localdate().isoformat())
                 )
-            except (OSError, UnicodeDecodeError, ValueError) as failure:
+            except (OSError, ValueError, csv.Error) as failure:
                 raise CommandError(f"Cannot read {given}: {failure}") from None
             for said in refused:
                 self.stdout.write(f"  refused: {said}")
@@ -173,22 +176,26 @@ def new_file(name):
     return Path(name)
 
 
-def created(path, mode="", **how):
+def created(path):
     """The file, made now: of two people naming one at the same moment, the second is told."""
     try:
-        return path.open("x" + mode, **how)
+        return path.open("xb")
     except FileExistsError:
         raise CommandError(f"{path} exists. Name a new file.") from None
 
 
-def write(path, data):
-    """A whole dataset or no file: all of it is made before the file is."""
+def save(path, made, encoding="utf-8"):
+    """A whole file or none: all of it is made, and can be kept, before the file is."""
     try:
-        text = json.dumps(data, indent=1, ensure_ascii=False).encode("utf-8")
+        held = made().encode(encoding)
     except ValueError as failure:
         raise CommandError(f"Nothing was written: {failure}") from None
-    with created(path, mode="b") as out:
-        out.write(text)
+    with created(path) as out:
+        out.write(held)
+
+
+def write(path, data):
+    save(path, lambda: json.dumps(data, indent=1, ensure_ascii=False))
 
 
 def line(figures):
