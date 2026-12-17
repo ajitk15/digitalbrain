@@ -1,0 +1,17 @@
+E26, after, on this pass's code.
+
+Steps, in Chrome and in Edge, on synthetic records: an owner opens an application's home, types "Synthetic unsent question 1107",
+presses the box's one button and does nothing else. Every request's address and referrer is read, and the address the page ends at.
+
+chrome  {"button": "Open in Chat", "form": "post", "words in the composer": true, "words in an address asked for": false, "words in a referrer": false, "words in the page's address": false, "messages written": 0}
+msedge  the same
+
+manage.py test platform_core.tests.test_chat_draft
+Ran 23 tests: OK. They cover an owner and a viewer, 500 characters, other alphabets and markup, access withdrawn, Chat switched off, signed out,
+a missing token, refresh, back and forward, two tabs, two applications, two people, no script, log lines, and one press of Send asking once
+(the model is patched; nothing was paid for).
+
+What it leaves
+- The words are in the body of one request. A proxy that keeps request bodies keeps them; none here does.
+- Refreshing Chat before Send drops the words, on purpose: keeping them would mean storing them.
+- With script off, the page's address is the draft route's own, without the words, and refreshing asks to post them again.

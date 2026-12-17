@@ -1,0 +1,11 @@
+E26, before, on commit 02f283a.
+
+Steps, in Chrome and in Edge, on synthetic records: an owner opens an application's home, types "Synthetic unsent question 1107",
+presses the box's one button and does nothing else. Every request's address and referrer is read, and the address the page ends at.
+
+chrome  {"button": "Ask", "form": "get", "words in the composer": true, "words in an address asked for": true, "words in a referrer": true, "words in the page's address": true, "messages written": 0}
+msedge  the same
+
+manage.py test platform_core.tests.test_chat_draft, the new tests against the old code
+Ran 23 tests: FAILED (failures=16, errors=17, subtests counted one by one). The errors are the route that did not exist; the steps above are
+the fault itself.

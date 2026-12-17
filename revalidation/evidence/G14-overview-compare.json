@@ -1,0 +1,115 @@
+{
+ "what": "What the Overview and a home cost at 500 applications, in alternating blocks with the same code measured twice as the control. The rule was fixed before any figure was read.",
+ "how": "revalidation/tools/bench_compare.py --base <commit> --head <this pass> --size 500 --blocks 9 --repetitions 10",
+ "head": "This pass's code, as a commit on no branch (0f2ec26). What came after it is records only.",
+ "runs": {
+  "05c1001": {
+   "is": "Run 10, before the redesign",
+   "blocks_kept": 9,
+   "blocks_left_out": 0,
+   "requests_a_page_an_arm": 90,
+   "rule": "slower when the 95% interval of the median's change is wholly over 5%",
+   "others_share": {
+    "median": 0.0367,
+    "most": 0.1129,
+    "quiet_under": 0.15
+   },
+   "pages": {
+    "owner/dashboard": {
+     "base_ms": 168.0,
+     "same_code_again_ms": 165.1,
+     "head_ms": 175.2,
+     "change": 0.043,
+     "interval": [-0.0666, 0.0709],
+     "same_code_change": -0.0173,
+     "queries": [88, 88],
+     "verdict": "inconclusive"
+    },
+    "viewer/dashboard": {
+     "base_ms": 99.9,
+     "same_code_again_ms": 98.5,
+     "head_ms": 107.3,
+     "change": 0.0743,
+     "interval": [0.0424, 0.1053],
+     "same_code_change": -0.0137,
+     "queries": [72, 76],
+     "verdict": "not shown slower"
+    },
+    "owner/application": {
+     "base_ms": 48.7,
+     "same_code_again_ms": 47.4,
+     "head_ms": 47.7,
+     "change": -0.0208,
+     "interval": [-0.0388, -0.0062],
+     "same_code_change": -0.0279,
+     "queries": [49, 49],
+     "verdict": "no regression"
+    },
+    "viewer/application": {
+     "base_ms": 46.3,
+     "same_code_again_ms": 45.8,
+     "head_ms": 45.3,
+     "change": -0.0216,
+     "interval": [-0.0484, 0.0015],
+     "same_code_change": -0.0128,
+     "queries": [38, 38],
+     "verdict": "no regression"
+    }
+   }
+  },
+  "02f283a": {
+   "is": "Run 11, the redesign",
+   "blocks_kept": 9,
+   "blocks_left_out": 0,
+   "requests_a_page_an_arm": 90,
+   "rule": "slower when the 95% interval of the median's change is wholly over 5%",
+   "others_share": {
+    "median": 0.0305,
+    "most": 0.1068,
+    "quiet_under": 0.15
+   },
+   "pages": {
+    "owner/dashboard": {
+     "base_ms": 171.6,
+     "same_code_again_ms": 175.2,
+     "head_ms": 176.1,
+     "change": 0.0263,
+     "interval": [-0.0852, 0.1177],
+     "same_code_change": 0.0206,
+     "queries": [88, 88],
+     "verdict": "not shown slower"
+    },
+    "viewer/dashboard": {
+     "base_ms": 110.5,
+     "same_code_again_ms": 111.4,
+     "head_ms": 108.5,
+     "change": -0.0183,
+     "interval": [-0.0442, 0.0328],
+     "same_code_change": 0.0087,
+     "queries": [77, 76],
+     "verdict": "no regression"
+    },
+    "owner/application": {
+     "base_ms": 48.2,
+     "same_code_again_ms": 48.7,
+     "head_ms": 48.1,
+     "change": -0.002,
+     "interval": [-0.0209, 0.0203],
+     "same_code_change": 0.0109,
+     "queries": [49, 49],
+     "verdict": "no regression"
+    },
+    "viewer/application": {
+     "base_ms": 45.9,
+     "same_code_again_ms": 46.3,
+     "head_ms": 45.5,
+     "change": -0.0099,
+     "interval": [-0.0295, 0.0099],
+     "same_code_change": 0.0075,
+     "queries": [38, 38],
+     "verdict": "no regression"
+    }
+   }
+  }
+ }
+}

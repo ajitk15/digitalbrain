@@ -1,0 +1,33 @@
+G14, before: a viewer is read what moved at each application's origin, which only an owner or contributor is told. Commit 02f283a.
+
+F...
+======================================================================
+FAIL: test_a_viewer_is_not_read_what_only_a_writer_can_act_on (platform_core.tests.test_overview.OverviewAtScaleTests.test_a_viewer_is_not_read_what_only_a_writer_can_act_on)
+The applications' list says where each one's knowledge stands, and a
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "platform_core\tests\test_overview.py", line 409, in test_a_viewer_is_not_read_what_only_a_writer_can_act_on
+    self.assertEqual(read, [{self.apps[1].pk}])
+AssertionError: Lists differ: [{UUID('8e1c4e39-d55a-4963-993c-5c2bb2a4da59'), UU[85 chars]1')}] != [{UUID('82d23033-4d49-4b9f-9e61-9302d7c44d71')}]
+
+First differing element 0:
+{UUID('8e1c4e39-d55a-4963-993c-5c2bb2a4da59'), UU[84 chars]71')}
+{UUID('82d23033-4d49-4b9f-9e61-9302d7c44d71')}
+
+- [{UUID('322bf648-b9af-4446-bad4-5c6f36b57e98'),
+-   UUID('82d23033-4d49-4b9f-9e61-9302d7c44d71'),
+? ^^                                            ^
+
++ [{UUID('82d23033-4d49-4b9f-9e61-9302d7c44d71')}]
+? ^^                                            ^^
+
+-   UUID('8e1c4e39-d55a-4963-993c-5c2bb2a4da59')}]
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.447s
+
+FAILED (failures=1)
+Destroying test database for alias 'default'...
+
+Found 4 test(s).
+System check identified no issues (0 silenced).

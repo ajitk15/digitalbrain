@@ -1,0 +1,83 @@
+E27, before: the new tests over the counter of 02f283a, which kept one sum and no distinct figure. What it recorded: 13 of 12 applications at 1920x1080
+and 6 at 1366x768 (revalidation/run11-ui/figures.json).
+
+Creating test database for alias 'default'...
+
+.venv\Lib\site-packages\django\core\handlers\base.py:63: UserWarning: No directory at: staticfiles\
+  mw_instance = middleware(adapted_handler)
+EEEEEE
+======================================================================
+ERROR: test_a_link_to_a_part_of_an_application_is_not_an_application (platform_core.tests.test_gallery_count.ApplicationCountTests.test_a_link_to_a_part_of_an_application_is_not_an_application)
+Connector kinds are drawn as cards inside one application.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "platform_core\tests\test_gallery_count.py", line 68, in test_a_link_to_a_part_of_an_application_is_not_an_application
+    (measured["applications_in_view"], measured["application_cards_whole"]), (0, 0))
+     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'applications_in_view'
+
+======================================================================
+ERROR: test_one_application_is_one_and_none_is_none (platform_core.tests.test_gallery_count.ApplicationCountTests.test_one_application_is_one_and_none_is_none) [1920x1080]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "platform_core\tests\test_gallery_count.py", line 59, in test_one_application_is_one_and_none_is_none
+    self.assertEqual(self.counted(window, work.contributor), (1, (0, 0, 0, 1)))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "platform_core\tests\test_gallery_count.py", line 26, in counted
+    return measured["applications_in_view"], tuple(measured[key] for key in DRAWN)
+           ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'applications_in_view'
+
+======================================================================
+ERROR: test_one_application_is_one_and_none_is_none (platform_core.tests.test_gallery_count.ApplicationCountTests.test_one_application_is_one_and_none_is_none) [1366x768]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "platform_core\tests\test_gallery_count.py", line 59, in test_one_application_is_one_and_none_is_none
+    self.assertEqual(self.counted(window, work.contributor), (1, (0, 0, 0, 1)))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "platform_core\tests\test_gallery_count.py", line 26, in counted
+    return measured["applications_in_view"], tuple(measured[key] for key in DRAWN)
+           ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'applications_in_view'
+
+======================================================================
+ERROR: test_the_list_of_every_application_counts_its_rows (platform_core.tests.test_gallery_count.ApplicationCountTests.test_the_list_of_every_application_counts_its_rows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "platform_core\tests\test_gallery_count.py", line 75, in test_the_list_of_every_application_counts_its_rows
+    self.assertEqual(measured["applications_in_view"], measured["application_rows_whole"])
+                     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'applications_in_view'
+
+======================================================================
+ERROR: test_twelve_applications_are_never_counted_as_thirteen (platform_core.tests.test_gallery_count.ApplicationCountTests.test_twelve_applications_are_never_counted_as_thirteen) [1920x1080]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "platform_core\tests\test_gallery_count.py", line 42, in test_twelve_applications_are_never_counted_as_thirteen
+    count, drawn = self.counted(window)
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "platform_core\tests\test_gallery_count.py", line 26, in counted
+    return measured["applications_in_view"], tuple(measured[key] for key in DRAWN)
+           ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'applications_in_view'
+
+======================================================================
+ERROR: test_twelve_applications_are_never_counted_as_thirteen (platform_core.tests.test_gallery_count.ApplicationCountTests.test_twelve_applications_are_never_counted_as_thirteen) [1366x768]
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "platform_core\tests\test_gallery_count.py", line 42, in test_twelve_applications_are_never_counted_as_thirteen
+    count, drawn = self.counted(window)
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "platform_core\tests\test_gallery_count.py", line 26, in counted
+    return measured["applications_in_view"], tuple(measured[key] for key in DRAWN)
+           ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'applications_in_view'
+
+----------------------------------------------------------------------
+Ran 4 tests in 6.466s
+
+FAILED (errors=6)
+Destroying test database for alias 'default'...
+
+Found 4 test(s).
+System check identified no issues (0 silenced).

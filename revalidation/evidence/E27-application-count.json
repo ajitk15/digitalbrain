@@ -1,0 +1,71 @@
+{
+ "what": "Applications in view before anybody scrolls, each counted once however often the page draws it. The earlier figure added links and rows, so an application in both was two.",
+ "how": "test_desktop_gallery, whole, in Chrome, with the corrected counter copied into a checkout of each earlier commit. Synthetic workspace: 12, 1 and no applications.",
+ "corrects": "revalidation/run11-ui/figures.json, `applications_whole`, which is kept as it was recorded (before is 05c1001, after is 303f801).",
+ "parts": [
+  "recent_links_whole",
+  "application_rows_whole",
+  "application_cards_whole",
+  "application_alone_whole"
+ ],
+ "screens": {
+  "overview-many": {
+   "1920x1080": {
+    "recorded_before_and_after": [3, 13],
+    "05c1001": {"distinct": 3, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 3, "application_alone_whole": 0},
+    "02f283a": {"distinct": 8, "recent_links_whole": 5, "application_rows_whole": 8, "application_cards_whole": 0, "application_alone_whole": 0},
+    "now": {"distinct": 8, "recent_links_whole": 5, "application_rows_whole": 8, "application_cards_whole": 0, "application_alone_whole": 0}
+   },
+   "1366x768": {
+    "recorded_before_and_after": [0, 6],
+    "05c1001": {"distinct": 0, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 0, "application_alone_whole": 0},
+    "02f283a": {"distinct": 5, "recent_links_whole": 5, "application_rows_whole": 1, "application_cards_whole": 0, "application_alone_whole": 0},
+    "now": {"distinct": 5, "recent_links_whole": 5, "application_rows_whole": 1, "application_cards_whole": 0, "application_alone_whole": 0}
+   }
+  },
+  "overview-one": {
+   "1920x1080": {
+    "recorded_before_and_after": [1, 0],
+    "05c1001": {"distinct": 1, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 1, "application_alone_whole": 0},
+    "02f283a": {"distinct": 1, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 0, "application_alone_whole": 1},
+    "now": {"distinct": 1, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 0, "application_alone_whole": 1}
+   },
+   "1366x768": {
+    "recorded_before_and_after": [0, 0],
+    "05c1001": {"distinct": 0, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 0, "application_alone_whole": 0},
+    "02f283a": {"distinct": 1, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 0, "application_alone_whole": 1},
+    "now": {"distinct": 1, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 0, "application_alone_whole": 1}
+   }
+  },
+  "overview-none": {
+   "1920x1080": {
+    "recorded_before_and_after": [0, 0],
+    "05c1001": {"distinct": 0, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 0, "application_alone_whole": 0},
+    "02f283a": {"distinct": 0, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 0, "application_alone_whole": 0},
+    "now": {"distinct": 0, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 0, "application_alone_whole": 0}
+   },
+   "1366x768": {
+    "recorded_before_and_after": [0, 0],
+    "05c1001": {"distinct": 0, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 0, "application_alone_whole": 0},
+    "02f283a": {"distinct": 0, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 0, "application_alone_whole": 0},
+    "now": {"distinct": 0, "recent_links_whole": 0, "application_rows_whole": 0, "application_cards_whole": 0, "application_alone_whole": 0}
+   }
+  },
+  "applications": {
+   "1920x1080": {
+    "recorded_before_and_after": [12, 12],
+    "05c1001": {"distinct": 12, "recent_links_whole": 0, "application_rows_whole": 12, "application_cards_whole": 0, "application_alone_whole": 0},
+    "02f283a": {"distinct": 12, "recent_links_whole": 0, "application_rows_whole": 12, "application_cards_whole": 0, "application_alone_whole": 0},
+    "now": {"distinct": 12, "recent_links_whole": 0, "application_rows_whole": 12, "application_cards_whole": 0, "application_alone_whole": 0}
+   },
+   "1366x768": {
+    "recorded_before_and_after": [11, 12],
+    "05c1001": {"distinct": 11, "recent_links_whole": 0, "application_rows_whole": 11, "application_cards_whole": 0, "application_alone_whole": 0},
+    "02f283a": {"distinct": 12, "recent_links_whole": 0, "application_rows_whole": 12, "application_cards_whole": 0, "application_alone_whole": 0},
+    "now": {"distinct": 12, "recent_links_whole": 0, "application_rows_whole": 12, "application_cards_whole": 0, "application_alone_whole": 0}
+   }
+  }
+ },
+ "edge": "The same as Chrome on all 72 screens",
+ "layout_against_02f283a": "All 72 screens: the same figures but the height of Quality at 1366x768, 2,233 to 2,254 px, where the time of day it prints wrapped one line"
+}

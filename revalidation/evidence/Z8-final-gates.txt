@@ -1,0 +1,23 @@
+Every local gate on the final code of the ninth pass, 2026-12-17, over 02f283a. Windows 11, 14 cores, Python 3.12, SQLite. The full suite ran in a
+clean copy, which leaves out two uncommitted edits of the CarePath example (CARE-412) that are not part of this pass. What changed after it is
+records only. CI has not run: nothing has been pushed.
+
+== ruff check digitalbrain platform_core scripts manage.py revalidation/tools
+All checks passed!
+== manage.py makemigrations --check --dry-run; manage.py check; scripts/production_preflight.py; manage.py collectstatic
+exit 0, four times; no changes detected
+== manage.py test, with DIGITAL_BRAIN_REQUIRE_BROWSER=1 and DIGITAL_BRAIN_REQUIRE_EDGE=1
+Ran 4216 tests in 851.356s
+OK (skipped=70)
+written by this run: disclosure matrix 875 checks, 794 where the reader may not open the record, 0 disclosures, 0 permitted reads missing
+                     110 desktop screens in Chrome and 110 in Edge, 0 problems
+== test_desktop_gallery, Chrome and Edge, in a new evidence folder
+72 pictures in each, every page answering as expected; the same figures in both browsers
+== manage.py scorecard --check
+No regressions against the baseline: 16 of 16 found, MRR 0.849, planted identifiers 100%
+== manage.py eval_dataset revalidation/eval/carepath-seed.json --progress
+0 reviewed of 500
+== revalidation/tools/review_mutation.py
+75 of 75 guards noticed when taken out
+== revalidation/tools/gates.py revalidation/evidence
+0 of 14 met, 0 attested but unconfirmed: no-go

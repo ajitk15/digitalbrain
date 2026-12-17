@@ -1,0 +1,27 @@
+E28, before: the Versions page of 02f283a.
+Five window sizes, a draft built with and without a model, in the page's own font and in Verdana: 20 tries. `beyond` is how many pixels wider the
+table is than its place, `out` how many controls are past its edge.
+
+monitor-1920x1080 structural own together beyond 0 lines 1 out 0
+monitor-1920x1080 structural wide together beyond 0 lines 1 out 0
+monitor-1920x1080 claude-sonnet-5-5 own together beyond 0 lines 1 out 0
+monitor-1920x1080 claude-sonnet-5-5 wide together beyond 0 lines 1 out 0
+laptop-1366x768 structural own apart beyond 0 lines 1 out 0
+laptop-1366x768 structural wide apart beyond 0 lines 1 out 0
+laptop-1366x768 claude-sonnet-5-5 own apart beyond 0 lines 1 out 0
+laptop-1366x768 claude-sonnet-5-5 wide apart beyond 0 lines 1 out 0
+laptop-1280x720 structural own apart beyond 0 lines 1 out 0
+laptop-1280x720 structural wide apart beyond 3 lines 1 out 0
+laptop-1280x720 claude-sonnet-5-5 own together beyond 0 lines 1 out 0
+laptop-1280x720 claude-sonnet-5-5 wide apart beyond 27 lines 1 out 1
+1366x768-at-125 structural own apart beyond 24 lines 1 out 1
+1366x768-at-125 structural wide apart beyond 150 lines 1 out 5
+1366x768-at-125 claude-sonnet-5-5 own apart beyond 48 lines 1 out 3
+1366x768-at-125 claude-sonnet-5-5 wide apart beyond 174 lines 1 out 5
+1536x864-at-150 structural own apart beyond 93 lines 1 out 5
+1536x864-at-150 structural wide apart beyond 219 lines 1 out 5
+1536x864-at-150 claude-sonnet-5-5 own apart beyond 117 lines 1 out 5
+1536x864-at-150 claude-sonnet-5-5 wide apart beyond 243 lines 1 out 5
+
+manage.py test platform_core.tests.test_browser_desktop.VersionActionsTests, the new test over the old page
+FAILED (failures=15), one for each try marked apart

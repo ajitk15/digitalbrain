@@ -9,7 +9,7 @@ Sections 1-4 describe the **first pass** (merged as PR 2, `872fe5b`). Section 8 
 pass**, the desktop handover. Section 9 is the **third pass**, the fifth independent evaluation.
 Section 10 is the **fourth pass**, the sixth. Section 11 is the **fifth pass**, the seventh.
 Section 12 is the **sixth pass**, the eighth. Section 13 is the **seventh pass**, the ninth. Section 14 is the **eighth pass**, the tenth.
-Sections 5-7 are current: they cover all eight.
+Section 15 is the **ninth pass**, the eleventh. Sections 5-7 are current: they cover all nine.
 
 ## 1. Environment and method
 
@@ -1006,3 +1006,109 @@ Two earlier runs of this branch failed, [50000431241](https://github.com/ajitk15
 
 **Readiness is unchanged.** Section 6 stands: a restricted pilot with conditions, and a hold on departmental, enterprise and multi-customer use.
 E11, whether people find this desktop better, is still to be asked.
+
+## 15. Ninth pass: the eleventh independent evaluation
+
+Base `02f283a`, on `main`. No migration and no new setting. Nothing paid for, no live system asked, and no review, approval, label or
+measurement recorded on anybody's behalf. The evaluation confirmed F10 and P7, accepted the eighth pass's six rows, and asked first for a fault
+it had found: a question typed on a home went into an address before anybody sent it. Environment for every local figure: Windows 11, 14 cores,
+15.5 GB, Python 3.12, SQLite.
+
+### What was asked, and what came of it
+
+| Row | Expected | Found | Now |
+|---|---|---|---|
+| F10, P7 | Confirmed by somebody other than their author | Confirmed by the evaluation's own replay | **Verified** |
+| E26 | Unsent words are in no address | In the request, the referrers after it and the final address | In none. **Verification pending**: somebody else has to confirm it |
+| E27 | An application counted once | 13 of 12, and 6 | 8, and 5 |
+| E28 | A draft's button and its result stay together | Apart in 15 of 20 tries | Together in all 20 |
+| G14 | The Overview's extra cost explained | 5 queries and 15 ms more for a viewer | 4 queries and 7 ms more |
+| F14 | The lower ranks explained, one fresh evaluation | Twelve lower, one of them lost | Explained. No ranking change |
+| External gates | Stay visible, with nothing filled in | 0 of 14 met | 0 of 14 met |
+
+### The question nobody had sent
+
+The box on an application's home was a form that put its words in the address Chat opened at. They were in the browser's history, in a copied
+link, and in any log that keeps addresses. The box now posts them to a page of its own, which draws Chat with the words in the composer.
+
+- The button says **Open in Chat**, and the line beside it that nothing is sent until Send.
+- Access is asked again when the words arrive. Nothing is written, counted or sent to a model before Send, and Send asks once.
+- It works with script off. With script on, the address is put back to a new chat's.
+- Refreshing Chat before Send drops the words, on purpose: keeping them would mean storing them.
+- A link that fills Chat's composer now does so only with one of the page's own suggestions.
+
+### The desktop
+
+Figures are applications in view before scrolling, for somebody with twelve (`evidence/E27-application-count.json`).
+
+| | `05c1001` | `02f283a`, as recorded | `02f283a`, corrected | Now |
+|---|---:|---:|---:|---:|
+| 1920x1080: distinct applications | 3 | 13 | **8** (5 links, 8 rows) | 8 |
+| 1366x768: distinct applications | 0 | 6 | **5** (5 links, 1 row) | 5 |
+| 1366x768, somebody with one application | 0 | 0 | **1** | 1 |
+
+- **The redesign is untouched.** Over all 72 pictures every figure is what it was, but for one line that wrapped with the time of day.
+- **Versions.** "Check and publish" and "Warnings" are on one line. At 1093 and 1024 px an action used to be past the table's edge in every
+  try; below 1200 px the table now leaves out two counts that the version's own pages show.
+- **The Overview's cost.** Profiled first. A viewer was read what had moved at each application's origin, which only an owner or contributor is
+  told: that query is gone. What is left over the old page, 7 ms and 4 queries at 500 applications, reads the new Knowledge column and the last
+  questions. An owner's page differs by less than the same code differs from itself.
+
+### Retrieval
+
+Nothing in the ranking changed. `evidence/F14-retrieval-per-question.json` names every question.
+
+- **The twelve.** In six the best line ranked high and the rest of its document is about something else: the order reads the document three ways and
+  the line once. The one lost is one of these: second by its line, nineteenth by what its document is about. In five it was the reverse, and in one
+  the two were level. Eleven are still cited.
+- **Two ideas, neither taken.** Counting the line more lost more than it won. Counting words that stand side by side helped the questions
+  made that way and put a benchmark question lower.
+- **The token question**, "How are API tokens issued and rotated?", fourth. Its document holds one of the question's four words; the three ahead hold
+  two or three. On fresh questions built like
+  that, the right document is found 46 times in 128 and is in the first three 22 times. Words cannot close that gap. Matching by meaning might:
+  it needs a credential or a local model, and was not measured.
+- **A fresh evaluation**, read once, after all of that: in the first three 627 to **646** of 672, found 662 and 662, mean reciprocal rank 0.852 to
+  **0.868**; 62 higher, 12 lower. These are sampled by rule from the same documents. They show the choice was not fitted to the first sample, and
+  say nothing about answers: that is F3 and F6.
+
+### The fourteen blocked gates
+
+None moved: 0 of 14 met, 0 attested. Every one waits on a person, an approval, an account or a server: [who, and what](revalidation/ACTION-REGISTER.md).
+
+### Deploying and rolling back
+
+- **No migration.** Run `collectstatic` and restart, as after any change to `static/`.
+- A bookmark of Chat with somebody's own words after `?q=` opens an empty composer.
+- Rollback is the previous release.
+
+### Test expectations that changed
+
+None was loosened.
+
+- `test_a_starter_fills_the_composer` opened Chat with words of its own in the address. Those are ignored now, so it uses a suggestion the page offers.
+- The gallery's `applications_whole` is gone. `applications_in_view` counts distinct applications, with four figures for how they are drawn.
+
+### Final verification
+
+On this machine (`evidence/Z8-final-gates.txt`): 4,216 tests OK in a clean copy with Chrome and Edge required, 70 skipped; 110 desktop screens in
+each browser with no problem; 875 permission checks with no disclosure; the scorecard with no regression; migrations, lint and the production
+preflight clean.
+
+**CI has not run on this pass**: it runs when the commits are pushed. Until then PostgreSQL's figures are those of `02f283a`; nothing in the ranking
+or the schema has changed since. The Windows job now runs the draft tests too, in Chrome and Edge.
+
+### Compared with Run 11
+
+| | Run 11 (`02f283a`) | Now |
+|---|---|---|
+| Original 55 rows | 41 verified, 14 blocked | 41 verified, 14 blocked |
+| The fixed 108 | 92 verified, 2 pending, 14 blocked | **94 verified**, 14 blocked |
+| The fixed 112 | 96 verified, 2 pending, 14 blocked | **98 verified**, 14 blocked |
+| The fixed 118 | 102 verified, 2 pending, 14 blocked | **104 verified** (88.1%), 14 blocked |
+| External gates met | 0 of 14 | 0 of 14 |
+| Right source in the first three | 15 of 16 | 15 of 16 |
+| Reviewed evaluation questions | 0 | 0 |
+| Tests | 4,186 | 4,216 |
+
+**Readiness is unchanged.** Section 6 stands: a restricted pilot with conditions, and a hold on departmental, enterprise and multi-customer use.
+Before anybody types sensitive questions, somebody other than its author confirms E26.

@@ -1,0 +1,13 @@
+E27, after: the same tests on this pass's counter.
+
+Creating test database for alias 'default'...
+
+....
+----------------------------------------------------------------------
+Ran 4 tests in 8.113s
+
+OK
+Destroying test database for alias 'default'...
+
+Found 4 test(s).
+System check identified no issues (0 silenced).
