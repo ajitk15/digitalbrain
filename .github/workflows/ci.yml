@@ -150,7 +150,7 @@ jobs:
           DIGITAL_BRAIN_REQUIRE_EDGE: "1"
           DIGITAL_BRAIN_LIST_SKIPS: "1"
           REVALIDATION_EVIDENCE: ${{ github.workspace }}/desktop-evidence
-      # What the job saw: 96 screenshots and the geometry of every screen.
+      # What the job saw: its screenshots, and the geometry of every screen.
       - if: always()
         uses: actions/upload-artifact@v7
         with:

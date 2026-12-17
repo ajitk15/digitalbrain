@@ -127,6 +127,8 @@ CONTRAST = r"""() => {
 
 SET_FONT = r"""(font) => {
   for (const el of document.querySelectorAll('*')) {
+    // A form holding a field named "style" answers with the field.
+    if (!el.style?.setProperty) continue;
     el.style.removeProperty('font-family');
     if (font) el.style.setProperty('font-family', font, 'important');
   }
@@ -159,6 +161,11 @@ CLIPPED = r"""() => [...document.querySelectorAll('main *')].filter((el) => {
       && el.scrollWidth > el.clientWidth + 1;
   }).map((el) => `${el.tagName}.${el.className}: ${el.textContent.trim().slice(0, 30)}`)"""
 
+
+#: An incident's state that does not fit its cell.
+STATES_CUT = r"""() => [...document.querySelectorAll('.incident-table td')]
+  .filter((cell) => cell.querySelector('.state') && cell.scrollWidth > cell.clientWidth)
+  .map((cell) => cell.textContent.trim())"""
 
 #: A column past the edge of its own table, with a control in it nobody sees.
 OUT_OF_SIGHT = r"""() => [...document.querySelectorAll('main .table-wrap')].flatMap((wrap) => {
@@ -198,7 +205,8 @@ def incident(number, title=None, opened="2026-01-01T00:00:00Z"):
     title = title or f"Queue {number} timed out"
     return (
         title,
-        f"{title}\n\nType: Incident\nNumber: INC{number:07}\nPriority: 3\nState: New\n"
+        f"{title}\n\nType: Incident\nNumber: INC{number:07}\nPriority: 3\n"
+        f"State: {'In Progress' if number % 3 == 0 else 'New'}\n"
         "Service: Orders\n"
         f"CI: api-1\nOpened: {opened}\n\nQueue {number} workers time out.",
     )
@@ -402,6 +410,8 @@ class CompactQueueTests(BrowserTestCase):
             first = self.page.locator(".incident-table tbody tr").first
             self.assertIn("until somebody restarts it", first.locator("a").first.text_content())
             self.assertTrue(first.locator(".incident-priority").is_visible(), size)
+            # One line, and a state is short enough to be whole in it.
+            self.assertEqual(self.page.evaluate(STATES_CUT), [], size)
             self.assertTrue(first.locator("a:has-text('Preview')").is_visible(), size)
         if evidence_folder():
             Path(evidence_folder(), f"E20-rows-in-view-{self.channel or 'chrome'}.json").write_text(
@@ -696,6 +706,16 @@ class DesktopGeometryTests(BrowserTestCase):
                              f" in {font or 'its own font'}")
         return found
 
+    def in_a_wide_font(self):
+        """What no longer fits where Segoe UI is not: Linux puts one this wide in its place."""
+        self.page.evaluate(SET_FONT, "Verdana, 'DejaVu Sans', sans-serif")
+        found = self.page.evaluate(BROKEN_WORDS)
+        found += [f"out of sight in its table, {text}" for text in self.page.evaluate(OUT_OF_SIGHT)]
+        over = self.page.evaluate(GEOMETRY)
+        if over["overflow"] > 1:
+            found.append(f"{over['overflow']}px too wide, {over['widest']}")
+        return found
+
     def test_every_screen_fits_is_named_and_is_readable(self):
         problems, rows = [], []
         for size, (width, height) in SIZES.items():
@@ -733,6 +753,7 @@ class DesktopGeometryTests(BrowserTestCase):
                     shots = Path(folder, "desktop")
                     shots.mkdir(exist_ok=True)
                     self.page.screenshot(path=str(shots / f"{self.browser_name}-{size}-{name}.png"))
+                problems += [f"{where}, wide font: {text}" for text in self.in_a_wide_font()]
         if evidence_folder():
             Path(evidence_folder(), f"E-desktop-{self.browser_name}.json").write_text(
                 json.dumps({"screens": len(rows), "problems": problems, "rows": rows}, indent=1),

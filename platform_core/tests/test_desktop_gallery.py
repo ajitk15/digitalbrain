@@ -50,6 +50,15 @@ MEASURE = r"""() => {
     attention_whole: whole('.attention-list > li'),
     applications_whole: whole(
       'main a[data-switch], main .app-card, main .app-row, main .resume-list a'),
+    rows_whole: whole('main tbody tr'),
+    // The first thing on the page to work with, whatever it is drawn as.
+    work_top: top(document.querySelector(
+      'main .attention-list > li, main tbody tr, #graph-canvas, main .ask-box, main .next-task')),
+    first_application_bottom: (() => {
+      const el = document.querySelector('main a[data-switch], main .app-card, main .app-row, '
+        + 'main .resume-list a');
+      return el ? Math.round(el.getBoundingClientRect().bottom) : null;
+    })(),
     main_links_whole: whole('main a[href]'),
     filled_buttons: [...document.querySelectorAll(
       'main .button:not(.secondary):not(.danger)')]

@@ -114,6 +114,13 @@
   .switcher input:focus { outline: 0; box-shadow: inset 0 -2px var(--c-brand); }
   .switcher-results { left: 0; right: 0; width: auto; min-width: 320px; }
   .topbar-context { display: none; }
+  /* On a phone the links have a row to themselves, not a column beside the name. */
+  @media (max-width: 700px) {
+    .topbar { flex-wrap: wrap; row-gap: 0; }
+    .topbar .global-menu { order: 5; flex: 1 1 100%; flex-wrap: nowrap; }
+    .topbar .top-actions { margin-left: auto; }
+    .topbar .brand img { height: 40px; width: auto; }
+  }
 
   /* Sidebar ------------------------------------------------------------- */
 
@@ -217,6 +224,7 @@
   .card, .list-card, .table-wrap { border-color: var(--c-line); border-radius: var(--r-lg); background: var(--c-surface); box-shadow: none; }
   .card { padding: var(--s-4); }
   .empty { border-color: var(--c-line-strong); border-radius: var(--r-lg); }
+  .empty p + .button, .empty p + .actions { margin-top: var(--s-3); }
   .notice { border-radius: var(--r-md); font-size: var(--t-14); }
   .pill { border-radius: var(--r-sm); font-size: var(--t-12); font-weight: 600; }
 
@@ -493,9 +501,15 @@
   .incident-table.is-compact .title-apart { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .has-peek .incident-table.is-compact :is(th, td):nth-child(3) { display: none; }
   .has-peek .incident-table.is-compact th.col-triage { width: 124px; }
+  @media (max-width: 1499px) { .has-peek .incident-table:not(.is-compact) :is(th, td) { padding-inline: 8px; } }
   @media (min-width: 1600px) {
     .incident-split:not(.has-peek) .incident-table .col-wide { display: table-cell; }
     .incident-split:not(.has-peek) .incident-table .incident-about { display: none; }
+    /* Two lines a row at most: a service on one, its component under it. */
+    .incident-split:not(.has-peek) .incident-table td.col-wide { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.35; }
+    .incident-split:not(.has-peek) .incident-table th.col-wide { white-space: nowrap; }
+    .incident-split:not(.has-peek) .incident-table td.col-wide small { margin-top: 0; overflow: hidden; text-overflow: ellipsis; }
+    .incident-split:not(.has-peek) .incident-table:not(.is-compact) td { padding-top: 7px; padding-bottom: 7px; }
     .incident-split:not(.has-peek) .incident-table.is-compact th.col-wide { width: 200px; }
     .incident-split:not(.has-peek) .incident-table.is-compact th.col-wide + th.col-wide { width: 110px; }
     .incident-split:not(.has-peek) .incident-table.is-compact .col-wide small { display: none; }
@@ -529,8 +543,8 @@
     .incident-split .incident-table:not(.is-compact) td { padding-top: 6px; padding-bottom: 6px; }
     .incident-split:not(.has-peek) .incident-table:not(.is-compact) th:first-child { width: 66%; }
     .incident-split:not(.has-peek) .incident-table.is-compact th:nth-child(2) { width: 84px; }
-    .incident-split:not(.has-peek) .incident-table.is-compact th:nth-child(3) { width: 100px; }
-    .incident-split:not(.has-peek) .incident-table.is-compact th.col-triage { width: 130px; }
+    .incident-split:not(.has-peek) .incident-table.is-compact th:nth-child(3) { width: 114px; }
+    .incident-split:not(.has-peek) .incident-table.is-compact th.col-triage { width: 120px; }
     .incident-split:not(.has-peek) .incident-table.is-compact th.col-preview { width: 76px; }
   }
 
@@ -582,7 +596,7 @@
   .th-note { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .check-legend { font-size: var(--t-12); }
   /* A name says its own file type; a laptop gives that column to the rest. */
-  @media (max-width: 1365px) {
+  @media (max-width: 1499px) {
     .sources-table :is(th, td) { padding-inline: 8px; }
     .sources-table :is(th, td):nth-child(3) { display: none; }
     .sources-table td:first-child { min-width: 18ch; overflow-wrap: anywhere; }
@@ -591,9 +605,11 @@
   @media (max-width: 1199px) {
     .sources-table :is(.check-score, .versions-more) { display: none; }
     .sources-table :is(th, td) { padding-inline: 6px; }
-    .sources-table .graph-usage { min-width: 0; white-space: normal; }
+    .sources-table .graph-usage { min-width: 7ch; white-space: normal; overflow-wrap: normal; word-break: normal; }
     .sources-table .graph-usage .pill { padding: 0; border: 0; background: none; }
     .sources-table .check-name { width: 48px; }
+    .sources-table td:first-child { min-width: 14ch; }
+    .sources-table .doc-type { min-width: 9ch; }
   }
   /* Wide enough to say what to fix without opening it. */
   @media (min-width: 1600px) { .sources-table .check-fix { display: block; max-width: 44ch; margin: 0 0 2px 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-12); } }
@@ -823,6 +839,11 @@
   .applications-table td:nth-child(n+3) { white-space: nowrap; }
   .applications-table td:nth-child(2) { color: var(--c-ink-2); }
   .applications-table td .pill { margin-left: var(--s-1); }
+  @media (max-width: 1499px) {
+    .applications-table :is(th, td) { padding-inline: 10px; }
+    .applications-table td:first-child { min-width: 226px; }
+    .applications-table td:nth-child(2) { font-size: var(--t-12); }
+  }
   @media (max-width: 1199px) { .applications-table :is(th, td):nth-child(3) { display: none; } }
 
   /* Who has access: a person's name whole, and the row's controls beside it. */

@@ -1,0 +1,690 @@
+{
+ "guards": 75,
+ "noticed": 75,
+ "rows": [
+  {
+   "guard": "two digests of nothing do not agree",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_each_impossible_figure_is_said_to_be_one"
+   ]
+  },
+  {
+   "guard": "a digest is a whole one",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_each_impossible_figure_is_said_to_be_one",
+    "test_the_count_of_questions_is_held_to_the_same"
+   ]
+  },
+  {
+   "guard": "a number is one of its kind",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_a_measurement_of_questions_nobody_may_count_is_of_nothing",
+    "test_a_part_is_missing_or_impossible_and_says_which",
+    "test_an_impossible_figure_is_not_within_anything",
+    "test_counts_that_contradict_each_other_are_not_evidence",
+    "test_each_impossible_figure_is_said_to_be_one",
+    "test_every_number_asked_for_says_what_kind_it_is",
+    "test_the_count_of_questions_is_held_to_the_same",
+    "test_the_evaluations_own_files_are_no_longer_accepted"
+   ]
+  },
+  {
+   "guard": "a share ends at one",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_counts_that_contradict_each_other_are_not_evidence"
+   ]
+  },
+  {
+   "guard": "a share is not below nothing",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_each_impossible_figure_is_said_to_be_one"
+   ]
+  },
+  {
+   "guard": "a count is whole",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_each_impossible_figure_is_said_to_be_one",
+    "test_every_number_asked_for_says_what_kind_it_is",
+    "test_the_count_of_questions_is_held_to_the_same"
+   ]
+  },
+  {
+   "guard": "a count is not below nothing",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_a_measurement_of_questions_nobody_may_count_is_of_nothing",
+    "test_a_part_is_missing_or_impossible_and_says_which",
+    "test_each_impossible_figure_is_said_to_be_one",
+    "test_every_number_asked_for_says_what_kind_it_is",
+    "test_the_count_of_questions_is_held_to_the_same",
+    "test_the_evaluations_own_files_are_no_longer_accepted"
+   ]
+  },
+  {
+   "guard": "an amount is not below nothing",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_each_impossible_figure_is_said_to_be_one",
+    "test_every_number_asked_for_says_what_kind_it_is"
+   ]
+  },
+  {
+   "guard": "true is not a number",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_a_delay_is_a_number_with_its_unit_and_scope",
+    "test_each_impossible_figure_is_said_to_be_one",
+    "test_only_the_halves_a_dataset_has_are_counted",
+    "test_the_count_of_questions_is_held_to_the_same"
+   ]
+  },
+  {
+   "guard": "infinity is not a number",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_a_number_has_to_be_one",
+    "test_each_impossible_figure_is_said_to_be_one"
+   ]
+  },
+  {
+   "guard": "what is missing is not invalid",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_a_figure_that_is_not_there_is_missing_and_not_invalid",
+    "test_a_part_is_missing_or_impossible_and_says_which",
+    "test_an_agreed_delay_is_what_the_deployment_enforces",
+    "test_an_impossible_figure_is_not_within_anything",
+    "test_the_form_to_fill_in_asks_for_everything_and_passes_nothing"
+   ]
+  },
+  {
+   "guard": "invalid evidence is said to be",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_a_figure_that_is_not_there_is_missing_and_not_invalid",
+    "test_a_measurement_of_questions_nobody_may_count_is_of_nothing",
+    "test_a_part_is_missing_or_impossible_and_says_which",
+    "test_counts_that_contradict_each_other_are_not_evidence",
+    "test_each_impossible_figure_is_said_to_be_one",
+    "test_only_the_halves_a_dataset_has_are_counted",
+    "test_the_count_of_questions_is_held_to_the_same",
+    "test_the_evaluations_own_files_are_no_longer_accepted",
+    "test_the_held_out_hits_are_part_of_all_the_hits"
+   ]
+  },
+  {
+   "guard": "a file that cannot be read is not a missing one",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_a_figure_that_is_not_there_is_missing_and_not_invalid"
+   ]
+  },
+  {
+   "guard": "a share is what its counts make it",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_counts_that_contradict_each_other_are_not_evidence"
+   ]
+  },
+  {
+   "guard": "the counts decide, not the rounded share",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_the_edge_of_each_threshold"
+   ]
+  },
+  {
+   "guard": "no more are right than were asked",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_counts_that_contradict_each_other_are_not_evidence"
+   ]
+  },
+  {
+   "guard": "both files give one count",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_counts_that_contradict_each_other_are_not_evidence"
+   ]
+  },
+  {
+   "guard": "no more are right in part than at all",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_no_impossible_split_is_attested_however_it_is_counted"
+   ]
+  },
+  {
+   "guard": "no more are left right than are left",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_no_impossible_split_is_attested_however_it_is_counted",
+    "test_the_held_out_hits_are_part_of_all_the_hits"
+   ]
+  },
+  {
+   "guard": "no more of a part are right than it has",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_no_impossible_split_is_attested_however_it_is_counted"
+   ]
+  },
+  {
+   "guard": "only the halves a dataset has are counted",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_only_the_halves_a_dataset_has_are_counted"
+   ]
+  },
+  {
+   "guard": "what is impossible is said before what is missing",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_a_part_is_missing_or_impossible_and_says_which"
+   ]
+  },
+  {
+   "guard": "the halves add up",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_only_the_halves_a_dataset_has_are_counted",
+    "test_the_count_of_questions_is_held_to_the_same"
+   ]
+  },
+  {
+   "guard": "what is enforced is a number that can be",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_an_agreed_delay_is_what_the_deployment_enforces",
+    "test_an_impossible_figure_is_not_within_anything"
+   ]
+  },
+  {
+   "guard": "an approval is of the units too",
+   "in": "revalidation/tools/gates.py",
+   "noticed": true,
+   "by": [
+    "test_changed_units_end_an_approval"
+   ]
+  },
+  {
+   "guard": "an old version of the question is refused",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_cell_edited_to_look_right_is_refused",
+    "test_a_fresh_sheet_shows_the_change_and_is_accepted",
+    "test_a_question_changed_back_is_still_not_the_one_on_an_old_sheet",
+    "test_an_edit_to_the_dataset_itself_makes_a_sheet_old_too",
+    "test_every_decision_on_a_changed_question_is_refused"
+   ]
+  },
+  {
+   "guard": "another dataset's sheet is refused",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_another_datasets_sheet_is_refused_though_the_question_is_the_same"
+   ]
+  },
+  {
+   "guard": "somebody else's sheet is refused",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_one_persons_sheet_is_not_two_peoples_decisions"
+   ]
+  },
+  {
+   "guard": "edited cells are refused",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_cell_edited_to_look_right_is_refused",
+    "test_every_cell_a_decision_rests_on_is_compared"
+   ]
+  },
+  {
+   "guard": "the expected source is part of a version",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_a_rejection_is_as_current_as_an_acceptance",
+    "test_an_edit_to_the_dataset_itself_makes_a_sheet_old_too",
+    "test_nothing_counts_that_its_reviewer_was_not_shown"
+   ]
+  },
+  {
+   "guard": "the domain is part of a version",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_an_edit_to_the_dataset_itself_makes_a_sheet_old_too"
+   ]
+  },
+  {
+   "guard": "the question is part of a version",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_an_edit_to_the_dataset_itself_makes_a_sheet_old_too"
+   ]
+  },
+  {
+   "guard": "the author is part of a version",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_an_edit_to_the_dataset_itself_makes_a_sheet_old_too"
+   ]
+  },
+  {
+   "guard": "the split is part of a version",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_an_edit_to_the_dataset_itself_makes_a_sheet_old_too"
+   ]
+  },
+  {
+   "guard": "a change made and undone is part of a version",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_changed_back_is_still_not_the_one_on_an_old_sheet"
+   ]
+  },
+  {
+   "guard": "a kept decision is held to its version",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_a_rejection_is_as_current_as_an_acceptance",
+    "test_decisions_from_before_this_are_asked_again_and_kept_as_history",
+    "test_nothing_counts_that_its_reviewer_was_not_shown"
+   ]
+  },
+  {
+   "guard": "a decision says which version it was of",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_change_elsewhere_leaves_the_other_rows_good",
+    "test_a_disagreement_counts_for_nobody_until_it_is_settled",
+    "test_a_fresh_sheet_shows_the_change_and_is_accepted",
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_a_rejection_is_as_current_as_an_acceptance",
+    "test_decisions_from_before_this_are_asked_again_and_kept_as_history",
+    "test_history_says_who_wrote_and_who_decided_what",
+    "test_new_questions_do_not_make_a_sheet_old",
+    "test_nothing_counts_that_its_reviewer_was_not_shown",
+    "test_one_persons_sheet_is_not_two_peoples_decisions",
+    "test_the_same_sheet_read_twice_changes_nothing_the_second_time",
+    "test_two_sheets_out_at_once_are_both_kept_in_either_order",
+    "test_what_a_spreadsheet_does_to_a_cell_is_not_an_edit"
+   ]
+  },
+  {
+   "guard": "two decisions in one sheet are refused",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_one_question_decided_twice_in_a_sheet_is_decided_by_neither"
+   ]
+  },
+  {
+   "guard": "a change that changes nothing is refused",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_change_that_changes_nothing_is_refused"
+   ]
+  },
+  {
+   "guard": "a rejection needs a decision that holds",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_change_elsewhere_leaves_the_other_rows_good",
+    "test_a_rejection_is_as_current_as_an_acceptance"
+   ]
+  },
+  {
+   "guard": "a decision replaced is kept as history",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_disagreement_counts_for_nobody_until_it_is_settled",
+    "test_decisions_from_before_this_are_asked_again_and_kept_as_history",
+    "test_nothing_counts_that_its_reviewer_was_not_shown"
+   ]
+  },
+  {
+   "guard": "only what holds is counted and scored",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_edited_after_its_review_no_longer_counts",
+    "test_decisions_from_before_this_are_asked_again_and_kept_as_history",
+    "test_nothing_counts_that_its_reviewer_was_not_shown"
+   ]
+  },
+  {
+   "guard": "a question in both halves counts for neither",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_in_both_halves_belongs_to_neither"
+   ]
+  },
+  {
+   "guard": "a question with two answers counts for neither",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_two_answers_to_one_question_count_for_neither_until_one_is_settled"
+   ]
+  },
+  {
+   "guard": "an answer somebody rejected is not also accepted",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_two_answers_to_one_question_count_for_neither_until_one_is_settled"
+   ]
+  },
+  {
+   "guard": "two accepted answers are ambiguous",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_two_answers_to_one_question_count_for_neither_until_one_is_settled"
+   ]
+  },
+  {
+   "guard": "an ambiguous question is an error",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_two_answers_to_one_question_count_for_neither_until_one_is_settled"
+   ]
+  },
+  {
+   "guard": "an answer is the same however it is typed",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_the_same_answer_written_another_way_is_not_two_answers"
+   ]
+  },
+  {
+   "guard": "which row stands for a question does not depend on order",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_the_same_answer_written_another_way_is_not_two_answers"
+   ]
+  },
+  {
+   "guard": "the check gives the one count",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_in_both_halves_belongs_to_neither",
+    "test_one_question_under_two_ids_is_one_everywhere",
+    "test_rejecting_the_wrong_answer_settles_it",
+    "test_rows_are_counted_apart_and_say_that_they_are_rows",
+    "test_the_same_answer_written_another_way_is_not_two_answers",
+    "test_two_answers_to_one_question_count_for_neither_until_one_is_settled"
+   ]
+  },
+  {
+   "guard": "a vowel sign is part of a word",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_vowel_sign_tells_two_words_apart",
+    "test_people_may_write_them_in_either_order"
+   ]
+  },
+  {
+   "guard": "a mark on no letter is not one",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_one_text_stored_two_ways_is_one_question"
+   ]
+  },
+  {
+   "guard": "a text stored two ways is one text",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_one_text_stored_two_ways_is_one_question"
+   ]
+  },
+  {
+   "guard": "what nobody sees is not compared",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_one_text_stored_two_ways_is_one_question"
+   ]
+  },
+  {
+   "guard": "a source needs letters to be found by",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_with_no_source_cannot_be_accepted_or_counted"
+   ]
+  },
+  {
+   "guard": "a source needs more than two characters",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_with_no_source_cannot_be_accepted_or_counted",
+    "test_a_spreadsheet_row_is_held_to_the_same_rule"
+   ]
+  },
+  {
+   "guard": "every source of a question is one",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_with_no_source_cannot_be_accepted_or_counted"
+   ]
+  },
+  {
+   "guard": "a question with no source cannot be accepted",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_question_with_no_source_cannot_be_accepted_or_counted"
+   ]
+  },
+  {
+   "guard": "an acceptance of nothing does not hold",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_an_acceptance_of_nothing_is_set_aside_as_history"
+   ]
+  },
+  {
+   "guard": "a change names a source",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_change_gives_it_a_source_and_somebody_else_accepts_that"
+   ]
+  },
+  {
+   "guard": "a question written down names its source",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_spreadsheet_row_is_held_to_the_same_rule"
+   ]
+  },
+  {
+   "guard": "a blank author is an error",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_each_blank_field_is_named"
+   ]
+  },
+  {
+   "guard": "a blank domain is an error",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_each_blank_field_is_named"
+   ]
+  },
+  {
+   "guard": "a record that is not a question is not read",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_malformed_record_is_named_and_the_others_still_counted",
+    "test_the_command_says_what_is_wrong_and_writes_nothing"
+   ]
+  },
+  {
+   "guard": "a value that is only false is not an empty cell",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_container_that_is_not_one_is_named",
+    "test_every_command_answers_in_words_and_writes_no_part_of_a_file",
+    "test_every_malformed_field_is_named_and_nothing_raises",
+    "test_the_json_names_the_record_and_the_field"
+   ]
+  },
+  {
+   "guard": "true is not an id",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_every_command_answers_in_words_and_writes_no_part_of_a_file",
+    "test_every_malformed_field_is_named_and_nothing_raises"
+   ]
+  },
+  {
+   "guard": "a kept decision is read only if it can be",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_every_command_answers_in_words_and_writes_no_part_of_a_file",
+    "test_every_malformed_field_is_named_and_nothing_raises"
+   ]
+  },
+  {
+   "guard": "who reviewed it is text",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_every_command_answers_in_words_and_writes_no_part_of_a_file",
+    "test_every_malformed_field_is_named_and_nothing_raises"
+   ]
+  },
+  {
+   "guard": "a dataset's own name is text",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_container_that_is_not_one_is_named"
+   ]
+  },
+  {
+   "guard": "an error says which field it is about",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_every_malformed_field_is_named_and_nothing_raises",
+    "test_the_json_names_the_record_and_the_field",
+    "test_what_was_always_allowed_still_is"
+   ]
+  },
+  {
+   "guard": "a cell past the last column is refused in a review",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_decision_whose_cells_moved_along_is_not_read"
+   ]
+  },
+  {
+   "guard": "a cell past the last column is refused in a question",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_a_spreadsheet_row_is_held_to_the_same_rule"
+   ]
+  },
+  {
+   "guard": "a reviewer is somebody a counted question rests on",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_taking_part_is_not_reviewing",
+    "test_the_evaluations_five_hundred_reach_nothing"
+   ]
+  },
+  {
+   "guard": "a name counts whatever its case and spacing",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_one_persons_sheet_is_not_two_peoples_decisions"
+   ]
+  },
+  {
+   "guard": "a name is one name however it is stored",
+   "in": "platform_core/eval_dataset.py",
+   "noticed": true,
+   "by": [
+    "test_one_person_is_one_person_however_their_name_is_stored"
+   ]
+  }
+ ]
+}
