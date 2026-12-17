@@ -20,7 +20,7 @@
    "unit": "of 16",
    "better": "higher",
    "tolerance": 0,
-   "value": 13
+   "value": 15
   },
   "graph_mrr": {
    "aspect": "Retrieval",
@@ -28,7 +28,7 @@
    "unit": "",
    "better": "higher",
    "tolerance": 0.005,
-   "value": 0.82
+   "value": 0.849
   },
   "keyword_found": {
    "aspect": "Retrieval",
@@ -348,7 +348,7 @@
    "unit": "",
    "better": "higher",
    "tolerance": 0.005,
-   "value": 0.896
+   "value": 0.898
   },
   "capability_keyword_mrr": {
    "aspect": "Capabilities",
@@ -435,7 +435,7 @@
    {
     "question": "Why can a partner download records of people who said no?",
     "expected": "KAN-4",
-    "graph_rank": 3,
+    "graph_rank": 1,
     "keyword_rank": null,
     "chunk_rank": null
    },
@@ -449,7 +449,7 @@
    {
     "question": "Why did the service fail on 14 August?",
     "expected": "incident-2026-08-14",
-    "graph_rank": null,
+    "graph_rank": 1,
     "keyword_rank": 1,
     "chunk_rank": 1
    },
@@ -477,7 +477,7 @@
    {
     "question": "How is login protected against credential stuffing?",
     "expected": "KAN-9",
-    "graph_rank": 4,
+    "graph_rank": 3,
     "keyword_rank": 3,
     "chunk_rank": 3
    },
@@ -505,7 +505,7 @@
    {
     "question": "How are API tokens issued and rotated?",
     "expected": "0002-static-token",
-    "graph_rank": 8,
+    "graph_rank": 4,
     "keyword_rank": null,
     "chunk_rank": null
    },
@@ -533,7 +533,7 @@
    {
     "question": "Which risks are still open?",
     "expected": "risk-register",
-    "graph_rank": 6,
+    "graph_rank": 2,
     "keyword_rank": null,
     "chunk_rank": null
    }

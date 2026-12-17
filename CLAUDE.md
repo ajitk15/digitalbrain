@@ -1905,7 +1905,7 @@ verify citations, never from the passages a database's search offers**: the two 
 differently, and one question's source was third on SQLite and sixth on PostgreSQL. It only
 reorders what verified; only sources the person may open are read; rows and memory still agree,
 and **Code Factory's `evidence_for` does not use it** (its recall is measured apart). Benchmark in the
-first three: 12, then 13 on PostgreSQL and 14 on SQLite, now 15 on SQLite;
+first three: 12, then 13 on PostgreSQL and 14 on SQLite, now 15 on both, question for question;
 on sampled questions over sources the weights were not chosen on, 584 -> 628 -> 640 of 672, with one
 fewer found at all. Choose on `revalidation/tools/retrieval_lab.py`'s
 development half, read `--heldout` once with the choice made, and treat the sixteen as a guard, never

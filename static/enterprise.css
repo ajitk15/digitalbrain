@@ -224,7 +224,7 @@
   .card, .list-card, .table-wrap { border-color: var(--c-line); border-radius: var(--r-lg); background: var(--c-surface); box-shadow: none; }
   .card { padding: var(--s-4); }
   .empty { border-color: var(--c-line-strong); border-radius: var(--r-lg); }
-  .empty p + .button, .empty p + .actions { margin-top: var(--s-3); }
+  .empty p + .button, .empty p + .actions, .empty p:has(> .button) { margin-top: var(--s-3); }
   .notice { border-radius: var(--r-md); font-size: var(--t-14); }
   .pill { border-radius: var(--r-sm); font-size: var(--t-12); font-weight: 600; }
 
