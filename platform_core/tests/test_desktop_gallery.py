@@ -69,6 +69,9 @@ MEASURE = r"""() => {
 
 @skipUnless(os.environ.get("REVALIDATION_EVIDENCE"), "REVALIDATION_EVIDENCE names no folder.")
 class DesktopGalleryTests(BrowserTestCase):
+    #: GALLERY_BROWSER=edge takes them in Edge, in a folder of that name.
+    channel = "msedge" if os.environ.get("GALLERY_BROWSER") == "edge" else BrowserTestCase.channel
+
     def setUp(self):
         super().setUp()
         self.work = Workspace(self).build().fleet()

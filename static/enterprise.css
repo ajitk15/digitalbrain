@@ -490,7 +490,7 @@
   .assess-hint { color: var(--c-warn); font-weight: 600; }
   .incident-table.is-compact th:nth-child(n) { width: auto; }
   .incident-table.is-compact th:nth-child(2) { width: 96px; }
-  .incident-table.is-compact th:nth-child(3) { width: 124px; }
+  .incident-table.is-compact th:nth-child(3) { width: calc(12ch + 50px); }
   .incident-table.is-compact th.col-triage { width: 184px; }
   .incident-table.is-compact th.col-preview { width: 84px; }
   .incident-table.is-compact td { padding-top: 4px; padding-bottom: 4px; height: 33px; }
@@ -543,7 +543,7 @@
     .incident-split .incident-table:not(.is-compact) td { padding-top: 6px; padding-bottom: 6px; }
     .incident-split:not(.has-peek) .incident-table:not(.is-compact) th:first-child { width: 66%; }
     .incident-split:not(.has-peek) .incident-table.is-compact th:nth-child(2) { width: 84px; }
-    .incident-split:not(.has-peek) .incident-table.is-compact th:nth-child(3) { width: 114px; }
+    .incident-split:not(.has-peek) .incident-table.is-compact th:nth-child(3) { width: calc(12ch + 42px); }
     .incident-split:not(.has-peek) .incident-table.is-compact th.col-triage { width: 120px; }
     .incident-split:not(.has-peek) .incident-table.is-compact th.col-preview { width: 76px; }
   }

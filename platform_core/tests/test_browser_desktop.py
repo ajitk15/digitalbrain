@@ -412,6 +412,10 @@ class CompactQueueTests(BrowserTestCase):
             self.assertTrue(first.locator(".incident-priority").is_visible(), size)
             # One line, and a state is short enough to be whole in it.
             self.assertEqual(self.page.evaluate(STATES_CUT), [], size)
+            # Nor where the font is wider, as Linux's is in Segoe UI's place.
+            self.page.evaluate(SET_FONT, "Verdana, 'DejaVu Sans', sans-serif")
+            self.assertEqual(self.page.evaluate(STATES_CUT), [], f"{size}, wide font")
+            self.page.evaluate(SET_FONT, "")
             self.assertTrue(first.locator("a:has-text('Preview')").is_visible(), size)
         if evidence_folder():
             Path(evidence_folder(), f"E20-rows-in-view-{self.channel or 'chrome'}.json").write_text(
