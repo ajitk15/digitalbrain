@@ -1,0 +1,107 @@
+{
+ "repeats": 25,
+ "sizes": {
+  "10": {
+   "owner": {
+    "status": 200,
+    "kilobytes": 47,
+    "queries": 67,
+    "database": 2.4,
+    "rows read and built": 15.9,
+    "rows": 84,
+    "garbage collector": 0.2,
+    "rows of applications and grants": 40,
+    "summaries": 3.6,
+    "of which setup": 16.1,
+    "waiting on you": 24.8,
+    "of which side menu": 4.4,
+    "template": 8.7,
+    "page": 45.1
+   },
+   "viewer": {
+    "status": 200,
+    "kilobytes": 45,
+    "queries": 55,
+    "database": 2.0,
+    "rows read and built": 13.1,
+    "rows": 59,
+    "garbage collector": 0.2,
+    "rows of applications and grants": 30,
+    "summaries": 1.8,
+    "of which setup": 16.6,
+    "waiting on you": 21.0,
+    "of which side menu": 4.5,
+    "template": 7.7,
+    "page": 37.2
+   }
+  },
+  "100": {
+   "owner": {
+    "status": 200,
+    "kilobytes": 48,
+    "queries": 88,
+    "database": 5.1,
+    "rows read and built": 33.2,
+    "rows": 804,
+    "garbage collector": 0.9,
+    "rows of applications and grants": 400,
+    "summaries": 7.9,
+    "of which setup": 28.0,
+    "waiting on you": 44.5,
+    "of which side menu": 8.0,
+    "template": 12.5,
+    "page": 79.1
+   },
+   "viewer": {
+    "status": 200,
+    "kilobytes": 47,
+    "queries": 76,
+    "database": 3.7,
+    "rows read and built": 23.1,
+    "rows": 334,
+    "garbage collector": 0.7,
+    "rows of applications and grants": 300,
+    "summaries": 1.8,
+    "of which setup": 26.6,
+    "waiting on you": 32.4,
+    "of which side menu": 7.9,
+    "template": 11.9,
+    "page": 58.2
+   }
+  },
+  "500": {
+   "owner": {
+    "status": 200,
+    "kilobytes": 48,
+    "queries": 88,
+    "database": 13.4,
+    "rows read and built": 97.4,
+    "rows": 4004,
+    "garbage collector": 6.9,
+    "rows of applications and grants": 2000,
+    "summaries": 27.9,
+    "of which setup": 28.3,
+    "waiting on you": 83.5,
+    "of which side menu": 22.3,
+    "template": 27.0,
+    "page": 194.6
+   },
+   "viewer": {
+    "status": 200,
+    "kilobytes": 47,
+    "queries": 76,
+    "database": 8.0,
+    "rows read and built": 60.9,
+    "rows": 1534,
+    "garbage collector": 2.9,
+    "rows of applications and grants": 1500,
+    "summaries": 2.0,
+    "of which setup": 26.5,
+    "waiting on you": 41.7,
+    "of which side menu": 22.2,
+    "template": 27.2,
+    "page": 114.5
+   }
+  }
+ }
+}

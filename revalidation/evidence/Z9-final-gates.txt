@@ -1,0 +1,29 @@
+Every local gate on the final code of the tenth pass, 2026-12-18, over 9a072e5. Windows 11, 14 cores, Python 3.12, SQLite. The full suite ran in a
+clean copy, which leaves out two uncommitted edits of the CarePath example (CARE-412) that are not part of this pass. What changed after it is
+records only.
+
+== ruff check digitalbrain platform_core scripts manage.py revalidation/tools
+All checks passed!
+== manage.py check; makemigrations --check --dry-run; collectstatic; scripts/production_preflight.py
+exit 0, four times; no changes detected
+== manage.py test, with DIGITAL_BRAIN_REQUIRE_BROWSER=1 and DIGITAL_BRAIN_REQUIRE_EDGE=1
+first run    Ran 4220 tests in 1126.565s   FAILED (failures=1, errors=1, skipped=70)
+             test_docs_pack, the newest documentation: two records had one creation time. Windows' clock can stand still for 15 ms. The test was
+               wrong, not the product: corrected, and shown with a clock held still to fail before and pass after
+             test_browser, the graph's layout settles: no answer in 15 s, while Windows was installing updates. Nothing in this pass touches it. It
+               settles in 4 s, and passed five times running and in the second run. The updates are the likely cause, not a proved one
+second run   Ran 4220 tests in 1977.108s   OK (skipped=70), with review_mutation running beside it for half an hour
+             written by this run: disclosure matrix 875 checks, 794 where the reader may not open the record, 0 disclosures, 0 permitted reads missing
+                                  110 desktop screens in Chrome and 110 in Edge, 0 problems
+== the twelfth evaluation's own privacy probe, and the desktop list of its handover
+2 tests OK, Chrome and Edge; 132 tests OK, the gallery's 76 pictures a browser among them
+== manage.py scorecard --check
+No regressions against the baseline: 16 of 16 found, MRR 0.849, planted identifiers 100%
+== manage.py bench_overview --sizes 1,100,500 --repetitions 30, alone on the machine
+owner 88 queries and viewer 76 at 100 and at 500 applications; medians at 500: 281.0 and 141.2 ms. Every request answered 200
+== manage.py eval_dataset revalidation/eval/carepath-seed.json --progress
+0 reviewed of 500
+== revalidation/tools/review_mutation.py
+75 of 75 guards noticed when taken out
+== revalidation/tools/gates.py revalidation/evidence
+0 of 14 met, 0 attested but unconfirmed: no-go

@@ -1,0 +1,25 @@
+E29, what the two screens say about a question nobody has sent. Windows 11, Chrome and Edge, synthetic records.
+
+Beside Home's box
+  before  You can change it in Chat. Nothing is sent until you press Send there.
+  after   Open in Chat sends your draft to Digital Brain to edit. Press Send there for an answer.
+
+Chat's empty page, under the suggestions
+  before  A suggestion fills the box below; nothing is sent until you press Send.
+  after   A suggestion fills the box below. Press Send to ask it.
+
+Chat's composer, when the words came from Home
+  before  (nothing)
+  after   Not asked yet: refreshing this page clears your draft.
+
+Both lines are tied to their box with aria-describedby, so a screen reader reads them with it. The second is shown by chat.js only, and goes when
+Send is pressed: without script a refresh asks to post the words again rather than dropping them, so there the page does not say it.
+
+manage.py test platform_core.tests.test_chat_draft
+  Ran 25 tests: OK. The wording test fails if the old sentence returns. The browser tests read the words out of the one POST that carries them,
+  and check that its answer is no-store and that a refresh leaves an empty composer.
+
+Pictures of Home (an owner, a viewer, an application being set up) and of a new chat, taken before and after in Chrome and in Edge at every size
+of test_desktop_gallery: every figure measured on them is the same, distinct applications in view included (8 at 1920x1080, 5 at 1366x768). Home's
+line stays on one row at 1366. Chat with a draft in it is a new screen in the gallery: 76 pictures a browser, where there were 72. The pictures
+themselves stay out of this public repository.

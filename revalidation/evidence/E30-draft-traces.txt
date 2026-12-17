@@ -1,0 +1,30 @@
+E30, what a running server keeps of a question nobody has sent. Windows 11, Python 3.12, SQLite, a made-up marker in two alphabets.
+
+manage.py test platform_core.tests.test_draft_traces
+  Ran 2 tests: OK, one under waitress and one under uvicorn.
+
+Each starts scripts/serve.py itself, with a database of its own, and tracing and metrics on and sent to a collector in the test. It posts the marker
+eight ways and checks how each ends:
+
+  shown in Chat                        200
+  no CSRF token                        403
+  no grant for the application         404
+  Chat switched off                    403
+  signed out                           302
+  more fields than Django reads        400
+  a body over the server's limit       413
+  an error nobody expected             500  (a table Chat reads was renamed under it)
+
+Then it stops the server and reads every byte left: what it printed and its tracebacks, its event log, its database, its sessions decoded, and every
+trace and metric it exported. The marker is in none, in any spelling an address or a log could give it. The requests themselves are: seven are in
+the event log with their status, and the route is in the exported traces, so a log that recorded nothing would fail.
+
+Is the check able to fail? One line was put into the view, then taken out again:
+  the draft printed                 found in what the server printed, under both servers
+  the draft in a log line           found in what the server printed, where its log lines go too, under both
+  the draft on the request's trace  found in what was exported, under both
+  the draft put in the session      missed at first: a session is signed and packed. The test now decodes them, and finds it under both
+  nothing                           OK
+
+What it cannot say: what a proxy, a log collector or a tracing service in front of a real deployment keeps. That is checked on staging with a marker,
+in five minutes, by whoever runs it: deploy/README.md, "What the proxy keeps of a draft". Nobody has done it yet.

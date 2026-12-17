@@ -9,7 +9,7 @@ Sections 1-4 describe the **first pass** (merged as PR 2, `872fe5b`). Section 8 
 pass**, the desktop handover. Section 9 is the **third pass**, the fifth independent evaluation.
 Section 10 is the **fourth pass**, the sixth. Section 11 is the **fifth pass**, the seventh.
 Section 12 is the **sixth pass**, the eighth. Section 13 is the **seventh pass**, the ninth. Section 14 is the **eighth pass**, the tenth.
-Section 15 is the **ninth pass**, the eleventh. Sections 5-7 are current: they cover all nine.
+Section 15 is the **ninth pass**, the eleventh. Section 16 is the **tenth pass**, the twelfth. Sections 5-7 are current: they cover all ten.
 
 ## 1. Environment and method
 
@@ -1121,3 +1121,124 @@ documents and evidence only.
 
 **Readiness is unchanged.** Section 6 stands: a restricted pilot with conditions, and a hold on departmental, enterprise and multi-customer use.
 Before anybody types sensitive questions, somebody other than its author confirms E26.
+
+## 16. Tenth pass: the twelfth independent evaluation
+
+Base `9a072e5`, on `main`. No migration and no new setting. Nothing paid for, no live system asked, and no review, approval, label or
+measurement recorded on anybody's behalf. The evaluation confirmed E26, accepted the ninth pass's six rows, and asked first for what the pages
+say about an unsent question to be exact. Environment for every local figure: Windows 11, 14 cores, 15.5 GB, Python 3.12, SQLite.
+
+### What was asked, and what came of it
+
+| Row | Expected | Found | Now |
+|---|---|---|---|
+| E26 | Confirmed by somebody other than its author | Confirmed by the evaluation's own probe | **Verified** |
+| E29 | The pages say where a draft goes, and what a refresh does | "Nothing is sent until you press Send there" | Home says Open in Chat sends it here; Chat says a refresh clears it |
+| E30 | No log or trace keeps an unsent draft, on success or refusal | One log line had been checked | None does, eight ways, under both servers. A deployment's proxy is still to be checked |
+| G15 | Where the Overview's time goes at 500 applications | Unexplained | Building rows, not asking for them |
+| F15 | Draws of questions that can be told apart | The same names in both | Fingerprinted: 10 of 672 shared |
+| External gates | Stay visible, with nothing filled in | 0 of 14 met | 0 of 14 met |
+
+### What the pages say about a question nobody has sent
+
+- Home's line is now "Open in Chat sends your draft to Digital Brain to edit. Press Send there for an answer." The evaluation's own sentence
+  said the same in more words; this one stays on one row at 1366 pixels.
+- A question brought from Home is now marked in Chat: "Not asked yet: refreshing this page clears your draft." It goes when Send is pressed.
+  Without script a refresh offers to send the form again instead, so the line is not shown.
+- Both are read out with their box by a screen reader.
+- Pictures before and after, in Chrome and Edge at every size the gallery takes: no measured figure changed. They are kept out of this public
+  repository.
+
+### What a server keeps of it
+
+The real server is started under each web server with tracing and metrics on, and a marked draft is posted eight ways: shown, no token, no
+access, Chat off, signed out, too many fields, too large, and an unexpected error. Its output, event log, database, sessions and everything it
+exported are then read. **The marker is in none.** The check was itself checked by keeping the draft on purpose: printed, logged, traced and put
+in a session. The session was missed at first, because sessions are packed; the test now unpacks them.
+
+This covers the application. **A proxy or log collector in front of a deployment is not covered**: it takes five minutes and a made-up marker on
+staging ([how](deploy/README.md#5-watching-it)), and nobody has done it.
+
+### Where the Overview's time goes
+
+One person with 500 applications, medians of 25 (`evidence/G15-overview-where-time-goes.json`). Parts overlap, so they do not add up.
+
+| | Owner, 100 | Owner, 500 | Viewer, 100 | Viewer, 500 |
+|---|---:|---:|---:|---:|
+| Queries | 88 | 88 | 76 | 76 |
+| Rows read | 804 | 4,004 | 334 | 1,534 |
+| In the database, ms | 5 | 13 | 4 | 8 |
+| Reading and building rows, ms | 33 | 97 | 23 | 61 |
+| Template, ms (most of it the side menu) | 13 | 27 | 12 | 27 |
+| Whole page, ms | 79 | 195 | 58 | 115 |
+
+- The queries stop growing at 100 applications; the rows do not. An owner's page grows by about 0.3 ms for each application.
+- Half of an owner's rows, and nearly all of a viewer's, are applications and grants: that is the permission filter itself.
+- Nothing was changed. 195 ms for one person with 500 applications is inside any page budget here, and a change would need the paired control.
+- The same benchmark as the evaluation's (`bench_overview`, 30 requests a page): owner 281 ms and viewer 141 ms at the median with 500, where it
+  measured 235 and 141. Two sessions, one busier; the paired comparison is G14.
+
+### Retrieval
+
+Nothing in the ranking changed, and every one of the 1,344 recorded ranks came out the same.
+
+- **The two draws are different questions.** 10 of 672 have the same words, 7 the same text. They are drawn from the same 24 sources, so they
+  test wording, never other documents. Each draw's name, a fingerprint of every question and the digest of every source are in
+  `evidence/F15-retrieval-draws.json`.
+- **The older order is not quite repeatable.** It breaks ties by the order the database returns rows, so its mean reciprocal rank moves between
+  0.849 and 0.852 from run to run. The order in use has no such ties.
+
+| Tracked question | Run 9's order | Now |
+|---|---|---|
+| "How are API tokens issued and rotated?" (benchmark) | 5 | 4 |
+| A passage of the non-functional requirements (the newer draw) | 8 | Not found |
+| A phrase of the user stories (the first draw) | 3 | Not found |
+
+Nothing was tuned on them. Whether another source also answers the first is the knowledge owner's question, and is in the
+[action register](revalidation/ACTION-REGISTER.md).
+
+### The fourteen blocked gates
+
+None moved: 0 of 14 met, 0 attested. Missing, once: named owners, an approval system, a staging deployment, approved test tenants, reviewed
+questions, a budget, and people for the usability sessions and the pilot: [who, and what](revalidation/ACTION-REGISTER.md).
+
+### Deploying and rolling back
+
+- **No migration.** Run `collectstatic` and restart, as after any change to `static/`.
+- Rollback is the previous release.
+
+### Test expectations that changed
+
+None was loosened.
+
+- The wording test asked for "until you press Send". It now asks for both halves of the new sentence and refuses the old.
+- `test_the_newest_documentation_of_the_named_repository_is_measured` wrote two records and asked for the newer. Windows' clock can stand still for
+  15 ms, so now and then both had one time and either could come first. The first is now a minute older. With a clock held still the old test fails
+  and the new one passes.
+
+### Final verification
+
+On this machine (`evidence/Z9-final-gates.txt`): 4,220 tests OK in a clean copy with Chrome and Edge required, 70 skipped; 110 desktop screens in
+each browser with no problem; 875 permission checks with no disclosure; the evaluation's own probe passing in both browsers; the scorecard with
+no regression; migrations, lint and the production preflight clean.
+
+That was the second full run. In the first, two tests did not pass: the clock-dependent one above, and a graph that took over 15 seconds to settle
+while Windows was installing updates. It settles in 4, and has passed six times since; the updates are the likely cause, not a proved one.
+
+CI on the pushed commit is recorded here once it has run.
+
+### Compared with Run 12
+
+| | Run 12 (`9a072e5`) | Now |
+|---|---|---|
+| Original 55 rows | 41 verified, 14 blocked | 41 verified, 14 blocked |
+| The fixed 108, 112, 118 | 94, 98, 104 verified | 94, 98, 104 verified |
+| **The fixed 124** | 110 verified (88.7%) with the evaluation's own confirmation of E26, 14 blocked | **110 verified (88.7%)**, 14 blocked |
+| External gates met | 0 of 14 | 0 of 14 |
+| Right source in the first three | 15 of 16 | 15 of 16 |
+| Queries on the Overview at 500 applications, owner and viewer | 88, 76 | 88, 76 |
+| Reviewed evaluation questions | 0 | 0 |
+| Tests | 4,216 | 4,220 |
+
+**Release recommendation: keep the controlled desktop pilot, and hold broad enterprise release.** Section 6 stands. Nothing engineering can do
+here closes one of the fourteen. Before people type sensitive questions in the pilot, whoever runs it checks its proxy's logs with a marker.

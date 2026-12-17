@@ -64,15 +64,16 @@ it ends; a changed file or an ended date needs a new one.
 
 | Decision | Who | What it changes |
 |---|---|---|
-| May an embedding model run on the server itself? | Security owner | Searching by meaning without sending text anywhere or paying for it. It may help one of the three benchmark questions whose source is not in the first three; nobody has measured it. Needs one package and one model file installed; no provider |
+| May an embedding model run on the server itself? | Security owner | Searching by meaning without sending text anywhere or paying for it. It may help the one benchmark question whose source is not in the first three; nobody has measured it. Needs one package and one model file installed; no provider |
 | How many hours may a removed person still read? | Data owner | `expires_hours`, now 72. Shorter costs more questions to Jira (B10) |
-| Does another source also answer "How is login protected against credential stuffing?" The three shown above the one accepted all name credential stuffing | Knowledge owner | Whether that one is a miss at all: 13 of 16 or 14 |
+| Does another source also answer "How are API tokens issued and rotated?" The one accepted is fourth: it holds one of the question's four words, and the three above it hold two or three | Knowledge owner | Whether that one is a miss at all: 15 of 16 or 16. The label stays as it is until they say |
 
 ## Order
 
 1. **This week, nothing to set up:** the release owner, the approval system, A10, B9, the peak and limits of G2 and G3.
 2. **Ask for now, long lead:** the assessor (H6), question writers and reviewers (F3).
-3. **When staging exists:** D4, D5, G2, G3; start the D6 watch the same day.
+3. **When staging exists:** D4, D5, G2, G3; start the D6 watch the same day. The same day too, five minutes:
+   [what the proxy keeps of a draft](../deploy/README.md#5-watching-it), before anybody types a real question. It is no gate.
 4. **When tenants are approved:** B10, then A9. When a budget is: F6, after F3.
 5. **Then:** E11, the pilot (H5), and the release owner's decision on the package
    `gates.py <folder> --package release.json` writes.
