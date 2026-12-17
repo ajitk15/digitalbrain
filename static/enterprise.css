@@ -386,7 +386,8 @@
   .conversation-header .notice { margin: 2px 0 var(--s-1); padding: 5px var(--s-3); font-size: var(--t-13); }
   .chat-setup { padding: 7px var(--s-3); }
 
-  .chat-messages { container-type: inline-size; padding: var(--s-4) var(--s-5); background: var(--c-surface); }
+  /* position: holds the labels only a screen reader hears, which made the page itself scroll. */
+  .chat-messages { position: relative; container-type: inline-size; padding: var(--s-4) var(--s-5); background: var(--c-surface); }
   .chat-message { max-width: 1120px; margin: 0 auto var(--s-5); }
   .chat-user { width: fit-content; max-width: min(640px, 82%); margin-right: 0; margin-left: auto; padding: var(--s-2) var(--s-4); border: 0; border-radius: var(--r-xl) var(--r-xl) var(--r-sm) var(--r-xl); background: var(--c-brand-tint); box-shadow: none; }
   @container (min-width: 1120px) { .chat-user { margin-right: calc((100cqw - 1120px) / 2); } }

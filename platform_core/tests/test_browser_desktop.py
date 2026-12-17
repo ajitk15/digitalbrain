@@ -167,6 +167,14 @@ STATES_CUT = r"""() => [...document.querySelectorAll('.incident-table td')]
   .filter((cell) => cell.querySelector('.state') && cell.scrollWidth > cell.clientWidth)
   .map((cell) => cell.textContent.trim())"""
 
+#: How far the page scrolls past the end of what is on it.
+NOTHING_BELOW = r"""() => {
+  const ends = [...document.querySelectorAll('main, aside')]
+    .filter((el) => el.checkVisibility()).map((el) => el.getBoundingClientRect().bottom);
+  const page = document.scrollingElement;
+  return Math.round(page.scrollHeight - Math.max(innerHeight, ...ends.map((y) => y + scrollY)));
+}"""
+
 #: A column past the edge of its own table, with a control in it nobody sees.
 OUT_OF_SIGHT = r"""() => [...document.querySelectorAll('main .table-wrap')].flatMap((wrap) => {
     const edge = wrap.getBoundingClientRect().right;
@@ -526,10 +534,12 @@ class EdgeCompactQueueTests(CompactQueueTests):
 class ChatEvidenceTests(BrowserTestCase):
     def settled(self):
         """Where the conversation is scrolled to, once its smooth scroll has ended."""
-        at = None
-        for _ in range(50):
+        at, held = None, 0
+        for _ in range(80):
             now = self.page.evaluate("document.getElementById('chat-messages').scrollTop")
-            if now == at:
+            # A scroll just asked for may not have begun, so one equal reading says nothing.
+            held = held + 1 if now == at else 0
+            if held == 4:
                 return now
             at = now
             self.page.wait_for_timeout(100)
@@ -552,6 +562,8 @@ class ChatEvidenceTests(BrowserTestCase):
         self.page.wait_for_selector(".chat-assistant .source-chip")
         box = self.page.locator("#id_question").bounding_box()
         self.assertLessEqual(box["y"] + box["height"], 720, "the composer left the window")
+        # Only the conversation scrolls: the page itself went on for another 646px of nothing.
+        self.assertLessEqual(self.page.evaluate("document.scrollingElement.scrollHeight"), 720)
 
         self.page.focus("#id_question")
         self.page.keyboard.type("A follow-up not sent yet")
@@ -757,6 +769,8 @@ class DesktopGeometryTests(BrowserTestCase):
                     shots = Path(folder, "desktop")
                     shots.mkdir(exist_ok=True)
                     self.page.screenshot(path=str(shots / f"{self.browser_name}-{size}-{name}.png"))
+                if (spare := self.page.evaluate(NOTHING_BELOW)) > 24:
+                    problems.append(f"{where}: {spare}px of nothing under the page")
                 problems += [f"{where}, wide font: {text}" for text in self.in_a_wide_font()]
         if evidence_folder():
             Path(evidence_folder(), f"E-desktop-{self.browser_name}.json").write_text(

@@ -474,7 +474,8 @@ class ProbeTests(SimpleTestCase):
                 yield b"x"
 
             async def pages(scope, receive, send):
-                await asyncio.sleep(0.05)
+                # Longer than is asked for below: Windows tells the time in steps of 16 ms.
+                await asyncio.sleep(0.07)
                 header = dict(scope["headers"])[load_probe.ARRIVED].decode()
                 list(probe.wsgi(page)({"PATH_INFO": "/search/",
                                        "HTTP_X_LOAD_REQUEST": header}, None))
