@@ -1,6 +1,6 @@
 Every local gate on the final code of the ninth pass, 2026-12-17, over 02f283a. Windows 11, 14 cores, Python 3.12, SQLite. The full suite ran in a
 clean copy, which leaves out two uncommitted edits of the CarePath example (CARE-412) that are not part of this pass. What changed after it is
-records only. CI has not run: nothing has been pushed.
+records only.
 
 == ruff check digitalbrain platform_core scripts manage.py revalidation/tools
 All checks passed!
@@ -21,3 +21,13 @@ No regressions against the baseline: 16 of 16 found, MRR 0.849, planted identifi
 75 of 75 guards noticed when taken out
 == revalidation/tools/gates.py revalidation/evidence
 0 of 14 met, 0 attested but unconfirmed: no-go
+
+== CI run 50103156012 on 86e39e4: all seven jobs pass
+  verify      4216 tests, OK (skipped=70), coverage 88%; scorecard: no regressions
+  postgres    36 role, isolation and vector tests, OK (skipped=1); 4216 tests, OK (skipped=17); scorecard: no regressions
+              16 of 16 found, MRR 0.849; the baseline asks for 15 in the first three
+  desktop     80 tests, OK, Chrome and Edge required
+  recovery    passed
+  mixed-load  every objective held in every phase; 3272 requests offered, 0 failed; the traffic is still an assumption
+  audit       no known vulnerabilities
+  slo-rules   rules valid, alerts fire

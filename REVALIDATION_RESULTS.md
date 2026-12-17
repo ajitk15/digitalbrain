@@ -1094,8 +1094,17 @@ On this machine (`evidence/Z8-final-gates.txt`): 4,216 tests OK in a clean copy 
 each browser with no problem; 875 permission checks with no disclosure; the scorecard with no regression; migrations, lint and the production
 preflight clean.
 
-**CI has not run on this pass**: it runs when the commits are pushed. Until then PostgreSQL's figures are those of `02f283a`; nothing in the ranking
-or the schema has changed since. The Windows job now runs the draft tests too, in Chrome and Edge.
+CI run [50103156012](https://github.com/ajitk15/digitalbrain/actions/runs/50103156012) on `86e39e4`: **all seven jobs pass.** Commits after it change
+documents and evidence only.
+
+| Job | Result |
+|---|---|
+| verify (SQLite, Chrome, coverage) | 4,216 tests, 70 skipped, 88% coverage; scorecard: no regressions |
+| postgres (PostgreSQL 16, pgvector, Redis) | 36 role, isolation and vector tests, 1 skipped; 4,216 tests, 17 skipped; scorecard: no regressions, 16 of 16 found, 0.849 |
+| desktop (Windows, Chrome and Edge required) | 80 tests, with the draft tests among them now |
+| recovery | Passed |
+| mixed-load | Every objective held in every phase: 3,272 requests offered, 0 failed. The traffic is still an assumption |
+| audit, slo-rules | No known vulnerabilities; rules valid and alerts fire |
 
 ### Compared with Run 11
 
