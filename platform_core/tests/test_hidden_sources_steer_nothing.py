@@ -193,10 +193,6 @@ class CandidateTests(TestCase):
                 with self.subTest(path=path):
                     self.assertEqual(self.titles(self.viewer, candidates=path), ["Front desk"])
                     self.assertEqual(self.titles(None, candidates=path), ["Front desk"])
-            live = {self.open.pk}
-            self.assertEqual(
-                chunks.ranked_sources(self.app, "badge", live), ([self.open.pk], [self.open.pk])
-            )
 
     def test_nor_hidden_passages_nearest_by_meaning(self):
         entries = list(KnowledgeEntry.objects.filter(application=self.app))
@@ -228,11 +224,20 @@ class CandidateTests(TestCase):
         self.assertEqual(
             first, [c.entry_id for c in chunks.candidates(self.app, "kettle")]
         )
-        self.assertEqual(
-            list(graph_ai.passage_order(
-                self.app.pk, "kettle",
-                {str(e.pk): e.digest for e in KnowledgeEntry.objects.filter(application=self.app)},
-                {str(e.pk): e for e in KnowledgeEntry.objects.filter(application=self.app)},
-            )),
-            [str(pk) for pk in first],
-        )
+
+    def test_what_a_hidden_source_says_places_nothing(self):
+        """Twelve records full of the word would make it common, and count against the rest."""
+        def placed(*names):
+            live = {str(e.pk): e for e in KnowledgeEntry.objects.filter(
+                application=self.app, title__in=names)}
+            read = {str(e.pk): e.digest
+                    for e in KnowledgeEntry.objects.filter(application=self.app)}
+            # Every record that matched, in an order the hidden ones lead.
+            matched = [str(e.pk) for e in KnowledgeEntry.objects.filter(
+                application=self.app).order_by("created_at")]
+            return graph_ai.passage_order("badge reception", read, live, matched)
+
+        alone = placed("Front desk")
+        self.assertEqual(set(alone), {str(self.open.pk)})
+        KnowledgeEntry.objects.exclude(pk=self.open.pk).update(active=False)
+        self.assertEqual(placed("Front desk"), alone)

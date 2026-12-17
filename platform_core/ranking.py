@@ -20,6 +20,8 @@ from functools import lru_cache
 #: much a long text is discounted.
 K1 = 1.2
 B = 0.75
+#: How many words of what every text says are added to each in `BM25.about`.
+PRIOR = 300
 
 #: Question words and English filler. Not ServiceOps' list, which also drops
 #: words every incident uses ("service", "error") and would cost a knowledge
@@ -169,6 +171,26 @@ class BM25:
                 total += weight * hits * (K1 + 1) / (hits + norm)
             if total > 0:
                 scored.append((total, index))
+        return sorted(scored, key=lambda item: (-item[0], item[1]))
+
+    def about(self, query):
+        """(score, index) like `rank`, by how much of a text is what is asked about.
+
+        BM25 counts a word and then stops counting: a long document that says
+        "token" once in passing and a page on nothing but tokens come out alike.
+        This asks instead how likely each text is to have said the question - the
+        query likelihood of a language model, smoothed by what all of them say
+        (Dirichlet, `PRIOR`) - so a short source wholly about something comes
+        before a long one that mentions it.
+        """
+        said = Counter({t: sum(counts[t] for counts in self.counts) for t in query})
+        words = sum(self.lengths)
+        asked = [(t, PRIOR * said[t] / words) for t in query if said[t]]
+        scored = [
+            (sum(math.log((counts[t] + prior) / (length + PRIOR)) for t, prior in asked), index)
+            for index, (counts, length) in enumerate(zip(self.counts, self.lengths, strict=True))
+            if any(t in counts for t, _ in asked)
+        ]
         return sorted(scored, key=lambda item: (-item[0], item[1]))
 
     def rank_covering(self, query):

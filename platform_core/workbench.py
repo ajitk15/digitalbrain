@@ -21,7 +21,6 @@ from .models import (
     ChatConversation,
     ChatMessage,
     Document,
-    KnowledgeChunk,
     KnowledgeEntry,
 )
 from .permissions import EVERYONE
@@ -223,23 +222,22 @@ def candidate_sources(app, question, viewer=EVERYONE):
     return list(entries.filter(condition)[:CANDIDATE_SOURCES])
 
 
-def counted_passages(rows):
-    """`chunk_counts` for {"pk", "digest", "heading"} rows, in order, reading the
-    text of only the passages not counted before."""
+def whole_counts(entry):
+    """A source's own (term counts, length), its title with it, cached like `passage_counts`."""
+    from .ranking import terms
+
+    key = ("whole", entry.digest, entry.title, len(entry.content))
     with _passage_lock:
-        found = [_passage_terms.get(("chunk", row["digest"], row["heading"])) for row in rows]
-    missing = [row["pk"] for row, counts in zip(rows, found, strict=True) if counts is None]
-    if missing:
-        chunks = KnowledgeChunk.objects.filter(pk__in=missing)
-        read = {
-            chunk.pk: chunk_counts(chunk) for chunk in chunks.only("digest", "heading", "text")
-        }
-        # A source rewritten between the two reads has no such passage any more.
-        nothing = (Counter(), 0)
-        found = [
-            read.get(row["pk"], nothing) if counts is None else counts
-            for row, counts in zip(rows, found, strict=True)
-        ]
+        found = _passage_terms.get(key)
+        if found is not None:
+            _passage_terms.move_to_end(key)
+            return found
+    split = terms(f"{entry.title} {entry.content}")
+    found = (Counter(split), len(split))
+    with _passage_lock:
+        _passage_terms[key] = found
+        while len(_passage_terms) > PASSAGE_CACHE:
+            _passage_terms.popitem(last=False)
     return found
 
 

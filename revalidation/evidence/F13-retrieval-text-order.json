@@ -1,0 +1,1867 @@
+{
+ "what": "How graph answers place a source (graph_ai.passage_order), Run 11. CarePath scorecard workspace, SQLite, no model, no embeddings. Lab questions are sampled by rule from source text (revalidation/tools/retrieval_lab.py): they compare variants and are not a quality figure.",
+ "changed": "The order is worked out from the text already read to verify citations, not from the passages a database's search offers, so SQLite and PostgreSQL order alike. A source is placed by its best relationship, its best passage (1), the whole of it (1), how much of it is about the question (BM25.about, 1) and the share of the question its title holds (0.25).",
+ "how_it_was_chosen": "On the development half alone: among variants that rank none of the benchmark's 16 questions lower than Run 9's order, the most answers in the first three, then the highest MRR. The held-out half was read once, after the choice was frozen. The benchmark was the guard, and has been read many times, so its 15 of 16 is not independent proof.",
+ "what_it_cost": {
+  "development_mrr": [
+   0.927,
+   0.92
+  ],
+  "heldout_found": [
+   664,
+   663
+  ],
+  "heldout_questions_ranked_lower": 12,
+  "said": "Development top three is unchanged and its MRR a little lower; one held-out question fewer is found at all."
+ },
+ "development": {
+  "Run 9": {
+   "weights": "run 9",
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 64,
+     "top3": 62,
+     "mrr": 0.922
+    },
+    "passage": {
+     "asked": 64,
+     "found": 64,
+     "top3": 60,
+     "mrr": 0.881
+    },
+    "source": {
+     "asked": 64,
+     "found": 64,
+     "top3": 63,
+     "mrr": 0.913
+    },
+    "open line": {
+     "asked": 64,
+     "found": 64,
+     "top3": 63,
+     "mrr": 0.907
+    },
+    "open passage": {
+     "asked": 64,
+     "found": 64,
+     "top3": 64,
+     "mrr": 0.93
+    },
+    "phrase": {
+     "asked": 64,
+     "found": 64,
+     "top3": 64,
+     "mrr": 0.94
+    },
+    "topic": {
+     "asked": 64,
+     "found": 64,
+     "top3": 64,
+     "mrr": 1.0
+    },
+    "all": {
+     "asked": 448,
+     "found": 448,
+     "top3": 440,
+     "mrr": 0.927
+    }
+   },
+   "against_run_9": {
+    "better": 0,
+    "worse": 0,
+    "out_of_top3": 0,
+    "into_top3": 0
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 14,
+    "mrr": 0.83
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    3
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  },
+  "whole 1, about 1, title 0.25 (chosen)": {
+   "weights": {
+    "whole": 1,
+    "about": 1,
+    "title": 0.25
+   },
+   "dev": {
+    "line": {
+     "asked": 64,
+     "found": 64,
+     "top3": 61,
+     "mrr": 0.895
+    },
+    "passage": {
+     "asked": 64,
+     "found": 64,
+     "top3": 60,
+     "mrr": 0.855
+    },
+    "source": {
+     "asked": 64,
+     "found": 64,
+     "top3": 64,
+     "mrr": 0.935
+    },
+    "open line": {
+     "asked": 64,
+     "found": 64,
+     "top3": 63,
+     "mrr": 0.923
+    },
+    "open passage": {
+     "asked": 64,
+     "found": 64,
+     "top3": 64,
+     "mrr": 0.938
+    },
+    "phrase": {
+     "asked": 64,
+     "found": 64,
+     "top3": 64,
+     "mrr": 0.904
+    },
+    "topic": {
+     "asked": 64,
+     "found": 64,
+     "top3": 64,
+     "mrr": 0.992
+    },
+    "all": {
+     "asked": 448,
+     "found": 448,
+     "top3": 440,
+     "mrr": 0.92
+    }
+   },
+   "against_run_9": {
+    "better": 21,
+    "worse": 21,
+    "out_of_top3": 2,
+    "into_top3": 2
+   },
+   "benchmark": {
+    "asked": 16,
+    "found": 16,
+    "top3": 15,
+    "mrr": 0.849
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "seeded_recall": {
+    "seeded_evidence_recall": 100.0,
+    "seeded_tickets_self_cited": 6
+   }
+  }
+ },
+ "heldout": {
+  "Run 9": {
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 96,
+     "top3": 90,
+     "mrr": 0.856
+    },
+    "passage": {
+     "asked": 96,
+     "found": 94,
+     "top3": 86,
+     "mrr": 0.773
+    },
+    "source": {
+     "asked": 96,
+     "found": 96,
+     "top3": 86,
+     "mrr": 0.771
+    },
+    "open line": {
+     "asked": 96,
+     "found": 95,
+     "top3": 94,
+     "mrr": 0.871
+    },
+    "open passage": {
+     "asked": 96,
+     "found": 95,
+     "top3": 90,
+     "mrr": 0.824
+    },
+    "phrase": {
+     "asked": 96,
+     "found": 92,
+     "top3": 86,
+     "mrr": 0.822
+    },
+    "topic": {
+     "asked": 96,
+     "found": 96,
+     "top3": 96,
+     "mrr": 0.983
+    },
+    "all": {
+     "asked": 672,
+     "found": 664,
+     "top3": 628,
+     "mrr": 0.843
+    }
+   },
+   "by_area": {
+    "01-requirements": {
+     "asked": 112,
+     "found": 111,
+     "top3": 107,
+     "mrr": 0.896,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "02-design": {
+     "asked": 84,
+     "found": 84,
+     "top3": 84,
+     "mrr": 0.94,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "03-build": {
+     "asked": 28,
+     "found": 28,
+     "top3": 27,
+     "mrr": 0.935,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "04-test": {
+     "asked": 56,
+     "found": 56,
+     "top3": 55,
+     "mrr": 0.882,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "05-release": {
+     "asked": 84,
+     "found": 82,
+     "top3": 76,
+     "mrr": 0.813,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "06-operate": {
+     "asked": 28,
+     "found": 28,
+     "top3": 27,
+     "mrr": 0.824,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "07-govern": {
+     "asked": 28,
+     "found": 28,
+     "top3": 27,
+     "mrr": 0.866,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "08-quality-samples": {
+     "asked": 84,
+     "found": 84,
+     "top3": 84,
+     "mrr": 0.817,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "tickets": {
+     "asked": 168,
+     "found": 163,
+     "top3": 141,
+     "mrr": 0.756,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    }
+   },
+   "against_run_9": {
+    "better": 0,
+    "worse": 0,
+    "out_of_top3": 0,
+    "into_top3": 0
+   }
+  },
+  "whole 1, about 1, title 0.25 (chosen)": {
+   "heldout": {
+    "line": {
+     "asked": 96,
+     "found": 96,
+     "top3": 91,
+     "mrr": 0.863
+    },
+    "passage": {
+     "asked": 96,
+     "found": 94,
+     "top3": 90,
+     "mrr": 0.824
+    },
+    "source": {
+     "asked": 96,
+     "found": 96,
+     "top3": 90,
+     "mrr": 0.811
+    },
+    "open line": {
+     "asked": 96,
+     "found": 95,
+     "top3": 94,
+     "mrr": 0.874
+    },
+    "open passage": {
+     "asked": 96,
+     "found": 95,
+     "top3": 93,
+     "mrr": 0.84
+    },
+    "phrase": {
+     "asked": 96,
+     "found": 91,
+     "top3": 86,
+     "mrr": 0.804
+    },
+    "topic": {
+     "asked": 96,
+     "found": 96,
+     "top3": 96,
+     "mrr": 0.983
+    },
+    "all": {
+     "asked": 672,
+     "found": 663,
+     "top3": 640,
+     "mrr": 0.857
+    }
+   },
+   "by_area": {
+    "01-requirements": {
+     "asked": 112,
+     "found": 110,
+     "top3": 108,
+     "mrr": 0.906,
+     "better": 9,
+     "worse": 3,
+     "out_of_top3": 1,
+     "into_top3": 2
+    },
+    "02-design": {
+     "asked": 84,
+     "found": 84,
+     "top3": 83,
+     "mrr": 0.939,
+     "better": 0,
+     "worse": 1,
+     "out_of_top3": 1,
+     "into_top3": 0
+    },
+    "03-build": {
+     "asked": 28,
+     "found": 28,
+     "top3": 27,
+     "mrr": 0.934,
+     "better": 0,
+     "worse": 1,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "04-test": {
+     "asked": 56,
+     "found": 56,
+     "top3": 56,
+     "mrr": 0.878,
+     "better": 3,
+     "worse": 2,
+     "out_of_top3": 0,
+     "into_top3": 1
+    },
+    "05-release": {
+     "asked": 84,
+     "found": 82,
+     "top3": 80,
+     "mrr": 0.83,
+     "better": 10,
+     "worse": 2,
+     "out_of_top3": 0,
+     "into_top3": 4
+    },
+    "06-operate": {
+     "asked": 28,
+     "found": 28,
+     "top3": 27,
+     "mrr": 0.854,
+     "better": 4,
+     "worse": 1,
+     "out_of_top3": 1,
+     "into_top3": 1
+    },
+    "07-govern": {
+     "asked": 28,
+     "found": 28,
+     "top3": 28,
+     "mrr": 0.893,
+     "better": 3,
+     "worse": 1,
+     "out_of_top3": 0,
+     "into_top3": 1
+    },
+    "08-quality-samples": {
+     "asked": 84,
+     "found": 84,
+     "top3": 84,
+     "mrr": 0.817,
+     "better": 0,
+     "worse": 0,
+     "out_of_top3": 0,
+     "into_top3": 0
+    },
+    "tickets": {
+     "asked": 168,
+     "found": 163,
+     "top3": 147,
+     "mrr": 0.792,
+     "better": 26,
+     "worse": 1,
+     "out_of_top3": 0,
+     "into_top3": 6
+    }
+   },
+   "against_run_9": {
+    "better": 55,
+    "worse": 12,
+    "out_of_top3": 3,
+    "into_top3": 15
+   }
+  }
+ },
+ "every_variant": {
+  "Run 9": {
+   "dev_top3": 440,
+   "dev_mrr": 0.927,
+   "benchmark_top3": 14,
+   "benchmark_mrr": 0.83,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    3
+   ],
+   "ranks_none_lower": true
+  },
+  "relationships only": {
+   "dev_top3": 388,
+   "dev_mrr": 0.793,
+   "benchmark_top3": 12,
+   "benchmark_mrr": 0.711,
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    null,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    8,
+    1,
+    1,
+    1,
+    6
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1, about 1, title 0.25 (chosen)": {
+   "dev_top3": 440,
+   "dev_mrr": 0.92,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.849,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": true
+  },
+  "whole 0, about 0, title 0.15": {
+   "dev_top3": 425,
+   "dev_mrr": 0.869,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.786,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    3
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0, about 0, title 0.25": {
+   "dev_top3": 423,
+   "dev_mrr": 0.845,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.797,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0, about 0, title 0.35": {
+   "dev_top3": 421,
+   "dev_mrr": 0.832,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.797,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0, about 0.5, title 0.15": {
+   "dev_top3": 434,
+   "dev_mrr": 0.898,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.797,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0, about 0.5, title 0.25": {
+   "dev_top3": 434,
+   "dev_mrr": 0.89,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.797,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0, about 0.5, title 0.35": {
+   "dev_top3": 431,
+   "dev_mrr": 0.879,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.797,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0, about 1, title 0.15": {
+   "dev_top3": 438,
+   "dev_mrr": 0.913,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0, about 1, title 0.25": {
+   "dev_top3": 438,
+   "dev_mrr": 0.906,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0, about 1, title 0.35": {
+   "dev_top3": 437,
+   "dev_mrr": 0.892,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0, about 1.5, title 0.15": {
+   "dev_top3": 438,
+   "dev_mrr": 0.921,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    2,
+    3,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0, about 1.5, title 0.25": {
+   "dev_top3": 438,
+   "dev_mrr": 0.916,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    2,
+    3,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0, about 1.5, title 0.35": {
+   "dev_top3": 438,
+   "dev_mrr": 0.902,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    2,
+    3,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0.5, about 0, title 0.15": {
+   "dev_top3": 432,
+   "dev_mrr": 0.901,
+   "benchmark_top3": 12,
+   "benchmark_mrr": 0.778,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    4
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0.5, about 0, title 0.25": {
+   "dev_top3": 432,
+   "dev_mrr": 0.89,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.797,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0.5, about 0, title 0.35": {
+   "dev_top3": 432,
+   "dev_mrr": 0.876,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.797,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0.5, about 0.5, title 0.15": {
+   "dev_top3": 439,
+   "dev_mrr": 0.916,
+   "benchmark_top3": 14,
+   "benchmark_mrr": 0.802,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    3
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0.5, about 0.5, title 0.25": {
+   "dev_top3": 438,
+   "dev_mrr": 0.906,
+   "benchmark_top3": 14,
+   "benchmark_mrr": 0.812,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0.5, about 0.5, title 0.35": {
+   "dev_top3": 437,
+   "dev_mrr": 0.894,
+   "benchmark_top3": 14,
+   "benchmark_mrr": 0.812,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0.5, about 1, title 0.15": {
+   "dev_top3": 439,
+   "dev_mrr": 0.925,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0.5, about 1, title 0.25": {
+   "dev_top3": 439,
+   "dev_mrr": 0.916,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0.5, about 1, title 0.35": {
+   "dev_top3": 439,
+   "dev_mrr": 0.905,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0.5, about 1.5, title 0.15": {
+   "dev_top3": 438,
+   "dev_mrr": 0.925,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.849,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    3,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0.5, about 1.5, title 0.25": {
+   "dev_top3": 437,
+   "dev_mrr": 0.916,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    2,
+    3,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 0.5, about 1.5, title 0.35": {
+   "dev_top3": 437,
+   "dev_mrr": 0.914,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    2,
+    3,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1, about 0, title 0.15": {
+   "dev_top3": 439,
+   "dev_mrr": 0.921,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.757,
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    2,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    6
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1, about 0, title 0.25": {
+   "dev_top3": 437,
+   "dev_mrr": 0.912,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.794,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    4
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1, about 0, title 0.35": {
+   "dev_top3": 437,
+   "dev_mrr": 0.895,
+   "benchmark_top3": 14,
+   "benchmark_mrr": 0.812,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1, about 0.5, title 0.15": {
+   "dev_top3": 440,
+   "dev_mrr": 0.93,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.794,
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    5
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1, about 0.5, title 0.25": {
+   "dev_top3": 440,
+   "dev_mrr": 0.918,
+   "benchmark_top3": 14,
+   "benchmark_mrr": 0.812,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1, about 0.5, title 0.35": {
+   "dev_top3": 439,
+   "dev_mrr": 0.906,
+   "benchmark_top3": 14,
+   "benchmark_mrr": 0.812,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1, about 1, title 0.15": {
+   "dev_top3": 440,
+   "dev_mrr": 0.931,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1, about 1, title 0.35": {
+   "dev_top3": 439,
+   "dev_mrr": 0.912,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1, about 1.5, title 0.15": {
+   "dev_top3": 440,
+   "dev_mrr": 0.93,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    3,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1, about 1.5, title 0.25": {
+   "dev_top3": 440,
+   "dev_mrr": 0.926,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    3,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1, about 1.5, title 0.35": {
+   "dev_top3": 440,
+   "dev_mrr": 0.915,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.849,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    3,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1.5, about 0, title 0.15": {
+   "dev_top3": 441,
+   "dev_mrr": 0.929,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.776,
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    6,
+    1,
+    1,
+    1,
+    6
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1.5, about 0, title 0.25": {
+   "dev_top3": 440,
+   "dev_mrr": 0.922,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.778,
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    6
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1.5, about 0, title 0.35": {
+   "dev_top3": 439,
+   "dev_mrr": 0.91,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.791,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    5
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1.5, about 0.5, title 0.15": {
+   "dev_top3": 440,
+   "dev_mrr": 0.932,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.78,
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    5,
+    1,
+    1,
+    1,
+    5
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1.5, about 0.5, title 0.25": {
+   "dev_top3": 440,
+   "dev_mrr": 0.926,
+   "benchmark_top3": 13,
+   "benchmark_mrr": 0.794,
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    5
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1.5, about 0.5, title 0.35": {
+   "dev_top3": 440,
+   "dev_mrr": 0.915,
+   "benchmark_top3": 14,
+   "benchmark_mrr": 0.844,
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    4,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": true
+  },
+  "whole 1.5, about 1, title 0.15": {
+   "dev_top3": 440,
+   "dev_mrr": 0.936,
+   "benchmark_top3": 14,
+   "benchmark_mrr": 0.789,
+   "benchmark_ranks": [
+    1,
+    3,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    5
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1.5, about 1, title 0.25": {
+   "dev_top3": 440,
+   "dev_mrr": 0.93,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.807,
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    3
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1.5, about 1, title 0.35": {
+   "dev_top3": 440,
+   "dev_mrr": 0.917,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1.5, about 1.5, title 0.15": {
+   "dev_top3": 440,
+   "dev_mrr": 0.935,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.807,
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    3
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1.5, about 1.5, title 0.25": {
+   "dev_top3": 440,
+   "dev_mrr": 0.925,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  },
+  "whole 1.5, about 1.5, title 0.35": {
+   "dev_top3": 440,
+   "dev_mrr": 0.919,
+   "benchmark_top3": 15,
+   "benchmark_mrr": 0.818,
+   "benchmark_ranks": [
+    1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ],
+   "ranks_none_lower": false
+  }
+ },
+ "benchmark_questions": {
+  "sqlite": [
+   {
+    "question": "Is patient consent checked before a FHIR export?",
+    "expected": "KAN-4",
+    "graph_rank": 1,
+    "keyword_rank": 1,
+    "chunk_rank": 1
+   },
+   {
+    "question": "Why can a partner download records of people who said no?",
+    "expected": "KAN-4",
+    "graph_rank": 1,
+    "keyword_rank": null,
+    "chunk_rank": null
+   },
+   {
+    "question": "What limits the page size of patient search?",
+    "expected": "KAN-5",
+    "graph_rank": 1,
+    "keyword_rank": 1,
+    "chunk_rank": 1
+   },
+   {
+    "question": "Why did the service fail on 14 August?",
+    "expected": "incident-2026-08-14",
+    "graph_rank": 1,
+    "keyword_rank": 1,
+    "chunk_rank": 1
+   },
+   {
+    "question": "Which log line leaks the patient name and date of birth?",
+    "expected": "KAN-6",
+    "graph_rank": 1,
+    "keyword_rank": 1,
+    "chunk_rank": 1
+   },
+   {
+    "question": "Are referral status changes written to the audit trail?",
+    "expected": "KAN-7",
+    "graph_rank": 1,
+    "keyword_rank": 1,
+    "chunk_rank": 1
+   },
+   {
+    "question": "What should an auditor see when reading a patient record?",
+    "expected": "KAN-8",
+    "graph_rank": 1,
+    "keyword_rank": 4,
+    "chunk_rank": 4
+   },
+   {
+    "question": "How is login protected against credential stuffing?",
+    "expected": "KAN-9",
+    "graph_rank": 3,
+    "keyword_rank": 3,
+    "chunk_rank": 3
+   },
+   {
+    "question": "Which deployment names does the operations runbook use?",
+    "expected": "operations-runbook",
+    "graph_rank": 2,
+    "keyword_rank": 2,
+    "chunk_rank": 2
+   },
+   {
+    "question": "How is a release deployed and rolled back?",
+    "expected": "deployment-runbook",
+    "graph_rank": 1,
+    "keyword_rank": 1,
+    "chunk_rank": 1
+   },
+   {
+    "question": "Why was SQLite chosen for release one?",
+    "expected": "0001-sqlite",
+    "graph_rank": 1,
+    "keyword_rank": 1,
+    "chunk_rank": 1
+   },
+   {
+    "question": "How are API tokens issued and rotated?",
+    "expected": "0002-static-token",
+    "graph_rank": 4,
+    "keyword_rank": null,
+    "chunk_rank": null
+   },
+   {
+    "question": "Which HIPAA controls are not implemented?",
+    "expected": "hipaa-control-matrix",
+    "graph_rank": 1,
+    "keyword_rank": 1,
+    "chunk_rank": 1
+   },
+   {
+    "question": "What availability target does the service commit to?",
+    "expected": "service-level-objectives",
+    "graph_rank": 1,
+    "keyword_rank": 2,
+    "chunk_rank": 2
+   },
+   {
+    "question": "What does minimum necessary disclosure require?",
+    "expected": "regulatory-requirements",
+    "graph_rank": 1,
+    "keyword_rank": 1,
+    "chunk_rank": 1
+   },
+   {
+    "question": "Which risks are still open?",
+    "expected": "risk-register",
+    "graph_rank": 2,
+    "keyword_rank": null,
+    "chunk_rank": null
+   }
+  ]
+ }
+}

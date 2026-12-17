@@ -125,6 +125,37 @@ def against(pairs):
     }
 
 
+def offered(app, question, live, active):
+    """Run 9's order, kept to compare with: the passages the database's own search offers,
+    each source placed by its best and (1.5) by all of them together, and by its title."""
+    from collections import Counter
+
+    from platform_core import chunks, graph_ai
+    from platform_core.ranking import BM25, query_terms
+    from platform_core.workbench import chunk_counts
+
+    query = query_terms(question)
+    if not query:
+        return {}
+    rows = list(chunks.matching(chunks.searchable(app).filter(entry_id__in=live), question))
+    passages, together = [chunk_counts(row) for row in rows], {}
+    for row, (counts, length) in zip(rows, passages, strict=True):
+        held, size = together.get(row.entry_id, (Counter(), 0))
+        held.update({term: counts[term] for term in query if term in counts})
+        together[row.entry_id] = held, size + length
+    best = dict.fromkeys(
+        rows[at].entry_id for _, at in BM25(counts=passages).rank_covering(query))
+    whole = [list(together)[at] for _, at in BM25(counts=together.values()).rank_covering(query)]
+    scores = Counter()
+    for order, weight in ((best, 1), (whole, 1.5)):
+        for rank, pk in enumerate(order, 1):
+            scores[str(pk)] += weight * graph_ai.place(rank)
+    titles = {key: entry.title for key, entry in active.items() if entry.pk in live}
+    for key, share in graph_ai.named(question, titles).items():
+        scores[key] += 0.25 * share * graph_ai.place(1)
+    return scores
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out")
@@ -161,14 +192,22 @@ def main():
             )
             return list(dict.fromkeys(c["id"] for c in cited))
 
+        def run_9(question, sources, active, matched):
+            """The order before this one: whatever passages the database offered."""
+            if not (live := {e.pk for k, e in active.items() if sources.get(k) == e.digest}):
+                return {}
+            return offered(ws.app, question, live, active)
+
         for name, weights in VARIANTS.items():
             if options.heldout and name not in READ_ONCE:
                 continue
-            whole, titled = weights or (0, 0)
-            placing = graph_ai.passage_order if weights else lambda *asked: {}
+            placing = {"none": lambda *asked: {}, "run 9": run_9}.get(
+                weights, graph_ai.passage_order)
+            whole, about, titled = weights if isinstance(weights, tuple) else (1, 1, 0.25)
             with (
                 patch.object(graph_ai, "passage_order", placing),
                 patch.object(graph_ai, "WHOLE_WEIGHT", whole),
+                patch.object(graph_ai, "ABOUT_WEIGHT", about),
                 patch.object(graph_ai, "TITLE_WEIGHT", titled),
             ):
                 got = []
@@ -184,12 +223,13 @@ def main():
                     scorecard.ranks(ask(q["question"]), q["expected"], entries) for q in bench
                 ]
                 report[name] = {
-                    "weights": {"whole": whole, "title": titled} if weights else None,
+                    "weights": {"whole": whole, "about": about, "title": titled}
+                    if isinstance(weights, tuple) else weights,
                     split: {kind: figures(found) for kind, found in kinds.items()}
                     | {"all": figures(got)},
                     "by_area": {area: figures([rank for rank, _ in found]) | against(found)
                                 for area, found in sorted(areas.items())},
-                    "against_run_5": against(list(zip(got, before or got, strict=True))),
+                    "against_run_9": against(list(zip(got, before or got, strict=True))),
                     "benchmark": figures(bench_ranks),
                     "benchmark_ranks": bench_ranks,
                     "seeded_recall": scorecard.agentic(ws, revision)[0],
@@ -200,21 +240,22 @@ def main():
             f"{kind}={f['found']}/{f['asked']} top3={f['top3']} mrr={f['mrr']}"
             for kind, f in found[split].items()
         ))
-        print("   against Run 5", found["against_run_5"])
+        print("   against Run 9", found["against_run_9"])
         print("   benchmark", found["benchmark"], found["benchmark_ranks"], found["seeded_recall"])
     if options.out:
         Path(options.out).write_text(json.dumps(report, indent=1), encoding="utf-8", newline="\n")
 
 
-#: What a source's passages together and its title count for beside its best
-#: passage (`graph_ai.WHOLE_WEIGHT`, `TITLE_WEIGHT`); None is relationships alone.
-BEFORE, CHOSEN = "best passage (Run 5)", "whole 1.5, title 0.25 (chosen)"
+#: What the whole of a source, how much of it is about the question, and its title count
+#: for beside its best passage (`graph_ai.WHOLE_WEIGHT`, `ABOUT_WEIGHT`, `TITLE_WEIGHT`).
+BEFORE, CHOSEN = "Run 9", "whole 1, about 1, title 0.25 (chosen)"
 READ_ONCE = (BEFORE, CHOSEN)
-VARIANTS = {BEFORE: (0, 0), "relationships only": None, CHOSEN: (1.5, 0.25)} | {
-    f"whole {whole}, title {title}": (whole, title)
-    for whole in (0, 1, 1.5, 2)
-    for title in (0, 0.15, 0.25, 0.35, 0.5)
-    if (whole, title) not in ((0, 0), (1.5, 0.25))
+VARIANTS = {BEFORE: "run 9", "relationships only": "none", CHOSEN: (1, 1, 0.25)} | {
+    f"whole {whole}, about {about}, title {title}": (whole, about, title)
+    for whole in (0, 0.5, 1, 1.5)
+    for about in (0, 0.5, 1, 1.5)
+    for title in (0.15, 0.25, 0.35)
+    if (whole, about, title) != (1, 1, 0.25)
 }
 
 

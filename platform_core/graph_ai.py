@@ -1140,39 +1140,62 @@ def referenced(question, ready, order, cited=frozenset()):
     return found
 
 
-#: What each place of a source counts for beside its best relationship's: its
-#: passages taken together, and a title holding every word asked about. Chosen on
-#: the development half of `revalidation/tools/retrieval_lab.py`'s questions.
-WHOLE_WEIGHT = 1.5
+#: What each place of a source counts for beside its best relationship's and its best
+#: passage's, which count for one: the whole of its text, how much of that is about
+#: what was asked, and a title holding every word of it. Chosen on the development
+#: half of `revalidation/tools/retrieval_lab.py`'s questions.
+WHOLE_WEIGHT = 1
+ABOUT_WEIGHT = 1
 TITLE_WEIGHT = 0.25
+#: Sources placed by their text, the best by their relationships. The rest keep
+#: the places those gave them, so a question reads no more than this many.
+MAX_PLACED = 200
 
 
-def passage_order(app_id, question, sources, active):
-    """How well the version's sources answer by what they say, {id: score}.
+def passage_order(question, sources, active, matched):
+    """How well the sources that matched answer by what they say, {id: score}.
 
-    Three things a relationship, being one line, cannot show: the passage of a
-    source that answers best, all its matching passages together, and how much of
-    the question its title holds.
+    Four things a relationship, being one line, cannot show: the passage of a
+    source that answers best, how the whole of it answers, how much of it is about
+    what was asked (`BM25.about`), and how much of the question its title holds.
 
-    `sources` is what the version read, {id: digest}, and `active` the ones this
-    person may be shown. A source the version did not read, or that has changed
-    since, is not in the knowledge it published, so its passages say nothing
-    here; nor does anything while some source has no current passages, since a
-    source without them would lose places to the rest.
+    `sources` is what the version read, {id: digest}, `active` the ones this
+    person may be shown, and `matched` the ids a relationship was found in, best
+    first: only those can be cited, so only those are read or counted against. A
+    source that has changed since is not in the knowledge the version published,
+    so its text says nothing here.
+
+    It is worked out from the text already read to verify citations, never from
+    what a database's search offers: PostgreSQL and SQLite match words in their
+    own ways, and one question had its source third on one and sixth on the other.
     """
-    from .chunks import complete, ranked_sources
+    from .ranking import BM25, query_terms
+    from .workbench import passage_counts, whole_counts
 
-    app = SimpleNamespace(pk=app_id)
-    live = {entry.pk: entry for key, entry in active.items() if sources.get(key) == entry.digest}
-    if not live or not complete(app):
+    live = [
+        entry for key in matched[:MAX_PLACED]
+        if (entry := active.get(key)) is not None and sources.get(key) == entry.digest
+    ]
+    query = query_terms(question)
+    if not live or not query:
         return {}
-    best, together = ranked_sources(app, question, set(live))
+    passages = [
+        (str(entry.pk), counted) for entry in live for counted in passage_counts(entry)
+    ]
+    whole = BM25(counts=[whole_counts(entry) for entry in live])
     scores = Counter()
-    for order, weight in ((best, 1), (together, WHOLE_WEIGHT)):
-        for rank, pk in enumerate(order, 1):
-            scores[str(pk)] += weight * place(rank)
-    for pk, share in named(question, {pk: entry.title for pk, entry in live.items()}).items():
-        scores[str(pk)] += TITLE_WEIGHT * share * place(1)
+    best = BM25(counts=[counted for _, counted in passages]).rank_covering(query)
+    for order, weight in (
+        (dict.fromkeys(passages[at][0] for _, at in best), 1),
+        ([str(live[at].pk) for _, at in whole.rank_covering(query)], WHOLE_WEIGHT),
+        ([str(live[at].pk) for _, at in whole.about(query)], ABOUT_WEIGHT),
+    ):
+        for rank, key in enumerate(order, 1):
+            scores[key] += weight * place(rank)
+    titles = {key: active[key].title for key in active if sources.get(key) == active[key].digest}
+    for key, share in named(question, titles).items():
+        if key in scores:
+            scores[key] += TITLE_WEIGHT * share * place(1)
     return scores
 
 
@@ -1388,7 +1411,8 @@ def citations_from(
     # ticket, whose words are in every passage, and placing its sources this way
     # cost it planted evidence (recall 100% to 92%).
     if not references:
-        scores = passage_order(app_id, question, version_sources, active)
+        found = list(dict.fromkeys(edge.get("knowledge_id") for edge, _ in ranked))
+        scores = passage_order(question, version_sources, active, found)
         matched = placed_by_passage(matched, scores)
     ordered = (
         boost(matched, first, source_of)
