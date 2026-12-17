@@ -1,7 +1,7 @@
 """Ranking variants of graph answers, compared on questions nobody tuned them to.
 
     .venv/Scripts/python.exe revalidation/tools/retrieval_lab.py [--heldout] [--out file.json]
-        [--each] [--sample NAME] [--gap] [--ideas]
+        [--each] [--sample NAME] [--gap] [--ideas] [--overlap NAME]
 
 The benchmark has sixteen questions: enough to notice a regression, too few to
 choose a ranking by. So this makes *known-item* questions from the scorecard's
@@ -31,6 +31,15 @@ lower rank is explained. It names a question by its source, kind and number, nev
 its words. A half read that way is no longer held out, so `--sample NAME` draws other
 questions by the same rules. They are fresh questions about the same sources: a check
 that a choice was not fitted to the first sample, and no more independent than that.
+
+A question's name says where it was sampled, so two draws name the same 672 places and
+their names cannot say whether the questions differ. So `--each` also keeps the draw's
+name, the SHA-256 of every question and of every source it was made from (`drawn`): the
+same draw can be made again and shown to be the same, and `--overlap NAME` counts the
+questions two draws share, word for word and as the same words in any order, without
+ranking anything (`first` is the draw with no name). A digest shows no words, but a short
+question can be guessed and tried against one: for a private corpus, keep these files
+where its questions may be kept.
 
 `--gap` asks another thing: how a source is placed as fewer of a question's words are
 in it. Four words of one passage, then some of them swapped for words two or more
@@ -70,6 +79,8 @@ KIND_OF = {"open line": "line", "open passage": "passage", "phrase": "line", "to
 OPEN = ("open line", "open passage", "phrase")
 #: Words in a question of `gaps`: what "How are API tokens issued and rotated?" has.
 GAP = 4
+#: What the draw with no name is called.
+FIRST = "first"
 #: The fewest words a text must hold for a question to be made from it.
 LEAST = {"line": 7, "passage": 10, "source": 15}
 
@@ -123,6 +134,36 @@ def questions(entries, sample=""):
                     "area": entry.title.split("/")[0] if "/" in entry.title else "tickets",
                 })
     return asked
+
+
+def drawn(entries, made, sample):
+    """What fixes a draw: its name, its questions and its sources, as digests alone."""
+    asked = {q["id"] for q in made}
+    return {
+        "sample": sample or FIRST,
+        "sources": {entry.title: entry.digest for entry in sorted(entries, key=lambda e: e.title)
+                    if str(entry.pk) in asked},
+        "questions": {q["name"]: hashlib.sha256(q["question"].encode()).hexdigest() for q in made},
+    }
+
+
+def shared(one, other):
+    """How many of the questions of `one` are in `other`, by text and by words."""
+    from platform_core.ranking import query_terms
+
+    def keys(made):
+        return ([(q["id"], q["question"]) for q in made],
+                [(q["id"], frozenset(query_terms(q["question"]))) for q in made])
+
+    (texts, sets), others = keys(one), [set(found) for found in keys(other)]
+    return {
+        "asked": len(one), "distinct": len(set(texts)),
+        "same_text": sum(1 for text in texts if text in others[0]),
+        "same_words": sum(1 for words in sets if words in others[1]),
+        "by_kind": {kind: sum(1 for q, words in zip(one, sets, strict=True)
+                              if q["kind"] == kind and words in others[1])
+                    for kind in dict.fromkeys(q["kind"] for q in one)},
+    }
 
 
 def gaps(entries, sample=""):
@@ -274,6 +315,7 @@ def main():
     parser.add_argument("--each", action="store_true", help="keep every question's rank")
     parser.add_argument("--sample", default="", help="name another draw of questions")
     parser.add_argument("--gap", action="store_true", help="words the source does not say")
+    parser.add_argument("--overlap", metavar="NAME", help="count questions shared with a draw")
     parser.add_argument("--ideas", action="store_true", help="two ideas, development only")
     parser.add_argument("--out")
     parser.add_argument("--heldout", action="store_true", help="only what was chosen, once")
@@ -281,6 +323,7 @@ def main():
     if options.ideas and options.heldout:
         parser.error("An idea is judged on the development half.")
     split = "heldout" if options.heldout else "dev"
+    options.sample = "" if options.sample == FIRST else options.sample
     import django
 
     django.setup()
@@ -301,11 +344,22 @@ def main():
         ready = graph_ai.prepare(revision.data)
         owner = ws.people["owner"]
         entries = {str(e.pk): e for e in KnowledgeEntry.objects.filter(application=ws.app)}
-        made = [
-            q for q in (gaps if options.gap else questions)(
-                [e for e in entries.values() if e.active], options.sample)
-            if q["split"] == split
-        ]
+        live = [e for e in entries.values() if e.active]
+
+        def draw(sample):
+            asked = (gaps if options.gap else questions)(live, sample)
+            return [q for q in asked if q["split"] == split]
+
+        made = draw(options.sample)
+        if options.overlap is not None:
+            other = "" if options.overlap == FIRST else options.overlap
+            found = {"split": split, "draws": [options.sample or FIRST, other or FIRST],
+                     **shared(made, draw(other))}
+            print(json.dumps(found, indent=1))
+            if options.out:
+                Path(options.out).write_text(
+                    json.dumps(found, indent=1), encoding="utf-8", newline="\n")
+            return
         each = {q["name"]: {} for q in made}
 
         def ask(question, **kwargs):
@@ -316,9 +370,9 @@ def main():
 
         def run_9(question, sources, active, matched):
             """The order before this one: whatever passages the database offered."""
-            if not (live := {e.pk for k, e in active.items() if sources.get(k) == e.digest}):
+            if not (open_to := {e.pk for k, e in active.items() if sources.get(k) == e.digest}):
                 return {}
-            return offered(ws.app, question, live, active)
+            return offered(ws.app, question, open_to, active)
 
         tried = {name: VARIANTS[name] for name in READ_ONCE} | IDEAS if options.ideas else VARIANTS
         for name, weights in tried.items():
@@ -379,7 +433,7 @@ def main():
         print("   against Run 9", found["against_run_9"])
         print("   benchmark", found["benchmark"], found["benchmark_ranks"], found["seeded_recall"])
     if options.out:
-        kept = {"split": split, "sample": options.sample or "first", "variants": report}
+        kept = {"split": split, "variants": report, "drawn": drawn(live, made, options.sample)}
         Path(options.out).write_text(
             json.dumps(kept | {"each": each} if options.each else report, indent=1),
             encoding="utf-8", newline="\n",

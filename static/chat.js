@@ -26,9 +26,17 @@
   // A question typed on the application's home arrives in a POST, so it is in no
   // address. This page then takes Chat's own: a refresh, or coming back to it,
   // opens a new chat rather than asking to send that form again.
+  // Which means a refresh drops the words, so the composer says so until Send.
   const chat = new URL(form.action);
+  const draftNote = document.getElementById("draft-note");
+  const showDraftNote = (on) => {
+    draftNote.hidden = !on;
+    if (on) input.setAttribute("aria-describedby", draftNote.id);
+    else input.removeAttribute("aria-describedby");
+  };
   if (location.pathname !== chat.pathname) {
     history.replaceState(null, "", `${chat.pathname}?new=1`);
+    if (input.value) showDraftNote(true);
   }
 
   const canStream =
@@ -275,6 +283,7 @@
     const question = input.value.trim();
     if (!question) return;
     setBusy(true);
+    showDraftNote(false);
     bubble("user", question);
     input.value = "";
 

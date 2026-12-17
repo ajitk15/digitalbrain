@@ -9,7 +9,7 @@ draws Chat with the words in the composer and keeps nothing.
 
 import json
 from unittest.mock import patch
-from urllib.parse import quote, quote_plus
+from urllib.parse import parse_qs, quote, quote_plus
 
 from django.db import connection
 from django.test import Client, TestCase
@@ -57,7 +57,8 @@ class DraftTests(TestCase):
         return {model.__name__: model.objects.count() for model in
                 (ChatConversation, ChatMessage, UsageCount, AIUsage, AuditEvent)}
 
-    def test_the_home_box_posts_and_says_nothing_is_sent(self):
+    def test_the_home_box_posts_and_says_where_the_words_go(self):
+        """Opening Chat sends the words to this server; only Send there asks for an answer."""
         for user in (self.owner, self.viewer):
             self.sign_in(user)
             page = self.client.get(reverse("application", args=[self.app.pk])).content.decode()
@@ -66,7 +67,11 @@ class DraftTests(TestCase):
             self.assertIn(f'action="{self.url}"', box)
             self.assertIn("csrfmiddlewaretoken", box)
             self.assertIn("Open in Chat", box)
-            self.assertIn("until you press Send", box)
+            note = box.split('id="home-question-note">')[1].split("</small>")[0]
+            self.assertIn("sends your draft to Digital Brain", note)
+            self.assertIn("Press Send there for an answer", note)
+            self.assertNotIn("Nothing is sent", note)
+            self.assertIn('aria-describedby="home-question-note"', box)
             self.assertNotIn('name="q"', box)
 
     def test_the_composer_holds_the_words_and_nothing_is_written(self):
@@ -203,9 +208,14 @@ class DraftBrowserTests(test_browser.ChatCase):
         page = page or self.page
         page.goto(f"{self.live_server_url}{reverse('application', args=[self.app.pk])}")
         page.locator("#home-question").fill(text)
-        with page.expect_navigation():
+        with page.expect_navigation() as opened:
             page.locator(".ask-box button").click()
         page.locator("#id_question").wait_for()
+        # As the browser sent it: one POST, the words in its body exactly, kept by nobody.
+        sent = opened.value.request
+        self.assertEqual(sent.method, "POST")
+        self.assertEqual(parse_qs(sent.post_data)["draft"], [text])
+        self.assertEqual(opened.value.headers["cache-control"], "no-store")
         return page
 
     def assertNowhereButTheComposer(self, text, page=None):
@@ -250,12 +260,29 @@ class DraftBrowserTests(test_browser.ChatCase):
         self.open_draft(MARKER)
         self.page.reload()
         self.page.locator("#id_question").wait_for()
+        self.assertEqual(self.page.locator("#id_question").input_value(), "")
         self.page.go_back()
         self.page.locator("#home-question").wait_for()
         self.page.go_forward()
         self.page.locator("#id_question").wait_for()
         self.assertNowhereButTheComposer(MARKER)
         self.assertEqual((ChatMessage.objects.count(), self.model.call_count), (0, 0))
+        self.assertNoScriptErrors()
+
+    def test_the_composer_says_a_refresh_clears_the_draft(self):
+        note, box = self.page.locator("#draft-note"), self.page.locator("#id_question")
+        self.open_draft(MARKER)
+        self.assertTrue(note.is_visible())
+        self.assertIn("refreshing this page clears your draft", note.inner_text())
+        self.assertEqual(box.get_attribute("aria-describedby"), "draft-note")
+        self.page.locator("#chat-send").click()
+        self.page.locator('.chat-assistant[data-status="complete"]').wait_for()
+        self.assertFalse(note.is_visible())
+        self.assertIsNone(box.get_attribute("aria-describedby"))
+        # A chat opened by itself holds no draft, so it says nothing of one.
+        self.page.goto(f"{self.live_server_url}{reverse('chat', args=[self.app.pk])}?new=1")
+        box.wait_for()
+        self.assertFalse(note.is_visible())
         self.assertNoScriptErrors()
 
     def test_two_tabs_keep_their_own(self):
@@ -282,6 +309,8 @@ class DraftBrowserTests(test_browser.ChatCase):
             (request.method, request.url, request.headers.get("referer", ""))))
         page = self.open_draft(MARKER, self.context.new_page())
         self.assertEqual(page.locator("#id_question").input_value(), MARKER)
+        # A refresh here asks to post the words again, so nothing says it drops them.
+        self.assertFalse(page.locator("#draft-note").is_visible())
         self.assertFalse(ChatMessage.objects.exists())
         with page.expect_navigation():
             page.locator("#chat-send").click()

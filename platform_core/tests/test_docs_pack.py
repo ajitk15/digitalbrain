@@ -7,6 +7,7 @@ so each way runs exactly what the button runs - `code_docs.describe` and its
 
 import json
 import tempfile
+from datetime import timedelta
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -127,6 +128,8 @@ class DocsPackTests(TestCase):
     def test_the_newest_documentation_of_the_named_repository_is_measured(self):
         self.configure()
         first = self.generate()
+        # Windows' clock can stand still for 15 ms, which is long enough to write both.
+        CodeDocumentation.objects.update(created_at=first.created_at - timedelta(minutes=1))
         second = self.generate()
         self.assertEqual(docs_pack.documentation(self.app, "acme/care").pk, second.pk)
         self.assertNotEqual(first.pk, second.pk)

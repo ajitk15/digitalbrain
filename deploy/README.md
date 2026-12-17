@@ -303,6 +303,22 @@ report too. Traces go to the collector's log until its traces pipeline
 Prometheus until an Alertmanager is added. `deploy/observability/compose.local.yaml`
 is the same pair for a development machine, over plain http.
 
+**What the proxy keeps of a draft.** Words typed in Home's question box are a POST
+body, never part of an address, and this application writes them to no log, trace or
+table (`platform_core/tests/test_draft_traces.py`). The proxy in front of it and
+whatever collects its logs are yours, and no test here can read them. Check them once
+on staging, and again after changing either:
+
+1. Signed in, type a made-up marker in Home's question box - `Synthetic draft 4471`,
+   never a real question - and press Open in Chat. Do not send it.
+2. Make it fail as well: sign out in a second tab, then press Open in Chat again in
+   the first; and stop the app container and press it once more.
+3. Search the proxy's access and error logs, the log collector and the trace backend
+   for `4471`, and for `chat/draft` to see that the requests themselves were kept.
+
+Nothing may hold `4471`. If something does, it is recording request bodies: switch
+that off for the platform's host. Then remove what it kept.
+
 **Watching the agents.** Every agent run through the harness reports how long it
 took, whether it had tools (`digitalbrain_mode`: `tools` or `one_call`) and how it
 ended (`digitalbrain_outcome`: `answered`, `wrapped_up`, `turn_limit`, `refused`,

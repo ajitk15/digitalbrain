@@ -138,6 +138,12 @@ class DesktopGalleryTests(BrowserTestCase):
         self.page.click(link)
         self.page.wait_for_selector("dialog[open] h1, dialog[open] h2")
 
+    def draft(self):
+        """Chat as a question typed on the home opens it, before Send."""
+        self.page.fill("#home-question", "Who approves a change to the export route?")
+        self.page.click(".ask-box button")
+        self.page.wait_for_selector("#draft-note:not([hidden])")
+
     def test_every_screen_is_photographed_at_both_windows(self):
         work, app = self.work, self.work.app.pk
         # The other applications are the owner's alone, so this role holds one.
@@ -153,6 +159,7 @@ class DesktopGalleryTests(BrowserTestCase):
             self.shot("chat", size, "chat", app,
                       query=f"?conversation={work.conversation.pk}")
             self.shot("chat-new", size, "chat", app, query="?new=1")
+            self.shot("chat-draft", size, "application", app, act=self.draft)
             self.shot("documents", size, "documents", app)
             self.shot("tickets", size, "tickets", app)
             self.shot("code-repositories", size, "code-repositories", app)
@@ -185,6 +192,7 @@ class DesktopGalleryTests(BrowserTestCase):
             self.shot("not-found", size, "/no-such-page/", status=404)
             self.shot("sign-in", size, "login", role="nobody")
         for size in SCALED.items():
+            self.shot("home-owner", size, "application", app)
             for rows in ("full", "compact"):
                 self.shot(f"serviceops-{rows}", size, "serviceops", app, query=f"?rows={rows}")
         self.assertTrue(KnowledgeEntry.objects.filter(application=app).exists())

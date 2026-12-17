@@ -915,6 +915,9 @@ that says setup is not finished, since the page shows `MAX_ITEMS` at most. Readi
 took the Overview to 1.5 s at 500 applications (`manage.py bench_overview`, which builds 1, 10,
 100 and 500 applications in a throwaway database and reports p50/p95/p99 and queries for an
 owner and a viewer).
+What still grows with applications is rows, not queries: at 500 an owner's page spends 13 ms in
+the database and 97 ms building 4,004 rows, half of them applications and grants
+(`revalidation/tools/profile_queries.py --time 10,100,500`).
 
 **A list costs the same however many rows it draws** (`test_lists_stay_flat`): a list that narrows
 its sources with `only()` names every field its rows read, `source_library.TAG_FIELDS` included. Two
@@ -1480,6 +1483,13 @@ in its composer, and nothing is written, counted, logged or sent until Send.
 `?q=` fills the composer only with one of the page's own starters (`chat_starters`);
 any other text there is ignored. A new way to hand text to Chat posts it here.
 `test_chat_draft` holds this with and without script, in Chrome and Edge.
+**The words do reach this server, and the pages say so**: Home's line says Open in Chat
+sends the draft here and Send asks, and the composer says a refresh clears it
+(`#draft-note`, shown by `chat.js` alone, since without script a refresh posts it again).
+Never write "nothing is sent". `test_draft_traces` starts the real server under waitress
+and uvicorn, ends a marked draft eight ways - shown, refused, too large, an error - and
+reads its output, event log, database, decoded sessions and exported telemetry for it. A
+proxy's log is the deployment's to check (`deploy/README.md`).
 
 Popups obey the same rule. `static/modal.js` turns any `<a data-modal href="…">` into a
 dialog by fetching that href and lifting `<main>` out of the response — so the target
@@ -1923,7 +1933,9 @@ on sampled questions over sources the weights were not chosen on, 584 -> 628 -> 
 fewer found at all. Choose on `revalidation/tools/retrieval_lab.py`'s
 development half, read `--heldout` once with the choice made, and treat the sixteen as a guard, never
 proof. `--each` names every question that moved and what placed it; a draw read that way is spent, so
-choose the next thing on another (`--sample`). `--gap` shows the limit of words: a source holding one of
+choose the next thing on another (`--sample`). `--each --out` keeps a draw's name, a SHA-256 of every
+question and the digest of every source, and `--overlap` counts what two draws share: the two held-out
+ones have 10 of 672 questions in common and every source (`F15-retrieval-draws.json`). `--gap` shows the limit of words: a source holding one of
 a question's four is found about a third of the time whatever the order, which is why "How are API tokens
 issued and rotated?" is fourth (`F14-retrieval-per-question.json`). What was tried is in `revalidation/evidence/F13-retrieval-text-order.json`, `F11-retrieval-placement.json`
 and `F7-retrieval-variants.json`. **Raise a retrieval baseline only from both databases.**
