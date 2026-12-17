@@ -335,7 +335,9 @@
   .task-list strong { color: var(--c-brand-strong); font-weight: 600; }
   .task-list small { font-size: var(--t-13); line-height: 1.35; }
   .ask-box { margin: 0; padding: var(--s-3) var(--s-4) var(--s-2); }
-  .ask-box label { margin: 0 0 6px; color: var(--c-ink); font-size: var(--t-14); }
+  .ask-box .ask-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); margin: 0 0 6px; }
+  .ask-box label { margin: 0; color: var(--c-ink); font-size: var(--t-14); }
+  .ask-box .ask-head small { display: inline; margin: 0; color: var(--c-ink-2); font-size: var(--t-13); }
   .ask-box > div { display: flex; gap: var(--s-2); }
   .ask-box input[type=text] { flex: 1; min-width: 0; min-height: 38px; }
   .ask-box .button { flex: none; }
@@ -832,8 +834,19 @@
   /* Versions: what can be done with one stays inside its row. */
   .view-note { margin: 0 0 var(--s-3); color: var(--c-ink-3); font-size: var(--t-13); }
   .versions-table td { font-size: var(--t-13); }
-  .versions-table td:last-child { width: 30%; white-space: normal; }
+  .versions-table td:last-child { width: 33%; white-space: normal; }
   .versions-table .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--s-2); }
+  /* The button and what its check said wrap together, never apart. */
+  .release-action { display: inline-flex; align-items: center; gap: var(--s-2); white-space: nowrap; }
+  .version-day { white-space: nowrap; }
+  @media (max-width: 1399px) { .versions-table :is(th, td) { padding-inline: var(--s-2); } }
+  @media (max-width: 1299px) { .versions-table td:is(:nth-child(2), :nth-child(3)) { white-space: normal; } }
+  /* A scaled laptop: both counts are on the version's own pages, one press away. */
+  @media (max-width: 1199px) {
+    .versions-table :is(th, td) { padding-inline: 6px; }
+    .versions-table :is(th, td):is(:nth-child(4), :nth-child(5)) { display: none; }
+    .versions-table td:nth-child(6) { min-width: 6em; }
+  }
 
   /* Lists of applications, people and records: one line a row where it fits. */
   .applications-table :is(th, td) { padding-top: 8px; padding-bottom: 8px; }

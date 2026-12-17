@@ -379,8 +379,9 @@ class ChatStreamViewTests(TestCase):
         self.assertNotIn("Summarise", page)
 
     def test_a_starter_fills_the_composer(self):
-        page = self.client.get(self.url, {"new": "1", "q": "How is it deployed?"}).content.decode()
-        self.assertIn("How is it deployed?</textarea>", page)
+        starter = "How is a release rolled back?"
+        page = self.client.get(self.url, {"new": "1", "q": starter}).content.decode()
+        self.assertIn(f"{starter}</textarea>", page)
         self.assertFalse(ChatMessage.objects.exists())
 
     def test_answer_settings_say_what_is_in_effect(self):

@@ -1,6 +1,7 @@
 """The Overview: where to start in each application, and what is waiting on you."""
 
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -380,6 +381,37 @@ class OverviewAtScaleTests(TestCase):
         few = self.queries()
         self.add(9)
         self.assertEqual(self.queries(), few)
+
+    def test_a_viewer_is_not_read_what_only_a_writer_can_act_on(self):
+        """The applications' list says where each one's knowledge stands, and a
+        viewer reads that too. What moved at an origin is drawn nowhere on it: it
+        is the Attention of somebody who can re-read a source (tracker G14)."""
+        from platform_core import lifecycle
+
+        self.add(2)
+        read = []
+        moved_for = lifecycle.moved_for
+
+        def recorded(apps):
+            apps = list(apps)
+            read.append({app.pk for app in apps})
+            return moved_for(apps)
+
+        for app, role in ((self.apps[1], "contributor"), (self.apps[2], "viewer")):
+            ApplicationGrant.objects.create(application=app, user=self.viewer, role=role)
+        self.client.force_login(
+            self.viewer, backend="django.contrib.auth.backends.ModelBackend"
+        )
+        with patch.object(lifecycle, "moved_for", recorded):
+            page = self.client.get(reverse("dashboard"))
+            # What the row says is the same for whoever may open the application.
+            self.assertContains(page, "Version 1, 2 to publish", count=3)
+            self.assertEqual(read, [{self.apps[1].pk}])
+            ApplicationGrant.objects.filter(user=self.viewer).update(role="viewer")
+            read.clear()
+            page = self.client.get(reverse("dashboard"))
+            self.assertContains(page, "Version 1, 2 to publish", count=3)
+            self.assertEqual(read, [])
 
     def test_every_application_is_still_judged(self):
         from platform_core import attention

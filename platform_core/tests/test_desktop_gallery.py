@@ -37,10 +37,34 @@ SCALED = {"1366x768-at-125": (1093, 614), "1536x864-at-150": (1024, 576)}
 #: menu and heading above the page's own content.
 MEASURE = r"""() => {
   const top = (el) => el ? Math.round(el.getBoundingClientRect().top) : null;
-  const whole = (selector) => [...document.querySelectorAll(selector)].filter((el) => {
+  const inView = (el) => {
     const box = el.getBoundingClientRect();
     return box.width && box.height && box.top >= 0 && box.bottom <= window.innerHeight;
-  }).length;
+  };
+  const whole = (selector) => [...document.querySelectorAll(selector)].filter(inView).length;
+  // One application may be named twice, as a recent link and as a row of the list
+  // below it. So each drawing is counted apart, and the applications by their own
+  // id, once each (tracker E27; `applications_whole` used to add the two up).
+  const applications = () => {
+    const drawn = {
+      recent_links_whole: 'main .resume-list a',
+      application_rows_whole: 'main .app-row, main tr:has(a[data-switch])',
+      application_cards_whole: 'main .app-card',
+      application_alone_whole: 'main .only-app h2 a',
+    };
+    const home = /^\/applications\/([0-9a-f-]{36})\/$/;
+    const named = (el) => [el, ...el.querySelectorAll('a[href]')]
+      .map((link) => home.exec(link.getAttribute('href') || '')?.[1]).find(Boolean);
+    const seen = new Set();
+    const found = {};
+    for (const [key, selector] of Object.entries(drawn)) {
+      const ids = [...document.querySelectorAll(selector)].filter(inView).map(named)
+        .filter(Boolean);
+      ids.forEach((id) => seen.add(id));
+      found[key] = ids.length;
+    }
+    return {applications_in_view: seen.size, ...found};
+  };
   const h1 = document.querySelector('main h1');
   return {
     heading_top: top(h1),
@@ -48,8 +72,7 @@ MEASURE = r"""() => {
     page_height: document.scrollingElement.scrollHeight,
     incidents_whole: whole('.incident-table tbody tr'),
     attention_whole: whole('.attention-list > li'),
-    applications_whole: whole(
-      'main a[data-switch], main .app-card, main .app-row, main .resume-list a'),
+    ...applications(),
     rows_whole: whole('main tbody tr'),
     // The first thing on the page to work with, whatever it is drawn as.
     work_top: top(document.querySelector(

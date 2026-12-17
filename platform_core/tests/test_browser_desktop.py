@@ -14,6 +14,7 @@ and not starting is a failure (`browsers.start`).
 """
 
 import json
+import sys
 from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -26,6 +27,7 @@ from platform_core.models import (
     ApplicationGrant,
     ApplicationShortcut,
     Document,
+    GraphRevision,
     KnowledgeEntry,
     Portfolio,
     Product,
@@ -34,6 +36,7 @@ from platform_core.models import (
 from platform_core.workbench import add_knowledge
 
 from . import test_derived_audience
+from .desktop_fixture import Workspace
 from .evidence import evidence_folder
 from .test_browser import BrowserTestCase
 
@@ -633,6 +636,52 @@ class SourceUpkeepTests(BrowserTestCase):
         self.page.click("button:has-text('Still correct')")
         self.page.wait_for_selector("text=No document is due a check.")
         self.assertEqual(SourceReview.objects.get(entry=entry).confirmed_by, self.owner)
+        self.assertNoScriptErrors()
+
+
+#: A draft's actions on Versions: which line each is on, and how tall its button is.
+DRAFT_ACTIONS = r"""() => {
+  const table = document.querySelector('.versions-table');
+  const row = table.querySelector('.row-actions:has(.button)');
+  const line = (el) => { const b = el.getBoundingClientRect(); return (b.top + b.bottom) / 2; };
+  const button = row.querySelector('.button');
+  const links = [...row.querySelectorAll('a:not(.button)')];
+  return {
+    button: line(button), state: line(row.querySelector('.pill')), links: links.map(line),
+    beyond: table.offsetWidth - table.parentElement.clientWidth,
+    // As tall as one line of its own text, and no taller.
+    lines: Math.round((button.clientHeight - parseFloat(getComputedStyle(button).paddingTop) * 2)
+      / parseFloat(getComputedStyle(button).lineHeight)),
+  };
+}"""
+
+
+class VersionActionsTests(BrowserTestCase):
+    """What a draft's release check said belongs to the button that opens it: at
+    1366x768 "Warnings" had fallen to a line of its own (tracker E28)."""
+
+    def test_a_drafts_check_stays_beside_the_button_that_opens_it(self):
+        work = Workspace(self).build()
+        draft = GraphRevision.objects.get(application=work.app, published_at__isnull=True)
+        for size, (width, height) in SIZES.items():
+            self.page.set_viewport_size({"width": width, "height": height})
+            for model in ("", "claude-sonnet-5-5"):
+                GraphRevision.objects.filter(pk=draft.pk).update(model=model)
+                self.open("graph", work.app.pk, query="?tab=versions")
+                for font in ("", "Verdana, 'DejaVu Sans', sans-serif"):
+                    with self.subTest(size=size, model=model, font=font or "its own"):
+                        self.page.evaluate(SET_FONT, font)
+                        drawn = self.page.evaluate(DRAFT_ACTIONS)
+                        self.assertAlmostEqual(drawn["button"], drawn["state"], delta=4)
+                        self.assertEqual(drawn["lines"], 1)
+                        self.assertLessEqual(drawn["beyond"], 1)
+                        self.assertLessEqual(self.page.evaluate(GEOMETRY)["overflow"], 1)
+                        for check in (BROKEN_WORDS, CLIPPED, OUT_OF_SIGHT):
+                            self.assertEqual(self.page.evaluate(check), [])
+                        # Segoe UI is Windows' own; elsewhere the font is wider.
+                        if not font and width >= 1366 and sys.platform == "win32":
+                            for link in drawn["links"]:
+                                self.assertAlmostEqual(link, drawn["button"], delta=4)
         self.assertNoScriptErrors()
 
 

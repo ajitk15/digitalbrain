@@ -1,6 +1,7 @@
 """Ranking variants of graph answers, compared on questions nobody tuned them to.
 
     .venv/Scripts/python.exe revalidation/tools/retrieval_lab.py [--heldout] [--out file.json]
+        [--each] [--sample NAME] [--gap] [--ideas]
 
 The benchmark has sixteen questions: enough to notice a regression, too few to
 choose a ranking by. So this makes *known-item* questions from the scorecard's
@@ -23,6 +24,22 @@ chosen on the development half alone, which is all this prints; `--heldout` asks
 the other half, once, of what was chosen. The benchmark's sixteen are a guard
 shown with both: a variant that ranks one of them lower is not taken. They have
 been read many times, so they are no independent proof of anything.
+
+`--each` keeps every question's rank under each variant, and where each thing a
+source is placed by put the expected one (`placed`): what a figure hides, and how a
+lower rank is explained. It names a question by its source, kind and number, never by
+its words. A half read that way is no longer held out, so `--sample NAME` draws other
+questions by the same rules. They are fresh questions about the same sources: a check
+that a choice was not fitted to the first sample, and no more independent than that.
+
+`--gap` asks another thing: how a source is placed as fewer of a question's words are
+in it. Four words of one passage, then some of them swapped for words two or more
+*other* sources say and this one does not - what a person does who says "rotated"
+where the document says "replaced". Ordering by words cannot win those back.
+
+`--ideas` tries what would win back the questions the chosen order ranks lower: the
+best line counting for more, and the question's words standing side by side in the
+text. On the development half only, like every choice.
 
 Words sampled from a document are not a person's question, so this ranks variants
 - it is not a quality figure (tracker F3 stays open). No model is called and
@@ -51,6 +68,8 @@ KINDS = {
 #: What each kind is sampled from, where that is not its own name.
 KIND_OF = {"open line": "line", "open passage": "passage", "phrase": "line", "topic": "passage"}
 OPEN = ("open line", "open passage", "phrase")
+#: Words in a question of `gaps`: what "How are API tokens issued and rotated?" has.
+GAP = 4
 #: The fewest words a text must hold for a question to be made from it.
 LEAST = {"line": 7, "passage": 10, "source": 15}
 
@@ -69,7 +88,7 @@ def words_of(text, banned):
     return [w for w in dict.fromkeys(words(text)) if term(w) not in banned and not w.isdigit()]
 
 
-def questions(entries):
+def questions(entries, sample=""):
     from platform_core.chunks import windows
     from platform_core.ranking import term, words
 
@@ -86,7 +105,7 @@ def questions(entries):
             part, left_out = KIND_OF.get(kind, kind), set() if kind in OPEN else banned
             pool = [t for t in texts[part] if len(words_of(t, left_out)) >= LEAST[part]]
             for number in range(PER_KIND if pool else 0):
-                rng = seeded(entry.title, kind, number)
+                rng = seeded(entry.title, kind, number, *([sample] if sample else []))
                 text = rng.choice(pool)
                 if kind == "phrase":
                     said = words(text)
@@ -100,7 +119,40 @@ def questions(entries):
                 asked.append({
                     "question": " ".join(chosen),
                     "id": str(entry.pk), "kind": kind, "split": split_of(entry.title),
+                    "name": f"{entry.title} | {kind} | {number}",
                     "area": entry.title.split("/")[0] if "/" in entry.title else "tickets",
+                })
+    return asked
+
+
+def gaps(entries, sample=""):
+    """Questions of `GAP` words, all of them the source's own, then fewer and fewer."""
+    from platform_core.chunks import windows
+    from platform_core.ranking import term, words
+
+    held = {entry.pk: {term(w) for w in words(entry.content)} for entry in entries}
+    said = {}
+    for entry in entries:
+        for word in words_of(entry.content, set()):
+            said.setdefault(term(word), (word, set()))[1].add(entry.pk)
+    asked = []
+    for entry in sorted(entries, key=lambda e: e.title):
+        banned = {term(w) for w in words(entry.title)}
+        pool = [found for _, _, text in windows(entry.content)
+                if len(found := words_of(text, banned)) >= LEAST["passage"]]
+        others = sorted(
+            word for key, (word, where) in said.items()
+            if key not in held[entry.pk] | banned and len(where) >= 2
+        )
+        for number in range(PER_KIND * 2 if pool and others else 0):
+            rng = seeded(entry.title, "gap", number, sample)
+            own, strange = rng.sample(rng.choice(pool), GAP), rng.sample(others, GAP)
+            for kept in range(GAP, 0, -1):
+                asked.append({
+                    "question": " ".join(own[:kept] + strange[kept:]),
+                    "id": str(entry.pk), "kind": f"{kept} of {GAP} words its own",
+                    "split": split_of(entry.title), "area": "gap",
+                    "name": f"{entry.title} | {kept} of {GAP} | {number}",
                 })
     return asked
 
@@ -123,6 +175,30 @@ def against(pairs):
         "out_of_top3": sum(1 for now, was in pairs if (was or last) <= 3 < (now or last)),
         "into_top3": sum(1 for now, was in pairs if (now or last) <= 3 < (was or last)),
     }
+
+
+def idea(line, pairs):
+    """The chosen order with the best line counting `line` times, and `pairs` for the share
+    of the question's neighbouring words that stand side by side in the source too."""
+    from platform_core import graph_ai
+    from platform_core.ranking import term, words
+
+    chosen, beside = graph_ai.passage_order, {}
+
+    def neighbours(text):
+        said = [term(word) for word in words(text)]
+        return set(zip(said, said[1:], strict=False))
+
+    def order(question, sources, active, matched):
+        scores, asked = chosen(question, sources, active, matched), neighbours(question)
+        for key in list(scores):
+            if pairs and asked:
+                held = beside.setdefault(key, neighbours(active[key].content))
+                scores[key] += pairs * len(asked & held) / len(asked) * graph_ai.place(1)
+            scores[key] /= line
+        return scores
+
+    return order
 
 
 def offered(app, question, live, active):
@@ -156,11 +232,54 @@ def offered(app, question, live, active):
     return scores
 
 
+def placed(expected, question, sources, active, matched):
+    """The place each signal alone gives the expected source, in numbers only.
+
+    `relationship` is its best line's; `passage`, `whole` and `about` are what
+    `graph_ai.passage_order` adds up; `title` is the share of the question its title
+    holds; `holds` is how many of the question's `terms` its text holds at all.
+    """
+    from platform_core import graph_ai
+    from platform_core.ranking import BM25, query_terms
+    from platform_core.workbench import passage_counts, whole_counts
+
+    query = query_terms(question)
+    live = [active[key] for key in matched[: graph_ai.MAX_PLACED]
+            if key in active and sources.get(key) == active[key].digest]
+    found = {"terms": len(query), "sources_matched": len(live),
+             "relationship": matched.index(expected) + 1 if expected in matched else None}
+    if expected not in {str(entry.pk) for entry in live}:
+        return found
+    passages = [(str(e.pk), counted) for e in live for counted in passage_counts(e)]
+    whole = BM25(counts=[whole_counts(e) for e in live])
+    best = BM25(counts=[counted for _, counted in passages]).rank_covering(query)
+    orders = {
+        "passage": list(dict.fromkeys(passages[at][0] for _, at in best)),
+        "whole": [str(live[at].pk) for _, at in whole.rank_covering(query)],
+        "about": [str(live[at].pk) for _, at in whole.about(query)],
+    }
+    titles = {k: e.title for k, e in active.items() if sources.get(k) == e.digest}
+    counts, length = whole_counts(active[expected])
+    return found | {
+        name: order.index(expected) + 1 if expected in order else None
+        for name, order in orders.items()
+    } | {
+        "title": round(graph_ai.named(question, titles).get(expected, 0), 2),
+        "holds": sum(1 for term in query if term in counts), "words": length,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--each", action="store_true", help="keep every question's rank")
+    parser.add_argument("--sample", default="", help="name another draw of questions")
+    parser.add_argument("--gap", action="store_true", help="words the source does not say")
+    parser.add_argument("--ideas", action="store_true", help="two ideas, development only")
     parser.add_argument("--out")
     parser.add_argument("--heldout", action="store_true", help="only what was chosen, once")
     options = parser.parse_args()
+    if options.ideas and options.heldout:
+        parser.error("An idea is judged on the development half.")
     split = "heldout" if options.heldout else "dev"
     import django
 
@@ -183,8 +302,11 @@ def main():
         owner = ws.people["owner"]
         entries = {str(e.pk): e for e in KnowledgeEntry.objects.filter(application=ws.app)}
         made = [
-            q for q in questions([e for e in entries.values() if e.active]) if q["split"] == split
+            q for q in (gaps if options.gap else questions)(
+                [e for e in entries.values() if e.active], options.sample)
+            if q["split"] == split
         ]
+        each = {q["name"]: {} for q in made}
 
         def ask(question, **kwargs):
             cited = graph_ai.citations_from(
@@ -198,11 +320,12 @@ def main():
                 return {}
             return offered(ws.app, question, live, active)
 
-        for name, weights in VARIANTS.items():
-            if options.heldout and name not in READ_ONCE:
+        tried = {name: VARIANTS[name] for name in READ_ONCE} | IDEAS if options.ideas else VARIANTS
+        for name, weights in tried.items():
+            if (options.heldout or options.gap) and name not in READ_ONCE:
                 continue
-            placing = {"none": lambda *asked: {}, "run 9": run_9}.get(
-                weights, graph_ai.passage_order)
+            placing = idea(**weights) if isinstance(weights, dict) else {
+                "none": lambda *asked: {}, "run 9": run_9}.get(weights, graph_ai.passage_order)
             whole, about, titled = weights if isinstance(weights, tuple) else (1, 1, 0.25)
             with (
                 patch.object(graph_ai, "passage_order", placing),
@@ -214,6 +337,7 @@ def main():
                 for q in made:
                     ids = ask(q["question"])
                     got.append(ids.index(q["id"]) + 1 if q["id"] in ids else None)
+                    each[q["name"]][name] = got[-1]
                 before = got if name == BEFORE else before
                 kinds, areas = {}, {}
                 for q, rank, was in zip(made, got, before or got, strict=True):
@@ -234,6 +358,18 @@ def main():
                     "benchmark_ranks": bench_ranks,
                     "seeded_recall": scorecard.agentic(ws, revision)[0],
                 }
+        if options.each:
+            for q in made:
+                if len(set(each[q["name"]].values())) > 1:
+                    seen = {}
+
+                    def signals(*asked, seen=seen, expected=q["id"]):
+                        seen.update(placed(expected, *asked))
+                        return {}
+
+                    with patch.object(graph_ai, "passage_order", signals):
+                        ask(q["question"])
+                    each[q["name"]]["placed"] = seen
     for name, found in report.items():
         print(f"\n{name}")
         print("  ", split, " ".join(
@@ -243,13 +379,21 @@ def main():
         print("   against Run 9", found["against_run_9"])
         print("   benchmark", found["benchmark"], found["benchmark_ranks"], found["seeded_recall"])
     if options.out:
-        Path(options.out).write_text(json.dumps(report, indent=1), encoding="utf-8", newline="\n")
+        kept = {"split": split, "sample": options.sample or "first", "variants": report}
+        Path(options.out).write_text(
+            json.dumps(kept | {"each": each} if options.each else report, indent=1),
+            encoding="utf-8", newline="\n",
+        )
 
 
 #: What the whole of a source, how much of it is about the question, and its title count
 #: for beside its best passage (`graph_ai.WHOLE_WEIGHT`, `ABOUT_WEIGHT`, `TITLE_WEIGHT`).
 BEFORE, CHOSEN = "Run 9", "whole 1, about 1, title 0.25 (chosen)"
 READ_ONCE = (BEFORE, CHOSEN)
+IDEAS = {
+    f"line {line}, side by side {pairs}": {"line": line, "pairs": pairs}
+    for line, pairs in ((1.5, 0), (2, 0), (3, 0), (1, 0.25), (1, 0.5), (1, 1), (1.5, 0.5))
+}
 VARIANTS = {BEFORE: "run 9", "relationships only": "none", CHOSEN: (1, 1, 0.25)} | {
     f"whole {whole}, about {about}, title {title}": (whole, about, title)
     for whole in (0, 0.5, 1, 1.5)

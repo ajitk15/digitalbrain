@@ -23,6 +23,14 @@
   const csrf = form.querySelector("[name=csrfmiddlewaretoken]");
   const modeSelect = document.getElementById("chat-mode");
 
+  // A question typed on the application's home arrives in a POST, so it is in no
+  // address. This page then takes Chat's own: a refresh, or coming back to it,
+  // opens a new chat rather than asking to send that form again.
+  const chat = new URL(form.action);
+  if (location.pathname !== chat.pathname) {
+    history.replaceState(null, "", `${chat.pathname}?new=1`);
+  }
+
   const canStream =
     "EventSource" in window && modeSelect && modeSelect.value !== "search";
 

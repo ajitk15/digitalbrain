@@ -178,6 +178,7 @@ urlpatterns = [
     ),
     path("applications/<uuid:pk>/api-access/", views.api_tokens, name="api-tokens"),
     path("applications/<uuid:pk>/chat/", chat_views.chat, name="chat"),
+    path("applications/<uuid:pk>/chat/draft/", chat_views.chat_draft, name="chat-draft"),
     path("applications/<uuid:pk>/serviceops/", serviceops.serviceops, name="serviceops"),
     path("applications/<uuid:pk>/serviceops/automations/",
          automation_execution.automations, name="serviceops-automations"),

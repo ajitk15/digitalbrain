@@ -663,6 +663,11 @@ def unavailable_reason(mode):
     return "Choose an available answer mode."
 
 
+def opening_mode(graph_ai_enabled, ai_enabled=True):
+    """The mode a new chat's page opens on: one that can answer here."""
+    return "ai" if "ai" in dict(available_modes(graph_ai_enabled, ai_enabled)) else "search"
+
+
 def requested_mode(request, graph_ai_enabled, ai_enabled=True):
     """Mode for a conversation that does not exist yet.
 
@@ -681,7 +686,7 @@ def requested_mode(request, graph_ai_enabled, ai_enabled=True):
         # name and not available, or none at all, is refused with the reason.
         # Only the page picks a working default - and shows it, selected.
         return mode if mode in dict(CHAT_MODES) else "ai"
-    return "ai" if "ai" in usable else "search"
+    return opening_mode(graph_ai_enabled, ai_enabled)
 
 
 def wants_stream(request):

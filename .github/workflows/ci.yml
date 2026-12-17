@@ -144,7 +144,7 @@ jobs:
       # And the server itself with two web processes, started, stopped, killed and
       # short of one: Windows shares a socket and stops a process in its own way, and
       # nowhere else does that run on Windows (tracker G11).
-      - run: uv run python manage.py test platform_core.tests.test_browser_start platform_core.tests.test_browser_desktop platform_core.tests.test_web_processes
+      - run: uv run python manage.py test platform_core.tests.test_browser_start platform_core.tests.test_browser_desktop platform_core.tests.test_chat_draft platform_core.tests.test_web_processes
         env:
           DIGITAL_BRAIN_REQUIRE_BROWSER: "1"
           DIGITAL_BRAIN_REQUIRE_EDGE: "1"

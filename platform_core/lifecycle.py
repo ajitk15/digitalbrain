@@ -195,13 +195,17 @@ def _summary(published, latest, current, moved_now):
     return Summary(published, latest, draft, behind, stale, code)
 
 
-def summaries(apps):
+def summaries(apps, acting=None):
     """{application id: `summary`} for a list, in five queries however long.
 
     The Overview judges every application a person holds; `summary` is four
     queries and a read of every source an application, so it grew with both.
     The same rules, read in bulk (`graphs.fingerprints`, `moved_for`);
     `test_overview` holds the two equal.
+
+    `acting` names the applications whose `stale` and `code` the caller will use:
+    what moved at an origin is read for those alone, and is 0 - not read - for
+    the rest. None is all of them.
     """
     from .graphs import fingerprints
     from .models import GraphRevision
@@ -226,14 +230,18 @@ def summaries(apps):
         for revision in GraphRevision.objects.filter(pk__in=wanted).defer("data")
     } if wanted else {}
     current = fingerprints([app for app in apps if app.pk in chosen]) if chosen else {}
-    moved_now = moved_for(apps)
+    asked = [app for app in apps if acting is None or app.pk in acting]
+    moved_now = moved_for(asked) if asked else {}
     found = {}
     for app in apps:
         mine = chosen.get(app.pk, {"published": None, "latest": None})
         published = rows.get(mine["published"][0]) if mine["published"] else None
         latest = rows.get(mine["latest"][0]) if mine["latest"] else None
         found[app.pk] = _summary(
-            published, latest, current.get(app.pk, "") if latest else "", moved_now[app.pk]
+            published,
+            latest,
+            current.get(app.pk, "") if latest else "",
+            moved_now.get(app.pk, (0, 0)),
         )
     return found
 

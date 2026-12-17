@@ -929,11 +929,14 @@ Brand colour means "you are here" and the one filled button a screen has; lists 
 cards; a status is a word beside its colour. New rules go in that file and use its tokens, and a
 changed screen is photographed by `test_desktop_gallery` (`REVALIDATION_EVIDENCE` names the folder,
 `GALLERY_ONLY` the screens) over `desktop_fixture`'s synthetic workspace - look at the picture,
-since a test of geometry cannot say a page reads well.
+since a test of geometry cannot say a page reads well. An application drawn twice is one in view:
+the gallery counts distinct ids, with links and rows apart (`test_gallery_count`).
 
 **A home reads its facts once**: `readiness.Facts`, `lifecycle.held` and the request's grant are
 handed down rather than read again by each card, 64 -> 49 queries for an owner and 47 -> 38 for a
-viewer. `test_overview` holds both; a new card takes them, it does not query again.
+viewer. `test_overview` holds both; a new card takes them, it does not query again. The Overview's
+list reads where each application stands for anyone, and what moved at its origin only for somebody who
+can act on it (`lifecycle.summaries(acting=)`).
 
 **Finding an application is a list, never the whole tree** (`shortcuts.py`,
 `ApplicationShortcut`, migration 0132, `static/switcher.js`). The topbar's "Find an
@@ -1468,6 +1471,16 @@ one implementation is the point — do not reimplement it in JavaScript.
 path in `workbench.answer_question`. `static/chat.js` only intercepts. The synchronous
 path stays tested and stays in the codebase.
 
+**What somebody typed and has not sent is in no address** (`chat_views.chat_draft`,
+tracker E26). The home's question box was a GET form, so unsent words were in the URL,
+the browser's history and any log that keeps addresses. A box that starts a question
+elsewhere is a POST to `chat-draft`: access is asked again, Chat is drawn with the words
+in its composer, and nothing is written, counted, logged or sent until Send.
+`chat.js` then puts the address back to `chat?new=1`, so a refresh drops the words.
+`?q=` fills the composer only with one of the page's own starters (`chat_starters`);
+any other text there is ignored. A new way to hand text to Chat posts it here.
+`test_chat_draft` holds this with and without script, in Chrome and Edge.
+
 Popups obey the same rule. `static/modal.js` turns any `<a data-modal href="…">` into a
 dialog by fetching that href and lifting `<main>` out of the response — so the target
 must always be a page that renders and submits on its own, and no view has a
@@ -1909,7 +1922,10 @@ first three: 12, then 13 on PostgreSQL and 14 on SQLite, now 15 on both, questio
 on sampled questions over sources the weights were not chosen on, 584 -> 628 -> 640 of 672, with one
 fewer found at all. Choose on `revalidation/tools/retrieval_lab.py`'s
 development half, read `--heldout` once with the choice made, and treat the sixteen as a guard, never
-proof: what was tried is in `revalidation/evidence/F13-retrieval-text-order.json`, `F11-retrieval-placement.json`
+proof. `--each` names every question that moved and what placed it; a draw read that way is spent, so
+choose the next thing on another (`--sample`). `--gap` shows the limit of words: a source holding one of
+a question's four is found about a third of the time whatever the order, which is why "How are API tokens
+issued and rotated?" is fourth (`F14-retrieval-per-question.json`). What was tried is in `revalidation/evidence/F13-retrieval-text-order.json`, `F11-retrieval-placement.json`
 and `F7-retrieval-variants.json`. **Raise a retrieval baseline only from both databases.**
 
 **AI extraction is typed by `ontology.py`**, a closed registry like `services.FEATURES`:

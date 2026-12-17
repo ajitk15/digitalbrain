@@ -11,6 +11,7 @@ Split out of `workbench`, which keeps conversation storage and answering.
 import logging
 import threading
 import uuid
+from collections import namedtuple
 from datetime import timedelta
 
 from django.contrib import messages
@@ -43,6 +44,7 @@ from .workbench import (
     mode_options,
     new_graph_version,
     next_sequence,
+    opening_mode,
     requested_mode,
     retention_days,
     retitle,
@@ -52,6 +54,51 @@ from .workbench import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+#: Where the home's box stops.
+DRAFT_LENGTH = 500
+
+#: How an answer here would be made: the model, what is switched on, the mode.
+AnswerSetup = namedtuple("AnswerSetup", "config ai_enabled graph_ai_enabled mode")
+
+
+def answer_setup(app, conversation, request=None):
+    """Read by a send and by the page alike. With no request, what a new chat opens on."""
+    config = AIConfiguration.objects.filter(application=app, purpose="chat").first()
+    ai_enabled = bool(config and config.enabled)
+    graph_ai_enabled = AIConfiguration.objects.filter(
+        application=app, purpose="graph_retrieval", enabled=True
+    ).exists()
+    # Mode is a property of the conversation. A new conversation may be started in a
+    # chosen mode; sending a message can never change it, so a paid mode is never
+    # entered by accident.
+    if conversation:
+        mode = conversation.mode
+    elif request is None:
+        mode = opening_mode(graph_ai_enabled, ai_enabled)
+    else:
+        mode = requested_mode(request, graph_ai_enabled, ai_enabled)
+    return AnswerSetup(config, ai_enabled, graph_ai_enabled, mode)
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def chat_draft(request, pk):
+    """A question typed on the application's home, in a new chat's composer, unsent.
+
+    It comes in a POST because an address is kept: in the browser's history, in a
+    copied link and in any log of requests. Nothing keeps it here either - no
+    conversation, no session value, no model - and this is not the view that sends:
+    the composer it draws posts to `chat`, and the field is `draft`, which `chat`
+    does not read. Opened by its address, which holds no question, it is a new chat.
+    """
+    app, grant = access(request.user, pk, "chat", also=("knowledge",))
+    if request.method == "GET":
+        return redirect(f"{reverse('chat', args=[pk])}?new=1")
+    draft = request.POST.get("draft", "").strip()[:DRAFT_LENGTH]
+    form = QuestionForm(initial={"question": draft})
+    return chat_page(request, app, grant, None, form, answer_setup(app, None))
 
 
 @login_required
@@ -85,49 +132,13 @@ def chat(request, pk):
     else:
         # A starter question fills the composer and sends nothing: the reader
         # still presses Send, and can change it first. Works without script.
-        form = QuestionForm(initial={"question": request.GET.get("q", "").strip()[:500]})
-    chat_config = AIConfiguration.objects.filter(application=app, purpose="chat").first()
-    ai_enabled = bool(chat_config and chat_config.enabled)
-    chat_key_present = bool(chat_config) and credential_available(chat_config, app)
-    graph_ai_enabled = AIConfiguration.objects.filter(
-        application=app, purpose="graph_retrieval", enabled=True
-    ).exists()
-    graph_versions = graph_version_choices(app.pk) if graph_ai_enabled else []
-    from .graphs import hidden_sources, published_revision, revision_added, revision_drift
-
-    published = published_revision(app.pk)
-    published_graph = published.number if published else None
-    # The revision this conversation actually answers from: its pinned version
-    # when it has one, else the latest published. The banner and the answer
-    # settings once disagreed - settings said v1 while the banner, measured
-    # against the latest, said "answering from version 2".
-    answering = published
-    if conversation is not None and conversation.graph_version:
-        from .models import GraphRevision
-
-        answering = (
-            GraphRevision.objects.filter(
-                application=app, number=conversation.graph_version, published_at__isnull=False
-            )
-            .defer("data")
-            .first()
-            or published
-        )
-    answering_graph = answering.number if answering else None
-    # How far that revision has moved from its sources. Shown, never
-    # enforced: reproducibility is why answers come from a snapshot.
-    # Counted over what this person may open, like every other count they are shown.
-    hidden = hidden_sources(app, request.user) if answering else frozenset()
-    published_changed, published_total = (
-        revision_drift(answering, app.pk, hidden) if answering else (0, 0)
-    )
-    published_added = revision_added(answering, app.pk, hidden) if answering else 0
-    # Mode is a property of the conversation. A new conversation may be started in a
-    # chosen mode; sending a message can never change it, so a paid mode is never
-    # entered by accident.
-    mode = (
-        conversation.mode if conversation else requested_mode(request, graph_ai_enabled, ai_enabled)
-    )
+        # Only one this page offers: what a person types never goes in an address
+        # (`chat_draft`), and a link somebody else wrote cannot fill the composer.
+        starter = request.GET.get("q", "").strip()
+        offered = chat_starters(app, "ai") + chat_starters(app, "search") if starter else []
+        form = QuestionForm(initial={"question": starter if starter in offered else ""})
+    setup = answer_setup(app, conversation, request)
+    _, ai_enabled, graph_ai_enabled, mode = setup
     if request.method == "POST" and form.is_valid():
         if mode not in dict(available_modes(graph_ai_enabled, ai_enabled)):
             form.add_error(None, unavailable_reason(mode))
@@ -224,6 +235,44 @@ def chat(request, pk):
                 # the same retry is answered rather than refused as a repeat.
                 release_submission(claim)
                 raise
+    return chat_page(request, app, grant, conversation, form, setup)
+
+
+def chat_page(request, app, grant, conversation, form, setup):
+    """The chat screen: this conversation, or a new one with `form` in its composer."""
+    from .graphs import hidden_sources, published_revision, revision_added, revision_drift
+
+    chat_config, ai_enabled, graph_ai_enabled, mode = setup
+    conversations = ChatConversation.objects.filter(application=app, user=request.user)
+    chat_key_present = bool(chat_config) and credential_available(chat_config, app)
+    graph_versions = graph_version_choices(app.pk) if graph_ai_enabled else []
+    published = published_revision(app.pk)
+    published_graph = published.number if published else None
+    # The revision this conversation actually answers from: its pinned version
+    # when it has one, else the latest published. The banner and the answer
+    # settings once disagreed - settings said v1 while the banner, measured
+    # against the latest, said "answering from version 2".
+    answering = published
+    if conversation is not None and conversation.graph_version:
+        from .models import GraphRevision
+
+        answering = (
+            GraphRevision.objects.filter(
+                application=app, number=conversation.graph_version, published_at__isnull=False
+            )
+            .defer("data")
+            .first()
+            or published
+        )
+    answering_graph = answering.number if answering else None
+    # How far that revision has moved from its sources. Shown, never
+    # enforced: reproducibility is why answers come from a snapshot.
+    # Counted over what this person may open, like every other count they are shown.
+    hidden = hidden_sources(app, request.user) if answering else frozenset()
+    published_changed, published_total = (
+        revision_drift(answering, app.pk, hidden) if answering else (0, 0)
+    )
+    published_added = revision_added(answering, app.pk, hidden) if answering else 0
     history_messages = (
         conversation.messages.filter(application=app, user=request.user).order_by(
             "sequence", "created_at", "id"

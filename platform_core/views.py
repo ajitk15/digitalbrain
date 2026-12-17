@@ -432,13 +432,15 @@ def dashboard(request):
         )
     }
     listed = {app.pk for app in shown}
+    # Attention is asked of somebody who can act on it; a row says only where an
+    # application's knowledge stands, to anyone who may open it.
+    acting = {pk for pk, grant in grants.items() if attention.writes(grant)}
     read = [
         app
         for app in applications
-        if feature_enabled("knowledge", app)
-        and (app.pk in listed or (app.pk in grants and attention.writes(grants[app.pk])))
+        if feature_enabled("knowledge", app) and (app.pk in listed or app.pk in acting)
     ]
-    states = summaries(read) if read else {}
+    states = summaries(read, acting) if read else {}
     waiting = attention.items(request.user, applications, grants, states)
     cards = attention.rows(
         attention.cards(shown, request.user, grants), waiting, states, found

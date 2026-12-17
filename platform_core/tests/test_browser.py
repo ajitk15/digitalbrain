@@ -1208,7 +1208,9 @@ class ReportAnswerTests(BrowserTestCase):
         self.assertNoScriptErrors()
 
 
-class ChatTests(BrowserTestCase):
+class ChatCase(BrowserTestCase):
+    """Chat with AI answers and two published versions, the model replaced."""
+
     def setUp(self):
         super().setUp()
         add_knowledge(
@@ -1264,6 +1266,8 @@ class ChatTests(BrowserTestCase):
         # Enter sends, as the composer says; the keyboard path is the one tested.
         composer.press("Enter")
 
+
+class ChatTests(ChatCase):
     def test_a_new_conversation_answers_from_the_version_chosen(self):
         """The version picker sits outside the composer and joins it with
         form=. The streaming request once left it out, and every answer came
