@@ -9,7 +9,7 @@ one thing wherever you read it.
 {% endcomment %}<div class="list-row run-row" id="run-{{ run.pk }}" data-live="run-row-{{ run.pk }}"{% if run.in_flight %} data-live-pending{% endif %}>
 <div class="run-lead">
 <strong><span class="run-number">Run {{ run.number }}</span><a href="{% url 'run-detail' application.pk run.pk %}">{{ run.ticket_title|default:"(untitled ticket)" }}</a></strong>{% load agent_badges %}{% agent_tag application "code-factory" run %}
-<small>{{ run.ticket_external_id }} · {{ run.requested_by.username }} · {{ run.created_at|date:"M d, H:i" }} UTC{% if run.graph_version %} · graph v{{ run.graph_version }}{% else %} · no published graph{% endif %}{% if run.code_snapshot %} · {{ run.code_snapshot.repository.name }} v{{ run.code_snapshot.number }}{% endif %}</small>
+<small class="run-about">{% if run.ticket_external_id %}<span>{{ run.ticket_external_id }}</span>{% endif %}<span>{{ run.requested_by.username }}, {{ run.created_at|date:"M d, H:i" }} UTC</span><span>{% if run.graph_version %}graph v{{ run.graph_version }}{% else %}no published graph{% endif %}</span>{% if run.code_snapshot %}<span>{{ run.code_snapshot.repository.name }} v{{ run.code_snapshot.number }}</span>{% endif %}</small>
 <ol class="stage-strip">{% for stage in run.stages %}<li class="step step-{{ stage.state }}" title="{{ stage.number }} · {{ stage.label }}"><span>{{ stage.number }}</span>{{ stage.label }}</li>{% endfor %}</ol>
 {% with latest=run.latest_step %}{% if latest %}<small class="run-latest">{% if run.in_flight %}<span class="spinner" aria-hidden="true"></span>{% endif %}{{ latest.message }}</small>{% endif %}{% endwith %}
 {% if run.error %}<small class="run-failed">{% icon "error" 13 %}{{ run.error }}</small>{% endif %}

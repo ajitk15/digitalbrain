@@ -7,7 +7,7 @@ from unittest.mock import patch
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
-from platform_core.connector_kinds import read_header
+from platform_core.connector_kinds import read_header, record_text
 from platform_core.graphs import publish_revision, rebuild
 from platform_core.models import ApplicationFeature, Connector, GraphRevision, KnowledgeEntry
 from platform_core.ticket_library import (
@@ -229,6 +229,17 @@ class TicketsTests(TestCase):
         self.assertEqual(read_header(content), {"Key": "KAN-9", "Status": "Open"})
         self.assertEqual(read_header("Title\n\nKey: KAN-9\n\nBody"), {"Key": "KAN-9"})
         self.assertEqual(read_header("Plain prose.\n\nMore prose."), {})
+
+    def test_a_title_with_a_colon_is_not_the_header(self):
+        """An alert named "Monitoring: ..." listed with no key, type or status."""
+        content = "Monitoring: the batch is late\n\nType: Incident\nNumber: INC7\n\nCause: unknown"
+        self.assertEqual(read_header(content), {"Type": "Incident", "Number": "INC7"})
+        self.assertEqual(record_text(content), "Cause: unknown")
+        self.assertEqual(read_header("Monitoring: late\n\nNumber: INC7"), {"Number": "INC7"})
+        self.assertEqual(read_header("Key: KAN-9\nStatus: Open\n\nNote: later"),
+                         {"Key": "KAN-9", "Status": "Open"})
+        self.assertEqual(read_header("Key: KAN-9"), {"Key": "KAN-9"})
+        self.assertEqual(read_header(""), {})
 
     def test_another_applications_tickets_are_not_found(self):
         self.connector(app=self.other)

@@ -179,9 +179,7 @@ def purposes_for(applications):
             for app_id in ids
         }
     keys = [key for keys in PURPOSES.values() for key in keys]
-    off_globally = set(
-        FeatureSwitch.objects.filter(key__in=keys, enabled=False).values_list("key", flat=True)
-    )
+    switches = global_switches()
     off_locally = set(
         ApplicationFeature.objects.filter(
             application_id__in=ids, key__in=keys, enabled=False
@@ -191,7 +189,7 @@ def purposes_for(applications):
     def on(app_id, key):
         return (
             feature_available(key)
-            and key not in off_globally
+            and switches.get(key, True)
             and (app_id, key) not in off_locally
         )
 
@@ -330,6 +328,16 @@ def end_feature_cache(token):
     _feature_cache.reset(token)
 
 
+def global_switches():
+    """The platform-wide switches, read once a request beside its feature memo."""
+    cache = _feature_cache.get()
+    if cache is None:
+        return {row.key: row.enabled for row in FeatureSwitch.objects.all()}
+    if "switches" not in cache:
+        cache["switches"] = {row.key: row.enabled for row in FeatureSwitch.objects.all()}
+    return cache["switches"]
+
+
 def prime_features(applications):
     """Fill this request's feature memo for a list, in two queries however long.
 
@@ -344,7 +352,7 @@ def prime_features(applications):
     missing = [app for app in applications if getattr(app, "pk", None) not in cache]
     if not missing:
         return
-    switches = {row.key: row.enabled for row in FeatureSwitch.objects.all()}
+    switches = global_switches()
     local = {}
     for app_id, key, enabled in ApplicationFeature.objects.filter(
         application__in=missing
@@ -364,7 +372,7 @@ def all_features(application):
     Both tables are small and bounded by FEATURES, so reading them whole costs
     less than asking six separate questions - which is what a page render did.
     """
-    switches = {row.key: row.enabled for row in FeatureSwitch.objects.all()}
+    switches = global_switches()
     local = (
         {
             row.key: row.enabled

@@ -169,6 +169,13 @@ class WorkbenchTests(TestCase):
         with self.assertRaises(ValidationError):
             review_plan(self.approver, self.app.pk, plan.pk, "approved", "Review complete")
 
+    def test_an_address_that_leads_nowhere_still_has_its_menu(self):
+        """It resolved to nothing, and the menu asked which page it was on."""
+        self.client.force_login(self.owner)
+        page = self.client.get("/no-such-page/")
+        self.assertContains(page, "Portfolio health", status_code=404)
+        self.assertNotContains(page, 'class="workspace-menu" aria-current', status_code=404)
+
     def test_tree_highlights_current_path_and_hides_unassigned_apps(self):
         response = self.client.get(reverse("knowledge", args=[self.app.pk]))
         self.assertContains(response, 'aria-label="Organization tree"')
@@ -180,8 +187,11 @@ class WorkbenchTests(TestCase):
         html = response.content.decode()
         aside = html.split("<aside")[1].split("</aside>")[0]
         self.assertNotIn(">Audit log<", aside)
-        self.assertNotIn(">Code Factory<", aside)
-        self.assertContains(response, ">Code Factory</a>")
+        # The tree names applications. Their sections are a menu of their own above it.
+        tree = aside.split('aria-label="Organization tree"')[1]
+        self.assertNotIn(">Code Factory<", tree)
+        self.assertEqual(html.count(">Code Factory</a>"), 1)
+        self.assertIn(">Code Factory</a>", aside.split('aria-label="Application menu"')[1])
 
     def test_connector_validation_and_owner_only_configuration(self):
         for repo in ["https://evil.test/x", "../x", "owner/..", "owner/repo?query=x"]:

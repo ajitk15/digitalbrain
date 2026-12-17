@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% load icons workspace %}{% block title %}Release check · version {{ revision.number }} · {{ application.name }}{% endblock %}{% block content %}{% application_nav %}
 {% comment %}`release.release_view`: a version's release check against the version that answers now, and the one place the Versions table publishes from. Hard checks refuse; soft checks warn and need a typed reason, stored on the version and in the audit event. Opened as a popup over Versions; a page of its own with JavaScript off.{% endcomment %}
-<div class="page-heading"><div><p class="eyebrow"><a href="{% url 'graph' application.pk %}?tab=versions">{{ application|knowledge_name|upper }} / VERSIONS</a></p><h1>Release check · version {{ revision.number }}</h1>
+<div class="page-heading"><div><p class="eyebrow"><a href="{% url 'graph' application.pk %}?tab=versions">{{ application|knowledge_name }}, versions</a></p><h1>Release check · version {{ revision.number }}</h1>
 <p class="muted">{% if report.against %}Compared with version {{ report.against }}, which answers now.{% else %}Nothing answers yet, so only the checks that refuse apply.{% endif %} Worked out by rules from the sources, the benchmark and what AI proposed. No model is asked.</p></div></div>
 {% if report.note %}<p class="notice" role="note" id="release-note">{% icon "info" %}<span>{{ report.note }}</span></p>{% endif %}
 {% if error %}<p class="notice notice-error" role="alert">{{ error }}</p>{% endif %}

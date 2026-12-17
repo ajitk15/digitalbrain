@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% load workspace static icons %}{% block title %}{{ label }} · AI settings · {{ application.name }}{% endblock %}{% block content %}{% application_nav %}
-<p class="eyebrow">AI settings</p><h1>{{ label }}</h1>
+<h1>{{ label }}</h1>
 <p class="muted">{{ note }}</p>
 <p class="muted"><small>Spends: {{ spends }}.</small></p>
 {% if advice %}<p class="notice" role="note">{{ advice }}</p>{% endif %}

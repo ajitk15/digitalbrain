@@ -353,6 +353,8 @@ def application_home(request, pk):
                 application=app, user=request.user, pinned_at__isnull=False
             ).exists(),
             "cycle": stages(app, state, request.user, counts) if knows else [],
+            "ask": next((action for action in card["actions"] if action.icon == "chat"), None),
+            "questions": attention.questions(request.user, [app]),
         },
     )
 
@@ -406,21 +408,50 @@ def attention_list(request):
 @login_required
 @require_GET
 def dashboard(request):
-    """Where to start and what is waiting, rather than how many things exist."""
+    """Where to start and what is waiting, rather than how many things exist.
+
+    Everything is read for all of a person's applications at once: the list of
+    them says where each one's knowledge stands and what waits there, from the
+    same summaries the attention list was worked out from, so a row costs no
+    query (`test_overview` holds the count flat).
+    """
     from . import attention, shortcuts
+    from .lifecycle import summaries
+    from .services import prime_features
 
     applications = list(applications_for(request.user))
-    waiting = attention.items(request.user, applications)
+    prime_features(applications)
+    found = shortcuts.marks(request.user)
     # Every one while they fit; then the pinned and recent, with the rest one
     # search away (`shortcuts`). A card each was 1.3 MB of page at 500.
-    shown, more = shortcuts.featured(request.user, applications)
+    shown, more = shortcuts.featured(request.user, applications, found=found)
+    grants = {
+        grant.application_id: grant
+        for grant in ApplicationGrant.objects.filter(
+            user=request.user, application__in=applications
+        )
+    }
+    listed = {app.pk for app in shown}
+    read = [
+        app
+        for app in applications
+        if feature_enabled("knowledge", app)
+        and (app.pk in listed or (app.pk in grants and attention.writes(grants[app.pk])))
+    ]
+    states = summaries(read) if read else {}
+    waiting = attention.items(request.user, applications, grants, states)
+    cards = attention.rows(
+        attention.cards(shown, request.user, grants), waiting, states, found
+    )
     return render(
         request,
         "dashboard.html",
         {
             "organizations": organizations_for(request.user),
             "applications": applications,
-            "cards": attention.cards(shown, request.user),
+            "cards": cards,
+            "resume": [card for card in cards if card["pinned"] or card["visited_at"]][:5],
+            "questions": attention.questions(request.user, applications),
             "more": more,
             "attention": waiting[: attention.MAX_ITEMS],
             "attention_total": len(waiting),

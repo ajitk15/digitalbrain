@@ -64,14 +64,16 @@ def standing(app, found):
     return (not pinned, -visited, app.name.casefold(), str(app.pk))
 
 
-def featured(user, apps, limit=MAX_CARDS):
+def featured(user, apps, limit=MAX_CARDS, found=None):
     """The applications the Overview draws in full, and whether any were left out.
+
+    `found` is `marks(user)` where the caller has read them.
 
     Pinned first, then the ones opened last, then by name - whether or not any
     are left out, so a pin does the same thing for three applications as for 300.
     """
     apps = list(apps)
-    found = marks(user)
+    found = marks(user) if found is None else found
     return sorted(apps, key=lambda app: standing(app, found))[:limit], len(apps) > limit
 
 

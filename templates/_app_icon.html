@@ -1,0 +1,1 @@
+{% load icons %}<span class="app-icon" aria-hidden="true">{% if app.logo_digest %}<img src="{% url 'application-logo' app.pk %}" alt="">{% elif app.identity_icon %}{% icon app.identity_icon 16 %}{% else %}{{ app.name|first|upper }}{% endif %}</span>

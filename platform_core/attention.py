@@ -14,6 +14,7 @@ someone who can act on it: plans for approvers, imports for owners, assessments
 for anyone but a viewer. Read-only: nothing here writes.
 """
 
+from collections import Counter
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -23,6 +24,7 @@ from django.utils import timezone
 
 from .models import (
     ApplicationGrant,
+    ChatConversation,
     Connector,
     Document,
     FactoryRun,
@@ -44,6 +46,9 @@ MAX_ITEMS = 8
 #: MAX_ITEMS items. An application's own home always reads its own.
 SETUP_DETAIL = MAX_ITEMS
 
+#: A grant's role as a person reads it.
+ROLES = dict(ApplicationGrant.Role.choices)
+
 #: What kind of thing is waiting, in the order the full list offers them as
 #: filters. A kind is a fixed label, never data.
 KINDS = {
@@ -62,6 +67,10 @@ class Action:
     label: str
     url: str
     icon: str
+    #: One word for a row of applications, where the row says which one.
+    short: str = ""
+    #: What somebody gets from it, for a page with room to say so.
+    about: str = ""
 
 
 @dataclass(frozen=True)
@@ -92,6 +101,10 @@ def actions(app, role=""):
                 "View ticket analyses" if reads else "Analyze a ticket",
                 reverse("plans", args=[app.pk]),
                 "code",
+                "Analyses" if reads else "Analyze",
+                "Read each ticket's gaps, its plan and the evidence behind them."
+                if reads
+                else "Compare a ticket with the code and what is published, then plan the change.",
             )
         )
     if feature_enabled("service_ops", app) and feature_enabled("knowledge", app):
@@ -100,12 +113,32 @@ def actions(app, role=""):
                 "View investigations" if reads else "Triage an incident",
                 reverse("serviceops", args=[app.pk]),
                 "pulse",
+                "Incidents" if reads else "Triage",
+                "Read what was found for each incident and what people confirmed."
+                if reads
+                else "Gather past incidents, changes and runbooks, and see what to check first.",
             )
         )
     if feature_enabled("chat", app):
-        found.append(Action("Ask a question", reverse("chat", args=[app.pk]), "chat"))
+        found.append(
+            Action(
+                "Ask a question",
+                reverse("chat", args=[app.pk]),
+                "chat",
+                "Ask",
+                "Every answer links to the passage it came from.",
+            )
+        )
     if feature_enabled("knowledge", app):
-        found.append(Action("Explore knowledge", reverse("graph", args=[app.pk]), "knowledge"))
+        found.append(
+            Action(
+                "Explore knowledge",
+                reverse("graph", args=[app.pk]),
+                "knowledge",
+                "Explore",
+                "See what its documents, tickets and components have in common.",
+            )
+        )
     return found
 
 
@@ -135,9 +168,47 @@ def cards(apps, user=None, grants=None):
                 for purpose in purposes(app)
             ],
             "actions": actions(app, roles.get(app.pk, "")),
+            "role": ROLES.get(roles.get(app.pk, ""), ""),
         }
         for app in apps
     ]
+
+
+def rows(apps, waiting, states, marks):
+    """Each card of `cards` with where its application stands, for a list of them.
+
+    Nothing is read here: `waiting` is `items` for this person, `states` is
+    {application id: `lifecycle.summary`} and `marks` their `shortcuts.marks`.
+    """
+    counted = Counter(item.application.pk for item in waiting)
+    for card in apps:
+        pk = card["application"].pk
+        mark = marks.get(pk)
+        card.update(
+            state=states.get(pk),
+            waiting=counted[pk],
+            pinned=bool(mark and mark.pinned_at),
+            visited_at=mark.visited_at if mark else None,
+        )
+    return apps
+
+
+def questions(user, apps, limit=3):
+    """The conversations this person was in last, in applications they may open now.
+
+    Their own, so nothing here is anybody else's; an application whose grant
+    ended, or whose chat is switched off, takes its conversations with it.
+    """
+    open_to = [
+        app.pk for app in apps if feature_enabled("chat", app) and feature_enabled("knowledge", app)
+    ]
+    if not open_to:
+        return []
+    return list(
+        ChatConversation.objects.filter(user=user, application__in=open_to)
+        .select_related("application")
+        .only("title", "updated_at", "application__name")[:limit]
+    )
 
 
 def next_task(found, starts, role):

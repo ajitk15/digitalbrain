@@ -1,6 +1,7 @@
 /*
- * Focus mode: hides the sidebar, top bar and breadcrumb trail so the graph or the
- * conversation fills the window.
+ * Focus mode: hides the top bar and narrows the sidebar to its rail, so the graph
+ * or the conversation fills the window and the application's sections stay a press
+ * away.
  *
  * This file is loaded in <head> WITHOUT defer, on purpose. navigation.js is
  * deferred, so the sidebar visibly paints and then collapses; the same flash here
@@ -11,7 +12,9 @@
  * parser.
  *
  * It deliberately never touches sidebar.hidden. navigation.js owns that property,
- * so leaving focus mode restores whatever sidebar preference the user had.
+ * so leaving focus mode restores whatever sidebar preference the user had. It only
+ * paints that preference early: a minimized sidebar drawn whole and then narrowed
+ * moves the page under somebody already reading it.
  *
  * The preference key is read from <html> and written back to the same place. It
  * used to be declared twice - once here and once on the button - and the button's
@@ -31,6 +34,15 @@
     paint(key && localStorage.getItem(key) === "on");
   } catch {
     paint(false);
+  }
+
+  try {
+    const sidebar = root.dataset.sidebarKey;
+    if (sidebar && localStorage.getItem(sidebar) === "collapsed") {
+      root.classList.add("sidebar-collapsed");
+    }
+  } catch {
+    /* Drawn whole, as it is without script. */
   }
 
   document.addEventListener("DOMContentLoaded", () => {

@@ -2679,6 +2679,10 @@
 
 }
 
+/* These rules sat outside any layer, so they beat every layer above them whatever
+   its specificity, the enterprise one included. Their text and order are unchanged. */
+@layer redesign {
+
 .empty-graph {
   display: flex;
   flex-direction: column;
@@ -3248,6 +3252,7 @@
   max-width: var(--measure);
   font-size: var(--t-12);
   color: var(--c-ink-muted);
+}
 }
 
 @layer redesign {

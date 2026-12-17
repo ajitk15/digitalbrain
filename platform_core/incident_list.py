@@ -17,6 +17,7 @@ queue of long titles. The title is cut by the stylesheet alone, so the link
 still says all of it to a screen reader and on hover, and Preview shows it whole.
 """
 
+from os.path import commonprefix
 from urllib.parse import urlencode
 
 from django.core.paginator import Paginator
@@ -106,6 +107,7 @@ def rows(app, user):
                 "state": fields.get("State") or fields.get("Status", ""),
                 "service": fields.get("Service", ""),
                 "component": fields.get("CI", ""),
+                "fields": fields,
                 "last_run": run,
                 # Only the latest run's ideas wait: a newer run replaced the rest.
                 "needs_assessment": bool(
@@ -115,6 +117,36 @@ def rows(app, user):
             }
         )
     return found, len(entries) > LIMIT
+
+
+#: The least a title must share with another on the page to be worth setting back.
+SHARED = 16
+
+
+def split_titles(titles):
+    """{title: (what it shares with another title here, what tells it apart)}.
+
+    A monitoring tool opens every title with the same words, so a column of them
+    reads alike until the point where it is cut. Whole words only, compared with
+    the title's nearest neighbours in order, which is where its longest shared
+    beginning is. The two halves are the whole title: nothing is left out.
+    """
+    ordered = sorted(set(titles))
+    split = {}
+    for at, title in enumerate(ordered):
+        beside = ordered[max(at - 1, 0):at] + ordered[at + 1:at + 2]
+        shared = max((commonprefix((title, other)) for other in beside), key=len, default="")
+        shared = shared[: shared.rfind(" ") + 1]
+        split[title] = (shared, title[len(shared):]) if len(shared) >= SHARED else ("", title)
+    return split
+
+
+def opened(fields, entry):
+    """(when, what that time is): when it was opened, else when it was imported."""
+    from .serviceops_triage import _date
+
+    at = _date(fields.get("Opened"))
+    return (at, "opened") if at else (entry.created_at, "imported")
 
 
 def matches(item, words):
@@ -159,7 +191,14 @@ def listing(request, app):
         found = sorting.ordered(found, INCIDENT_COLUMNS[sort], direction)
     page = Paginator(found, PAGE).get_page(request.GET.get("page"))
     shown = list(page.object_list)
+    titles = split_titles(item["entry"].title for item in shown)
     for item in shown:
+        item["shared"], item["apart"] = titles[item["entry"].title]
+        item["at"], item["at_word"] = opened(item["fields"], item["entry"])
+        # "2" beside a column of other figures is a number; P2 is a priority.
+        item["priority_label"] = (
+            f"P{item['priority']}" if item["priority"].isdigit() else item["priority"]
+        )
         # The same PHI / PII tag the Tickets tab draws on this record.
         item["personal"] = personal(item["entry"])
     # Which latest runs an agent read further for, for their Agent tag.

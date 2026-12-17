@@ -174,7 +174,7 @@ class ShortcutTests(TestCase):
         last = apps[-1]
         self.client.get(reverse("application", args=[last.pk]))
         page = self.client.get(reverse("dashboard"))
-        self.assertContains(page, 'class="app-card ', count=MAX_CARDS)
+        self.assertContains(page, 'class="app-row"', count=MAX_CARDS)
         self.assertContains(page, f"All {MAX_CARDS + 8} applications")
         shown, more = featured(self.user, apps)
         self.assertTrue(more)

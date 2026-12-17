@@ -920,6 +920,17 @@ owner and a viewer).
 its sources with `only()` names every field its rows read, `source_library.TAG_FIELDS` included. Two
 missing ones made the incident queue 125 queries a page, now 25.
 
+**The look is one cascade layer, loaded last** (`static/enterprise.css`; `@layer legacy, redesign,
+enterprise` in `tokens.css`). A rule there beats the two below it whatever its specificity, so a
+lower layer's media query is repeated there where it is still wanted. White across the top is the
+platform, navy down the side is where you are (`workspace_menu.html` over every application,
+`application_menu.html` in one: its name and place, its modules, then the organization tree).
+Brand colour means "you are here" and the one filled button a screen has; lists are rows, not
+cards; a status is a word beside its colour. New rules go in that file and use its tokens, and a
+changed screen is photographed by `test_desktop_gallery` (`REVALIDATION_EVIDENCE` names the folder,
+`GALLERY_ONLY` the screens) over `desktop_fixture`'s synthetic workspace - look at the picture,
+since a test of geometry cannot say a page reads well.
+
 **A home reads its facts once**: `readiness.Facts`, `lifecycle.held` and the request's grant are
 handed down rather than read again by each card, 64 -> 49 queries for an owner and 47 -> 38 for a
 viewer. `test_overview` holds both; a new card takes them, it does not query again.
@@ -929,14 +940,16 @@ viewer. `test_overview` holds both; a new card takes them, it does not query aga
 application" (Ctrl+K) is a GET form onto `/applications/`, which the script turns into a
 combobox over that same page; both read `applications_for`, so a revoked grant leaves
 recents, results and counts at once. A visit to a home records it recent; Pin is a plain
-POST. The Overview draws pinned and recent cards and links the rest, and the sidebar tree
+POST. The Overview draws pinned and recent applications as rows - what each answers from, how old
+that is and what it waits on - and links the rest, and the sidebar tree
 folds a product's applications into one link past `TREE_APPLICATIONS`. The home shows
 freshness (`lifecycle.freshness`) and **one** next task, worded for what the role can do,
 with the cycle folded below. `test_browser_desktop` holds nothing to be wider than the
 window, unnamed, unreadable or cut at five laptop and monitor sizes, in Chrome and, where
-installed, Edge: a new main screen belongs in its `SCREENS`. The incident queue must show at
-least `LEAST_ROWS` before anybody scrolls - one full row and three compact at 1024x576, a laptop
-at 150% - so what is added above it at a short height has to come off something else there.
+installed, Edge, and no control past the edge of its own table: a new main screen belongs in its
+`SCREENS`. The incident queue must show at least `LEAST_ROWS` before anybody scrolls - one full row
+and six compact at 1024x576, a laptop at 150%, in Verdana too - so what is added above it at a
+short height has to come off something else there.
 
 **Looking after knowledge is work with a name and a date** (`stewardship.py`, `value.py`,
 `health_views.py`, migration 0133; Knowledge health, linked from the home and Quality). A
@@ -1884,18 +1897,20 @@ HEAD, 23 ms with BM25 alone, 4.4 ms now.
 **A graph answer places a source by what its text says too** (`graph_ai.passage_order`,
 `placed_by_passage`). A relationship is one line, so a question spread over a paragraph matched none
 of it well. A source's places are added up as reciprocal rank fusion adds them: its best relationship,
-its best passage, all its matching passages together (`WHOLE_WEIGHT`, 1.5: a document about a thing
-before one that mentions it) and the share of the question its title holds (`TITLE_WEIGHT`, 0.25 - a
-share, not a place, or every title with one common word would have a first place to give). It only
-reorders what verified; only sources the person may open are counted; rows and memory still agree,
-and **Code Factory's `evidence_for` does not use it** (its recall is measured apart). Benchmark 12 ->
-13 of 16 in the first three on PostgreSQL, MRR 0.769 -> 0.82 (14 and 0.83 on SQLite, where one question
-wins third place by a near-tie: the databases do not offer passages alike, so **raise a retrieval baseline
-only from both**); on sampled questions over sources the
-weights were not chosen on, 584 -> 628 of 672. **More weight on titles reaches 15 of 16 and was not
-taken**: it puts 7 to 30 fewer of 448 development questions there than the old order did. Choose on `revalidation/tools/retrieval_lab.py`'s
+its best passage, the whole of it (`WHOLE_WEIGHT`, 1), how much of it is about what was asked
+(`ABOUT_WEIGHT`, 1; `BM25.about`, so a page about a thing comes before a manual that mentions it) and
+the share of the question its title holds (`TITLE_WEIGHT`, 0.25 - a share, not a place, or every title
+with one common word would have a first place to give). **It is worked out from the text already read to
+verify citations, never from the passages a database's search offers**: the two offered them
+differently, and one question's source was third on SQLite and sixth on PostgreSQL. It only
+reorders what verified; only sources the person may open are read; rows and memory still agree,
+and **Code Factory's `evidence_for` does not use it** (its recall is measured apart). Benchmark in the
+first three: 12, then 13 on PostgreSQL and 14 on SQLite, now 15 on SQLite;
+on sampled questions over sources the weights were not chosen on, 584 -> 628 -> 640 of 672, with one
+fewer found at all. Choose on `revalidation/tools/retrieval_lab.py`'s
 development half, read `--heldout` once with the choice made, and treat the sixteen as a guard, never
-proof: what was tried is in `revalidation/evidence/F11-retrieval-placement.json` and `F7-retrieval-variants.json`.
+proof: what was tried is in `revalidation/evidence/F13-retrieval-text-order.json`, `F11-retrieval-placement.json`
+and `F7-retrieval-variants.json`. **Raise a retrieval baseline only from both databases.**
 
 **AI extraction is typed by `ontology.py`**, a closed registry like `services.FEATURES`:
 eight types and twelve relations, each relation with the types allowed at each end and the
@@ -2756,7 +2771,8 @@ loop both work against the real CLI.
 (`revalidation/P-blocked-gates.md`). `revalidation/gates.json` names each gate's figures and who
 approves it; `revalidation/tools/gates.py <folder>` reads them and says *attested*, *not met*, *invalid evidence*
 (a figure that cannot be what `gates.json`'s `units` say it is - a share of 90, a negative count, a
-digest that is not one - or two that contradict each other: a share is judged by its counts) or
+digest that is not one - or two that contradict each other: a share is judged by its counts, a part
+holds no more hits than it has or than the whole leaves for it, and a part nobody defined is refused) or
 *no evidence*, never *met*: a local file cannot prove who approved. `--template <GATE>` prints the
 files a gate reads with nothing filled in. An approval counts only from the role
 ids a gate lists, for the criteria, evidence and policy digests `--bind` prints, and until the date it
@@ -2770,7 +2786,9 @@ reviews their own question under any spelling, a change waits for another person
 somebody else's kept *accept* **of the question as it now reads** (each sheet row's `binding` names the
 dataset, version and reviewer it was exported for; `standing` is the one state anything counts or scores,
 and `--reopen` migrates older files; **the reviewed count is one number**, `tally`: different
-questions, each with a usable source, whichever screen or file says it - rows are called rows - and
+questions, each with a usable source, whichever screen or file says it - rows are called rows; every
+field's type is read before anything defaults it, so a malformed record is a named fault and no part of a
+file is written - and
 `normalised` keeps a vowel sign, which tells two Hindi words apart), and a share carries its 95% interval), `measure_agents --estimate` (prices a live evaluation, spends nothing), and
 `load_mixed`: people, imports, permission refreshes and paid-call queues together at peak, twice it,
 in a burst and beside a noisy application (`--processes` as deployed; `load_probe` says where each request's

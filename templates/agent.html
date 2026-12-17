@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% load icons %}{% block title %}{{ agent.name }} · {{ application.name }}{% endblock %}{% block content %}{% comment %}One agent (`agent_catalog.agent_view`): what it does, whether it is on here, where it runs, the tools the harness hands it (read from `registry.for_scope`, never written by hand), its limits and safeguards, how it measured against one call (`_agent_measurement.html`) and counts of what it did lately - never what it read. Opened as a popup by its badge (`_agent_badge.html`); a page of its own without JavaScript.{% endcomment %}
 <div class="guide agent-page">
-<p class="eyebrow">{{ application.name }} / AGENTS</p>
+
 <h1><span class="agent-page-icon">{% icon "agent" 22 %}</span>{{ agent.name }}</h1>
 <p class="agent-state agent-state-{{ state }}"><span class="agent-badge agent-badge-{{ state }}">{% icon "agent" 14 %}Agent<span class="agent-badge-state">{{ label }}</span></span> {{ detail }}</p>
 <p class="guide-lead">{{ agent.does }}</p>

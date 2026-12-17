@@ -7,7 +7,7 @@ access. Each page now says what happened and what will actually help.
 {% endcomment %}
 <section class="standalone card error-page">
 <span class="error-mark">{% icon icon_name 26 %}</span>
-<p class="eyebrow">DIGITAL BRAIN / {{ code }}</p>
+<p class="eyebrow">Error {{ code }}</p>
 <h1>{{ heading }}</h1>
 <p class="muted">{{ detail }}</p>
 {% if request_id %}<p class="muted"><small>Reference: <code>{{ request_id }}</code></small></p>{% endif %}

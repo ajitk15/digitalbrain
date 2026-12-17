@@ -2,8 +2,9 @@
  * Design tokens and cascade-layer order.
  *
  * This file must load FIRST. Its opening @layer statement fixes precedence
- * before either stylesheet arrives, so every rule in `redesign` beats every rule
- * in `legacy` regardless of specificity. That is deliberate: app.css is seven
+ * before any stylesheet arrives, so every rule in `redesign` beats every rule in
+ * `legacy`, and every rule in `enterprise` beats both, regardless of specificity.
+ * That is deliberate: app.css is seven
  * chronological patch layers deep, with selectors like `.sidebar .org-tree
  * .tree-app`, and new work must never have to win a specificity arms race or
  * reach for !important.
@@ -12,7 +13,7 @@
  * correct for :root tokens (they are values, not competing rules) and required
  * for @font-face (which is not a style rule at all).
  */
-@layer legacy, redesign;
+@layer legacy, redesign, enterprise;
 
 /*
  * Typography is system-only by deliberate choice. --f-sans names Inter first, so

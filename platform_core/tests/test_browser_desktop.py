@@ -48,9 +48,13 @@ SIZES = {
 SCREENS = (
     "dashboard", "applications", "application", "onboarding", "chat", "serviceops",
     "documents", "graph", "connectors", "knowledge-health", "portfolio-health", "component-impact",
+    # Run 11: every other screen that was redrawn.
+    "tickets", "code-repositories", "learned", "plans", "application-features", "ai-settings",
+    "application-access", "attention", "audit", "my-access",
 )
 #: Screens over every application, so with no application in their address.
-EVERYWHERE = {"dashboard", "applications", "portfolio-health", "component-impact"}
+EVERYWHERE = {"dashboard", "applications", "portfolio-health", "component-impact", "attention",
+              "audit", "my-access"}
 #: What must be on a screen, or the run proves nothing about a dense one.
 POPULATED = {
     "serviceops": ("#peek", ".incident-table"),
@@ -155,6 +159,17 @@ CLIPPED = r"""() => [...document.querySelectorAll('main *')].filter((el) => {
       && el.scrollWidth > el.clientWidth + 1;
   }).map((el) => `${el.tagName}.${el.className}: ${el.textContent.trim().slice(0, 30)}`)"""
 
+
+#: A column past the edge of its own table, with a control in it nobody sees.
+OUT_OF_SIGHT = r"""() => [...document.querySelectorAll('main .table-wrap')].flatMap((wrap) => {
+    const edge = wrap.getBoundingClientRect().right;
+    return [...wrap.querySelectorAll('a[href], button, select, input:not([type=hidden])')]
+      .filter((el) => {
+        const box = el.getBoundingClientRect();
+        // What a closed disclosure holds has a box and is not drawn.
+        return el.checkVisibility() && box.width > 2 && box.right > edge + 1;
+      }).map((el) => `${el.tagName}.${el.className} ${el.textContent.trim().slice(0, 30)}`);
+  })"""
 
 #: A short word split across two lines: a column squeezed past reading.
 BROKEN_WORDS = r"""() => {
@@ -346,11 +361,11 @@ ROWS_IN_VIEW = """() => [...document.querySelectorAll('.incident-table tbody tr'
 #: a scaled laptop it is the evaluation's own minimum (Run 9); above it, what the
 #: queue shows in the widest font it is drawn in, or a row or two fewer.
 LEAST_ROWS = {
-    "monitor-1920x1080": (7, 16),
-    "laptop-1366x768": (2, 7),
-    "laptop-1280x720": (1, 5),
-    "1366x768-at-125": (1, 3),
-    "1536x864-at-150": (1, 3),
+    "monitor-1920x1080": (9, 18),
+    "laptop-1366x768": (3, 9),
+    "laptop-1280x720": (2, 7),
+    "1366x768-at-125": (2, 7),
+    "1536x864-at-150": (1, 6),
 }
 
 
@@ -701,6 +716,8 @@ class DesktopGeometryTests(BrowserTestCase):
                 problems += [f"{where}: {text}" for text in self.page.evaluate(BROKEN_WORDS)]
                 clipped = self.page.evaluate(CLIPPED)
                 problems += [f"{where}: cut off {text}" for text in clipped]
+                problems += [f"{where}: out of sight in its table, {text}"
+                             for text in self.page.evaluate(OUT_OF_SIGHT)]
                 rows.append({"where": where, **geometry, "unnamed": unnamed,
                              "contrast": contrast, "clipped": clipped})
                 if geometry["overflow"] > 1:
@@ -722,6 +739,25 @@ class DesktopGeometryTests(BrowserTestCase):
                 encoding="utf-8",
             )
         self.assertEqual(sorted(set(problems)), [])
+        self.assertNoScriptErrors()
+
+
+    def test_the_pages_before_and_outside_any_screen_are_readable(self):
+        """Signing in, and an address that leads nowhere: both draw the frame alone."""
+        self.page.goto(f"{self.live_server_url}/no-such-page/")
+        self.script_errors[:] = [
+            said for said in self.script_errors if "status of 404 " not in said]
+        for name in ("not-found", "login"):
+            if name == "login":
+                self.context.clear_cookies()
+                self.open("login")
+            for size, (width, height) in SIZES.items():
+                with self.subTest(name=name, size=size):
+                    self.page.set_viewport_size({"width": width, "height": height})
+                    self.assertTrue(self.page.locator("main h1, main h2").first.is_visible())
+                    self.assertLessEqual(self.page.evaluate(GEOMETRY)["overflow"], 1)
+                    for check in (UNNAMED, CONTRAST, CLIPPED, BROKEN_WORDS):
+                        self.assertEqual(self.page.evaluate(check), [])
         self.assertNoScriptErrors()
 
 

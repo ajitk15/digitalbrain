@@ -185,14 +185,22 @@ def record_text(content):
 
 
 def _header_paragraph(content):
-    """(paragraphs, which one is the header or None, its line matches)."""
+    """(paragraphs, which one is the header or None, its line matches).
+
+    A title may read like a field itself - "Monitoring: the batch is late" - and
+    was once taken for the whole header, so the record showed no key, type or
+    status. One such line is a title whenever a header follows it.
+    """
     paragraphs = (content or "").replace("\r\n", "\n").split("\n\n")
-    for index, paragraph in enumerate(paragraphs[:2]):
+    found = []
+    for paragraph in paragraphs[:2]:
         lines = [line for line in paragraph.split("\n") if line.strip()]
         matches = [HEADER_LINE.match(line.strip()) for line in lines]
-        if lines and all(matches):
-            return paragraphs, index, matches
-    return paragraphs, None, []
+        found.append(matches if lines and all(matches) else [])
+    first, second = (*found, [])[:2]
+    if second and len(first) < 2:
+        return paragraphs, 1, second
+    return (paragraphs, 0, first) if first else (paragraphs, None, [])
 
 
 def incident_header(pairs):

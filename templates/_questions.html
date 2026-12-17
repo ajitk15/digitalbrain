@@ -1,0 +1,1 @@
+{% load icons workspace %}<ul class="question-list">{% for item in questions %}<li>{% icon "chat" 14 %}<a href="{% url 'chat' item.application_id %}?conversation={{ item.pk }}">{{ item.title }}</a><small>{% if named %}{{ item.application.name }}, {% endif %}{{ item.updated_at|ago }}</small></li>{% endfor %}</ul>

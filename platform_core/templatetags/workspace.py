@@ -2,6 +2,8 @@ from django import template
 from django.db.models import Exists, OuterRef, Q
 from django.template.loader import render_to_string
 from django.urls import reverse
+from django.utils import timezone
+from django.utils.formats import date_format
 
 from platform_core.models import (
     AI_PURPOSES,
@@ -109,7 +111,7 @@ def settings_sections(app, grant):
         )
         if feature_enabled("chat", app):
             sections.append(("Chat history", "chat-settings", {"chat-settings"}, "history"))
-        sections.append(("AI settings", "ai-settings", {"ai-settings"}, "sliders"))
+        sections.append(("AI settings", "ai-settings", {"ai-settings", "ai-task"}, "sliders"))
     if feature_enabled("usage_reports", app):
         sections.append(("AI costs", "usage", {"usage"}, "cost"))
     if grant and grant.role == "owner":
@@ -127,11 +129,34 @@ def settings_sections(app, grant):
     if grant:
         # Where each agent runs and how it stands here. Any member may look: the
         # page shows names, states and counts, and starts nothing.
-        sections.append(("Agents", "agents", {"agents"}, "agent"))
+        sections.append(("Agents", "agents", {"agents", "agent"}, "agent"))
         # Any member with application access may hold a token; it can never do
         # more than they can.
         sections.append(("API access", "api-tokens", {"api-tokens"}, "key"))
     return sections
+
+
+@register.inclusion_tag("workspace_menu.html", takes_context=True)
+def workspace_menu(context):
+    """What reads across every application this person holds, for a page inside none.
+
+    Links only: each page reads its own rows through `applications_for`, so a
+    person with one application, or none, opens a shorter page and not a refusal.
+    """
+    # An address that leads nowhere resolved to nothing, and its page has this menu too.
+    match = context["request"].resolver_match
+    current = match.url_name if match else ""
+    return {
+        "items": [
+            {"label": label, "icon": name, "url": reverse(route), "current": current == route}
+            for label, route, name in (
+                ("Applications", "applications", "application"),
+                ("Portfolio health", "portfolio-health", "pulse"),
+                ("Search knowledge", "portfolio-search", "search"),
+                ("Component impact", "component-impact", "network"),
+            )
+        ]
+    }
 
 
 @register.inclusion_tag("application_menu.html", takes_context=True)
@@ -147,7 +172,15 @@ def application_menu(context):
     definitions = [
         # The application's own page (`views.application_home`): what to do
         # here and what waits on this person. Always shown - it needs no feature.
-        ("Home", "application", None, "application", {"application"}),
+        # Setup is the application's own, so its checklist keeps Home lit: it
+        # used to light Code Factory, in an application with none.
+        (
+            "Home",
+            "application",
+            None,
+            "application",
+            {"application", "onboarding", "onboarding-connectors"},
+        ),
         (
             knowledge_label(app),
             "graph" if knows else "code-repositories",
@@ -161,6 +194,17 @@ def application_menu(context):
                 "tickets",
                 "document-detail",
                 "document-delete",
+                "knowledge-automations",
+                "knowledge-health",
+                "knowledge-mirror",
+                "learned",
+                "graph-benchmark",
+                "graph-generate",
+                "graph-release",
+                "source-add",
+                "source-audience",
+                "source-check",
+                "source-impact",
                 *(
                     {
                         "code-repositories",
@@ -187,7 +231,16 @@ def application_menu(context):
             "plans",
             "code_factory",
             "code",
-            {"plans", "plan-detail", "runs", "run-detail", "onboarding"},
+            {
+                "plans",
+                "plan-detail",
+                "plan-item",
+                "runs",
+                "run-detail",
+                "run-agent",
+                "run-before-after",
+                "ticket-new",
+            },
         ),
         (
             "ServiceOps",
@@ -200,9 +253,12 @@ def application_menu(context):
                 "serviceops-run",
                 "serviceops-guide",
                 "serviceops-incident-new",
+                "serviceops-automations",
+                "serviceops-testing",
+                "serviceops-test-report",
             },
         ),
-        ("Chat", "chat", "chat", "chat", {"chat"}),
+        ("Chat", "chat", "chat", "chat", {"chat", "chat-report"}),
     ]
     items = [
         {
@@ -464,6 +520,22 @@ def hours(minutes):
     parts = [f"{whole} h"] * bool(whole) + [f"{rest} min"] * bool(rest)
     said = " ".join(parts)
     return ("-" if minutes < 0 else "") + (said or "0 min")
+
+
+@register.filter
+def ago(when):
+    """How long ago, in one unit: "5 min ago", "3 days ago"; then the date itself."""
+    if not when:
+        return ""
+    passed = (timezone.now() - when).total_seconds()
+    if passed < 60:
+        return "just now"
+    for size, word, limit in ((60, "min", 60), (3600, "h", 24), (86400, "day", 14)):
+        count = int(passed // size)
+        if count < limit:
+            many = "s" if word == "day" and count != 1 else ""
+            return f"{count} {word}{many} ago"
+    return date_format(timezone.localtime(when), "j M Y")
 
 
 @register.filter
