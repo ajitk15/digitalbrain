@@ -27,3 +27,13 @@ owner 88 queries and viewer 76 at 100 and at 500 applications; medians at 500: 2
 75 of 75 guards noticed when taken out
 == revalidation/tools/gates.py revalidation/evidence
 0 of 14 met, 0 attested but unconfirmed: no-go
+
+== CI run 50142601242 on f3ae8e7: all seven jobs pass
+  verify      4220 tests, OK (skipped=70), coverage 88%; scorecard: no regressions
+  postgres    36 role, isolation and vector tests, OK (skipped=1); 4220 tests, OK (skipped=17); scorecard: no regressions
+              16 of 16 found, MRR 0.849, on both databases
+  desktop     82 tests, OK, Chrome and Edge required
+  recovery    passed
+  mixed-load  every objective held in every phase; 3272 requests offered, 0 failed; the traffic is still an assumption
+  audit       no known vulnerabilities
+  slo-rules   rules valid, alerts fire

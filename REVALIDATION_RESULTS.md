@@ -1225,7 +1225,17 @@ no regression; migrations, lint and the production preflight clean.
 That was the second full run. In the first, two tests did not pass: the clock-dependent one above, and a graph that took over 15 seconds to settle
 while Windows was installing updates. It settles in 4, and has passed six times since; the updates are the likely cause, not a proved one.
 
-CI on the pushed commit is recorded here once it has run.
+CI run [50142601242](https://github.com/ajitk15/digitalbrain/actions/runs/50142601242) on `f3ae8e7`: **all seven jobs pass.** Commits after it change
+documents and evidence only.
+
+| Job | Result |
+|---|---|
+| verify (SQLite, Chrome, coverage) | 4,220 tests, 70 skipped, 88% coverage; scorecard: no regressions, 16 of 16 found, 0.849 |
+| postgres (PostgreSQL 16, pgvector, Redis) | 36 role, isolation and vector tests, 1 skipped; 4,220 tests, 17 skipped; scorecard: the same figures |
+| desktop (Windows, Chrome and Edge required) | 82 tests |
+| recovery | Passed |
+| mixed-load | Every objective held in every phase: 3,272 requests offered, 0 failed. The traffic is still an assumption |
+| audit, slo-rules | No known vulnerabilities; rules valid and alerts fire |
 
 ### Compared with Run 12
 
