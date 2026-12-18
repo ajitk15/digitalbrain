@@ -1,6 +1,6 @@
 import sys
-import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -20,6 +20,8 @@ from platform_core.models import (
     Product,
     User,
 )
+
+from .scratch import private_folder
 
 
 @override_settings(
@@ -44,8 +46,7 @@ class DocumentTests(TestCase):
         ApplicationGrant.objects.create(application=self.app, user=self.owner, role="owner")
         ApplicationGrant.objects.create(application=self.app, user=self.viewer, role="viewer")
         self.client.force_login(self.owner, backend="django.contrib.auth.backends.ModelBackend")
-        self.directory = tempfile.TemporaryDirectory()
-        self.addCleanup(self.directory.cleanup)
+        self.directory = private_folder(self)
         self.config = override_settings(BASE_DIR=Path(self.directory.name))
         self.config.enable()
         self.addCleanup(self.config.disable)
@@ -76,6 +77,42 @@ class DocumentTests(TestCase):
         self.assertContains(
             self.client.get(reverse("documents", args=[self.app.pk])), "requirements.md"
         )
+
+    def test_a_file_that_could_not_be_stored_says_why_in_the_log(self):
+        """The page says only that it was not stored; the log names the reason, never the path."""
+        with (
+            patch("platform_core.originals.os.open", side_effect=PermissionError(13, "no", "X:/a")),
+            self.assertLogs("platform_core.documents", "WARNING") as said,
+        ):
+            response = self.client.post(
+                reverse("documents", args=[self.app.pk]),
+                {"file": SimpleUploadedFile("requirements.md", b"# Requirements")}, follow=True,
+            )
+        self.assertContains(response, "A file could not be stored.")
+        self.assertFalse(Document.objects.exists())
+        (record,) = said.records
+        self.assertEqual(record.event, "document_not_stored")
+        self.assertEqual(record.exception_type, "PermissionError")
+        self.assertNotIn("X:/a", str(vars(record)))
+        self.assertNotIn("requirements.md", str(vars(record)))
+
+    def test_a_file_refused_for_its_size_is_not_logged_as_a_fault(self):
+        too_large = SimpleUploadedFile("large.md", b"x" * 11)
+        with (
+            patch("platform_core.documents.MAX_BYTES", 10), patch.object(DocumentForm, "is_valid",
+                                                                         return_value=True),
+            patch.object(DocumentForm, "cleaned_data", {"file": [too_large]}, create=True),
+            self.assertNoLogs("platform_core.documents", "WARNING"),
+        ):
+            self.client.post(reverse("documents", args=[self.app.pk]), {"file": too_large})
+        self.assertFalse(Document.objects.exists())
+
+    def test_a_folder_nobody_may_write_in_is_named_by_the_fixture(self):
+        with (
+            patch.object(Path, "write_bytes", side_effect=PermissionError),
+            self.assertRaisesRegex(AssertionError, "may not write in a private folder"),
+        ):
+            private_folder(self)
 
     def test_viewer_and_platform_admin_cannot_upload(self):
         self.client.force_login(self.viewer, backend="django.contrib.auth.backends.ModelBackend")

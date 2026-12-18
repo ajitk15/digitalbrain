@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 import uuid
 from pathlib import Path
 
@@ -22,6 +23,8 @@ from .models import ApplicationGrant, Document, KnowledgeEntry, KnowledgeSource
 from .policy import application_for
 from .services import audit, feature_enabled
 from .source_library import graph_usage, library_context
+
+logger = logging.getLogger(__name__)
 
 MAX_BYTES = 20 * 1024 * 1024
 
@@ -239,6 +242,17 @@ def intake_enabled():
     from .processing import scanning_ready
 
     return scanning_ready()
+
+
+def not_stored(failure):
+    """Say in the log why a file was not kept: the page cannot, and a disk that is full or
+    a folder this process may not write in is the operator's to put right. The class of
+    the failure only - its words hold a path. A refusal (too large) is not one."""
+    if isinstance(failure, OSError):
+        logger.warning(
+            "document_not_stored",
+            extra={"event": "document_not_stored", "exception_type": type(failure).__name__},
+        )
 
 
 def store_document(actor, application_id, upload, *, name=None, source=None, origin="upload"):
@@ -485,6 +499,7 @@ def intake(request, pk, can_upload):
                     folder_form.cleaned_data["paths"],
                 )
             except (forms.ValidationError, OSError, DatabaseError) as failure:
+                not_stored(failure)
                 # Files before the failing one are stored and stay; uploading
                 # the folder again skips them and adds the rest.
                 folder_form.add_error(
@@ -511,7 +526,8 @@ def intake(request, pk, can_upload):
                 try:
                     store_document(request.user, pk, upload)
                     saved += 1
-                except (forms.ValidationError, OSError):
+                except (forms.ValidationError, OSError) as failure:
+                    not_stored(failure)
                     messages.error(
                         request,
                         "A file could not be stored. Successfully uploaded files are listed below.",
