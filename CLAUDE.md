@@ -2832,7 +2832,8 @@ enterprise's own approval system** records; its `authorization` stays empty and 
 `delegated_access` (each person's own token against SharePoint or ServiceNow), `permission_rate`,
 `recovery_drill.py`, `availability.py` (time nobody watched counts as down), `usability.py` (both write
 what their figures came from, and the reader makes every figure again from that rather than checking that
-the totals agree), `eval_dataset --questions/--sheet/--reviews/--progress` (people write and review in a spreadsheet; nobody
+the totals agree; **it runs the collector's own code to do so, so each also needs a check that shares none of it**
+- `gates.coverable` for seconds watched; a sheet that names a column twice is refused whole, `--reviews` too), `eval_dataset --questions/--sheet/--reviews/--progress` (people write and review in a spreadsheet; nobody
 reviews their own question under any spelling, a change waits for another person, "reviewed" needs
 somebody else's kept *accept* **of the question as it now reads** (each sheet row's `binding` names the
 dataset, version and reviewer it was exported for; `standing` is the one state anything counts or scores,

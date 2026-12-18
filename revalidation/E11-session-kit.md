@@ -44,9 +44,15 @@ screen reader. Automated checks found no problem in any of these; they do not ce
 **Score**: `python revalidation/tools/usability.py score sessions.csv --json E11-usability.json`.
 Write the ten answers once for each person, on one row; all ten, each 1 to 5. A person with no
 scale, a scale written twice, a missing answer or an unreadable time is listed under `wrong`, and
-anything listed there means not met. The rows can be in any order. The file it writes holds no label: how
-many tasks each person tried, the times and the scale scores, which the gates' reader makes every figure
-again from. A score file made before 18 December 2026 has to be made again from the same sheet.
+anything listed there means not met. The rows can be in any order, and so can the columns, but leave each
+one the template wrote, once: a sheet with a column added, missing or named twice, or a row with a cell too
+many or too few, is refused whole. The file it writes holds no label: how many tasks each person tried, the
+times and the scale scores, which the gates' reader makes every figure again from, and what was wrong of
+"somebody". Which person it was is printed on your screen; do not send that. A score file made before
+19 December 2026 has to be made again from the same sheet.
+
+**Keep the sheet** where only you and the reviewer can open it. Whoever reviews the score runs the same
+command on it and compares the two files: they are the same, byte for byte, or the score is not of that sheet.
 
 | Target | How it is judged |
 |---|---|

@@ -204,17 +204,26 @@ moment count the worse. Maintenance windows that overlap are counted once. An an
 one only when that comes within its interval and half of it more, in whole seconds: an answer a second late
 is a missed one at `--every 1`. Otherwise it speaks for its own interval, and the rest is unknown - so a
 missed answer, or a line that cannot be read, is never up (Run 14: either used to be spoken for by the
-answer before it; Run 15: at one answer a second, one missed second still was). No answer speaks for more
-than five minutes, and `watch` refuses a longer `--every`: one answer used to speak for thirty days.
+answer before it; Run 15: at one answer a second, one missed second still was).
 
-The report is `availability/4`: the window, the first answer, the seconds counted, up, down, unknown and
+**No answer speaks for more than 300 seconds, however soon the next one comes** (Run 16: an answer every 450
+seconds that said 300 was read as a month with nothing missed, and met the gate). A line that names a longer
+interval is not an answer, and `watch` refuses to write one. Leave `--every` at 30. `watch` waits its interval
+*after* each answer, so at `--every 300` the answers come 301 seconds apart or more, every late second is
+unknown, and a month of them is 99.67% at best: no service could pass.
+
+The report is `availability/5`: the window, the first answer, the seconds counted, up, down, unknown and
 maintenance, and the `observations` they were made from - every answer in runs (`43200 up every 60 after
 60`) and the maintenance windows. They are in the file `--json` writes and left out of the screen. **The
 reader makes every figure again from them** and compares each one the file states (Run 15): a report that
 says 43,201 answers where its observations hold 43,200, or an outage longer than the time it was down, is
 invalid evidence, and a report without them is none. Before, totals that agreed with each other were enough.
-A report made by an earlier collector - no `schema`, or `availability/2` or `/3` - is not attested: run
-`report` again on the same log. Observations are not proof either: somebody can write them by hand, so
+The reader also works out, from the moments of the answers alone and with code of its own, the most seconds
+they could cover at 300 apiece, and a report that counts more is invalid evidence: the same fault in the
+collector and in the reader that reuses it is otherwise one neither sees (Run 16).
+A report made by an earlier collector - no `schema`, or `availability/2` to `/4` - is not attested, and nor is
+an approval of one: run `report` again on the same log. If no report can be made, the `--json` file says so
+and is not met; it is never left holding an older result. Observations are not proof either: somebody can write them by hand, so
 the operations lead still confirms where the log came from.
 
 ## E11 — People
@@ -222,14 +231,20 @@ the operations lead still confirms where the log came from.
 [Session kit](E11-session-kit.md). At least ten people, three in each role that takes part. Browser
 tests do not stand in for this.
 
-The score is `usability/3`. Each person has one role, one attempt at each task and one complete
+The score is `usability/4`. The sheet's first row names each column once, in any order, and every row after it
+has one cell for each: a column named twice, missing, blank or unknown, a row of another length or a quote left
+open refuses the whole sheet, with exit 2 and a score that is not met (Run 16: with two `helped` columns only
+the last was read, so `y` then `n` was a person nobody helped). Names are compared without case, outer or
+repeated spaces or a byte-order mark, and so are labels: `P01` and `p01 ` are one person. Each person has one role, one attempt at each task and one complete
 usability scale; a second one, a missing answer or an impossible value is a named fault and the score
 is not met, so the order of the rows changes nothing (Run 13: a second scale used to replace the first).
+The file says what was wrong of "somebody"; which person it was is printed on the observer's own screen only.
 Beside its figures the score keeps what they came from, with no label and no name: the tasks each person
 tried, by role (`tried`), every unassisted time and each person's scale score. The reader makes every figure
 again from those and judges them against `gates.json`'s limits, not the file's own (Run 15: ten people with
 two attempts between them used to be attested, since the totals agreed with each other). A score from before
-it - `usability/2` or none - is not attested: run `score` again on the same sheet.
+it - `usability/3` or earlier, or none - is not attested: run `score` again on the same sheet. An independent
+reviewer confirms a score by scoring the kept sheet again: the same sheet makes the same file, byte for byte.
 
 ## F3 — 500 reviewed questions
 
