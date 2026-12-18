@@ -2589,6 +2589,18 @@ class RunSixteenTests(SimpleTestCase):
         self.assertEqual(len(made), 1)
         self.assertNotIn(b"\r", made.pop())
 
+    def test_a_line_that_says_two_things_is_not_an_answer(self):
+        rows = [json.dumps(row) for row in self.every(300)]
+        for name, first in (("up", "false"), ("every", "1"), ("at", '"2020-01-01T00:00:00Z"')):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as folder:
+                log = Path(folder) / "up.jsonl"
+                log.write_text("\n".join(
+                    [*rows[:100], f'{{"{name}": {first}, {rows[100][1:]}', *rows[101:]]), "utf-8")
+                read = self.availability.read(log)
+                self.assertEqual((len(read), read.count(None), read[100]), (len(rows), 1, None))
+                found = self.availability.report(read, 30, 99.9)
+                self.assertEqual((found["seconds"]["unknown"], found["ignored_lines"]), (300, 1))
+
     def test_the_criteria_decide_how_long_an_answer_may_speak_for(self):
         """Not the collector: criteria that ask for less than it allows are kept to."""
         found = self.availability.report(

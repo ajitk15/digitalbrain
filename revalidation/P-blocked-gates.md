@@ -199,7 +199,7 @@ python availability.py report up.jsonl --days 30 --target 99.9 --maintenance win
 Minutes nobody watched count as down, so a watcher that stops cannot help the figure. 99.9% of
 thirty days is 43 minutes - 2,592 seconds exactly, and 2,593 fails: the report counts whole seconds and
 compares them exactly, never a rounded share. Only a line whose `up` is `true` or `false` (not `"false"`),
-with a readable time and interval, is an answer; any other line is counted as ignored. Two answers at one
+with a readable time and interval, each named once, is an answer; any other line is counted as ignored. Two answers at one
 moment count the worse. Maintenance windows that overlap are counted once. An answer speaks until the next
 one only when that comes within its interval and half of it more, in whole seconds: an answer a second late
 is a missed one at `--every 1`. Otherwise it speaks for its own interval, and the rest is unknown - so a

@@ -372,15 +372,22 @@ def lines_of(start, told, most):
     return found
 
 
+def once(pairs):
+    """JSON keeps the last of two keys of one name: `"up": false, "up": true` was up."""
+    if len({key for key, _ in pairs}) != len(pairs):
+        raise ValueError("one name twice")
+    return dict(pairs)
+
+
 def read(log):
     """What each line holds, or None for a line that is not JSON - one cut short by a stopped
-    machine. `report` decides what is an answer."""
+    machine - or that says one thing twice. `report` decides what is an answer."""
     rows = []
     for line in Path(log).read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         try:
-            rows.append(json.loads(line))
+            rows.append(json.loads(line, object_pairs_hook=once))
         except ValueError:
             rows.append(None)
     return rows

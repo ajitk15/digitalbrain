@@ -434,8 +434,16 @@ def split_for(item_id):
     return "heldout" if bucket < HELDOUT_SHARE else "dev"
 
 
+def once(pairs):
+    """JSON keeps the last of two keys of one name, so a decision could hide above another."""
+    names = [name for name, _ in pairs]
+    if twice := sorted({name for name in names if names.count(name) > 1}):
+        raise ValueError(f"It names {' and '.join(twice)} twice in one record.")
+    return dict(pairs)
+
+
 def load(path):
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    data = json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=once)
     if not isinstance(data, dict):
         raise ValueError("A dataset is an object with a version and items.")
     items = data.get("items")

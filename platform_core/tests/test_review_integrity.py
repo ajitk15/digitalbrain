@@ -308,6 +308,18 @@ class UnboundSheetTests(Desk, SimpleTestCase):
         self.assertFalse(good or out.exists())
         self.assertIn("more than one expected column", said)
 
+    def test_a_record_that_decides_twice_is_not_read(self):
+        """The file kept the last of two keys, as the sheet kept the last of two columns."""
+        path = self.dataset()
+        text = path.read_text("utf-8")
+        for name in ("state", "question", "id"):
+            with self.subTest(name=name):
+                at = text.index(f'"{name}"')
+                path.write_text(f'{text[:at]}"{name}": "other", {text[at:]}', "utf-8")
+                said, good = self.command(path, "--progress")
+                self.assertFalse(good)
+                self.assertIn(f"names {name} twice", said)
+
     def test_a_file_saved_another_way_says_so(self):
         """A spreadsheet in much of Europe separates its cells with semicolons."""
         first, sheet = self.dataset(), self.path("csv")
