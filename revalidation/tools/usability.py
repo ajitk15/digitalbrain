@@ -22,10 +22,14 @@ something, and the same thing in any order: the worse attempt is kept, a person'
 scale is left out, their role is the first by name. Every limit is compared with the
 figure itself, never a rounded one: an average of 80 is not over 80.
 
-The JSON (`schema` "usability/2") carries what each limit is judged from - people by
-role, attempts and how many were unassisted, each timed task's unassisted times with
-the number that were not, and the scale's total - so `revalidation/tools/gates.py`
-works every one out again. It names nobody: no participant label leaves this tool.
+The JSON (`schema` "usability/3") carries what each limit is judged from: `tried`, for
+each person by role the tasks they tried; each task's unassisted times, with the number
+that were not; and the scale's scores. `scored` makes every other figure from those
+three, and `revalidation/tools/gates.py` asks it to again - counts that only added up to
+each other let ten people's scales stand beside two attempts (Run 15). It names nobody:
+no participant label leaves this tool, and a person's tasks are written without how any
+of them went, so neither a time, a failure nor a scale is anybody's. `wrong` is for
+whoever keeps the sessions file, and does name a row's participant label.
 """
 
 import argparse
@@ -50,7 +54,7 @@ TIME_LIMITS = {"setup": 15 * 60, "first_answer": 5 * 60}
 UNASSISTED, SUS, PEOPLE, IN_A_ROLE = 90, 80, 10, 3
 QUESTIONS = tuple(f"q{number}" for number in range(1, 11))
 COLUMNS = ("participant", "role", "task", "completed", "helped", "seconds", *QUESTIONS)
-SCHEMA = "usability/2"
+SCHEMA = "usability/3"
 
 
 def interval(hits, of):
@@ -144,49 +148,70 @@ def median(times):
 
 def score(rows):
     sessions, scores, wrong = read(rows)
-    people = {session["who"]: session["role"] for session in sessions}
-    roles = {role: list(people.values()).count(role) for role in sorted(set(people.values()))}
-    enough = len(people) >= PEOPLE and all(count >= IN_A_ROLE for count in roles.values())
-    alone = sum(1 for s in sessions if s["completed"] and not s["helped"])
+    people = {}
+    for session in sessions:
+        people.setdefault(session["who"], (session["role"], []))[1].append(session["task"])
+    tried = {}
+    for role, tasks in sorted(people.values()):
+        tried.setdefault(role, []).append(sorted(tasks, key=list(TASKS).index))
+    times = {task: [s["seconds"] for s in sessions
+                    if s["task"] == task and s["completed"] and not s["helped"]]
+             for task in TASKS}
+    # Somebody whose every task could not be read took no part in these figures: their
+    # scale is named in `wrong`, which already meets nothing.
+    return scored(tried, times, [given for who, given in scores.items() if who in people],
+                  wrong)
+
+
+def scored(tried, times, scales, wrong):
+    """The report of what was observed: {role: [the tasks each person tried]}, {task: [its
+    unassisted times]}, a scale score for each person who answered it once, and what is
+    wrong with the file. `gates.py` asks this of a report's own observations, and they
+    have to make the same report."""
+    tried = {role: sorted(tried[role]) for role in sorted(tried)}
+    scales = sorted(scales)
+    everybody = [tasks for role in tried.values() for tasks in role]
+    roles = {role: len(people) for role, people in tried.items()}
+    people, attempts = len(everybody), sum(map(len, everybody))
     tasks = {}
-    for task in TASKS:
-        tried = [s for s in sessions if s["task"] == task]
-        if not tried:
+    for task, limit in ((task, TIME_LIMITS.get(task)) for task in TASKS):
+        count = sum(1 for done in everybody if task in done)
+        if not count:
             continue
-        timed = sorted(s["seconds"] for s in tried if s["completed"] and not s["helped"])
-        middle = median([*timed, *[math.inf] * (len(tried) - len(timed))])
-        limit = TIME_LIMITS.get(task)
+        timed = sorted(times.get(task, ()))
+        middle = median([*timed, *[math.inf] * (count - len(timed))])
         tasks[task] = {
-            "tried": len(tried),
+            "tried": count,
             "unassisted": len(timed),
             # Not rounded: the limit is judged from this, here and by the gates' reader.
             "median_seconds": None if math.isinf(middle) else middle,
-            **({"unassisted_seconds": timed, "limit_seconds": limit, "met": middle < limit}
-               if limit else {}),
+            "unassisted_seconds": timed,
+            **({"limit_seconds": limit, "met": middle < limit} if limit else {}),
         }
-    total = sum(scores.values())
+    alone, total = sum(row["unassisted"] for row in tasks.values()), sum(scales)
     checks = {
-        "enough_people": enough,
+        "enough_people": people >= PEOPLE and all(n >= IN_A_ROLE for n in roles.values()),
         # 90 of 100 is not more than 90%: compared as whole numbers, never rounded.
-        "unassisted": bool(sessions) and alone * 100 > UNASSISTED * len(sessions),
+        "unassisted": bool(attempts) and alone * 100 > UNASSISTED * attempts,
         "setup_time": tasks.get("setup", {}).get("met", False),
         "first_answer_time": tasks.get("first_answer", {}).get("met", False),
-        "usability_scale": bool(scores) and set(scores) == set(people)
-        and total > SUS * len(scores),
+        "usability_scale": bool(scales) and len(scales) == people
+        and total > SUS * len(scales),
         "file_is_clean": not wrong,
     }
     return {
         "schema": SCHEMA,
-        "people": len(people),
+        "people": people,
         "roles": roles,
-        "attempts": len(sessions),
+        "tried": tried,
+        "attempts": attempts,
         "unassisted": alone,
-        "unassisted_percent": round(100 * alone / len(sessions), 1) if sessions else None,
-        "unassisted_interval": interval(alone, len(sessions)),
+        "unassisted_percent": round(100 * alone / attempts, 1) if attempts else None,
+        "unassisted_interval": interval(alone, attempts),
         "tasks": tasks,
         "usability_scale": {
-            "people": len(scores), "total": total,
-            "average": round(total / len(scores), 1) if scores else None},
+            "people": len(scales), "scores": scales, "total": total,
+            "average": round(total / len(scales), 1) if scales else None},
         "limits": {"people": PEOPLE, "in_a_role": IN_A_ROLE, "unassisted_percent": UNASSISTED,
                    "usability_scale": SUS, "seconds": TIME_LIMITS},
         "checks": checks,

@@ -9,14 +9,21 @@ Run it from outside the deployment's own network and host, under whatever
 restarts processes there. It sends no credential and keeps nothing of the reply.
 
 `report` turns the log into a percentage. Each answer speaks for the time until
-the next one when that comes within its interval and half of it more (`follows`), and
-for its own interval only when it does not: **time nobody was watching is unknown,
-never up**, and so is an answer that was missed (Run 14: one missed used to be spoken
-for by the answer before it, two intervals long). So two figures are given - of the
-time watched, and of the whole window with the unknown counted as down - and the
-target is met only by the
-second, over a window at least as long as agreed. Agreed maintenance is taken
-out of the window with `--maintenance windows.json`: [["from", "to"], ...].
+the next one when that comes within its interval and at most half of it more
+(`follows`), and for its own interval only when it does not: **time nobody was
+watching is unknown, never up**, and so is an answer that was missed (Run 14: one
+missed used to be spoken for by the answer before it, two intervals long; Run 15: at
+an interval of one second it still was). So two figures are given - of the time
+watched, and of the whole window with the unknown counted as down - and the target is
+met only by the second, over a window at least as long as agreed. Agreed maintenance
+is taken out of the window with `--maintenance windows.json`: [["from", "to"], ...].
+
+`watch` sleeps its interval after each answer, so answers come a little further apart
+than that. At one second there is no room for it: a second that slips past is unknown,
+which is what it was. Thirty, the default, loses nothing. An answer speaks for
+`LONGEST` at most, whatever interval it names: asked every hour, a service that was
+down for fifty minutes of it looks up, and one answer that named an interval of thirty
+days read as thirty days up (Run 15). `watch` refuses a longer one.
 
 **A line is an answer only as `watch` writes it** (`sample`): `at` a time, `up` a
 JSON true or false - never the string "false", which is not empty and so read as
@@ -27,30 +34,53 @@ other line `"up": "false"` read 100% up, each spoken over by the answer before i
 Two answers at one moment are the worse of them. Times are read to the whole
 second, so every duration is a whole number of seconds and **the target is
 compared exactly** (`reaches`): 2,593 seconds down in thirty days is 99.89996%,
-which is shown rounded as 99.9 and is under it. `revalidation/tools/gates.py`
-recomputes the same from the seconds the report gives (`schema` "availability/3": a
-report the collector wrote before Run 14 credited a missed answer, and is not read).
+which is shown rounded as 99.9 and is under it.
+
+**An outage** is a run of answers that were down with none up between them, as long as
+the down seconds in it: inside the window, outside maintenance, and watched. So the
+outages add up to the time down, maintenance in the middle of one does not make it two,
+and one wholly inside maintenance is none.
+
+**The report carries what it was worked out from** (`schema` "availability/4"):
+`observations`, every answer and every line that could not be read from the last answer
+at or before the window opened to its end, run together where they came evenly, and the
+`maintenance` taken out. `revalidation/tools/gates.py` works every figure out again from
+those (`measured`) - figures that only add up to each other said nothing of when anybody
+looked (Run 15: a month watched with one answer was attested). Earlier reports do not
+carry them and are not read: run `report` again on the same log. With `--json` the
+observations are written to the file and left out of what is printed.
 
 Standard library only, so it runs on a machine with nothing of the platform.
 """
 
 import argparse
-import bisect
+import itertools
 import json
 import math
+import re
 import sys
 import time
 import urllib.error
 import urllib.request
+from bisect import bisect_left, bisect_right
 from datetime import UTC, datetime, timedelta
 from fractions import Fraction
 from pathlib import Path
 
 PATH = "/health/ready"
 TIMEOUT = 10
-SCHEMA = "availability/3"
+SCHEMA = "availability/4"
 SECOND = timedelta(seconds=1)
 DAY = 86400
+EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
+#: The most seconds an answer speaks for, and the longest `watch` waits between two. This
+#: tool's own: an outage shorter than the interval can go unseen, and five minutes is
+#: already more than a tenth of what 99.9% of thirty days allows.
+LONGEST = 300
+#: What a line can be, the one that counts least last: two at one moment are the worse.
+UP, DOWN, UNREAD = "up", "down", "unread"
+KINDS = (UP, DOWN, UNREAD)
+RUN = re.compile(r"(\d+) (up|down|unread) every (\d+) after (\d+)", re.ASCII)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -129,10 +159,11 @@ def written_at(row):
 
 def follows(every):
     """The longest gap after which the next answer still takes over from this one: its
-    interval and half of it more - the probe's own time and whole-second rounding, since
-    `watch` sleeps an interval after each answer. Past that an answer speaks for its own
-    interval only, so an answer that was never written is unknown, never up (Run 14)."""
-    return (every + max(1, every // 2)) * SECOND
+    interval and at most half of it more - the probe's own time and whole-second rounding,
+    since `watch` sleeps an interval after each answer. Always under two intervals, so an
+    answer that was never written is unknown, never up (Run 14; Run 15: at one second this
+    was two of them). Past it an answer speaks for its own interval only."""
+    return (every + every // 2) * SECOND
 
 
 def windows_of(maintenance):
@@ -148,17 +179,37 @@ def windows_of(maintenance):
     return found
 
 
-def outside(start, end, windows):
-    """The parts of start..end not inside any of `windows`, overlapping or not."""
-    parts = [(start, end)]
-    for since, until in windows:
-        parts = [
-            piece
-            for a, b in parts
-            for piece in ((a, min(b, since)), (max(a, until), b))
-            if piece[0] < piece[1]
-        ]
-    return sum((b - a for a, b in parts), timedelta())
+def merged(windows, start, end):
+    """(from, to) pairs in whole seconds, inside start..end, in order and none overlapping."""
+    found = []
+    for since, until in sorted(windows):
+        since, until = max(since, start), min(until, end)
+        if since >= until:
+            continue
+        if found and since <= found[-1][1]:
+            found[-1] = (found[-1][0], max(found[-1][1], until))
+        else:
+            found.append((since, until))
+    return found
+
+
+class Outside:
+    """How many seconds of a stretch are not maintenance, given `merged` windows."""
+
+    def __init__(self, windows):
+        self.windows = windows
+        self.starts = [since for since, _ in windows]
+        self.before = [0, *itertools.accumulate(until - since for since, until in windows)]
+
+    def until(self, at):
+        """Seconds of maintenance before `at`."""
+        held = bisect_right(self.starts, at)
+        if not held:
+            return 0
+        return self.before[held - 1] + min(at, self.windows[held - 1][1]) - self.starts[held - 1]
+
+    def __call__(self, start, end):
+        return max(end - start - (self.until(end) - self.until(start)), 0)
 
 
 def reaches(up, counted, target):
@@ -166,7 +217,16 @@ def reaches(up, counted, target):
     return counted > 0 and Fraction(up) * 100 >= Fraction(str(target)) * counted
 
 
+def epoch(at):
+    return (at - EPOCH) // SECOND
+
+
+def iso(seconds):
+    return (EPOCH + seconds * SECOND).isoformat()
+
+
 def report(rows, days, target, maintenance=(), now=None):
+    """The report of a log's rows, the window ending at `now` or at the last answer."""
     if isinstance(days, bool) or not isinstance(days, int) or days < 1:
         raise ValueError("days is a whole number over 0")
     if isinstance(target, bool) or not isinstance(target, int | float) or not (
@@ -174,81 +234,132 @@ def report(rows, days, target, maintenance=(), now=None):
     ):
         raise ValueError("target is a percentage over 0 and at most 100")
     rows = list(rows)
-    found = [answer for row in rows if (answer := sample(row))]
-    # By when, not by how it is written; of two answers at one moment the down one comes
-    # last, so it is the one that speaks for the time after it.
-    found.sort(key=lambda answer: (answer[0], not answer[1]))
-    ignored = len(rows) - len(found)
-    # Lines that are not answers but say when they were written: an answer stops speaking
-    # at the first of them at or after it, so what could not be read is unknown - never
-    # the answer before it, which used to speak over it (Run 14).
-    unread = sorted(at for row in rows if sample(row) is None and (at := written_at(row)))
-    if not found:
-        return {"schema": SCHEMA, "met": False, "ignored_lines": ignored,
+    lines, untimed = [], 0
+    for row in rows:
+        if answer := sample(row):
+            at, is_up, every = answer
+            lines.append((epoch(at), UP if is_up else DOWN, every))
+        elif at := written_at(row):
+            lines.append((epoch(at), UNREAD, 0))
+        else:
+            untimed += 1
+    answers = [at for at, kind, _ in lines if kind != UNREAD]
+    end = epoch(moment(now.isoformat())) if now else max(answers, default=None)
+    if not answers or min(answers) > end:
+        return {"schema": SCHEMA, "met": False, "ignored_lines": len(rows) - len(answers),
                 "why": "nothing was watched"}
-    now = moment(now.isoformat()) if now else found[-1][0]
-    start = now - timedelta(days=days)
-    windows = windows_of(maintenance)
-    up = down = timedelta()
-    outages, open_since = [], None
-    inside = [answer for answer in found if answer[0] <= now]
-    twice = sum(1 for one, two in zip(inside, inside[1:], strict=False) if one[0] == two[0])
-    for (at, is_up, every), after in zip(inside, [*inside[1:], None], strict=True):
-        spoken = after[0] if after and after[0] - at <= follows(every) else at + every * SECOND
-        cut = bisect.bisect_left(unread, at)
-        until = min(spoken, unread[cut] if cut < len(unread) else spoken, now)
-        counted = outside(max(at, start), until, windows) if until > start else timedelta()
-        if is_up:
+    windows = [(epoch(since), epoch(until)) for since, until in windows_of(maintenance)]
+    return measured(lines, untimed, days, target, windows, end)
+
+
+def measured(lines, elsewhere, days, target, windows, end):
+    """Every figure of a report, from (second, kind, interval) lines and how many more lines
+    were not answers without saying when, or outside the window. `gates.py` asks this of the
+    observations a report carries, and they have to make the same report."""
+    start = end - days * DAY
+    # The order they are read in decides nothing: by when, then the worse of two last, then
+    # the one that speaks for less.
+    lines = sorted(lines, key=lambda line: (line[0], KINDS.index(line[1]), -line[2]))
+    times = [at for at, _, _ in lines]
+    # From the last answer that can still be speaking when the window opens.
+    speaking = next((at for at, kind, _ in reversed(lines[:bisect_right(times, start)])
+                     if kind != UNREAD), start)
+    kept = lines[bisect_left(times, speaking):bisect_right(times, end)]
+    elsewhere += sum(1 for _, kind, _ in lines if kind == UNREAD) - sum(
+        1 for _, kind, _ in kept if kind == UNREAD)
+    unread = [at for at, kind, _ in kept if kind == UNREAD]
+    answers = [line for line in kept if line[1] != UNREAD]
+    if not answers:
+        raise ValueError("no answer was given in the window")
+    # One a moment: the last is the worst.
+    heard = [line for line, after in zip(answers, [*answers[1:], None], strict=True)
+             if after is None or after[0] != line[0]]
+    windows = merged(windows, start, end)
+    outside = Outside(windows)
+    up = down = 0
+    outages, lasting = [], 0
+    for (at, kind, every), after in zip(heard, [*heard[1:], None], strict=True):
+        speaks = min(every, LONGEST)
+        follows_on = after and after[0] - at <= follows(speaks) // SECOND
+        # What could not be read is unknown, never the answer before it: that one stops
+        # speaking at the first such line at or after it (Run 14).
+        cut = bisect_left(unread, at)
+        until = min(after[0] if follows_on else at + speaks, end,
+                    unread[cut] if cut < len(unread) else end)
+        counted = outside(max(at, start), until) if until > start else 0
+        if kind == UP:
             up += counted
-            if open_since:
-                outages.append((open_since, at))
-                open_since = None
+            outages.append(lasting)
+            lasting = 0
         else:
             down += counted
-            if counted and not open_since:
-                open_since = at
-    if open_since:
-        outages.append((open_since, now))
-    whole = outside(start, now, windows)
-    whole_s, up_s, down_s = whole // SECOND, up // SECOND, down // SECOND
-    maintenance_s = days * DAY - whole_s
+            lasting += counted
+    outages = [length for length in [*outages, lasting] if length]
+    whole = outside(start, end)
     shown = lambda part, of: round(100 * part / of, 4) if of else None  # noqa: E731
-    first_at, _, first_every = inside[0]
-    long_enough = first_at <= start + first_every * 2 * SECOND
-    good = reaches(up_s, whole_s, target)
-    met = bool(long_enough and good)
+    first_at, _, first_every = answers[0]
+    long_enough = first_at <= start + 2 * min(first_every, LONGEST)
+    met = long_enough and reaches(up, whole, target)
     return {
         "schema": SCHEMA,
-        "window": {"days": days, "from": start.isoformat(), "to": now.isoformat(),
-                   "seconds": days * DAY},
+        "window": {"days": days, "from": iso(start), "to": iso(end), "seconds": days * DAY},
         "target": target,
-        "first_answer": {"at": first_at.isoformat(), "every": first_every},
+        "first_answer": {"at": iso(first_at), "every": first_every},
         # Whole seconds, so the target can be judged again exactly from them.
-        "seconds": {"maintenance": maintenance_s, "counted": whole_s, "up": up_s,
-                    "down": down_s, "unknown": whole_s - up_s - down_s},
+        "seconds": {"maintenance": days * DAY - whole, "counted": whole, "up": up,
+                    "down": down, "unknown": whole - up - down},
         # Left out of every figure below, so it is said: an approver judges it.
-        "maintenance_minutes": round(maintenance_s / 60, 1),
-        "answers": len(inside),
-        "ignored_lines": ignored,
-        "same_moment_answers": twice,
+        "maintenance": [[iso(since), iso(until)] for since, until in windows],
+        "maintenance_minutes": round((days * DAY - whole) / 60, 1),
+        # In the observations: those in the window, and the one it opened on.
+        "answers": len(answers),
+        "ignored_lines": len(unread) + elsewhere,
+        "same_moment_answers": len(answers) - len(heard),
         # Rounded to be read. None of these decides anything: `seconds` does.
-        "watched_percent": shown(up_s + down_s, whole_s),
-        "up_of_time_watched": shown(up_s, up_s + down_s),
-        "up_with_unknown_as_down": shown(up_s, whole_s),
-        "down_minutes": round(down_s / 60, 1),
-        "allowed_down_minutes": round(whole_s / 60 * (100 - target) / 100, 1),
+        "watched_percent": shown(up + down, whole),
+        "up_of_time_watched": shown(up, up + down),
+        "up_with_unknown_as_down": shown(up, whole),
+        "down_minutes": round(down / 60, 1),
+        "allowed_down_minutes": round(whole / 60 * (100 - target) / 100, 1),
         "outages": len(outages),
-        "longest_outage_minutes": round(
-            max(((b - a).total_seconds() for a, b in outages), default=0) / 60, 1
-        ),
+        "longest_outage_minutes": round(max(outages, default=0) / 60, 1),
         "met": met,
         "why": (
             "" if met
             else f"watched for less than {days} days" if not long_enough
-            else "nothing is left of the window but maintenance" if not whole_s
+            else "nothing is left of the window but maintenance" if not whole
             else "up for less than the target, counting time nobody watched as down"
         ),
+        "observations": {"from": iso(kept[0][0]), "elsewhere": elsewhere, "runs": runs(kept)},
     }
+
+
+def runs(lines):
+    """Lines in order as text: how many, what, their interval and the seconds since the line
+    before each, so a month watched evenly is two runs and one that was not says where."""
+    steps = [0, *(b[0] - a[0] for a, b in itertools.pairwise(lines))]
+    told = ((kind, every, step) for (_, kind, every), step in zip(lines, steps, strict=True))
+    return [f"{sum(1 for _ in same)} {kind} every {every} after {step}"
+            for (kind, every, step), same in itertools.groupby(told)]
+
+
+def lines_of(start, told, most):
+    """The (second, kind, interval) lines `runs` wrote. ValueError for what it never writes,
+    and for more than `most` lines."""
+    found, at = [], start
+    for text in told:
+        told_as = RUN.fullmatch(text) if isinstance(text, str) else None
+        if not told_as or len(text) > 60:
+            raise ValueError(f"{text!r} is not a run of observations")
+        count, kind, every, step = (
+            int(told_as[1]), told_as[2], int(told_as[3]), int(told_as[4]))
+        if not count or len(found) + count > most:
+            raise ValueError(f"{text!r} is no lines, or makes more than {most}")
+        if (kind == UNREAD) == bool(every):
+            raise ValueError(f"{text!r} names an interval that line cannot have")
+        found += [(at + step * n, kind, every) for n in range(1, count + 1)]
+        at += step * count
+    return found
 
 
 def read(log):
@@ -275,6 +386,14 @@ def positive(text):
     return found
 
 
+def interval(text):
+    found = positive(text)
+    if found > LONGEST:
+        raise argparse.ArgumentTypeError(
+            f"{text} is over {LONGEST}: an answer speaks for no longer than that")
+    return found
+
+
 def percent(text):
     try:
         found = float(text)
@@ -291,7 +410,7 @@ def main(argv=None):
     one = commands.add_parser("watch")
     one.add_argument("base")
     one.add_argument("--log", required=True)
-    one.add_argument("--every", type=positive, default=30)
+    one.add_argument("--every", type=interval, default=30)
     one.add_argument("--count", type=positive)
     two = commands.add_parser("report")
     two.add_argument("log")
@@ -309,12 +428,12 @@ def main(argv=None):
         if not isinstance(windows, list | tuple):
             raise ValueError("the maintenance file is a list of [from, to]")
         found = report(read(given.log), given.days, given.target, windows)
-    except (OSError, ValueError, TypeError) as failure:
+    except (OSError, ValueError, TypeError, OverflowError) as failure:
         parser.error(str(failure))
-    text = json.dumps(found, indent=1)
     if given.json:
-        Path(given.json).write_text(text, encoding="utf-8")
-    print(text)
+        Path(given.json).write_text(json.dumps(found, indent=1), encoding="utf-8")
+        found.pop("observations", None)  # One line a run: the file holds them.
+    print(json.dumps(found, indent=1))
     return 0 if found["met"] else 1
 
 
