@@ -11,8 +11,8 @@ every other row stays open. Version N is the rows with `first_number <= N` and
 `last_number` empty or `>= N`, in `key` order.
 
 **Order is kept, so a version reads back exactly** - the same lists, in the same
-order, as its JSON. Ranking breaks ties by position and one-hop expansion walks
-edges in list order, so a reader that lost order could not promise the answers
+order, as its JSON. A source's own edges are read in that order (and the sources by
+`graph_ai.reading_order`), so a reader that lost order could not promise the answers
 the JSON gives. Each occurrence has a `key` from a sparse integer space; a row
 stays open only while it keeps its place relative to the other rows that stay,
 and new rows take keys in the gaps between them. When a gap is used up the
@@ -29,6 +29,7 @@ into ranges that already moved past it, and readers fall back to its JSON. The
 maintenance lane records the rest (`record_step`).
 """
 
+import functools
 import hashlib
 import json
 import logging
@@ -467,16 +468,33 @@ class RowsGraph:
 
     The same candidates in the same order: the edges holding any of the
     question's terms, ranked by `ranking.BM25.rank_covering` with the whole
-    version's figures (`statistics`), ties by list order; the walk along typed
-    edges and the one-hop expansion read the rows touching the nodes they reach,
-    in list order; cross-references read the rows naming the question's
-    references. Nothing else of the version is read. The scorecard measures
-    that it answers exactly as the JSON does.
+    version's figures (`statistics`), ties by `graph_ai.reading_order`; the walk
+    along typed edges and the one-hop expansion read the rows touching the nodes
+    they reach, in that order; cross-references read the rows naming the
+    question's references. Nothing else of the version is read. The scorecard
+    measures that it answers exactly as the JSON does.
     """
 
     def __init__(self, revision):
         self.revision = revision
         self.order, self.place = [], {}
+
+    @functools.cached_property
+    def read(self):
+        """The version's sources, read once a question."""
+        return recorded_sources(self.revision)
+
+    @functools.cached_property
+    def standing(self):
+        from .graph_ai import reading_order
+
+        return reading_order(self.read)
+
+    def in_order(self, rows):
+        """Rows of (pk, key, body, ...) as `graph_ai.prepare` orders their edges."""
+        from .graph_ai import read_in
+
+        return read_in(self.standing, rows.order_by("key"), lambda row: row[2])
 
     def edges(self):
         return in_version(self.revision, "edges").exclude(text="")
@@ -485,9 +503,8 @@ class RowsGraph:
         from .ranking import BM25, query_terms
 
         query = query_terms(question)
-        rows = list(
+        rows = self.in_order(
             matching(self.edges(), "terms", query)
-            .order_by("key")
             .values_list("pk", "key", "body", "text", "terms", "length")
         )
         index = BM25(counts=[(Counter(terms.split()), length) for *_, terms, length in rows])
@@ -504,7 +521,8 @@ class RowsGraph:
             rows = rows.filter(typed=True)
         return [
             (edge_of(pk, key, body), text)
-            for pk, key, body, text in rows.order_by("key").values_list("pk", "key", "body", "text")
+            for pk, key, body, text in self.in_order(
+                rows.values_list("pk", "key", "body", "text"))
         ]
 
     def walk(self, ranked, usable=None):
@@ -547,7 +565,7 @@ class RowsGraph:
 
     def sources(self):
         """{source id: the digest this version read}, in its order."""
-        return {str(s["id"]): s.get("digest") for s in recorded_sources(self.revision)}
+        return {str(s["id"]): s.get("digest") for s in self.read}
 
     def referenced(self, question, cited):
         """`graph_ai.referenced`, reading only the rows that name the question's references."""
@@ -557,13 +575,14 @@ class RowsGraph:
         if not named:
             return []
         hits = []
-        rows = matching(self.edges(), "names", named).order_by("key")
-        for pk, key, body, text, names in rows.values_list("pk", "key", "body", "text", "names"):
+        rows = self.in_order(matching(self.edges(), "names", named)
+                             .values_list("pk", "key", "body", "text", "names"))
+        for at, (pk, key, body, text, names) in enumerate(rows):
             shared = named.intersection(names.split())
             if shared:
                 again = body.get("knowledge_id") in cited
                 rank = self.place.get(pk, len(self.order))
-                hits.append((-len(shared), again, rank, key, edge_of(pk, key, body), text, shared))
+                hits.append((-len(shared), again, rank, at, edge_of(pk, key, body), text, shared))
         hits.sort(key=lambda hit: hit[:4])
         return [
             (edge, text, 1, [(f"names {', '.join(sorted(n.upper() for n in shared))}", None)])

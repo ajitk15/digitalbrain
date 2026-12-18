@@ -886,13 +886,31 @@ _prepared = OrderedDict()
 _prepared_lock = threading.Lock()
 
 
+def reading_order(sources):
+    """{source id: its place}: the order every ranking reads a version in, and so the one
+    it breaks ties by (`ranking.standing`). A version lists its sources by when they were
+    added, which says nothing about which of two equal matches answers better."""
+    from .ranking import standing
+
+    ordered = sorted(standing(s.get("title"), s.get("digest"), s.get("id")) for s in sources)
+    return {source: place for place, (_, _, source) in enumerate(ordered)}
+
+
+def read_in(order, items, edge_of=lambda item: item):
+    """`items` - one source's after another's, each source's own kept as they were."""
+    return sorted(
+        items, key=lambda item: order.get(str(edge_of(item).get("knowledge_id")), len(order))
+    )
+
+
 def prepare(data):
     """A graph's data with its relationships' texts and BM25 index built."""
     from .ranking import BM25, identifiers, terms
 
     nodes = {n["id"]: n for n in data.get("nodes", [])}
+    edges = read_in(reading_order(data.get("sources", [])), data.get("edges", []))
     candidates = []
-    for edge in data.get("edges", []):
+    for edge in edges:
         start, end = nodes.get(edge["source"]), nodes.get(edge["target"])
         # A line's link to a reference it names repeats a quote its section or
         # record already carries: drawn, never cited (`graphs.is_reference`).
@@ -909,7 +927,7 @@ def prepare(data):
         for edge, text in candidates
     ]
     return SimpleNamespace(
-        data=data, nodes=nodes, candidates=candidates, index=index, names=names
+        data=data, nodes=nodes, edges=edges, candidates=candidates, index=index, names=names
     )
 
 
@@ -1285,11 +1303,12 @@ class InMemory:
         return [self.ready.candidates[position] for position in order]
 
     def walk(self, ranked, usable=None):
-        return walk(self.data, ranked, usable)
+        return walk({"nodes": self.data.get("nodes", []), "edges": self.ready.edges}, ranked,
+                    usable)
 
     def touching(self, seeds):
         nodes, found = self.ready.nodes, []
-        for edge in self.data.get("edges", []):
+        for edge in self.ready.edges:
             if edge.get("reference"):
                 continue
             if seeds.intersection((edge["source"], edge["target"])):

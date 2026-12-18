@@ -41,6 +41,15 @@ ranking anything (`first` is the draw with no name). A digest shows no words, bu
 question can be guessed and tried against one: for a private corpus, keep these files
 where its questions may be kept.
 
+`--each` keeps the whole order each question was answered in as well (`cited`), the sources
+nothing but a tie rule separates in each signal (`level`), and what a run could differ by
+from another (`ran`): the interpreter, its hash seed, the database and the order the
+sources were stored in. `--repeat N` asks one draw in N fresh processes, each with a hash
+seed of its own, and fails where any question is answered in another order. Two runs never
+store a library at the same moments, so that alone moved a rank on Run 14's code;
+`--stored N` makes it certain, adding the sources in a shuffled order (0 is by title), and
+with `--repeat` every process shuffles them differently.
+
 `--gap` asks another thing: how a source is placed as fewer of a question's words are
 in it. Four words of one passage, then some of them swapped for words two or more
 *other* sources say and this one does not - what a person does who says "rotated"
@@ -59,8 +68,11 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import random
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -273,6 +285,101 @@ def offered(app, question, live, active):
     return scores
 
 
+def level(question, sources, active, matched, graph):
+    """The sources each signal alone cannot tell apart, {signal: [[titles, as ordered]]}.
+
+    Only groups that reach the eight places an answer has: what lies below never shows.
+    """
+    from platform_core import graph_ai
+    from platform_core.ranking import BM25, query_terms
+    from platform_core.workbench import passage_counts, whole_counts
+
+    query = query_terms(question)
+    live = [active[key] for key in matched[: graph_ai.MAX_PLACED]
+            if key in active and sources.get(key) == active[key].digest]
+
+    def scored(index, owners, covering=True):
+        """[(source, what it was ordered by)], each source at its best."""
+        best = {}
+        for score, at in index.rank_covering(query) if covering else index.about(query):
+            cover = sum(1 for t in query if index.counts[at].get(t)) if covering else 0
+            if owners[at] in titles:
+                best.setdefault(owners[at], (cover, round(score, 12)))
+        return list(best.items())
+
+    titles = {str(entry.pk): entry.title for entry in live}
+    passages = [(str(e.pk), counted) for e in live for counted in passage_counts(e)]
+    whole, ids = BM25(counts=[whole_counts(e) for e in live]), [str(e.pk) for e in live]
+    signals = {
+        "relationship": scored(graph.index, [e.get("knowledge_id") for e, _ in graph.candidates]),
+        "passage": scored(BM25(counts=[c for _, c in passages]), [pk for pk, _ in passages]),
+        "whole": scored(whole, ids),
+        "about": scored(whole, ids, covering=False),
+    }
+    found = {}
+    for name, order in signals.items():
+        groups = {}
+        for at, (source, by) in enumerate(order):
+            groups.setdefault(by, []).append((at, titles[source]))
+        shown = [[title for _, title in group] for group in groups.values()
+                 if len(group) > 1 and group[0][0] < 8]
+        if shown:
+            found[name] = shown
+    return found
+
+
+def stored(app, seed):
+    """Add an application's sources in another order: by title, or shuffled by `seed`."""
+    from datetime import UTC, datetime, timedelta
+
+    from platform_core.models import KnowledgeEntry
+
+    entries = KnowledgeEntry.objects.filter(application=app)
+    ids = sorted(entries.values_list("title", "digest", "pk"))
+    if seed:
+        random.Random(seed).shuffle(ids)
+    for moment, (_, _, pk) in enumerate(ids):
+        entries.filter(pk=pk).update(
+            created_at=datetime(2027, 1, 1, tzinfo=UTC) + timedelta(seconds=moment))
+
+
+def repeated(options, given):
+    """One draw in `options.repeat` fresh processes: how many answers differ between them."""
+    runs = []
+    with tempfile.TemporaryDirectory() as folder:
+        for number in range(options.repeat):
+            out, seed = Path(folder) / f"{number}.json", random.SystemRandom().randrange(2**32)
+            told = [*given, "--each", "--out", str(out)]
+            if options.stored is not None:
+                told += ["--stored", str(options.stored + number)]
+            subprocess.run([sys.executable, __file__, *told], check=True,
+                           stdout=subprocess.DEVNULL,
+                           env={**os.environ, "PYTHONHASHSEED": str(seed)})
+            runs.append(json.loads(out.read_text(encoding="utf-8")))
+            print(f"run {number + 1}: hash seed {seed}, sources stored as "
+                  f"{runs[-1]['ran']['stored'][:12]}", flush=True)
+    first, differ = runs[0], {}
+    for variant in first["variants"]:
+        asked = {name: [(run["each"][name]["cited"][variant], run["each"][name][variant])
+                        for run in runs] for name in first["each"]}
+        moved = {name: answers for name, answers in asked.items()
+                 if any(cited != answers[0][0] for cited, _ in answers)}
+        split = first["split"]
+        differ[variant] = {
+            "questions": len(asked), "answered_in_another_order": len(moved),
+            "expected_source_moved": {
+                name: ranks for name, answers in moved.items()
+                if len(set(ranks := [rank for _, rank in answers])) > 1},
+            "each_run": [run["variants"][variant][split]["all"] for run in runs],
+            "benchmark": [run["variants"][variant]["benchmark"] for run in runs],
+        }
+    same = all(run["drawn"] == first["drawn"] for run in runs)
+    level_with = sum(1 for asked in first["each"].values() if asked.get("level"))
+    return {"split": first["split"], "same_questions_and_sources": same,
+            "drawn": first["drawn"], "ran": [run["ran"] for run in runs],
+            "questions_with_a_tie_among_those_shown": level_with, "variants": differ}
+
+
 def placed(expected, question, sources, active, matched):
     """The place each signal alone gives the expected source, in numbers only.
 
@@ -319,7 +426,19 @@ def main():
     parser.add_argument("--ideas", action="store_true", help="two ideas, development only")
     parser.add_argument("--out")
     parser.add_argument("--heldout", action="store_true", help="only what was chosen, once")
+    parser.add_argument("--stored", type=int, metavar="N", help="add the sources in order N")
+    parser.add_argument("--repeat", type=int, metavar="N", help="one draw, N fresh processes")
     options = parser.parse_args()
+    if options.repeat:
+        given = [f"--{name}" for name in ("gap", "heldout") if getattr(options, name)]
+        found = repeated(options, given + (["--sample", options.sample] if options.sample else []))
+        for name, counts in found["variants"].items():
+            print(name, json.dumps({k: v for k, v in counts.items() if k != "each_run"}))
+        if options.out:
+            Path(options.out).write_text(
+                json.dumps(found, indent=1), encoding="utf-8", newline="\n")
+        sys.exit(1 if not found["same_questions_and_sources"] or any(
+            counts["answered_in_another_order"] for counts in found["variants"].values()) else 0)
     if options.ideas and options.heldout:
         parser.error("An idea is judged on the development half.")
     split = "heldout" if options.heldout else "dev"
@@ -329,9 +448,12 @@ def main():
     django.setup()
     from unittest.mock import patch
 
-    from platform_core import graph_ai, scorecard
+    from django.db import connection
+
+    from platform_core import graph_ai, overview_bench, scorecard
     from platform_core.models import KnowledgeEntry
 
+    overview_bench.full_speed()  # No figure here is a time; a laptop on battery is slow.
     report, before = {}, None
     bench = json.loads(
         (scorecard.KIT / "benchmark-questions.json").read_text(encoding="utf-8")
@@ -340,7 +462,16 @@ def main():
         "platform_core.embeddings.configuration", return_value=None
     ):
         ws = scorecard.workspace()
+        if options.stored is not None:
+            stored(ws.app, options.stored)
         revision = scorecard.publish(ws.app)
+        as_stored = [source["title"] for source in revision.data["sources"]]
+        ran = {
+            "python": sys.version.split()[0], "platform": platform.platform(),
+            "hash_seed": os.environ.get("PYTHONHASHSEED", "random"),
+            "database": connection.vendor, "order": options.stored,
+            "stored": hashlib.sha256("\n".join(as_stored).encode()).hexdigest(),
+        }
         ready = graph_ai.prepare(revision.data)
         owner = ws.people["owner"]
         entries = {str(e.pk): e for e in KnowledgeEntry.objects.filter(application=ws.app)}
@@ -360,7 +491,7 @@ def main():
                 Path(options.out).write_text(
                     json.dumps(found, indent=1), encoding="utf-8", newline="\n")
             return
-        each = {q["name"]: {} for q in made}
+        each = {q["name"]: {"cited": {}} for q in made}
 
         def ask(question, **kwargs):
             cited = graph_ai.citations_from(
@@ -392,6 +523,7 @@ def main():
                     ids = ask(q["question"])
                     got.append(ids.index(q["id"]) + 1 if q["id"] in ids else None)
                     each[q["name"]][name] = got[-1]
+                    each[q["name"]]["cited"][name] = [entries[pk].title for pk in ids]
                 before = got if name == BEFORE else before
                 kinds, areas = {}, {}
                 for q, rank, was in zip(made, got, before or got, strict=True):
@@ -414,16 +546,18 @@ def main():
                 }
         if options.each:
             for q in made:
-                if len(set(each[q["name"]].values())) > 1:
-                    seen = {}
+                told, kept = {}, each[q["name"]]
+                moved = len({rank for name, rank in kept.items() if name != "cited"}) > 1
 
-                    def signals(*asked, seen=seen, expected=q["id"]):
-                        seen.update(placed(expected, *asked))
-                        return {}
+                def signals(*asked, told=told, expected=q["id"], moved=moved):
+                    told["level"] = level(*asked, ready)
+                    if moved:
+                        told["placed"] = placed(expected, *asked)
+                    return {}
 
-                    with patch.object(graph_ai, "passage_order", signals):
-                        ask(q["question"])
-                    each[q["name"]]["placed"] = seen
+                with patch.object(graph_ai, "passage_order", signals):
+                    ask(q["question"])
+                kept.update({name: found for name, found in told.items() if found})
     for name, found in report.items():
         print(f"\n{name}")
         print("  ", split, " ".join(
@@ -433,7 +567,8 @@ def main():
         print("   against Run 9", found["against_run_9"])
         print("   benchmark", found["benchmark"], found["benchmark_ranks"], found["seeded_recall"])
     if options.out:
-        kept = {"split": split, "variants": report, "drawn": drawn(live, made, options.sample)}
+        kept = {"split": split, "variants": report, "ran": ran,
+                "drawn": drawn(live, made, options.sample)}
         Path(options.out).write_text(
             json.dumps(kept | {"each": each} if options.each else report, indent=1),
             encoding="utf-8", newline="\n",

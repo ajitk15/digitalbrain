@@ -144,6 +144,10 @@ def backfill_step():
     return bool(count)
 
 
+#: Which of two passages as good as each other is kept, where only so many are.
+ALIKE = ("entry__digest", "entry_id", "ordinal")
+
+
 def searchable(app):
     """Passages that may be answered from: active, unrestricted, and current."""
     return KnowledgeChunk.objects.filter(
@@ -183,9 +187,10 @@ def matching(rows, question):
             select_params=[query],
             where=[f"{CHUNK_TEXT} @@ to_tsquery('english', %s)"],
             params=[query],
-            # Equal ranks by when the source was added: without it they come back
-            # in storage order, which any write to the table moves.
-            order_by=["-text_rank", "entry__created_at", "entry_id", "ordinal"],
+            # Equal ranks by what the source says, never by when it was added
+            # (`ranking.standing`); without any they come back in storage order,
+            # which any write to the table moves.
+            order_by=["-text_rank", *ALIKE],
         )[:CANDIDATE_PASSAGES]
     condition = Q()
     for word in list(dict.fromkeys(words(question)))[:20]:
@@ -193,4 +198,4 @@ def matching(rows, question):
         condition |= Q(text__icontains=needle) | Q(heading__icontains=needle)
     if not condition:
         return rows.none()
-    return rows.filter(condition).order_by("entry__created_at", "entry_id", "ordinal")[:SCAN_LIMIT]
+    return rows.filter(condition).order_by(*ALIKE)[:SCAN_LIMIT]

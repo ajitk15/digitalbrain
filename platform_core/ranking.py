@@ -118,6 +118,19 @@ def query_terms(question, limit=20):
     return named + [t for t in split if "-" not in t][:limit]
 
 
+def standing(title, digest, source):
+    """What puts one source before another when a question cannot tell them apart.
+
+    What it is - its title, then the digest of its text - and its id only between two
+    that are both the same. Never when it was stored: one library imported in another
+    order answered 328 of 1,360 questions in another order, and sources stored within
+    one tick of the clock (most of an import, on Windows) went by their random ids, so
+    the same questions asked twice ranked one source first and then second (Run 15).
+    Compared here and not by a database, whose collations differ.
+    """
+    return str(title or ""), str(digest or ""), str(source)
+
+
 class BM25:
     """A BM25 index over a fixed list of texts, each already split into terms."""
 

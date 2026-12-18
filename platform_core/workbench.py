@@ -209,7 +209,7 @@ def candidate_sources(app, question, viewer=EVERYONE):
                 select_params=[query],
                 where=[f"{FULL_TEXT} @@ to_tsquery('english', %s)"],
                 params=[query],
-                order_by=["-text_rank", "-created_at", "-id"],
+                order_by=["-text_rank", "digest", "id"],
             )[:CANDIDATE_SOURCES]
         )
     # The database narrows by the term where it is a prefix of the word, so
@@ -219,7 +219,9 @@ def candidate_sources(app, question, viewer=EVERYONE):
     for word in list(dict.fromkeys(words(question)))[:20]:
         needle = term(word) if word.startswith(term(word)) else word
         condition |= Q(content__icontains=needle) | Q(title__icontains=needle)
-    return list(entries.filter(condition)[:CANDIDATE_SOURCES])
+    # Nothing ranks them here, so the newest are offered; never by id, which is random.
+    newest = entries.filter(condition).order_by("-created_at", "digest", "id")
+    return list(newest[:CANDIDATE_SOURCES])
 
 
 def whole_counts(entry):
@@ -287,7 +289,7 @@ def retrieve(app, question, user=None, limit=5, candidates=None):
     )
     from .embeddings import digest as text_digest
     from .permissions import only_permitted, permitted
-    from .ranking import BM25, query_terms, spread
+    from .ranking import BM25, query_terms, spread, standing
 
     query = query_terms(question)
     vector, model = question_vector(user, app.pk, question)
@@ -298,23 +300,26 @@ def retrieve(app, question, user=None, limit=5, candidates=None):
         from .chunks import complete
 
         candidates = "chunks" if complete(app) else "sources"
-    passages, texts, counts = [], [], []
+    found = []
     if query and candidates == "chunks":
         from .chunks import candidates as chunk_candidates
 
         for chunk in chunk_candidates(app, question, user):
             if permitted(chunk.entry, user):
-                passages.append((chunk.entry, chunk.offset))
-                texts.append(chunk.text)
-                counts.append(chunk_counts(chunk))
+                found.append((chunk.entry, chunk.offset, chunk.text, chunk_counts(chunk)))
     elif query:
         entries = only_permitted(candidate_sources(app, question, user), user)
         for entry in entries:
             split = passage_counts(entry)
             for offset in range(0, len(entry.content), PASSAGE_STEP):
-                passages.append((entry, offset))
-                texts.append(entry.content[offset : offset + PASSAGE_LENGTH])
-                counts.append(split[offset // PASSAGE_STEP])
+                text = entry.content[offset : offset + PASSAGE_LENGTH]
+                found.append((entry, offset, text, split[offset // PASSAGE_STEP]))
+    # Read by what each source is, so two passages as good as each other come in one
+    # order whichever database chose them and whenever they were added.
+    found.sort(key=lambda row: (*standing(row[0].title, row[0].digest, row[0].pk), row[1]))
+    passages = [(entry, offset) for entry, offset, _, _ in found]
+    texts = [text for _, _, text, _ in found]
+    counts = [counted for *_, counted in found]
     by_meaning = []
     if vector is not None:
         live = {}
