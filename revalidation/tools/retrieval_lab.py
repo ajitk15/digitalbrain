@@ -45,7 +45,8 @@ where its questions may be kept.
 nothing but a tie rule separates in each signal (`level`), and what a run could differ by
 from another (`ran`): the interpreter, its hash seed, the database and the order the
 sources were stored in. `--repeat N` asks one draw in N fresh processes, each with a hash
-seed of its own, and fails where any question is answered in another order. Two runs never
+seed of its own, and fails where any question is answered in another order; it keeps the
+first run's answers (`each`) and every run's where they differ (`orders`). Two runs never
 store a library at the same moments, so that alone moved a rank on Run 14's code;
 `--stored N` makes it certain, adding the sources in a shuffled order (0 is by title), and
 with `--repeat` every process shuffles them differently.
@@ -370,6 +371,7 @@ def repeated(options, given):
             "expected_source_moved": {
                 name: ranks for name, answers in moved.items()
                 if len(set(ranks := [rank for _, rank in answers])) > 1},
+            "orders": {name: [cited for cited, _ in answers] for name, answers in moved.items()},
             "each_run": [run["variants"][variant][split]["all"] for run in runs],
             "benchmark": [run["variants"][variant]["benchmark"] for run in runs],
         }
@@ -377,7 +379,9 @@ def repeated(options, given):
     level_with = sum(1 for asked in first["each"].values() if asked.get("level"))
     return {"split": first["split"], "same_questions_and_sources": same,
             "drawn": first["drawn"], "ran": [run["ran"] for run in runs],
-            "questions_with_a_tie_among_those_shown": level_with, "variants": differ}
+            "questions_with_a_tie_among_those_shown": level_with, "variants": differ,
+            # The first run's answers: every other run's too, but for `orders`.
+            "each": first["each"]}
 
 
 def placed(expected, question, sources, active, matched):
@@ -433,7 +437,8 @@ def main():
         given = [f"--{name}" for name in ("gap", "heldout") if getattr(options, name)]
         found = repeated(options, given + (["--sample", options.sample] if options.sample else []))
         for name, counts in found["variants"].items():
-            print(name, json.dumps({k: v for k, v in counts.items() if k != "each_run"}))
+            print(name, json.dumps({
+                k: v for k, v in counts.items() if k not in ("each_run", "orders")}))
         if options.out:
             Path(options.out).write_text(
                 json.dumps(found, indent=1), encoding="utf-8", newline="\n")
