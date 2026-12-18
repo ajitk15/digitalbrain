@@ -1,0 +1,39 @@
+Every local gate on the final code of the eleventh pass, 2026-12-18, at 18692ed (over 790e020). Windows 11, 14 cores, Python 3.12, SQLite.
+The suite, scorecard, benchmark and dataset check ran in a clean copy of 18692ed, which leaves out two uncommitted edits of the CarePath
+example that are not part of this pass. What changed after it is records only.
+
+== ruff check digitalbrain platform_core scripts manage.py revalidation/tools
+All checks passed!
+== manage.py check; makemigrations --check --dry-run; collectstatic (clean copy); scripts/production_preflight.py
+exit 0, four times; no changes detected
+== manage.py test, with DIGITAL_BRAIN_REQUIRE_BROWSER=1 and DIGITAL_BRAIN_REQUIRE_EDGE=1
+Ran 4242 tests in 815.575s OK (skipped=72) 
+             22 tests more than the tenth pass (21 in test_open_gates, 1 in test_agent_measurements); none of them skips.
+             The two skips more than the tenth pass's 70 are not in a module this pass touched; each skip is listed with its reason
+             in the record of CI below.
+== platform_core.tests.test_open_gates, ...test_review_integrity, ...test_agent_measurements; test_chat_draft, test_draft_traces,
+   test_browser_desktop (the handoff's lists): inside the full run above
+== manage.py scorecard --check, alone on the machine
+No regressions against the baseline: graph answers 16 of 16 found, 15 of 16 in the first three, MRR 0.849; planted identifiers 100%
+== manage.py bench_overview --sizes 1,100,500 --repetitions 30, alone on the machine
+ apps role/page                  p50     p95     p99  queries
+    1 owner/dashboard           24.3    27.8    28.5  32-32  [200]
+    1 owner/application         29.0    33.0    34.2  48-48  [200]
+    1 viewer/dashboard          19.1    21.8    22.6  20-20  [200]
+    1 viewer/application        25.4    30.1    32.1  37-37  [200]
+  100 owner/dashboard           76.5   144.9   147.9  88-88  [200]
+  100 owner/application         32.6    35.6    36.7  49-49  [200]
+  100 viewer/dashboard          59.5    63.8   136.2  76-76  [200]
+  100 viewer/application        29.9    33.2    33.2  38-38  [200]
+  500 owner/dashboard          250.5   389.7   433.0  88-88  [200]
+  500 owner/application         50.1   125.0   133.5  49-49  [200]
+  500 viewer/dashboard         107.7   190.2   190.4  76-76  [200]
+  500 viewer/application        45.1   119.5   121.0  38-38  [200]
+             owner 88 queries and viewer 76 at 100 and at 500 applications; every request answered 200. No Overview code changed in this pass:
+             it was measured, not optimized (the handoff asks for paired, alternating controls before any change)
+== manage.py eval_dataset revalidation/eval/carepath-seed.json --progress
+ok, 0 reviewed of 500, 16 rows waiting
+== revalidation/tools/gates.py revalidation/evidence
+0 of 14 met, 0 attested but unconfirmed: no-go (exit 1, as it must be with no evidence)
+== not run
+revalidation/tools/review_mutation.py: not in this pass's contract, and this pass changes nothing it mutates
