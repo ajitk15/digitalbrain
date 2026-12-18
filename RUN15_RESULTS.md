@@ -49,7 +49,7 @@ Run 13's end (`2cf6c61`) against the candidate, the comparison Run 14 left incon
 | Viewer, Home | 44.4 → 30.1 | 109.7 → 33.2 | 115.1 → 34.6 | -32.1% (-33.4 to -30.7) | 42 → 0 |
 
 - **As a server serves it** (one handler, Windows free to slow it, 9 blocks): owner's Overview 165.9 ms p50, 261.5 p95, 331.3 p99; viewer's 85.6, 125.4, 150.9. No page is shown slower. **The owner's is inconclusive**: its interval is -16.9 to +21.6% and the same code twice differs by 11.6%.
-- **The owner's tail is garbage collection**: a full collection takes 50-70 ms and falls in 4 requests of 10. Handing the template less, and reading no summaries, changed neither how often nor the p95, so no code was changed. Doing better means not building about 3,250 rows for one page, which is a redesign. Collection was not switched off or tuned.
+- **The owner's tail is garbage collection**: a full collection takes 50-70 ms and falls in 4 requests of 10. In a trial, handing the template less left them at 20 in 80 requests, and reading no summaries as well made it 18; the p95 did not improve, so no code was changed. Doing better means not building about 3,250 rows for one page, which is a redesign. Collection was not switched off or tuned.
 - Queries stay at 88 and 76.
 - Windows was in Modern Standby for part of the first comparison and all of the others. No block was suspended, and the blocks before and after it agree.
 

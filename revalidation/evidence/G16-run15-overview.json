@@ -5,7 +5,7 @@
   "Windows was in Modern Standby from 19:55:47, part-way through the first comparison, to 21:31. No block was suspended (slept_s is 0 in all 153), and the block medians before and after it agree.",
   "paired: each request through a fresh test client, as in every earlier pass, which makes the middleware again and signs in again each time; the process opts out of Windows' power throttling.",
   "as_served: one handler and one session for the process, and Windows free to slow it. On mains it did not slow it much. A Home makes nine queries fewer there because the visit is recorded and the session saved once, not once a request.",
-  "what_if_less_were_kept_alive: patches in a script, never in the product. Handing the template one application, or reading no summaries, changed neither how often a full collection ran nor the p95, so nothing was changed.",
+  "what_if_less_were_kept_alive: patches in a script, never in the product. In an owner's 80 requests full collections stayed at 20 when the template was handed one application, and fell to 18 when no summaries were read either; the p95 did not improve, so nothing was changed.",
   "Nothing between 16c80ce and 711eab0 touches the Overview or a Home, so that comparison is a regression check; what is faster since 2cf6c61 was made in Run 14."
  ],
  "paired": {
