@@ -4,7 +4,11 @@ import importlib.util
 import random
 from pathlib import Path
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
+
+from platform_core import overview_bench
+from platform_core.models import User
 
 TOOL = Path(__file__).resolve().parents[2] / "revalidation/tools/bench_compare.py"
 
@@ -32,6 +36,16 @@ def blocks(head=1.0, again=1.0, drift=0.0, count=9, seed=7):
 
     return [{"base": arm(1, n), "again": arm(again, n), "head": arm(head, n)}
             for n in range(count)]
+
+
+class AsServedTests(TestCase):
+    def test_it_asks_for_the_same_page_through_one_handler(self):
+        user = User.objects.create_user("person")
+        ask, url = tool().served(), reverse("dashboard")
+        ask(user, url)
+        found, expected = ask(user, url), overview_bench.request(user, url)
+        self.assertEqual((found["status"], found["queries"]),
+                         (expected["status"], expected["queries"]))
 
 
 class VerdictTests(SimpleTestCase):
@@ -69,10 +83,28 @@ class VerdictTests(SimpleTestCase):
 
     def test_a_sample_is_taken_at_full_speed(self):
         """By this checkout's code: the revision measured may be older than it."""
-        from platform_core import overview_bench
-
         self.assertEqual(tool().full_speed()["throttling"],
                          overview_bench.full_speed()["throttling"])
+
+    def test_as_served_leaves_the_process_to_windows(self):
+        """A server is not excused from being slowed, so its figure is not either."""
+        self.assertNotEqual(tool().full_speed(ask=False)["throttling"], "opted out")
+
+    def test_each_block_keeps_its_own_tail(self):
+        """A tail is made in a few blocks; one figure over them all does not say which."""
+        rows = blocks()
+        rows[4]["head"]["samples"]["owner/dashboard"][0].update(ms=900.0, full_collections=1)
+        row = tool().report(rows)["owner/dashboard"]
+        self.assertEqual(len(row["by_block"]), 9)
+        self.assertEqual([n for n, block in enumerate(row["by_block"])
+                          if block["head"]["p99_ms"] > 500], [4])
+        self.assertEqual(row["by_block"][4]["head"]["full_collections"], 1)
+        self.assertLess(row["by_block"][4]["head"]["p50_ms"], 110)
+
+    def test_the_memory_a_process_holds_is_read(self):
+        held, most = tool().memory()
+        self.assertGreater(held, 10 * 2**20)
+        self.assertGreaterEqual(most, held * 0.5)
 
     def test_one_bad_block_is_not_a_regression(self):
         rows = blocks()

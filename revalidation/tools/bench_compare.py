@@ -18,7 +18,16 @@ So here, on one machine and one interpreter with the same locked packages:
   times slower from one block to the next, and says what power it ran on;
 - Python's own collections are timed inside each request. A full one stops whichever
   page is next, so where they fall moves a median with nothing else changed: they are
-  shown beside the verdict, with the mean, and never change it.
+  shown beside the verdict, with the mean, and never change it;
+- each block keeps its own p50, p95 and p99 and the memory its process held, since a
+  tail is made in a few blocks and a figure over all of them does not say which.
+
+`--as-served` measures what a server does instead. Its process is slowed on battery or
+with the screen off like any other, so it does not ask not to be; and it makes its
+middleware once, where the test client the figures above use makes it anew for every
+request - reading WhiteNoise's list of files each time, inside the time kept. It answers
+another question - what a page costs here and now, not whether the code is slower - so
+it is a file of its own, read with its power state.
 
 The rule is fixed here, before any figure is read. A page is *slower* when the 95%
 interval of its median's change lies wholly above `SLOWER` (5%); the interval is a
@@ -70,16 +79,68 @@ def clocks():
             ctypes.windll.kernel32.GetTickCount64() / 1e3)
 
 
-def full_speed():
+def full_speed(ask=True):
     """`overview_bench.full_speed` of this tool's checkout: what is measured may be older."""
     spec = importlib.util.spec_from_file_location(
         "bench_speed", ROOT / "platform_core/overview_bench.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.full_speed()
+    return module.full_speed(ask)
 
 
-def sample(size, repetitions):
+def memory():
+    """(bytes this process holds now, the most it has held), or None where not known."""
+    if os.name != "nt":
+        import resource
+
+        with open("/proc/self/statm") as held:
+            now = int(held.read().split()[1]) * os.sysconf("SC_PAGE_SIZE")
+        return now, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+    # PROCESS_MEMORY_COUNTERS: its size, page faults, the peak working set, the present one.
+    size = ctypes.c_size_t
+    counters = type("Counters", (ctypes.Structure,), {"_fields_": [
+        ("cb", ctypes.c_ulong), ("faults", ctypes.c_ulong), ("peak", size), ("now", size),
+        *((f"rest{n}", size) for n in range(6))]})()
+    counters.cb = ctypes.sizeof(counters)
+    kernel = ctypes.WinDLL("kernel32")
+    kernel.GetCurrentProcess.restype = ctypes.c_void_p
+    if not kernel.K32GetProcessMemoryInfo(
+        ctypes.c_void_p(kernel.GetCurrentProcess()), ctypes.byref(counters), counters.cb
+    ):
+        return None, None
+    return counters.now, counters.peak
+
+
+def served():
+    """`overview_bench.request` through one handler, made once as a server makes it."""
+    from django.core.handlers.wsgi import WSGIHandler
+    from django.db import connection
+    from django.test import Client, RequestFactory
+    from django.test.utils import CaptureQueriesContext
+
+    handler, cookies = WSGIHandler(), {}
+
+    def request(user, url):
+        if user.pk not in cookies:
+            client = Client()
+            client.force_login(user)
+            cookies[user.pk] = client.cookies.output(header="", sep=";")
+        environ = RequestFactory()._base_environ(PATH_INFO=url, HTTP_COOKIE=cookies[user.pk])
+        answered = []
+        connection.queries_log.clear()
+        with CaptureQueriesContext(connection) as captured:
+            started = time.perf_counter()
+            response = handler(environ, lambda status, *rest: answered.append(status))
+            for _ in response:
+                pass
+            response.close()
+            elapsed = (time.perf_counter() - started) * 1000
+        return {"ms": elapsed, "queries": len(captured), "status": int(answered[0].split()[0])}
+
+    return request
+
+
+def sample(size, repetitions, as_served=False):
     """One block of one revision, in the process of its own checkout."""
     # Python put this file's folder first; the checkout it was started in is what runs.
     sys.path[0] = os.getcwd()
@@ -93,7 +154,7 @@ def sample(size, repetitions):
     from platform_core.scorecard import throwaway_database
 
     assert Path(overview_bench.__file__).is_relative_to(os.getcwd()), "the wrong checkout ran"
-    speed = full_speed()
+    speed = full_speed(ask=not as_served)
     collections = {"ms": 0.0, "full": 0, "began": 0.0}
 
     def collected(phase, info):
@@ -110,9 +171,10 @@ def sample(size, repetitions):
             "dashboard": reverse("dashboard"),
             "application": reverse("application", args=[workspace.apps[0].pk]),
         }
+        ask = served() if as_served else overview_bench.request
         pages = [(role, page) for page in urls for role in overview_bench.ROLES]
         for role, page in pages * 3:
-            overview_bench.request(getattr(workspace, role), urls[page])
+            ask(getattr(workspace, role), urls[page])
         found = {f"{role}/{page}": [] for role, page in pages}
         gc.callbacks.append(collected)
         busy, awake, passed = clocks()
@@ -122,16 +184,19 @@ def sample(size, repetitions):
             for role, page in pages[turn % 4:] + pages[:turn % 4]:
                 collections.update(ms=0.0, full=0)
                 spent = time.process_time()
-                row = overview_bench.request(getattr(workspace, role), urls[page])
+                row = ask(getattr(workspace, role), urls[page])
                 row["cpu_ms"] = (time.process_time() - spent) * 1000
                 row["gc_ms"], row["full_collections"] = collections["ms"], collections["full"]
                 found[f"{role}/{page}"].append(row)
         now = clocks()
         gc.callbacks.remove(collected)
+        held, most = memory()
         others = (now[0] - busy) - (time.process_time() - mine)
         return {
             "samples": found,
             **speed,
+            "memory_mb": held and round(held / 2**20, 1),
+            "most_memory_mb": most and round(most / 2**20, 1),
             "others_share": round(max(0.0, others) / ((now[1] - awake) * os.cpu_count()), 4),
             "slept_s": round((now[2] - passed) - (now[1] - awake), 1),
         }
@@ -198,6 +263,18 @@ def report(blocks):
                 "base_over_base": round(change(blocks, "again", "base", page, field), 4),
                 "base_over_base_interval": interval(blocks, "again", "base", page, field),
             }
+        row["by_block"] = [
+            {arm: {
+                **{f"p{share}_ms": round(percentile(
+                    [r["ms"] for r in block[arm]["samples"][page]], share / 100), 1)
+                   for share in (50, 95, 99)},
+                "cpu_ms": round(statistics.median(
+                    r["cpu_ms"] for r in block[arm]["samples"][page]), 1),
+                "full_collections": sum(
+                    r["full_collections"] for r in block[arm]["samples"][page]),
+            } for arm in ("base", "again", "head")}
+            for block in blocks
+        ]
         told = row["ms_change"]
         row["verdict"] = verdict(told["interval"], told["base_over_base_interval"])
         pages[page] = row
@@ -217,10 +294,12 @@ def main():
     parser.add_argument("--repetitions", type=int, default=10, help="Of each page, a block.")
     parser.add_argument("--size", type=int, default=500, help="Applications each person may open.")
     parser.add_argument("--out", required=True)
+    parser.add_argument("--as-served", action="store_true",
+                        help="One handler for the process, and Windows free to slow it.")
     parser.add_argument("--sample", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.sample:
-        Path(args.out).write_text(json.dumps(sample(args.size, args.repetitions)),
+        Path(args.out).write_text(json.dumps(sample(args.size, args.repetitions, args.as_served)),
                                   encoding="utf-8")
         return None
     if args.blocks * args.repetitions < 30:
@@ -249,7 +328,8 @@ def main():
                 out = folder / "sample.json"
                 subprocess.run(
                     [sys.executable, str(Path(__file__).resolve()), "--sample", "--out", str(out),
-                     "--size", str(args.size), "--repetitions", str(args.repetitions)],
+                     "--size", str(args.size), "--repetitions", str(args.repetitions),
+                     *(["--as-served"] if args.as_served else [])],
                     cwd=folder / name, env=environ, check=True,
                 )
                 block[arm] = json.loads(out.read_text(encoding="utf-8"))
@@ -275,6 +355,10 @@ def main():
                     "cores": os.cpu_count(),
                     "power": sorted({str(b[a].get("power")) for b in kept for a in b}),
                     "throttling": sorted({str(b[a].get("throttling")) for b in kept for a in b})},
+        "as_served": args.as_served,
+        "blocks": [{arm: {key: block[arm].get(key) for key in (
+            "power", "throttling", "memory_mb", "most_memory_mb", "others_share", "slept_s")}
+            for arm in block} for block in kept],
         "others_share": {
             "median": statistics.median(b[a]["others_share"] for b in kept for a in b),
             "most": max(b[a]["others_share"] for b in kept for a in b),

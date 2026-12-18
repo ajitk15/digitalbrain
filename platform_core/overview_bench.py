@@ -40,13 +40,14 @@ ROLES = ("owner", "viewer")
 PAGES = ("dashboard", "application")
 
 
-def full_speed():
+def full_speed(ask=True):
     """Ask not to be slowed to save power, and say what that was asked on.
 
     Windows runs a process with no window at a fraction of its speed on battery,
     or while the screen is off: the same code read 165 and 720 ms an hour apart,
     in processor time too, with nothing else busy and nothing asleep (Run 14).
-    It changes this process only, and nothing anywhere but Windows.
+    It changes this process only, and nothing anywhere but Windows. `ask` False
+    leaves it to Windows, as a server is left, and says only what it ran on.
     """
     if os.name != "nt":
         return {"power": None, "throttling": None}
@@ -54,7 +55,7 @@ def full_speed():
     kernel.GetCurrentProcess.restype = ctypes.c_void_p
     # Version, which settings are named, and which of those are on: none.
     state = (ctypes.c_ulong * 3)(1, EXECUTION_SPEED, 0)
-    asked = kernel.SetProcessInformation(
+    asked = ask and kernel.SetProcessInformation(
         ctypes.c_void_p(kernel.GetCurrentProcess()), PROCESS_POWER_THROTTLING, state,
         ctypes.sizeof(state),
     )
