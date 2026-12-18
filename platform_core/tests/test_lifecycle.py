@@ -7,6 +7,7 @@ nothing here writes.
 """
 
 import hashlib
+from datetime import timedelta
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -58,7 +59,7 @@ class LifecycleTests(TestCase):
         )
 
     def scored(self, revision, found, questions=4):
-        return BenchmarkRun.objects.create(
+        run = BenchmarkRun.objects.create(
             application=self.app,
             revision=revision,
             questions=questions,
@@ -66,6 +67,11 @@ class LifecycleTests(TestCase):
             top_three=found,
             reciprocal_rank=found / questions,
         )
+        # The newest run counts, by creation time; two made in one tick of
+        # Windows' clock tie on it, so each is a second after the last.
+        run.created_at += timedelta(seconds=BenchmarkRun.objects.count())
+        BenchmarkRun.objects.filter(pk=run.pk).update(created_at=run.created_at)
+        return run
 
     def state(self, key):
         return {stage.key: stage for stage in stages(self.app)}[key]
