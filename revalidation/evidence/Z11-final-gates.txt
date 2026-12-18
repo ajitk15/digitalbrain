@@ -1,0 +1,72 @@
+Every local gate on the final code of the twelfth pass (Run 14), 2026-12-18, at 198578c (over 2cf6c61). Windows 11, 14 logical cores,
+Python 3.12.16, SQLite, on battery. All of it ran in a clean checkout of 198578c, which leaves out two uncommitted edits of the CarePath
+example that are not part of this pass. What changed after it is records and CLAUDE.md only.
+
+== manage.py check; makemigrations --check --dry-run; ruff check digitalbrain platform_core scripts manage.py revalidation/tools;
+   collectstatic; scripts/production_preflight.py
+exit 0, five times; no changes detected; all checks passed
+== manage.py test, with DIGITAL_BRAIN_REQUIRE_BROWSER=1 and DIGITAL_BRAIN_REQUIRE_EDGE=1, -v 2
+Ran 4256 tests in 826.498s OK (skipped=72)
+             14 tests more than Run 13; none of them skips. The same 72 skips, for the same reasons:
+   25  Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+   11  Only PostgreSQL partitions the audit table; SQLite keeps one.
+    8  Row security is PostgreSQL's; on SQLite the code is the only layer.
+    5  needs PostgreSQL with the pgvector extension available
+    4  Roles are PostgreSQL's; SQLite has none.
+    3  Row security is PostgreSQL's; SQLite has none.
+    2  Advisory locks exist only on PostgreSQL; SQLite just migrates.
+    2  Database doesn't support feature(s): has_select_for_update_skip_locked
+    2  REVALIDATION_EVIDENCE names no folder. (run by themselves below)
+    2  Row security is PostgreSQL's.
+    2  VPS initialization uses Linux flock and symlinks.
+    1  Permission bits are POSIX; read_secret checks them only there.
+    1  PostgreSQL full-text search runs only against PostgreSQL; this run uses sqlite.
+    1  Roles are PostgreSQL's; on SQLite the step only migrates.
+    1  Tesseract is not installed here; the Dockerfile has it
+    1  The stored search vectors exist only on PostgreSQL; this run uses sqlite.
+    1  This account cannot create symlinks.
+== the handoff's desktop list (browser_start, browser_desktop, chat_draft, draft_traces, web_processes, desktop_gallery), both browsers required
+Ran 86 tests in 272.435s OK (skipped=2), the two that need an evidence folder; with one: desktop_gallery, 2 tests, OK, none skipped
+== manage.py scorecard --check
+No regressions: graph answers 16 of 16 found, 15 of 16 in the first three, MRR 0.8489583333333334; restricted and permission leaks 0.
+Every question's graph, keyword and passage rank is what it was at 2cf6c61. Only the four timings differ.
+== manage.py eval_dataset revalidation/eval/carepath-seed.json --progress
+ok, 0 reviewed of 500, 16 rows waiting
+== revalidation/tools/gates.py revalidation/evidence
+0 of 14 met, 0 attested but unconfirmed: no-go (exit 1, as it must be with no evidence)
+== the replay of the handoff's section 3 (P1-run14-reader.txt), again on 198578c
+101 OK and the one case refused more strongly than expected, the same lines as on bddbf99
+
+== Two failures met on the way, and what they were
+1. manage.py test at 4ac2fbc: test_lifecycle ...test_check_warns_when_the_newest_version_finds_less_than_the_published FAILED, where all of
+   CI passed. The newest benchmark run counts, by creation time; Windows' clock can read the same for two in a row, and a random id then
+   decides. The test repeated in one process:
+      as it was                         3 of 400 failed
+      every run given the same moment   194 of 400 failed
+      every run given its own moment    0 of 400 failed
+      corrected (f1b499d)               0 of 1,000, and 0 of 1,000 with the same moment forced
+   The test, lifecycle.py and benchmark.py are unchanged since 2cf6c61, so it is older than this pass. The correction is test data a
+   second apart, as test_release already had; no assertion changed.
+2. manage.py scorecard --check at f1b499d, on battery: failed on its four timings alone. Alone on the machine, graph, keyword, passage and
+   rows medians in ms, baseline 5.1, 3.1, 15.0, 13.9, tolerance 15:
+      f1b499d, left to Windows          23.5  13.5  24.2  58.1   exit 1
+      f1b499d, opted out of throttling   8.8   5.3   8.3  17.7   exit 0
+      2cf6c61, left to Windows          22.8  13.5  23.6  51.3   exit 1
+      2cf6c61, opted out of throttling   5.1   3.2   5.4  11.9   exit 0
+   So it is the machine on either revision. The command now opts out (ee00e42); its baseline, tolerances and checks are unchanged.
+   Its new test fails without the line and passes with it.
+No test was removed, no assertion weakened, no threshold, label or baseline changed, and no failure cleared by running it again.
+
+== CI run 50275189109 on 198578c: all seven jobs pass, first attempt
+  verify      4256 tests, OK (skipped=70), coverage 88% (38,615 statements, 4,568 missed); scorecard: no regressions
+  postgres    36 role, isolation and vector tests, OK (skipped=1); 4256 tests, OK (skipped=17); scorecard: no regressions
+              16 of 16 found, 15 of 16 in the first three, MRR 0.849, leaks 0, and every question at its rank at 2cf6c61, on both databases
+  desktop     82 tests, OK, Chrome and Edge required
+  recovery    passed: failover in 0.4 s, nothing lost
+  mixed-load  every objective held in every phase; 3272 requests offered, 0 failed; burst p95 ms: home 90.8, search 84.5, queue 61.6,
+              detail 129.3, chat 75.9; nobody has agreed the profile, so it is still an assumption
+  audit       no known vulnerabilities
+  slo-rules   rules valid, alerts fire
+Other runs of this pass: 50225303429 on 2cf6c61, 50233568406 on bddbf99, 50253074280 on 4ac2fbc and 50268505404 on f1b499d, all pass.
+50233308126 on acf0287 (cancelled) and 50271105882 on ee00e42 failed verify: ruff refused a line of a new test each time, corrected in the
+next commit. No run was repeated.

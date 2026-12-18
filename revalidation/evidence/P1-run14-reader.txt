@@ -1,0 +1,94 @@
+P1, D12, E31 (twelfth pass, Run 14): the gate reader and both report producers, before and after.
+Synthetic data only, in temporary folders; no real approval, person or system is named. Windows 11,
+Python 3.12, SQLite. Starting revision 2cf6c61; the corrections are in ceb9e53; replayed on bddbf99.
+Raw logs stay private (.runtime/run14-2cf6c618-20261218-103301/). The replay script is a scratch tool
+of this pass, run unchanged against a clean worktree of 2cf6c61 and then against the candidate.
+
+== Two new defects, found by replaying Run 14 section 3 on 2cf6c61 ==
+
+D12 - availability.py counted missed answers as up. An answer spoke until the next one for up to twice
+its interval, so a gap of one missed minute was bridged, and a line that could not be read between two
+good ones was spoken over:
+   every other answer the string "false"    : up 2,592,000 s of 2,592,000, unknown 0, met True, exit 0
+   every other observation missing (no line) : unknown 0 s, up 2,592,000, met True
+   one observation missing                   : unknown 0 s
+
+P1 - gates.py never read what availability.py and usability.py write beside the figures it decides
+from. A report from the real producer with any one of them made impossible or contradictory was
+attested: 112 of the replay's retypes, among them
+   D6  maintenance_minutes, down_minutes, outages, longest_outage_minutes, answers ... as -1, NaN,
+       infinity, true or a string ("43.2", "1"); why 1
+   E11 unassisted_percent "100.0" or -1; tasks.setup.met 1 or "true"; limits.people "10" or -1;
+       limits.unassisted_percent "90"; checks.* 1 or "true"
+The new unit test adds what a retype cannot show, values of the right kind that contradict the
+report's own figures (24 cases): down_minutes 0.1 more than the seconds make, outages 0 beside down
+time, unassisted_percent 90.0 where the counts make another share, a task's met false where its median
+is within its own limit, checks.enough_people false while met is true, limits.people 11 where met
+rests on ten, and the like.
+Leaves the reader decides from, dropped or retyped, were all refused already (Run 13).
+
+== Before: the new tests against 2cf6c61's code ==
+D12  test_open_gates.AvailabilityEdgeTests, two new tests: FAILED (failures=2)
+       test_an_answer_that_cannot_be_read_is_never_spoken_over
+       test_a_missing_observation_is_unknown_and_a_late_one_is_not
+P1   test_open_gates.EveryGateTests.test_what_a_tool_writes_beside_its_counts_is_held_to_them_where_it_is_there:
+       FAILED (failures=53), every subtest one path: D6 allowed_down_minutes, answers, down_minutes,
+       ignored_lines, longest_outage_minutes, maintenance_minutes, outages, same_moment_answers,
+       up_of_time_watched, watched_percent, why; E11 checks.* (6), limits.* (7),
+       tasks.*.limit_seconds, tasks.*.met, unassisted_interval, unassisted_percent
+
+== The change (ceb9e53) ==
+availability.py  An answer speaks until the next only within its interval and half of it more
+                 (`follows`), and never past a line that says when it was written but is not an
+                 answer. The report is availability/3; gates.json version 9 asks for it, so an
+                 availability/2 report is no longer attested (it was made by the rule above).
+gates.py         `availability_beside`, `usability_beside`: where such a figure is there it must be of
+                 its kind and equal to what the report's own figures make it (shares and minutes to
+                 the places written, counts exactly, the Wilson interval within 0.05, each task's and
+                 check's verdict against the report's own limits, `met` against its checks). Left out
+                 or null it claims nothing, as Run 13 decided: the controls hold the fewest figures.
+Tests            test_open_gates: three new tests, two old bridge assertions corrected to the new
+                 rule (100 rows unreadable are 100 minutes unknown, not 99).
+
+== After ==
+test_open_gates                                       126 OK
+the evidence block (open_gates, review_integrity,
+agent_measurements)                                   174 OK (171 at 2cf6c61)
+ruff with revalidation/tools                          clean
+
+== Replay of section 3, 2cf6c61 against bddbf99 ==
+                                                       2cf6c61        bddbf99
+P1 controls attest, exit 1, never a go (14)            14 OK          14 OK
+P1 the four Run 13 reports, with/without schema (8)    8 OK           8 OK
+P1 complete report adding up to 20% up, met true       not met        invalid evidence (*)
+P1 one person, SUS 10, met true                        not met        not met
+P1 every leaf dropped (156) or retyped (678)           112 attested   0 attested
+P1 approvals (15)                                      15 OK          15 OK
+P1 altered, revisions, digests, packages (13)          13 OK          13 OK
+D12 boundaries 2,591/2,592 pass, 2,593/2,594 fail      OK             OK
+D12 malformed rows, duplicates, late start, cut line,
+    overlapping maintenance, refused window (14)       14 OK          14 OK
+D12 the three missed-answer cases above                3 FAIL         up 1,296,000 of 2,592,000,
+                                                                      unknown 1,296,000, met False,
+                                                                      exit 1; unknown 1,293,000 s
+                                                                      (the 21,550 dropped minutes);
+                                                                      unknown 60 s
+E31 every case (27)                                    27 OK          27 OK, the same lines
+
+(*) The replay expected exactly "not met". The candidate refuses it more strongly: the report keeps the
+producer's down_minutes 43.2 while its seconds were edited to 80% down ("down_minutes is 43.2, and the
+seconds make it 3.456e+04 minutes"). A real producer's report of 80% down with met flipped true is
+invalid ("why is 'up for less than the target ...', and met is true"); with why emptied too it is
+"not met, up 518,400 of 2,592,000 seconds, 20.0000000%". Never attested in any form.
+
+Replay design corrections, made before reading the candidate and applied to both revisions:
+`--verify` is read for the file it names; E11 "altered after approval" now changes a time (it set a
+figure to the value it already held); a retype equal to the control's own value is skipped (the D6
+control is met, so its why is already ""). Figures a gate does not decide from (not in
+`gates.py --template`) may be left out; those 31 drops attest on both revisions, by Run 13's design.
+
+== What this does not prove ==
+D12 and P1 were changed by this pass, so their Run 13 confirmation does not carry over: both stay
+IMPLEMENTED - VERIFICATION PENDING until somebody other than their author replays them. E31's
+usability.py is unchanged since 18692ed; its 27 cases read identically before and after.
+No gate is closer: D6 still needs 30 days outside the deployment, E11 ten real people.

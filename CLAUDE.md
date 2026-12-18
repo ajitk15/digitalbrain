@@ -27,6 +27,11 @@ AI cost control and speed. `--check` fails on any score worse than
 match exactly. Raise the baseline (`--set-baseline`) only in the commit that earned
 it, and `--record` each release into `benchmarks/history/`. `--replay <commit>`
 re-runs the ranking of an older commit on today's corpus, for the day-one comparison.
+**What times a page asks for full speed first** (`overview_bench.full_speed`: the scorecard,
+`bench_overview`, `bench_compare`, `profile_queries`): Windows runs a process with no window about
+four times slower on battery, in processor time too. `bench_compare` also shows full garbage
+collections and the mean beside its verdict, since a cheaper page elsewhere can move them onto the
+heaviest one and raise its median; the rule stays the median's.
 
 **LLM drift is measured, not assumed** (`platform_core/drift.py`,
 `manage.py llm_drift <app> --as <user> --record`). It sends the frozen
@@ -915,8 +920,8 @@ that says setup is not finished, since the page shows `MAX_ITEMS` at most. Readi
 took the Overview to 1.5 s at 500 applications (`manage.py bench_overview`, which builds 1, 10,
 100 and 500 applications in a throwaway database and reports p50/p95/p99 and queries for an
 owner and a viewer).
-What still grows with applications is rows, not queries: at 500 an owner's page spends 13 ms in
-the database and 97 ms building 4,004 rows, half of them applications and grants
+What still grows with applications is rows, not queries: at 500 an owner's page spends 12 ms in
+the database and 71 ms building 4,004 rows, half of them applications and grants
 (`revalidation/tools/profile_queries.py --time 10,100,500`).
 
 **A list costs the same however many rows it draws** (`test_lists_stay_flat`): a list that narrows

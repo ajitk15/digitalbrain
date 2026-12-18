@@ -1,0 +1,287 @@
+{
+ "what": "Run 14: both 672-question held-out draws read again at 2cf6c61, the token question traced through the answer path. No ranking, label or weight changed in this pass. Generated questions (windows of the CarePath demonstration documents), not reviewed ones.",
+ "revision": "2cf6c618bab0870199a6997c86796f70d65c9b2b",
+ "documents_tree": "5035e216f9409c9163d064a6ac27c26ad2a63aec (unchanged since 9a072e5)",
+ "reproduce": [
+  "retrieval_lab.py --heldout --each --out heldout-first.json",
+  "retrieval_lab.py --heldout --sample pass9 --each --out heldout-pass9.json",
+  "retrieval_lab.py --heldout --sample pass9 --overlap first",
+  "retrieval_lab.py --each --out first.json; --sample pass9 --each; --overlap pass9 (development half)"
+ ],
+ "heldout_draws": {
+  "first": {
+   "questions": 672,
+   "question_fingerprints_equal_F15": true,
+   "source_digests_equal_F15": true,
+   "chosen": {
+    "asked": 672,
+    "found": 663,
+    "top3": 640,
+    "mrr": 0.857
+   },
+   "run_9_order": {
+    "asked": 672,
+    "found": 664,
+    "top3": 628,
+    "mrr": 0.843
+   },
+   "F15_chosen": {
+    "asked": 672,
+    "found": 663,
+    "top3": 640,
+    "mrr": 0.857
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ]
+  },
+  "pass9": {
+   "questions": 672,
+   "question_fingerprints_equal_F15": true,
+   "source_digests_equal_F15": true,
+   "chosen": {
+    "asked": 672,
+    "found": 662,
+    "top3": 646,
+    "mrr": 0.868
+   },
+   "run_9_order": {
+    "asked": 672,
+    "found": 662,
+    "top3": 627,
+    "mrr": 0.849
+   },
+   "F15_chosen": {
+    "asked": 672,
+    "found": 662,
+    "top3": 646,
+    "mrr": 0.868
+   },
+   "benchmark_ranks": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    2,
+    1,
+    1,
+    4,
+    1,
+    1,
+    1,
+    2
+   ]
+  }
+ },
+ "heldout_overlap": {
+  "asked": 672,
+  "distinct": 666,
+  "same_text": 7,
+  "same_words": 10,
+  "by_kind": {
+   "line": 2,
+   "passage": 0,
+   "source": 0,
+   "open line": 1,
+   "open passage": 0,
+   "phrase": 7,
+   "topic": 0
+  }
+ },
+ "heldout_overlap_F15": {
+  "heldout": {
+   "split": "heldout",
+   "draws": [
+    "pass9",
+    "first"
+   ],
+   "asked": 672,
+   "distinct": 666,
+   "same_text": 7,
+   "same_words": 10,
+   "by_kind": {
+    "line": 2,
+    "passage": 0,
+    "source": 0,
+    "open line": 1,
+    "open passage": 0,
+    "phrase": 7,
+    "topic": 0
+   }
+  },
+  "development": {
+   "split": "dev",
+   "draws": [
+    "pass9",
+    "first"
+   ],
+   "asked": 448,
+   "distinct": 445,
+   "same_text": 9,
+   "same_words": 11,
+   "by_kind": {
+    "line": 1,
+    "passage": 0,
+    "source": 0,
+    "open line": 2,
+    "open passage": 0,
+    "phrase": 8,
+    "topic": 0
+   }
+  },
+  "reading": "Different questions over the same sources: the new draw tests the order on other wording, never on other documents."
+ },
+ "development_overlap": {
+  "pass9_then_first": {
+   "draws": [
+    "pass9",
+    "first"
+   ],
+   "asked": 448,
+   "distinct": 445,
+   "same_text": 9,
+   "same_words": 11
+  },
+  "first_then_pass9": {
+   "draws": [
+    "first",
+    "pass9"
+   ],
+   "asked": 448,
+   "distinct": 446,
+   "same_text": 7,
+   "same_words": 9
+  },
+  "reading": "The count is of the first-named draw's questions, so it depends on the order: pass9 then first is F15's direction and equals it (445, 9, 11)."
+ },
+ "token_question": {
+  "question": "How are API tokens issued and rotated?",
+  "expected_label": "0002-static-token",
+  "expected_matches": 1,
+  "terms": [
+   "api",
+   "token",
+   "issu",
+   "rotat"
+  ],
+  "eligibility": {
+   "active": true,
+   "restricted": null,
+   "answerable": true,
+   "visible_to_owner": true,
+   "in_published_version": true,
+   "digest_matches_version": true,
+   "passages_current": true,
+   "passages": 2,
+   "words": 211,
+   "terms_held": {
+    "api": 0,
+    "token": 9,
+    "issu": 0,
+    "rotat": 0
+   }
+  },
+  "rank": 4,
+  "candidates_matched": 19,
+  "sources_read_for_placing": 19,
+  "cited_in_order": [
+   {
+    "title": "06-operate/operations-runbook.txt",
+    "label_match": false,
+    "terms_held": 3,
+    "which": [
+     "api",
+     "token",
+     "rotat"
+    ],
+    "relationship": 1,
+    "passage": 1,
+    "whole": 1,
+    "about": 1,
+    "title_share": 0,
+    "worth": 0.065574
+   },
+   {
+    "title": "03-build/api-specification.html",
+    "label_match": false,
+    "terms_held": 2,
+    "which": [
+     "api",
+     "token"
+    ],
+    "relationship": 2,
+    "passage": 2,
+    "whole": 3,
+    "about": 6,
+    "title_share": 0.215,
+    "worth": 0.064163
+   },
+   {
+    "title": "05-release/deployment-runbook.md",
+    "label_match": false,
+    "terms_held": 2,
+    "which": [
+     "api",
+     "token"
+    ],
+    "relationship": 3,
+    "passage": 3,
+    "whole": 2,
+    "about": 2,
+    "title_share": 0,
+    "worth": 0.064004
+   },
+   {
+    "title": "02-design/adr/0002-static-token-directory.md",
+    "label_match": true,
+    "terms_held": 1,
+    "which": [
+     "token"
+    ],
+    "relationship": 8,
+    "passage": 6,
+    "whole": 7,
+    "about": 4,
+    "title_share": 0.215,
+    "worth": 0.061288
+   },
+   {
+    "title": "02-design/architecture.html",
+    "label_match": false,
+    "terms_held": 2,
+    "which": [
+     "api",
+     "token"
+    ],
+    "relationship": 7,
+    "passage": 5,
+    "whole": 4,
+    "about": 12,
+    "title_share": 0,
+    "worth": 0.059824
+   }
+  ],
+  "ties_at_top_5": 0,
+  "gap_to_third": 0.002716
+ },
+ "token_verdict": "Eligible on every check (active, answerable, visible to the asker, in the published version with its digest, passages current, 2 passages). It holds one of the question's four terms (token, nine times); the three sources placed above it hold three, two and two. Each of the three places ahead of it by its best relationship (8th), best passage (6th) and whole text (7th); by how much of it is about the question (4th) it is ahead of the API specification (6th) and behind the two runbooks; its title holds the same share as the API specification's (0.215) and more than the runbooks' (0). No tie in the first five; it is 0.0027 short of third. A vocabulary gap, as F14 found: the label is kept, no knowledge owner has adjudicated another source, and no ranking was tuned for it."
+}
