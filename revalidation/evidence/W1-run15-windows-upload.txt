@@ -1,0 +1,32 @@
+Windows document upload and restore under three temporary roots (thirteenth pass, Run 15), and why a tool's
+sandbox failed them. Synthetic files only. Windows 11, Python 3.12.16, SQLite. test_documents and
+test_restore_check together.
+
+== The failure, reproduced on 16c80ce ==
+Run by a copy of this account's own token that may write only where the restricted SID (S-1-5-12) may, which
+is how a sandbox holds a program to its folders, with TEMP and TMP in a folder that SID was given:
+   68 tests: 1 failure, 104 errors (79 in test_documents, 26 in test_restore_check), 29 of them the
+   review's "Document matching query does not exist"
+
+== The cause ==
+Python 3.12 makes a folder of mode 0700 - tempfile.mkdtemp and the store's own - with an ACL naming SYSTEM,
+Administrators and the owner, and nobody else. A restricted token may make such a folder, since the folder
+above allows it, and then may not write in it. The originals are kept in folders of that mode on purpose. So
+the upload was refused, the page said so, and nothing was logged; the test then looked for a document that was
+never stored. Nothing about it is a fault of the upload, the scanner or the restore.
+
+== The change (0e8d290) ==
+documents.py       An upload refused by the disk logs `document_not_stored` with the class of the failure.
+                   No name, path or content. A file refused for its size is not logged as one.
+tests/scratch.py   The fixture writes one file in its folder first and, where it may not, fails saying which
+                   folder and why, rather than in each test's own words.
+Unchanged          The folders' mode, the scanner and its fail-closed rule, production's configuration.
+
+== After ==
+                                                    tests   result
+TEMP as Windows gives it                               71   OK, 2 skipped
+TEMP and TMP inside the checkout                       71   OK, 2 skipped
+TEMP and TMP in the sandbox's folder, restricted       71   71 failures, every one naming the folder that cannot
+                                                            be written in; 0 "does not exist"
+The sandbox still cannot run these tests, and should not: to pass there it would need originals kept in
+folders others may open. Run them outside it.

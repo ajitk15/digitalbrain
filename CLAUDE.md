@@ -32,8 +32,9 @@ re-runs the ranking of an older commit on today's corpus, for the day-one compar
 four times slower on battery, in processor time too. `bench_compare` also shows full garbage
 collections and the mean beside its verdict, since a cheaper page elsewhere can move them onto the
 heaviest one and raise its median; the rule stays the median's. `--as-served` measures one handler, slowed
-as Windows likes, as a server is. An owner's Overview at 500 applications meets a full collection (about
-70 ms) one request in four, which is its whole p95 tail: handing the template less did not change how often.
+as Windows likes, as a server is. An owner's Overview at 500 applications meets a full collection (50 to
+70 ms) in a quarter to two fifths of its requests, which is its whole p95 tail: handing the template less did not change
+how often.
 
 **LLM drift is measured, not assumed** (`platform_core/drift.py`,
 `manage.py llm_drift <app> --as <user> --record`). It sends the frozen

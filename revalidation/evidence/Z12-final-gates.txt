@@ -1,0 +1,75 @@
+Every local gate on the final code of the thirteenth pass (Run 15), 2026-12-18, at 711eab0 (over 16c80ce). Windows 11, 14 logical cores,
+Python 3.12.16, SQLite, on mains. All of it ran in a clean checkout of 711eab0, which leaves out two uncommitted edits of the CarePath
+example that are not part of this pass. What changed after it is records and CLAUDE.md only.
+
+== manage.py check; makemigrations --check --dry-run; ruff check digitalbrain platform_core scripts manage.py revalidation/tools;
+   collectstatic; scripts/production_preflight.py
+exit 0, five times; no changes detected; all checks passed
+== manage.py test, with DIGITAL_BRAIN_REQUIRE_BROWSER=1 and DIGITAL_BRAIN_REQUIRE_EDGE=1, --parallel 5 -v 2
+Ran 4279 tests in 310.031s OK (skipped=72)
+             23 tests more than Run 14; none of them skips. The same 72 skips, for the same reasons:
+   25  Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+   11  Only PostgreSQL partitions the audit table; SQLite keeps one.
+    8  Row security is PostgreSQL's; on SQLite the code is the only layer.
+    5  needs PostgreSQL with the pgvector extension available
+    4  Roles are PostgreSQL's; SQLite has none.
+    3  Row security is PostgreSQL's; SQLite has none.
+    2  Advisory locks exist only on PostgreSQL; SQLite just migrates.
+    2  Database doesn't support feature(s): has_select_for_update_skip_locked
+    2  REVALIDATION_EVIDENCE names no folder. (run by themselves below)
+    2  Row security is PostgreSQL's.
+    2  VPS initialization uses Linux flock and symlinks.
+    1  Permission bits are POSIX; read_secret checks them only there.
+    1  PostgreSQL full-text search runs only against PostgreSQL; this run uses sqlite.
+    1  Roles are PostgreSQL's; on SQLite the step only migrates.
+    1  Tesseract is not installed here; the Dockerfile has it
+    1  The stored search vectors exist only on PostgreSQL; this run uses sqlite.
+    1  This account cannot create symlinks.
+== test_desktop_gallery with an evidence folder, both browsers required
+Ran 2 tests in 78.270s OK, none skipped
+== manage.py scorecard --check
+No regressions: graph answers 16 of 16 found, 15 of 16 in the first three, MRR 0.8489583333333334; restricted and permission leaks 0.
+== the disclosure matrix, with an evidence folder
+875 checks, 794 where the reader may not open the record, 0 disclosures, 0 permitted reads missing; the same file, row for row, as
+A-disclosure-matrix.json
+== Run 14's replay of the gate reader through its command lines (102 cases), on 16c80ce and 711eab0
+101 as expected on both, all 27 of E31's the same line for line. The other is the same one as at the end of Run 14: the script expects a
+report in an old format to read "not met", and the reader refuses it as "invalid evidence"
+== manage.py eval_dataset revalidation/eval/carepath-seed.json --progress
+ok, 0 reviewed of 500, 16 rows waiting
+== revalidation/tools/gates.py revalidation/evidence
+0 of 14 met, 0 attested but unconfirmed: no-go (exit 1, as it must be with no evidence)
+
+== CI run 50313998255 on 711eab0: all seven jobs pass, first attempt
+verify       4,279 tests OK, 70 skipped; coverage 88%; scorecard --check, no regressions
+postgres     36 tests OK, 1 skipped (roles, isolation, vector index); 4,279 OK, 17 skipped; scorecard --check, no regressions
+desktop      82 tests OK, Chrome and Edge; 110 screens each, no problem found; geometry and queue rows the same files as Run 14
+recovery     point in time, lost server, failover, restart and rollback, all true (containers made for the drill: not D4 or D5)
+mixed-load   all five phases met, 3,272 requests offered, 0 failed, PostgreSQL and Redis, on the assumed profile: not G2 or G3
+audit, slo-rules  pass
+The scorecards: 766 values each on SQLite and PostgreSQL; only the timings, the commit and the date differ from Run 14's at 198578c.
+
+== Failures met on the way, and what they were
+1. CI run 50304612474 on 69b6d0c: postgres failed, the other six passed. One error, in a new test of this pass,
+   test_bench_compare.AsServedTests: "the connection is closed". A request through the real handler ends by closing a connection whose
+   autocommit is not the setting's, which is every TestCase's; SQLite's in-memory database ignores the close. The test now keeps its
+   connection (675ee91), and asserts that the close was asked for. CI run 50311987379 on 675ee91: seven of seven.
+2. manage.py test at 69b6d0c, stopped unfinished: three tests failed, where 3,104 had passed:
+      test_lists_stay_flat ... test_more_rows_ask_nothing_more
+      test_disclosure_matrix ... test_no_unauthorized_disclosure_in_any_state
+      test_document_originals ... test_not_keeping_originals_removes_the_file_once_the_text_is_stored
+   Windows had gone into standby in the middle of them, 18:58:48 to 19:35:37 local time, and the first failure was printed a second after
+   it woke. They were reproduced on 711eab0 by moving the process's clock 2,210 s forward at chosen moments, and by nothing else:
+      queue        2 of 7 jumps fail, "302 != 200": the signed-in session, 30 minutes long, had expired
+      originals    5 of 9 jumps fail, "'failed' != 'ready'": the converter's time limit had passed
+      matrix       4 of 48 jumps fail (every 0.25 s to 12 s), each with pages an owner may open missing, from the expired session. The
+                   disclosure list, which the test checks first, was empty in all 48: it fails by showing less, never more
+      with no jump all three pass
+   The stopped run printed no tracebacks, so standby is the cause reproduced, not one read from that run.
+   All three pass on 711eab0 here and in CI. No assertion, limit or timeout was changed for them.
+3. manage.py scorecard --check at 711eab0, first run: the converter of one text file timed out after 120 s, in standby from 19:55:47 to
+   21:31:29. Run again awake: no regressions.
+The suite was started twice more and stopped before it finished, once in the checkout that holds the two CarePath edits and once at
+675ee91, when a tool changed; and once from a folder where it could not load its tests.
+No test was removed, no assertion weakened, and no threshold, label or baseline changed. The scorecard (3) is the one
+failure answered by running the same thing again; its cause was the standby above.

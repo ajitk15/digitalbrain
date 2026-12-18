@@ -1,0 +1,71 @@
+P1, D12 (thirteenth pass, Run 15): the gate reader and both report producers, before and after.
+Synthetic data only, in temporary folders; no real approval, person or system is named. Windows 11,
+Python 3.12.16, SQLite. Starting revision 16c80ce; the corrections are in 00fe313; replayed in a clean
+checkout of 69b6d0c, and none of the four files changed after it (the final code is 711eab0). Raw logs
+stay private (.runtime/run15-16c80ce3/). probe1 and probe2 are the two reproducers of the Run 15 handoff,
+word for word.
+
+== Before: the handoff's reproducers on 16c80ce ==
+D12 - at one answer a second an answer spoke for two seconds, so one missed second was up:
+   every other second missing for 6,000 s : up 2,592,000 of 2,592,000, unknown 0, met True, exit 0, attested
+   the same seconds written but unreadable: up 2,589,000, unknown 3,000, met False, exit 1
+P1/D6 - a passing report with one summary figure changed was attested each time:
+   answers 1                                    : attested
+   outages 43,202, longest outage 100 min        : attested
+   answers 43,201, of one moment 43,200          : attested
+   outages -1                                    : invalid evidence (right)
+P1/E11 - ten people with two attempts between them: attested
+
+== Before: the new tests against 16c80ce's code ==
+test_open_gates.RunFifteenTests, its first 9 tests: 14 failures. No interval lets an answer speak for
+the next (every=1), the one-second replay, an answer speaking for longer than anybody would wait (30
+days from one line), how an outage is counted (3), seven summaries their observations do not make, and
+attempts that cannot be everybody's.
+
+== The change (00fe313) ==
+availability.py  availability/4. An answer speaks until the next one only within its interval and half of
+                 it more, compared in whole seconds (`follows`: every + every // 2), so at 1 s the next
+                 second is the limit. Intervals of 2 s and more keep their convention. `--every` is at most
+                 300 s. The --json file keeps `observations`: every answer in runs, and the maintenance
+                 windows; `measured` makes every figure from them.
+usability.py     usability/3. Keeps what each person tried by role, every unassisted time and each
+                 person's scale score, with no label and no name; `scored` makes every figure from them.
+gates.py         Runs the producers' own `measured` and `scored` over those observations and compares
+                 each figure the file states, in place of checking that its totals agree.
+gates.json       Version 10 asks for the two new report versions. An approval bound to version 9 counts
+                 for nothing, and an earlier report is made again from the same log or sheet.
+An outage is one run of time the answers say it was down, outside maintenance; maintenance ends one and
+starts the next; one that crosses the window's edge counts for its part inside it.
+
+== After: the same reproducers on 69b6d0c (clean checkout) ==
+D6  valid                                         attested
+D6  answers 1                                     invalid evidence: the observations make it 43201
+D6  outages 43,202, longest 100 min               invalid evidence: the observations make it 0
+D6  outages -1                                    invalid evidence
+D6  answers 43,201, of one moment 43,200          invalid evidence: the observations make it 0
+D6  half unreadable; half missing                 not met: up 1,296,000, unknown 1,296,000
+D6  one-second gaps, missing and unreadable       not met, exit 1, both: up 2,589,000, unknown 3,000 (99.88426%)
+D6  down 2,591 and 2,592 s; 2,593 and 2,594 s     attested, attested; not met, not met
+E11 valid                                         attested
+E11 ten people, two attempts                      invalid evidence: tried holds 1 people by role, roles says 10
+E31 duplicate surveys, both orders; one survey    not met with 10 faults, both; met with none
+"attested" is the reader's state under a synthetic decision. The overall answer was no-go every time.
+
+== Controls and negatives ==
+test_open_gates          140 tests: 127 that were there before and 13 new. A valid control for each of the 14
+                         gates attests; every figure left out, each part of an approval left out, and
+                         tampered, expired or mismatched evidence does not.
+second-by-second         6 random one-day logs (cadences of 1 to 600 s, gaps, duplicates, cut lines, maintenance)
+                         counted one second at a time give the producer's figures.
+replaced figures         17,888 reports with one or two figures replaced (null, true, -1, 10^30, NaN, text,
+                         lists, dates of year 1 and 9999): no crash. Attested where the change says nothing
+                         different, where a figure that may be left out was, or where one person's time
+                         changed and the median did not.
+ruff with revalidation/tools  clean
+
+== What this does not prove ==
+Observations are written by whoever runs the tool, and somebody could write them by hand. The reader says
+"attested", never "met": the operations lead and the product owner confirm where the records came from.
+
+P1 and D12 changed, so each stays VERIFICATION PENDING until somebody other than their author replays
+them. E31's rule is unchanged and its cases read as before; `usability.py` itself changed.
