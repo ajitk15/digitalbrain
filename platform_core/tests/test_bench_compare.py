@@ -3,7 +3,9 @@
 import importlib.util
 import random
 from pathlib import Path
+from unittest.mock import patch
 
+from django.db import connections
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
@@ -42,10 +44,15 @@ class AsServedTests(TestCase):
     def test_it_asks_for_the_same_page_through_one_handler(self):
         user = User.objects.create_user("person")
         ask, url = tool().served(), reverse("dashboard")
-        ask(user, url)
-        found, expected = ask(user, url), overview_bench.request(user, url)
+        # A real request ends by closing a connection inside a transaction, as this
+        # test's is: PostgreSQL does it, SQLite's in-memory database does not.
+        with patch.object(connections["default"], "close") as closed:
+            ask(user, url)
+            found = ask(user, url)
+        expected = overview_bench.request(user, url)
         self.assertEqual((found["status"], found["queries"]),
                          (expected["status"], expected["queries"]))
+        self.assertTrue(closed.called)  # Else this no longer asks as a server does.
 
 
 class VerdictTests(SimpleTestCase):
