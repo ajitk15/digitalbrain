@@ -31,7 +31,9 @@ re-runs the ranking of an older commit on today's corpus, for the day-one compar
 `bench_overview`, `bench_compare`, `profile_queries`): Windows runs a process with no window about
 four times slower on battery, in processor time too. `bench_compare` also shows full garbage
 collections and the mean beside its verdict, since a cheaper page elsewhere can move them onto the
-heaviest one and raise its median; the rule stays the median's.
+heaviest one and raise its median; the rule stays the median's. `--as-served` measures one handler, slowed
+as Windows likes, as a server is. An owner's Overview at 500 applications meets a full collection (about
+70 ms) one request in four, which is its whole p95 tail: handing the template less did not change how often.
 
 **LLM drift is measured, not assumed** (`platform_core/drift.py`,
 `manage.py llm_drift <app> --as <user> --record`). It sends the frozen
@@ -51,6 +53,10 @@ adding or updating one there. Wait on selectors, never `wait_for_function`: that
 string, and the CSP refuses it - as it should. Where Chrome is not installed but Playwright's
 Chromium is (a Linux container), run them with `DIGITAL_BRAIN_BROWSER_CHANNEL=chromium` and
 `PLAYWRIGHT_BROWSERS_PATH` naming its folder.
+**A process that may not write in a private folder cannot run the upload tests** (`tests/scratch.py`): a
+tool's sandbox on Windows may make a folder of mode 0700 and not write in it, and originals are kept in
+such folders on purpose. The fixture says so, and a server logs `document_not_stored` with the class of the
+failure.
 **A browser that is installed and will not start fails its tests** (`tests/browsers.py`): it used to
 read "not installed" and skip. A missing one skips, or fails where the job requires it
 (`DIGITAL_BRAIN_REQUIRE_BROWSER` for Chrome, `DIGITAL_BRAIN_REQUIRE_EDGE` for Edge). CI's Windows
@@ -1945,6 +1951,16 @@ a question's four is found about a third of the time whatever the order, which i
 issued and rotated?" is fourth (`F14-retrieval-per-question.json`). What was tried is in `revalidation/evidence/F13-retrieval-text-order.json`, `F11-retrieval-placement.json`
 and `F7-retrieval-variants.json`. **Raise a retrieval baseline only from both databases.**
 
+**Two matches as good as each other are told apart by what they are, never by when they were
+stored** (`ranking.standing`: title, then digest, then id; `graph_ai.reading_order` for a
+version, the sort in `workbench.retrieve` for passages, digest at a database's cut). Ties went
+by the order sources were added, and sources stored within one tick of the clock - most of an
+import, on Windows - by their random ids: one library stored in another order answered 328 of
+1,360 questions in another order, and one draw asked twice ranked a source first, then second.
+Compared in Python, since two databases' collations differ; a new ranking sorts its input by it
+first. `retrieval_lab.py --repeat N [--stored 0]` asks one draw in N fresh processes and fails
+on any difference; `test_retrieval_order` holds memory, rows, sources and passages to it.
+
 **AI extraction is typed by `ontology.py`**, a closed registry like `services.FEATURES`:
 eight types and twelve relations, each relation with the types allowed at each end and the
 phrasings it absorbs ("uses", "relies on" → `depends on`). The prompt is written from the
@@ -2706,8 +2722,8 @@ time and `manage.py chunk_sources --check` says when it is done. Counting deleti
 for every version it is in**: `first_number`, and `last_number` empty while it is still
 current. Version N is the rows with `first_number <= N` and `last_number` empty or
 `>= N`, **in `key` order, and reads back exactly as its JSON** - same lists, same order.
-Order is kept because ranking breaks ties by position and the one-hop expansion walks
-edges in list order. A key is a sparse integer; a row stays open only while it keeps its
+Order is kept because a source's own edges are read in list order, in ranking and in the
+one-hop expansion (the sources themselves by `graph_ai.reading_order`). A key is a sparse integer; a row stays open only while it keeps its
 place among the rows that stay (`increasing`), new rows take keys in the gaps
 (`placed`), and a list with no gap left is written afresh - one full write, never a wrong
 order. `graphs.rebuild` calls `record` in the transaction that saves the version, so a
@@ -2813,8 +2829,9 @@ names (at most a year); declined, revoked, withdrawn or rejected stands until th
 later day. `--package` writes what a release would be decided on and prints its digest, which **the
 enterprise's own approval system** records; its `authorization` stays empty and `--verify` says what changed. The measuring is ready:
 `delegated_access` (each person's own token against SharePoint or ServiceNow), `permission_rate`,
-`recovery_drill.py`, `availability.py` (time nobody watched counts as down), `usability.py`,
-`eval_dataset --questions/--sheet/--reviews/--progress` (people write and review in a spreadsheet; nobody
+`recovery_drill.py`, `availability.py` (time nobody watched counts as down), `usability.py` (both write
+what their figures came from, and the reader makes every figure again from that rather than checking that
+the totals agree), `eval_dataset --questions/--sheet/--reviews/--progress` (people write and review in a spreadsheet; nobody
 reviews their own question under any spelling, a change waits for another person, "reviewed" needs
 somebody else's kept *accept* **of the question as it now reads** (each sheet row's `binding` names the
 dataset, version and reviewer it was exported for; `standing` is the one state anything counts or scores,

@@ -201,31 +201,35 @@ thirty days is 43 minutes - 2,592 seconds exactly, and 2,593 fails: the report c
 compares them exactly, never a rounded share. Only a line whose `up` is `true` or `false` (not `"false"`),
 with a readable time and interval, is an answer; any other line is counted as ignored. Two answers at one
 moment count the worse. Maintenance windows that overlap are counted once. An answer speaks until the next
-one only when that comes within its interval and half of it more; otherwise for its own interval, and the
-rest is unknown - so a missed answer, or a line that cannot be read, is never up (Run 14: either used to be
-spoken for by the answer before it, and every other line `"up": "false"` read 100%).
+one only when that comes within its interval and half of it more, in whole seconds: an answer a second late
+is a missed one at `--every 1`. Otherwise it speaks for its own interval, and the rest is unknown - so a
+missed answer, or a line that cannot be read, is never up (Run 14: either used to be spoken for by the
+answer before it; Run 15: at one answer a second, one missed second still was). No answer speaks for more
+than five minutes, and `watch` refuses a longer `--every`: one answer used to speak for thirty days.
 
-The report is `availability/3`: the window, the first answer, and seconds counted, up, down, unknown and
-maintenance. The reader works the decision out again from those (Run 13): a report that says `met` but
-whose seconds do not add up, reach the target, or start in time is not attested, and a `{"met": true}`
-without them is no evidence. A report made before it - no `schema`, or `availability/2` from the collector
-before Run 14 - is not attested: run `report` again on the same log. What the collector writes beside the
-seconds - minutes, shares, answers, outages, `why` - decides nothing; where it is there it must be what the
-seconds make it, so `outages: -1` or `down_minutes: "43.2"` is invalid evidence (Run 14).
+The report is `availability/4`: the window, the first answer, the seconds counted, up, down, unknown and
+maintenance, and the `observations` they were made from - every answer in runs (`43200 up every 60 after
+60`) and the maintenance windows. They are in the file `--json` writes and left out of the screen. **The
+reader makes every figure again from them** and compares each one the file states (Run 15): a report that
+says 43,201 answers where its observations hold 43,200, or an outage longer than the time it was down, is
+invalid evidence, and a report without them is none. Before, totals that agreed with each other were enough.
+A report made by an earlier collector - no `schema`, or `availability/2` or `/3` - is not attested: run
+`report` again on the same log. Observations are not proof either: somebody can write them by hand, so
+the operations lead still confirms where the log came from.
 
 ## E11 — People
 
 [Session kit](E11-session-kit.md). At least ten people, three in each role that takes part. Browser
 tests do not stand in for this.
 
-The score is `usability/2`. Each person has one role, one attempt at each task and one complete
+The score is `usability/3`. Each person has one role, one attempt at each task and one complete
 usability scale; a second one, a missing answer or an impossible value is a named fault and the score
 is not met, so the order of the rows changes nothing (Run 13: a second scale used to replace the first).
-The reader works the decision out again from the counts, each timed task's unassisted times and the
-scale's total, and judges them against `gates.json`'s limits, not the file's own. What the score writes
-beside those - its share and interval, each task's limit and `met`, its `limits`, its `checks` and `met` -
-decides nothing; where it is there it must agree with the counts and with the limits the file itself
-wrote, so a check the file says failed cannot stand beside an attested score (Run 14).
+Beside its figures the score keeps what they came from, with no label and no name: the tasks each person
+tried, by role (`tried`), every unassisted time and each person's scale score. The reader makes every figure
+again from those and judges them against `gates.json`'s limits, not the file's own (Run 15: ten people with
+two attempts between them used to be attested, since the totals agreed with each other). A score from before
+it - `usability/2` or none - is not attested: run `score` again on the same sheet.
 
 ## F3 — 500 reviewed questions
 
