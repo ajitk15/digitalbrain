@@ -81,6 +81,22 @@ def applications_for(user):
     )
 
 
+def sharing_parents(applications):
+    """`applications_for` as a list whose rows share one object a product.
+
+    It selects the product, portfolio and organization beside each application,
+    and Django makes them anew for every row: at 500 applications, 1,500 objects
+    for the few there are, all of them held by an Overview. Enough for Python's
+    collector to stop that page and walk the whole process (Run 14). Taken a row
+    at a time, so the copies are gone before the next is made.
+    """
+    products, rows = {}, []
+    for app in applications.iterator():
+        app.product = products.setdefault(app.product_id, app.product)
+        rows.append(app)
+    return rows
+
+
 def application_for(user, pk, *, owner=False):
     app = get_object_or_404(applications_for(user), pk=pk)
     grant = ApplicationGrant.objects.get(application=app, user=user)

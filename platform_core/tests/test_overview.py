@@ -382,6 +382,53 @@ class OverviewAtScaleTests(TestCase):
         self.add(9)
         self.assertEqual(self.queries(), few)
 
+    def test_the_overview_holds_one_product_object_a_product(self):
+        """A row each of product, portfolio and organization was three quarters of the
+        objects an Overview held: at 500 applications enough for Python's collector to
+        stop the page and walk the whole process (Run 14)."""
+        from platform_core.models import Portfolio, Product
+
+        self.add(3)
+        portfolio = Portfolio.objects.create(
+            name="Elsewhere", organization=self.product.portfolio.organization
+        )
+        other = Product.objects.create(name="Other", portfolio=portfolio)
+        app = Application.objects.create(name="Alone", product=other)
+        ApplicationGrant.objects.create(application=app, user=self.owner, role="owner")
+        listed = self.client.get(reverse("dashboard")).context["applications"]
+        self.assertEqual(
+            {(one.name, one.product.name, one.product.portfolio.name) for one in listed},
+            {(one.name, self.product.name, self.product.portfolio.name) for one in self.apps}
+            | {("Alone", "Other", "Elsewhere")},
+        )
+        self.assertEqual(len({id(one.product) for one in listed}), 2)
+
+    def test_sharing_them_changes_nothing_anybody_sees(self):
+        import re
+
+        from platform_core import views
+
+        self.add(3)
+        for app in self.apps[:3]:
+            ApplicationGrant.objects.get_or_create(
+                application=app, user=self.viewer, defaults={"role": "viewer"}
+            )
+
+        def drawn():
+            page = self.client.get(reverse("dashboard"))
+            self.assertEqual(page.status_code, 200)
+            return re.sub(r'name="csrfmiddlewaretoken" value="[^"]+"', "", page.content.decode())
+
+        for person, held in ((self.owner, 4), (self.viewer, 3)):
+            self.client.force_login(
+                person, backend="django.contrib.auth.backends.ModelBackend"
+            )
+            shared, queries = drawn(), self.queries()
+            with patch.object(views, "sharing_parents", list):
+                self.assertEqual(drawn(), shared)
+                self.assertEqual(self.queries(), queries)
+            self.assertEqual(sum(app.name in shared for app in self.apps), held)
+
     def test_a_viewer_is_not_read_what_only_a_writer_can_act_on(self):
         """The applications' list says where each one's knowledge stands, and a
         viewer reads that too. What moved at an origin is drawn nowhere on it: it

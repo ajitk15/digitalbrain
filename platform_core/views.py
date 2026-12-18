@@ -55,6 +55,7 @@ from .policy import (
     organization_for,
     organizations_for,
     require_platform_admin,
+    sharing_parents,
 )
 from .services import (
     AREA_ICONS,
@@ -419,7 +420,7 @@ def dashboard(request):
     from .lifecycle import summaries
     from .services import prime_features
 
-    applications = list(applications_for(request.user))
+    applications = sharing_parents(applications_for(request.user))
     prime_features(applications)
     found = shortcuts.marks(request.user)
     # Every one while they fit; then the pinned and recent, with the rest one
