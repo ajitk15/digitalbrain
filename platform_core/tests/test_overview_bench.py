@@ -86,6 +86,37 @@ class UnfinishedSetupAtScaleTests(TestCase):
         self.assertTrue(all(item.text.startswith("Setup") for item in items))
 
 
+class FullSpeedTests(SimpleTestCase):
+    """Windows slows a process with no window on battery: the same code read four times
+    slower, and no share of other work or sleep said so (Run 14)."""
+
+    def test_a_benchmark_asks_not_to_be_slowed_and_says_what_it_ran_on(self):
+        import ctypes
+        import os
+
+        told = overview_bench.full_speed()
+        if os.name != "nt":
+            self.assertEqual(told, {"power": None, "throttling": None})
+            return
+        self.assertIn(told["power"], {"mains", "battery", None})
+        self.assertEqual(told["throttling"], "opted out")
+        kernel = ctypes.WinDLL("kernel32")
+        kernel.GetCurrentProcess.restype = ctypes.c_void_p
+        state = (ctypes.c_ulong * 3)(1, 1, 1)
+        self.assertTrue(kernel.GetProcessInformation(
+            ctypes.c_void_p(kernel.GetCurrentProcess()), 4, state, ctypes.sizeof(state)))
+        self.assertEqual((state[1] & 1, state[2] & 1), (1, 0))
+
+    def test_the_report_carries_it(self):
+        with patch.object(overview_bench, "Workspace"), \
+                patch.object(overview_bench, "measure", return_value={}), \
+                patch("platform_core.scorecard.throwaway_database"), \
+                patch.object(overview_bench, "full_speed",
+                             return_value={"power": "battery", "throttling": "opted out"}):
+            told = overview_bench.run(sizes=[1], repetitions=1)["environment"]
+        self.assertEqual((told["power"], told["throttling"]), ("battery", "opted out"))
+
+
 class CommandTests(SimpleTestCase):
     def test_the_command_fails_a_page_over_its_limit(self):
         fake = {"sizes": {"1": {"results": {"owner/dashboard": {

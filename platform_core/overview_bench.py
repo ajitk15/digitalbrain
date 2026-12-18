@@ -23,7 +23,9 @@ refuses it there. It measures one process on one machine against the configured 
 benchmark, not a capacity claim: production capacity is tracker G2/G3.
 """
 
+import ctypes
 import math
+import os
 import platform
 import statistics
 import threading
@@ -31,8 +33,36 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 SIZES = (1, 10, 100, 500)
+#: Windows' names for what `full_speed` sets: the process's power throttling, and its
+#: execution speed within it.
+PROCESS_POWER_THROTTLING, EXECUTION_SPEED = 4, 1
 ROLES = ("owner", "viewer")
 PAGES = ("dashboard", "application")
+
+
+def full_speed():
+    """Ask not to be slowed to save power, and say what that was asked on.
+
+    Windows runs a process with no window at a fraction of its speed on battery,
+    or while the screen is off: the same code read 165 and 720 ms an hour apart,
+    in processor time too, with nothing else busy and nothing asleep (Run 14).
+    It changes this process only, and nothing anywhere but Windows.
+    """
+    if os.name != "nt":
+        return {"power": None, "throttling": None}
+    kernel = ctypes.WinDLL("kernel32")
+    kernel.GetCurrentProcess.restype = ctypes.c_void_p
+    # Version, which settings are named, and which of those are on: none.
+    state = (ctypes.c_ulong * 3)(1, EXECUTION_SPEED, 0)
+    asked = kernel.SetProcessInformation(
+        ctypes.c_void_p(kernel.GetCurrentProcess()), PROCESS_POWER_THROTTLING, state,
+        ctypes.sizeof(state),
+    )
+    # SYSTEM_POWER_STATUS: its first byte is 1 on mains, 0 on battery, 255 unknown.
+    status = (ctypes.c_ubyte * 12)()
+    kernel.GetSystemPowerStatus(status)
+    return {"power": {0: "battery", 1: "mains"}.get(status[0]),
+            "throttling": "opted out" if asked else "left to Windows"}
 
 
 def percentile(values, share):
@@ -193,6 +223,7 @@ def run(sizes=SIZES, repetitions=30, concurrency=1, progress=None):
             "system": platform.system(),
             "database": connection.vendor,
             "debug": settings.DEBUG,
+            **full_speed(),
         },
         "repetitions": repetitions,
         "concurrency": concurrency,

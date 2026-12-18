@@ -111,6 +111,15 @@ def timed(user, url):
         if self.model.__name__ in {"Application", "ApplicationGrant"}:
             spent["rows of applications and grants"] += len(self._result_cache)
 
+    def streamed(self, *chunks, read=QuerySet._iterator):
+        # `iterator()` keeps no list, so its rows are timed as each is asked for.
+        rows, done = read(self, *chunks), object()
+        while (row := timing("rows read and built", next)(rows, done)) is not done:
+            spent["rows"] += 1
+            if self.model.__name__ in {"Application", "ApplicationGrant"}:
+                spent["rows of applications and grants"] += 1
+            yield row
+
     def execute(run, *asked_for):
         spent["queries"] += 1
         return timing("database", run)(*asked_for)
@@ -121,7 +130,8 @@ def timed(user, url):
         elif began:
             spent["garbage collector"] += (time.perf_counter() - began.pop()) * 1000
 
-    patches = [patch.object(QuerySet, "_fetch_all", fetched)]
+    patches = [patch.object(QuerySet, "_fetch_all", fetched),
+               patch.object(QuerySet, "_iterator", streamed)]
     for name, (module, owner, function) in PARTS.items():
         holder = import_module(module)
         holder = getattr(holder, owner) if owner else holder
@@ -161,6 +171,7 @@ def main():
     from platform_core.scorecard import throwaway_database
 
     settings.ALLOWED_HOSTS = ["*"]
+    overview_bench.full_speed()
     report = {"applications": options.apps, "pages": {}}
     with throwaway_database():
         workspace = overview_bench.Workspace()

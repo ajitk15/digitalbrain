@@ -13,7 +13,12 @@ So here, on one machine and one interpreter with the same locked packages:
 - the base is measured **twice**, as two arms. What those two differ by is what this
   machine can call a difference between identical code;
 - every request is kept: wall time, processor time, queries. So is how busy the
-  machine was with other work and whether it slept - a block that slept is left out.
+  machine was with other work and whether it slept - a block that slept is left out;
+- each sample asks Windows not to slow it to save power, which read the same code four
+  times slower from one block to the next, and says what power it ran on;
+- Python's own collections are timed inside each request. A full one stops whichever
+  page is next, so where they fall moves a median with nothing else changed: they are
+  shown beside the verdict, with the mean, and never change it.
 
 The rule is fixed here, before any figure is read. A page is *slower* when the 95%
 interval of its median's change lies wholly above `SLOWER` (5%); the interval is a
@@ -26,6 +31,8 @@ database, as the scorecard's is. The checkouts are removed afterwards.
 
 import argparse
 import ctypes
+import gc
+import importlib.util
 import json
 import math
 import os
@@ -63,6 +70,15 @@ def clocks():
             ctypes.windll.kernel32.GetTickCount64() / 1e3)
 
 
+def full_speed():
+    """`overview_bench.full_speed` of this tool's checkout: what is measured may be older."""
+    spec = importlib.util.spec_from_file_location(
+        "bench_speed", ROOT / "platform_core/overview_bench.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.full_speed()
+
+
 def sample(size, repetitions):
     """One block of one revision, in the process of its own checkout."""
     # Python put this file's folder first; the checkout it was started in is what runs.
@@ -77,6 +93,16 @@ def sample(size, repetitions):
     from platform_core.scorecard import throwaway_database
 
     assert Path(overview_bench.__file__).is_relative_to(os.getcwd()), "the wrong checkout ran"
+    speed = full_speed()
+    collections = {"ms": 0.0, "full": 0, "began": 0.0}
+
+    def collected(phase, info):
+        if phase == "start":
+            collections["began"] = time.perf_counter()
+        else:
+            collections["ms"] += (time.perf_counter() - collections["began"]) * 1000
+            collections["full"] += info["generation"] == 2
+
     with throwaway_database():
         workspace = overview_bench.Workspace()
         workspace.grow(size)
@@ -88,19 +114,24 @@ def sample(size, repetitions):
         for role, page in pages * 3:
             overview_bench.request(getattr(workspace, role), urls[page])
         found = {f"{role}/{page}": [] for role, page in pages}
+        gc.callbacks.append(collected)
         busy, awake, passed = clocks()
         mine = time.process_time()
         for turn in range(repetitions):
             # A different page first each time: none is always after the heaviest.
             for role, page in pages[turn % 4:] + pages[:turn % 4]:
+                collections.update(ms=0.0, full=0)
                 spent = time.process_time()
                 row = overview_bench.request(getattr(workspace, role), urls[page])
                 row["cpu_ms"] = (time.process_time() - spent) * 1000
+                row["gc_ms"], row["full_collections"] = collections["ms"], collections["full"]
                 found[f"{role}/{page}"].append(row)
         now = clocks()
+        gc.callbacks.remove(collected)
         others = (now[0] - busy) - (time.process_time() - mine)
         return {
             "samples": found,
+            **speed,
             "others_share": round(max(0.0, others) / ((now[1] - awake) * os.cpu_count()), 4),
             "slept_s": round((now[2] - passed) - (now[1] - awake), 1),
         }
@@ -152,6 +183,10 @@ def report(blocks):
                 "requests": len(rows),
                 "median_ms": round(statistics.median(r["ms"] for r in rows), 1),
                 "p95_ms": round(percentile([r["ms"] for r in rows], 0.95), 1),
+                "p99_ms": round(percentile([r["ms"] for r in rows], 0.99), 1),
+                "mean_ms": round(statistics.fmean(r["ms"] for r in rows), 1),
+                "mean_gc_ms": round(statistics.fmean(r["gc_ms"] for r in rows), 1),
+                "full_collections": sum(r["full_collections"] for r in rows),
                 "median_cpu_ms": round(statistics.median(r["cpu_ms"] for r in rows), 1),
                 "queries": sorted({r["queries"] for r in rows}),
                 "statuses": sorted({r["status"] for r in rows}),
@@ -237,14 +272,17 @@ def main():
         "blocks_left_out": len(left_out), "requests_a_page_an_arm": requests,
         "rule": f"slower when the 95% interval of the median's change is wholly over {SLOWER:.0%}",
         "machine": {"system": platform.platform(), "python": platform.python_version(),
-                    "cores": os.cpu_count()},
+                    "cores": os.cpu_count(),
+                    "power": sorted({str(b[a].get("power")) for b in kept for a in b}),
+                    "throttling": sorted({str(b[a].get("throttling")) for b in kept for a in b})},
         "others_share": {
             "median": statistics.median(b[a]["others_share"] for b in kept for a in b),
             "most": max(b[a]["others_share"] for b in kept for a in b),
             "quiet_under": QUIET,
         },
         "pages": pages,
-        "samples": [{arm: {page: [[round(r["ms"], 1), round(r["cpu_ms"], 1), r["queries"]]
+        "samples": [{arm: {page: [[round(r["ms"], 1), round(r["cpu_ms"], 1), r["queries"],
+                                   round(r["gc_ms"], 1), r["full_collections"]]
                                   for r in rows] for page, rows in block[arm]["samples"].items()}
                      for arm in block} for block in kept],
     }, indent=1), encoding="utf-8")
@@ -253,7 +291,9 @@ def main():
         print(f"{page:<20} base {row['base']['median_ms']:>6} head {row['head']['median_ms']:>6} ms"
               f"  change {told['head_over_base']:+.1%} [{told['interval'][0]:+.1%},"
               f" {told['interval'][1]:+.1%}]  same code {told['base_over_base']:+.1%}"
-              f"  queries {row['base']['queries']} {row['head']['queries']}  {row['verdict']}")
+              f"  queries {row['base']['queries']} {row['head']['queries']}  {row['verdict']}"
+              f"  (mean {row['base']['mean_ms']} {row['head']['mean_ms']}, full collections"
+              f" {row['base']['full_collections']} {row['head']['full_collections']})")
     return None
 
 
