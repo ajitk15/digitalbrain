@@ -155,6 +155,18 @@ class CommandTests(TestCase):
                     call_command("scorecard", "--check", stdout=StringIO())
         self.assertIn("graph_found: 15 -> 13", str(failed.exception))
 
+    def test_it_asks_for_full_speed_before_it_times_anything(self):
+        """On battery Windows ran the same answers four times slower, and the gate failed
+        on speed alone, on the revision the baseline passed as on the one after it."""
+        for option, name in (([], "measure"), (["--replay", "abc"], "replay")):
+            order = []
+            with patch("platform_core.overview_bench.full_speed",
+                       side_effect=lambda: order.append("full speed")), \
+                    patch.object(scorecard, name,
+                                 side_effect=lambda *a, made=name: order.append(made) or card()):
+                call_command("scorecard", *option, stdout=StringIO())
+            self.assertEqual(order, ["full speed", name])
+
     def test_a_fall_names_the_questions_it_is_about(self):
         baseline, fallen = card(graph_top3=2, merge_recall=100), card(graph_top3=1, merge_recall=90)
         fallen["details"] = {"questions": [

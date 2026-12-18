@@ -15,7 +15,7 @@ from datetime import UTC, datetime
 
 from django.core.management.base import BaseCommand, CommandError
 
-from platform_core import scorecard
+from platform_core import overview_bench, scorecard
 
 
 class Command(BaseCommand):
@@ -33,6 +33,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
+        overview_bench.full_speed()
         card = scorecard.replay(options["replay"]) if options["replay"] else scorecard.measure()
         self.report(card)
         text = json.dumps(card, indent=1, ensure_ascii=False)
