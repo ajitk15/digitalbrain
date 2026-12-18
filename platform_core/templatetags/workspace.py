@@ -438,46 +438,54 @@ def organization_tree(context):
 
     # One query for both: what this person was granted, and - only in
     # organizations they administer - everything else, marked as not openable.
+    # Read as rows, not objects (Run 14): the tree is on every page, and an
+    # application with its product and portfolio was three objects a row, for
+    # 500 rows past `TREE_APPLICATIONS` of which it draws one.
     granted = applications_for(request.user)
-    listed = (
+    listed = list(
         Application.objects.filter(
             Q(pk__in=granted.values("pk"))
             | Q(product__portfolio__organization_id__in=administered & set(tree))
         )
         .annotate(accessible=Exists(granted.filter(pk=OuterRef("pk"))))
-        .select_related("product__portfolio")
         .order_by("product__portfolio__name", "product__name", "name", "id")
+        .values_list(
+            "pk", "name", "active", "logo_digest", "identity_icon", "accessible",
+            "product_id", "product__name", "product__portfolio_id",
+            "product__portfolio__name", "product__portfolio__organization_id",
+            named=True,
+        )
     )
-    listed = list(listed)
-    # In bulk: the tree is on every page, and asking each application would
-    # be a query per row.
-    accessible = [app for app in listed if app.accessible]
-    # The selected application's feature checks are already memoized on its
-    # page; use them instead of issuing the two bulk queries for a single row.
-    if len(accessible) == 1:
-        serving = {accessible[0].pk: purposes(accessible[0])}
-    elif accessible:
-        serving = purposes_for(accessible)
+    short = len(listed) > TREE_APPLICATIONS
+    selected = selected_app.pk if selected_app else None
+    # Purposes only for what is drawn: past the limit that is the application
+    # somebody is in, whose feature checks are already memoized on its page.
+    drawn = [app for app in listed if app.accessible and (not short or app.pk == selected)]
+    if len(drawn) == 1 and drawn[0].pk == selected:
+        serving = {selected: purposes(selected_app)}
+    elif drawn:
+        # In bulk: asking each application would be a query per row.
+        serving = purposes_for(drawn)
     else:
         serving = {}
     for app in listed:
-        org = tree.get(app.organization_id)
+        org = tree.get(app.product__portfolio__organization_id)
         if org is None:
             continue
-        portfolio = app.product.portfolio
         branch = org["portfolios"].setdefault(
-            portfolio.pk,
-            {"id": portfolio.pk, "name": portfolio.name, "products": {}},
+            app.product__portfolio_id,
+            {"id": app.product__portfolio_id, "name": app.product__portfolio__name,
+             "products": {}},
         )
         product = branch["products"].setdefault(
             app.product_id,
             {
                 "id": app.product_id,
-                "name": app.product.name,
+                "name": app.product__name,
                 "applications": [],
             },
         )
-        current = bool(app.accessible and selected_app and app.pk == selected_app.pk)
+        current = bool(app.accessible and app.pk == selected)
         purpose_list = serving.get(app.pk, [])
         purpose = purpose_list[0] if len(purpose_list) == 1 else "both" if purpose_list else ""
         product["applications"].append(
@@ -496,7 +504,6 @@ def organization_tree(context):
     # Past `TREE_APPLICATIONS` a row each was most of every page this person
     # opened. Then a product names how many it holds, as a link to them, and
     # only the branch they are in is open.
-    short = len(listed) > TREE_APPLICATIONS
     for org in tree.values():
         org["portfolios"] = list(org["portfolios"].values())
         for portfolio in org["portfolios"]:

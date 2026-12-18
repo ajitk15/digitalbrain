@@ -193,6 +193,105 @@ class ShortcutTests(TestCase):
         page = self.client.get(reverse("application", args=[extra.pk])).content.decode()
         self.assertIn(f'href="{reverse("application", args=[extra.pk])}" aria-current="page"', page)
 
+    # ---- the sidebar reads what it draws (Run 14) ----
+
+    def tree(self, application=None):
+        from django.test import RequestFactory
+
+        from platform_core.services import begin_feature_cache, end_feature_cache
+        from platform_core.templatetags.workspace import organization_tree
+
+        request = RequestFactory().get("/")
+        request.user = self.user
+        token = begin_feature_cache()
+        try:
+            return organization_tree({"request": request, "application": application})["tree"]
+        finally:
+            end_feature_cache(token)
+
+    def row(self, app, current=False, accessible=True):
+        from platform_core.services import purposes
+
+        serving = purposes(app) if accessible else []
+        one = serving[0] if len(serving) == 1 else "both" if serving else ""
+        return {"id": app.pk, "name": app.name, "current": current, "accessible": accessible,
+                "active": app.active, "logo_digest": app.logo_digest if accessible else "",
+                "identity_icon": app.identity_icon if accessible else "", "purpose": one,
+                "purpose_label": " + ".join(label.title() for label in serving)}
+
+    def test_the_sidebar_says_what_each_application_is_and_whether_it_opens(self):
+        from platform_core.models import ApplicationFeature
+
+        OrganizationMember.objects.filter(user=self.user).update(is_admin=True)
+        engineering = self.application("Eng")
+        ApplicationFeature.objects.create(application=engineering, key="service_ops",
+                                          enabled=False)
+        operations = self.application("Ops", role="owner")
+        for key in ("code_graph", "code_factory"):
+            ApplicationFeature.objects.create(application=operations, key=key, enabled=False)
+        both = self.application("Both")
+        Application.objects.filter(pk=both.pk).update(identity_icon="pulse", logo_digest="a" * 64)
+        both.refresh_from_db()
+        locked = self.application("Locked", grant=False)
+        Application.objects.filter(pk=locked.pk).update(identity_icon="pulse")
+        off = self.application("Off", grant=False)
+        Application.objects.filter(pk=off.pk).update(active=False)
+        off.refresh_from_db()
+        other = Product.objects.create(name="Alt", portfolio=self.portfolio)
+        alt = self.application("Alt app", product=other)
+        empty = Product.objects.create(name="Empty", portfolio=self.portfolio)
+        products = [
+            {"id": other.pk, "name": "Alt", "open": True, "applications": [self.row(alt)]},
+            {"id": empty.pk, "name": "Empty", "open": True, "applications": []},
+            {"id": self.product.pk, "name": "Path", "open": True, "applications": [
+                self.row(both, current=True), self.row(engineering),
+                self.row(locked, accessible=False), self.row(off, accessible=False),
+                self.row(operations)]},
+        ]
+        self.assertEqual(self.tree(both), [{
+            "id": self.organization.pk, "name": "Acme", "selected": False, "can_create": True,
+            "portfolios": [{"id": self.portfolio.pk, "name": "Care", "open": True,
+                            "products": products}]}])
+        self.assertEqual({row["purpose"] for row in products[2]["applications"]},
+                         {"engineering", "operations", "both", ""})
+
+    def test_a_folded_sidebar_builds_and_judges_only_what_it_draws(self):
+        """Past `TREE_APPLICATIONS` the sidebar draws the one application somebody is in, but
+        it made every one it listed - an application, its product and portfolio each - and
+        read the purposes of all of them: at 500, the same rows again on every page."""
+        from unittest.mock import patch
+
+        from platform_core.templatetags import workspace
+
+        apps = self.many(TREE_APPLICATIONS + 5)
+        Application.objects.filter(pk=apps[1].pk).update(active=False)
+        locked = self.application("Locked", grant=False)
+        OrganizationMember.objects.filter(user=self.user).update(is_admin=True)
+        current = apps[3]
+        made, judged = [], []
+        original, judge = Application.from_db.__func__, workspace.purposes_for
+
+        def counted(cls, *args, **kwargs):
+            made.append(cls)
+            return original(cls, *args, **kwargs)
+
+        def spy(listed):
+            listed = list(listed)
+            judged.append(len(listed))
+            return judge(listed)
+
+        with patch.object(Application, "from_db", classmethod(counted)), \
+                patch.object(workspace, "purposes_for", spy):
+            inside, outside = self.tree(current), self.tree()
+        for tree, drawn in ((inside, [self.row(current, current=True)]), (outside, [])):
+            branch = tree[0]["portfolios"][0]
+            self.assertEqual(branch["open"], bool(drawn))
+            # The disabled one and the locked one are listed, and counted as nothing to open.
+            self.assertEqual(branch["products"], [{
+                "id": self.product.pk, "name": "Path", "open": bool(drawn),
+                "applications": drawn, "more": TREE_APPLICATIONS + 4}])
+        self.assertEqual((len(made), judged), (0, []))
+
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class ApplicationHomeTests(TestCase):
