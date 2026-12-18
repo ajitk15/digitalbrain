@@ -2,7 +2,7 @@
 
 import json
 from io import StringIO
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, TestCase
@@ -159,13 +159,12 @@ class CommandTests(TestCase):
         """On battery Windows ran the same answers four times slower, and the gate failed
         on speed alone, on the revision the baseline passed as on the one after it."""
         for option, name in (([], "measure"), (["--replay", "abc"], "replay")):
-            order = []
-            with patch("platform_core.overview_bench.full_speed",
-                       side_effect=lambda: order.append("full speed")), \
-                    patch.object(scorecard, name,
-                                 side_effect=lambda *a, made=name: order.append(made) or card()):
+            order = Mock()
+            getattr(order, name).return_value = card()
+            with patch("platform_core.overview_bench.full_speed", order.full_speed), \
+                    patch.object(scorecard, name, getattr(order, name)):
                 call_command("scorecard", *option, stdout=StringIO())
-            self.assertEqual(order, ["full speed", name])
+            self.assertEqual([one[0] for one in order.mock_calls], ["full_speed", name])
 
     def test_a_fall_names_the_questions_it_is_about(self):
         baseline, fallen = card(graph_top3=2, merge_recall=100), card(graph_top3=1, merge_recall=90)
