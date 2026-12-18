@@ -147,6 +147,11 @@ class Command(BaseCommand):
                 if missing := sorted(wanted - set(sheet.fieldnames or ())):
                     raise ValueError(f"it has no {' or '.join(missing)} column: save it "
                                      "as comma-separated values")
+                # Of two columns of one name only the last is read: a reject, then an accept.
+                names = [name.strip().casefold() for name in sheet.fieldnames]
+                if twice := sorted({name for name in names if name and names.count(name) > 1}):
+                    raise ValueError(f"it has more than one {' and '.join(twice)} column: leave "
+                                     "the one --sheet wrote")
                 done, refused = (
                     eval_dataset.add_questions(data, rows, reviewer) if options["questions"]
                     else eval_dataset.apply_reviews(

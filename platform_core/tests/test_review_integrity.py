@@ -285,6 +285,29 @@ class UnboundSheetTests(Desk, SimpleTestCase):
         self.assertEqual(self.progress(now)["reviewed"], 2, said)
 
 
+    def test_two_columns_of_one_name_are_refused_whichever_comes_last(self):
+        """Run 16: a sheet that said reject, then accept in a second `decision`, accepted."""
+        first = self.dataset()
+        for name, cells in (("decision", ("reject", "accept")), ("decision", ("accept", "reject")),
+                            ("id", ("q1", "q2")), ("binding", ("", "b1")),
+                            (" Decision ", ("reject", "accept"))):
+            with self.subTest(name=name, cells=cells):
+                rows = self.rows(self.fill(self.sheet(first, "ben"), q1=cells[0]
+                                           if name.strip().casefold() == "decision" else "accept"))
+                sheet = self.path("csv")
+                with sheet.open("w", encoding="utf-8-sig", newline="") as out:
+                    writer = csv.writer(out)
+                    writer.writerow([*rows[0], name])
+                    writer.writerows([*row.values(), cells[1]] for row in rows)
+                self.assertRefused(
+                    first, sheet, "ben", f"more than one {name.strip().casefold()} column")
+        written = self.path("csv")
+        written.write_text("question,expected,domain,expected\nWho?,Policy,audit,Ledger\n", "utf-8")
+        out = self.path("json")
+        said, good = self.command(first, "--questions", written, "--reviewer", "ana", "--out", out)
+        self.assertFalse(good or out.exists())
+        self.assertIn("more than one expected column", said)
+
     def test_a_file_saved_another_way_says_so(self):
         """A spreadsheet in much of Europe separates its cells with semicolons."""
         first, sheet = self.dataset(), self.path("csv")
