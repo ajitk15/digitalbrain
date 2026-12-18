@@ -43,6 +43,16 @@ is still what was packaged. The package holds an empty decision and a person's n
 in it would change nothing: it is what is being decided on, never the decision.
 
 `--template` prints an empty form of each file a gate reads. Left empty it is no evidence.
+
+**Where a tool decides, its decision is worked out again** (`RECOMPUTED`, Run 13). D6
+and E11 used to be read from the tool's own `met`, so `{"met": true}` typed into a file
+was attested. Their reports now carry what each limit is judged from - the seconds a
+window held, up, down and unknown; people by role, attempts, the unassisted times and
+the scale's total - and the limits are this file's criteria, never the report's. A
+figure missing is no evidence, one that cannot be its kind or does not add up is
+invalid evidence, and a limit missed is not met, whatever `met` says. Evidence files of
+one gate that name different revisions are invalid evidence too: they describe
+different code.
 """
 
 import argparse
@@ -55,7 +65,8 @@ import re
 import subprocess
 import sys
 import unicodedata
-from datetime import date
+from datetime import date, datetime, timedelta
+from fractions import Fraction
 from pathlib import Path
 
 GATES = Path(__file__).resolve().parents[1] / "gates.json"
@@ -219,6 +230,227 @@ def share(data, path, part, whole, least=0):
     return hits / of >= least, f"{path} is {hits} of {of}, needs {least}"
 
 
+def present(data, path):
+    """(what is at `a.b`, whether the key is there at all): null is there, and says so."""
+    for part in path.split("."):
+        if not isinstance(data, dict) or part not in data:
+            return None, False
+        data = data[part]
+    return data, True
+
+
+def when(found):
+    """A time that says its offset, or None."""
+    if not isinstance(found, str):
+        return None
+    try:
+        at = datetime.fromisoformat(found)
+    except ValueError:
+        return None
+    return at if at.tzinfo else None
+
+
+def timed(found):
+    return number(found) and found > 0
+
+
+def counted(found):
+    """A whole number from 0, and never true or false, which Python counts as 1 and 0."""
+    return number(found) and KINDS["count"][0](found)
+
+
+#: What each kind of figure a recomputed check reads must be: (test, what it must be).
+SHAPES = {
+    "count": (counted, "a whole number from 0"),
+    "whole": (lambda held: counted(held) and held > 0, "a whole number over 0"),
+    "number": (number, "a number"),
+    "time": (lambda held: when(held) is not None, "a time with its offset"),
+    "counts": (lambda held: isinstance(held, dict) and all(
+        isinstance(key, str) and key and counted(n) for key, n in held.items()),
+        "counts by name"),
+    "tasks": (lambda held: isinstance(held, dict) and all(
+        isinstance(key, str) and isinstance(row, dict) for key, row in held.items()),
+        "each task's counts by its name"),
+    "times": (lambda held: isinstance(held, list) and all(timed(n) for n in held),
+              "a list of times in seconds, each over 0"),
+    "median": (lambda held: held is None or timed(held), "seconds over 0, or null for never"),
+    "list": (lambda held: isinstance(held, list), "a list"),
+}
+
+
+def gathered(data, wanted):
+    """({path: figure}, None) when every figure is there and of its kind, else (None, the
+    first problem): one that cannot be its kind before one that is not there."""
+    found, problems = {}, []
+    for path, kind in wanted:
+        held, there = present(data, path)
+        if not there or (held is None and kind != "median"):
+            problems.append((None, f"{path} is not recorded"))
+            continue
+        good, said_as = SHAPES[kind]
+        if not good(held):
+            problems.append((INVALID, f"{path} is {held!r}, and must be {said_as}"))
+            continue
+        found[path] = held
+    if problems:
+        return None, next((p for p in problems if p[0] is INVALID), problems[0])
+    return found, None
+
+
+def exactly(held):
+    """A JSON number as the exact fraction it says: 99.9 is 999/10, not a binary guess."""
+    return Fraction(str(held)) if isinstance(held, float) else Fraction(held)
+
+
+def availability_form(asked):
+    return (("window.days", "whole"), ("window.seconds", "count"), ("window.from", "time"),
+            ("window.to", "time"), ("first_answer.at", "time"),
+            ("first_answer.every", "whole"), ("target", "number"),
+            *((f"seconds.{key}", "count")
+              for key in ("maintenance", "counted", "up", "down", "unknown")))
+
+
+def availability(data, asked):
+    """D6 from the seconds the report counted: its percentage and `met` are not taken for it.
+
+    The window is whole days of seconds, from one time to another; maintenance is taken
+    out of it, and what is left is up, down or unknown - unknown counts as down. The
+    target is compared exactly: 2,593 seconds down in thirty days is under 99.9%.
+    """
+    found, problem = gathered(data, availability_form(asked))
+    if problem:
+        return problem
+    days, span = found["window.days"], found["window.seconds"]
+    since, until = when(found["window.from"]), when(found["window.to"])
+    held = {key: found[f"seconds.{key}"]
+            for key in ("maintenance", "counted", "up", "down", "unknown")}
+    if span != days * 86400:
+        return INVALID, f"window.seconds is {span}, and {days} days are {days * 86400}"
+    if until - since != timedelta(seconds=span):
+        return INVALID, (f"window.from to window.to is {(until - since).total_seconds():g} "
+                         f"seconds, and window.seconds is {span}")
+    if held["maintenance"] > span or held["counted"] != span - held["maintenance"]:
+        return INVALID, (f"seconds.counted is {held['counted']}, and the window less "
+                         f"{held['maintenance']} of maintenance is {span - held['maintenance']}")
+    if held["up"] + held["down"] + held["unknown"] != held["counted"]:
+        return INVALID, (f"seconds up, down and unknown add up to "
+                         f"{held['up'] + held['down'] + held['unknown']}, and "
+                         f"{held['counted']} were counted")
+    shown = data.get("up_with_unknown_as_down")
+    if shown is not None and held["counted"] and not (
+        number(shown) and abs(shown - 100 * held["up"] / held["counted"]) <= 0.00005
+    ):
+        return INVALID, (f"up_with_unknown_as_down is {shown}, and {held['up']} of "
+                         f"{held['counted']} seconds is {100 * held['up'] / held['counted']:.4f}")
+    if not held["counted"]:
+        return False, "nothing is left of the window but maintenance"
+    first, every = when(found["first_answer.at"]), found["first_answer.every"]
+    if first > since + timedelta(seconds=2 * every):
+        return False, (f"first_answer.at is {found['first_answer.at']}: nobody was watching "
+                       f"when the window opened at {found['window.from']}")
+    target = max(exactly(found["target"]), exactly(asked["target"]))
+    up = Fraction(held["up"]) * 100 / held["counted"]
+    text = (f"up {held['up']} of {held['counted']} seconds, {float(up):.7f}% with unknown "
+            f"counted as down, needs {float(target):g}%")
+    return up >= target, text
+
+
+def usability_form(asked):
+    return (("people", "count"), ("roles", "counts"), ("attempts", "count"),
+            ("unassisted", "count"), ("tasks", "tasks"), ("usability_scale.people", "count"),
+            ("usability_scale.total", "number"), ("wrong", "list"),
+            *(item for task in asked["median_seconds"] for item in (
+                (f"tasks.{task}.tried", "count"), (f"tasks.{task}.unassisted", "count"),
+                (f"tasks.{task}.unassisted_seconds", "times"),
+                (f"tasks.{task}.median_seconds", "median"))))
+
+
+def usability(data, asked):
+    """E11 from people by role, attempts, the unassisted times and the scale's total.
+
+    Every limit is the criteria's and strict: 90% unassisted is not over 90, a median of
+    300 seconds is not under 300, an average of 80 is not over 80. Giving up or being
+    helped counts as never finishing, so it stays in every denominator.
+    """
+    found, problem = gathered(data, usability_form(asked))
+    if problem:
+        return problem
+    people, roles, tasks = found["people"], found["roles"], found["tasks"]
+    if sum(roles.values()) != people or 0 in roles.values():
+        return INVALID, f"roles add up to {sum(roles.values())}, and people is {people}"
+    for task, row in tasks.items():
+        tried, alone = row.get("tried"), row.get("unassisted")
+        if not (counted(tried) and counted(alone)
+                and 0 < tried <= people and alone <= tried):
+            return INVALID, (f"tasks.{task} is {tried!r} tried and {alone!r} unassisted, of "
+                             f"{people} people: each tries it at most once")
+    attempts, alone = found["attempts"], found["unassisted"]
+    if sum(row["tried"] for row in tasks.values()) != attempts:
+        return INVALID, (f"the tasks were tried {sum(r['tried'] for r in tasks.values())} "
+                         f"times, and attempts is {attempts}")
+    if sum(row["unassisted"] for row in tasks.values()) != alone:
+        return INVALID, (f"the tasks were done unassisted "
+                         f"{sum(r['unassisted'] for r in tasks.values())} times, and "
+                         f"unassisted is {alone}")
+    middles = {}
+    for task in asked["median_seconds"]:
+        row = tasks[task]
+        times = row["unassisted_seconds"]
+        if len(times) != row["unassisted"]:
+            return INVALID, (f"tasks.{task}.unassisted_seconds holds {len(times)} times, and "
+                             f"{row['unassisted']} were unassisted")
+        ordered = sorted([*map(exactly, times), *[math.inf] * (row["tried"] - len(times))])
+        half = len(ordered) // 2
+        middle = ordered[half] if len(ordered) % 2 else (ordered[half - 1] + ordered[half]) / 2
+        written = row["median_seconds"]
+        if (written is None) != (middle == math.inf) or (
+            written is not None and exactly(written) != middle
+        ):
+            return INVALID, (f"tasks.{task}.median_seconds is {written}, and the times make it "
+                             f"{'never' if middle == math.inf else float(middle)}")
+        middles[task] = middle
+    asked_scale, total = found["usability_scale.people"], found["usability_scale.total"]
+    if not (asked_scale <= people and 0 <= total <= 100 * asked_scale
+            and (exactly(total) * 2 / 5).denominator == 1):
+        return INVALID, (f"usability_scale.total is {total} from {asked_scale} people: each "
+                         "scores 0 to 100 in steps of 2.5")
+    average = present(data, "usability_scale.average")[0]
+    if average is not None and asked_scale and not (
+        number(average) and abs(average - total / asked_scale) <= 0.05
+    ):
+        return INVALID, (f"usability_scale.average is {average}, and {total} from "
+                         f"{asked_scale} people is {total / asked_scale:.2f}")
+    if found["wrong"]:
+        return False, (f"the sessions file has {len(found['wrong'])} fault(s), the first: "
+                       f"{found['wrong'][0]}")
+    few = sorted(role for role, count in roles.items() if count < asked["in_a_role"])
+    if few:
+        return False, (f"roles {', '.join(f'{r} has {roles[r]}' for r in few)}: each needs "
+                       f"{asked['in_a_role']}")
+    if not (attempts and alone * 100 > exactly(asked["unassisted_percent"]) * attempts):
+        return False, (f"{alone} of {attempts} attempts unassisted, needs over "
+                       f"{asked['unassisted_percent']}%")
+    for task, limit in asked["median_seconds"].items():
+        if not middles[task] < limit:
+            shown = "never" if middles[task] == math.inf else f"{float(middles[task]):g} s"
+            return False, f"tasks.{task}: the median is {shown}, needs under {limit} s"
+    if asked_scale != people:
+        return False, f"{asked_scale} of {people} people answered the scale: all must"
+    if not exactly(total) > exactly(asked["usability_scale"]) * asked_scale:
+        return False, (f"the scale averages {total / asked_scale:g}, needs over "
+                       f"{asked['usability_scale']}")
+    return True, (f"{people} people in {len(roles)} roles, {alone} of {attempts} attempts "
+                  f"unassisted, scale {total / asked_scale:g}")
+
+
+#: Checks that work a tool's decision out again from its figures, by name in gates.json,
+#: with the form of what they read for `--template`.
+RECOMPUTED = {
+    "availability": (availability, availability_form),
+    "usability": (usability, usability_form),
+}
+
+
 def digest(path):
     """A file's SHA-256, the same whichever way its lines end, or None."""
     try:
@@ -232,6 +464,9 @@ def figures(gate):
     found = set()
     for row in gate.get("evidence", []):
         for path, test, wanted in row["checks"]:
+            if test in RECOMPUTED:  # What it reads, not where it is written.
+                found |= {path for path, _ in RECOMPUTED[test][1](wanted)}
+                continue
             found.add(path.partition(".")[2] if path.startswith("phase:") else path)
             if test in (">=", "<=", "sums", "of", "part"):  # Also held against figures beside it.
                 found |= {key for key in (wanted if isinstance(wanted, list) else [wanted])
@@ -471,8 +706,11 @@ def judge(gates, folder, today=None):
             given = approvals.get(gate["id"])
         else:
             given = MISSING if (folder / "approvals.json").exists() else None
+        named = set()
         for wanted in gate["evidence"]:
             data = read(folder / wanted["file"])
+            if data is not None and isinstance(data.get("revision"), str):
+                named.add(data["revision"])
             if data is None:
                 answers.append(
                     (INVALID, f"{wanted['file']} cannot be read, or holds one name twice")
@@ -489,8 +727,13 @@ def judge(gates, folder, today=None):
                     answers.append(same_as(data, path, against, folder))
                 elif test == "equals":
                     answers.append(equals(data, path, against, folder))
+                elif test in RECOMPUTED:
+                    answers.append(RECOMPUTED[test][0](data, against))
                 else:
                     answers.append(checked(data, path, test, against))
+        if len(named) > 1:
+            answers.append((INVALID, f"the evidence names {len(named)} revisions: "
+                                     f"{', '.join(sorted(named))}"))
         answers.append(approval(given, gate, folder, today))
         states = [state for state, _ in answers]
         state = ("not met" if False in states else "invalid evidence" if INVALID in states

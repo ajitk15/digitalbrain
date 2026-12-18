@@ -1,0 +1,63 @@
+P1, D12, E31 (eleventh pass, Run 13): the gate reader and both report producers, before and after.
+Synthetic data only, in temporary folders; no real approval, person or system is named. Windows 11, Python 3.12, SQLite.
+
+== Before: 790e020, the Run 13 findings replayed (scratch script, not committed) ==
+1. Reader:
+   E11 {"met": true} -> ('attested', False)
+   E11 {"met": true, "people": 1, "unassisted_percent": 20, "usability_scale": {"average": 10}} -> ('attested', False)
+   D6 {"met": true, "target": 99.9, "window": {"days": 30}} -> ('attested', False)
+   D6 {"met": true, "target": 99.9, "window": {"days": 30}, "up_with_unknown_as_down": 20} -> ('attested', False)
+2. availability.py:
+   up="false" on all 43,201 rows: up_with_unknown_as_down=100.0 met=True exit=0
+   2591 s down: shown 99.9%, exact 99.9000386% -> met=True
+   2592 s down: shown 99.9%, exact 99.9000000% -> met=True
+   2593 s down: shown 99.9%, exact 99.8999614% -> met=True
+   2594 s down: shown 99.8999%, exact 99.8999228% -> met=False
+3. usability.py:
+   setup rows first: SUS 100.0, met=True, errors=[]
+   first_answer rows first: SUS 0.0, met=False, errors=[]
+
+== Before: this pass's new tests run against 790e020's code (test file copied into a temporary worktree) ==
+manage.py test platform_core.tests.test_open_gates.AvailabilityEdgeTests ...UsabilityOrderTests ...EveryGateTests
+Ran 21 tests in 3.585s
+FAILED (failures=79, errors=25)
+Failing subtests by test (FAIL = wrong answer, ERROR = the old code had no such field or raised):
+      3 FAIL test_a_second_role_or_a_second_attempt_is_a_fault_whichever_comes_first
+      1 ERROR test_a_short_watch_and_a_missing_time_meet_nothing
+      1 ERROR test_a_string_is_never_up
+      1 FAIL test_an_approval_of_the_criteria_before_this_counts_for_nothing
+      1 ERROR test_answers_are_ordered_by_when_they_were_not_how_they_are_written
+     33 FAIL test_figures_that_do_not_add_up_are_invalid_and_limits_missed_are_not_met
+     29 FAIL test_no_figure_any_gate_reads_can_be_left_out
+     15 ERROR test_only_an_answer_as_watch_writes_it_counts
+      1 ERROR test_overlapping_maintenance_is_taken_out_once
+      5 FAIL test_partial_and_impossible_input_is_named
+      1 FAIL test_tampered_expired_and_mismatched_evidence_still_fails
+      1 ERROR test_the_command_refuses_what_it_cannot_judge
+      1 FAIL test_the_command_refuses_what_it_cannot_judge
+      1 FAIL test_the_evaluations_own_sessions_fail_either_way_round
+      4 FAIL test_the_reports_run_13_attested_are_not_any_more
+      1 FAIL test_the_target_is_compared_exactly
+      3 ERROR test_the_target_is_compared_exactly
+      2 ERROR test_two_answers_at_one_moment_are_the_worse
+
+== After: the same replay on the changed code ==
+1. Reader:
+   E11 {"met": true} -> ('no evidence', False)
+   E11 {"met": true, "people": 1, "unassisted_percent": 20, "usability_scale": {"average": 10}} -> ('not met', False)
+   D6 {"met": true, "target": 99.9, "window": {"days": 30}} -> ('no evidence', False)
+   D6 {"met": true, "target": 99.9, "window": {"days": 30}, "up_with_unknown_as_down": 20} -> ('no evidence', False)
+2. availability.py:
+   up="false" on all 43,201 rows: up_with_unknown_as_down=None ignored=43201 met=False exit=1
+   2591 s down: shown 99.9%, exact 99.9000386% -> met=True
+   2592 s down: shown 99.9%, exact 99.9000000% -> met=True
+   2593 s down: shown 99.9%, exact 99.8999614% -> met=False
+   2594 s down: shown 99.8999%, exact 99.8999228% -> met=False
+3. usability.py:
+   setup rows first: SUS None, met=False, errors=['P00 answered the scale 2 times: once a person', ... one for each of P00-P09]
+   first_answer rows first: SUS None, met=False, errors=['P00 answered the scale 2 times: once a person', ... one for each of P00-P09]
+
+== After: manage.py test platform_core.tests.test_open_gates ==
+Ran 124 tests in 32.542s
+OK
+Found 124 test(s).

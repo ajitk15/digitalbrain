@@ -22,18 +22,21 @@ Ninth pass (2026-12-17): the eleventh independent evaluation, from HEAD `02f283a
 
 Tenth pass (2026-12-17): the twelfth independent evaluation, from HEAD `9a072e5`, on `main`. **It confirmed E26** with its own probe in Chrome and Edge, and accepted the ninth pass's six rows: 110 of **a fixed 124**, with 94 of 108, 98 of 112 and 104 of 118 each kept apart. The original 55 stay at 41. It asked for what the pages say about an unsent draft to be exact, for proof of what a server's logs keep, for where the Overview's time goes, and for draws of questions that can be told apart. Those and the gates are in [the last table](#tenth-pass) and are not added to the 124. No blocked gate moved: 0 of 14 met.
 
+Eleventh pass (2026-12-18): the thirteenth independent evaluation, from HEAD `790e020`, on `main`. It accepted the tenth pass's five rows: **a fixed 129**. **It reopened P1**: the gates' reader attested four reports that held `"met": true` and nothing it could check, `availability.py` read `"up": "false"` as up and passed 2,593 seconds down in thirty days on a rounded share, and `usability.py` kept whichever usability scale came last. P1 is corrected - the reader works D6's and E11's decisions out again from their raw seconds and counts (`gates.json` version 8) - and stays *verification pending* until somebody other than its author has checked it, so **114 of the fixed 129 are verified, 1 waits for that check and 14 on people or an environment**; 109, 103, 97, 93, 87, 80 and 71 of the earlier fixed counts likewise. The original 55 stay at 41. The producers' repairs and a test that depended on where TEMP points are in [the last table](#eleventh-pass) and are not added to the 129. No blocked gate moved: 0 of 14 met.
+
 | Counted separately | Verified | Pending | Blocked | Total |
 |---|---:|---:|---:|---:|
 | Original rows (A1-H6 as first written) | 41 | 0 | 14 | 55 |
 | With the second pass's rows | 55 | 0 | 14 | 69 |
-| With the third pass's rows | 72 | 0 | 14 | 86 |
-| With the fourth pass's rows | 81 | 0 | 14 | 95 |
-| With the fifth pass's rows | 88 | 0 | 14 | 102 |
-| With the sixth pass's rows (**the fixed 108**) | 94 | 0 | 14 | 108 |
-| With the seventh pass's rows (**the fixed 112**) | 98 | 0 | 14 | 112 |
-| With the eighth pass's rows (**the fixed 118**) | 104 | 0 | 14 | 118 |
-| With the ninth pass's rows (**the fixed 124**) | 110 | 0 | 14 | 124 |
-| The tenth pass's own rows, outside the 124 | 5 | 0 | 0 | 5 |
+| With the third pass's rows | 71 | 1 (P1) | 14 | 86 |
+| With the fourth pass's rows | 80 | 1 (P1) | 14 | 95 |
+| With the fifth pass's rows | 87 | 1 (P1) | 14 | 102 |
+| With the sixth pass's rows (**the fixed 108**) | 93 | 1 (P1) | 14 | 108 |
+| With the seventh pass's rows (**the fixed 112**) | 97 | 1 (P1) | 14 | 112 |
+| With the eighth pass's rows (**the fixed 118**) | 103 | 1 (P1) | 14 | 118 |
+| With the ninth pass's rows (**the fixed 124**) | 109 | 1 (P1) | 14 | 124 |
+| With the tenth pass's rows (**the fixed 129**) | 114 | 1 (P1) | 14 | 129 |
+| The eleventh pass's own rows, outside the 129 | 1 | 3 (D12, E31, Z10) | 0 | 4 |
 
 The original count has not moved since the second pass: all fourteen rows it leaves need people or an environment. Rows added since are findings of each evaluation and checks on the work, not more of the original defects, and no percentage here is a probability of being ready.
 
@@ -135,7 +138,7 @@ Owner column: *eng* = this implementation session; *ops* = platform/infrastructu
 | H6 | 11 | Independent security assessment, privacy review, go/no-go | P0 |  | external | BLOCKED |  |  | **[3]** Prepared: [assurance pack](revalidation/H6-assurance-pack.md). Needs the assessor and the privacy officer. [How](revalidation/P-blocked-gates.md) |
 | **Final** |
 | Z1 | 4 | Full suite, lint, migrations, preflight, scorecard on final revision | — |  | eng | VERIFIED | ruff, makemigrations --check, check, collectstatic, full suite with browsers required (first pass 3,779; **[2]** 3,879 OK, 68 skipped), production_preflight, scorecard --check; CI run 49549338373 green on all four jobs | evidence/Z1-final-gates.txt, local-skips-desktop.txt, C1-ci-skips-944774c.txt **[3]** confirmed on `fe9d799` itself: CI runs 49552432352 and 49552421964, all jobs green | none |
-| P1 | Run 5 | **[3]** Each blocked gate has its criteria written down, a tool or form that measures it, and a reader that never takes a missing figure, name or date for a pass | — | Fourteen blank rows | eng | VERIFIED | test_open_gates (53) | [P-blocked-gates.md](revalidation/P-blocked-gates.md), revalidation/gates.json, `revalidation/tools/gates.py`: 0 of 14 met, no-go | Preparation is not progress on a gate: all fourteen stay BLOCKED |
+| P1 | Run 5 | **[3]** Each blocked gate has its criteria written down, a tool or form that measures it, and a reader that never takes a missing figure, name or date for a pass **[11]** A gate whose tool decides (D6, E11) is decided again from the report's raw figures, under a schema version; a figure missing, mistyped, impossible or inconsistent is not a pass whatever `met` says; evidence naming two revisions is invalid | — | Fourteen blank rows **[11] Reopened by Run 13**: `{"met": true}` alone, and three more such reports for D6 and E11, were attested | eng | **IMPLEMENTED — VERIFICATION PENDING [11]** | test_open_gates (124; **[11]** the 21 new tests fail 104 subtests on `790e020`'s code: every leaf of every gate's valid report dropped in turn, approvals of version 7's criteria, tampered, expired and two-revision evidence) | [P-blocked-gates.md](revalidation/P-blocked-gates.md), revalidation/gates.json, `revalidation/tools/gates.py`: 0 of 14 met, no-go, **[11]** evidence/P1-run13-reader.txt | Somebody other than the author of the correction confirms it. Preparation is not progress on a gate: all fourteen stay BLOCKED |
 | Z2 | Run 5 | **[3]** Every gate on this pass's final code, locally and in CI | — |  | eng | VERIFIED | ruff, makemigrations --check, check, full suite with Chrome and Edge required, production_preflight, scorecard --check; CI 49601157568 on `e400bb7`, all seven jobs | evidence/Z2-final-gates.txt, local-skips-run5.txt, C1-ci-skips-run5.txt | none |
 | P2 | Run 6, 1 | **[4]** An approval counts only from each role a gate needs, by different people, for the criteria, evidence and policy text as they stand; B9 carries a number with unit and scope; an approval in a local file is never reported as met | — | B9 read as met from an unrelated role with no number (P1's reader) | eng | VERIFIED | test_open_gates.ApprovalTests, GatesTests (the supplied test failed first) | evidence/P2-approval-before.txt, P2-approval-after.txt; 0 of 14 met, 0 attested | No trusted sign-off source: each approval is confirmed by hand with the person named |
 | P3 | Run 6, 1 | **[4]** Load evidence counts only as a whole run of the profile, every repeat of a phase held, at the multiple asked for, on a committed revision, agreed by the person who approves; recovery and live-evaluation evidence name their revision | — | A one-phase trial, a run that held once in three, a 2x "burst" and an unnamed revision all read as evidence | eng | VERIFIED | test_open_gates.WholeRunTests (8 failures before) | evidence/P3-whole-run-before.txt; gates.json version 3 | none |
@@ -216,7 +219,7 @@ From the eleventh evaluation. Environment unless said otherwise: Windows 11, Pyt
 | Z8 | Handback | **[9]** Every gate on this pass's final code, locally and in CI | - | eng | VERIFIED | Locally: ruff with revalidation/tools, makemigrations --check, check, full suite with Chrome and Edge required (4,216 OK, 70 skipped), production_preflight, scorecard --check, review_mutation, the gallery in both browsers; CI run 50103156012 on `86e39e4`, seven jobs | evidence/Z8-final-gates.txt | none |
 
 <a id="tenth-pass"></a>
-## Tenth pass: rows outside the fixed 124
+## Tenth pass: rows outside the fixed 124, since taken into the fixed 129
 
 From the twelfth evaluation. Environment unless said otherwise: Windows 11, Python 3.12, SQLite, from `9a072e5`.
 
@@ -227,3 +230,15 @@ From the twelfth evaluation. Environment unless said otherwise: Windows 11, Pyth
 | G15 | 2, the Overview's cost | **[10]** Rows read, database, building rows, permission filtering, setup, template and menu are each timed at 10, 100 and 500 applications; 88 and 76 queries hold | An owner's page more than doubles from 100 to 500 applications with the same queries, unexplained | eng | VERIFIED | `profile_queries.py --time 10,100,500`; bench_overview; test_overview | evidence/G15-overview-where-time-goes.json: at 500, an owner's 195 ms hold 13 in the database and 97 building 4,004 rows, half of them applications and grants. No code changed, so no paired control | One person with 500 applications is not 500 people: G2 and G3 |
 | F15 | 2, the draws | **[10]** Each draw keeps its name, a fingerprint of every question and the digest of every source; what two draws share is counted; the three tracked questions are ranked again; 16, 15 and 0.849 hold | Questions were named by source, kind and position, the same names in both draws, so what they shared could not be told | eng | VERIFIED | `retrieval_lab.py --each --out`, `--overlap`; scorecard --check | evidence/F15-retrieval-draws.json: 10 of 672 questions shared, every source shared; all 1,344 ranks as recorded. Token question fourth; the two lost passages still not found. No ranking change | Reviewed questions: F3, 0 of 500 |
 | Z9 | Handback | **[10]** Every gate on this pass's final code, locally and in CI | - | eng | VERIFIED | Locally: check, ruff with revalidation/tools, makemigrations --check, collectstatic, full suite with Chrome and Edge required (4,220 OK, 70 skipped, on the second run; the first had two not passing, explained in the evidence), production_preflight, scorecard --check, review_mutation, the evaluation's probe, the gallery in both browsers; CI run 50142601242 on `f3ae8e7`, seven jobs | evidence/Z9-final-gates.txt | none |
+
+<a id="eleventh-pass"></a>
+## Eleventh pass: rows outside the fixed 129
+
+From the thirteenth evaluation. Environment unless said otherwise: Windows 11, Python 3.12, SQLite, from `790e020`.
+
+| ID | Run 13 task | Expected behaviour (falsifiable) | Baseline, observed | Owner | Status | Tests and command | Evidence | Remaining work |
+|---|---|---|---|---|---|---|---|---|
+| D12 | 2, availability | **[11]** Only an answer as `watch` writes it counts (`up` true or false, a readable time, an interval of a second or more); down time is whole seconds compared exactly with the target; two answers at one moment count the worse; maintenance windows that overlap are counted once; a watch that starts late, a cut line or a missing time is never up; a report that cannot be made exits 2; the report (`availability/2`) carries the seconds the reader needs | `"up": "false"` on all 43,201 rows read 100%, met, exit 0; 2,593 s down in 30 days (99.8999614%) passed on a rounded share | eng | **IMPLEMENTED — VERIFICATION PENDING [11]** | test_open_gates.AvailabilityEdgeTests (failing before): 2,591 and 2,592 s pass, 2,593 and 2,594 fail, in the report and through the gate | evidence/P1-run13-reader.txt | Somebody other than its author confirms it; then 30 days outside the deployment (D6) |
+| E31 | 3, usability | **[11]** One role a person, one attempt a person a task, one complete usability scale a person: a second one, a partial or impossible answer or time is a named fault and not met, whatever order the rows are in; limits are strict and unrounded (exactly 90%, 80, 300 s and 900 s fail); helped and failed attempts stay in every denominator; the score (`usability/2`) carries the counts and times the reader needs, and no participant label | The setup rows first: scale 100, met; the same rows reversed: scale 0, not met. No fault named either way | eng | **IMPLEMENTED — VERIFICATION PENDING [11]** | test_open_gates.UsabilityOrderTests (failing before; 25 shuffles give one answer) | evidence/P1-run13-reader.txt | Somebody other than its author confirms it; then ten people (E11) |
+| E32 | 4, tests | **[11]** A measurement's file is named from the checkout inside it and by its name outside it, and the tests say so for both sides whatever TEMP is | Two tests failed with TEMP and TMP under the checkout | eng | VERIFIED | test_agent_measurements (19), run with TEMP and TMP inside the checkout and outside it | evidence/E32-measurement-paths.txt | none |
+| Z10 | Handback | **[11]** Every gate on this pass's final code, locally and in CI | - | eng | IN PROGRESS | | | |

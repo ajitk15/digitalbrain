@@ -1,0 +1,22 @@
+E32 (eleventh pass, Run 13): a measurement's file is named the same wherever TEMP points.
+Windows 11, Python 3.12, SQLite. Command: manage.py test platform_core.tests.test_agent_measurements
+
+== Before (790e020's tests), TEMP and TMP = <checkout>/.runtime/tmp13 ==
+FAIL: test_a_record_made_elsewhere_loads_from_its_packs_folder_only
+AssertionError: Tuples differ: ('no_better', '.runtime/tmp13/tmp2jl8v164/factory/2026-1[27 chars]son') != ('no_better', '2026-11-01T1200-claude-sonnet-5.json')
+FAIL: test_record_keeps_what_the_command_recorded
+AssertionError: Tuples differ: ('code-factory', 'clears', '.runtime/tmp13/tmp_9cl8koj/factory/made.json') != ('code-factory', 'clears', 'made.json')
+Ran 18 tests in 0.865s
+FAILED (failures=2)
+
+Cause: agent_measurements.relative() names a file inside the checkout by its path from the checkout
+and one outside it by its name; the tests assumed the temporary folder was outside. The code is right;
+the tests now give agent_measurements.ROOT a folder of their own, and a new test covers both sides.
+
+== After, TEMP and TMP = <checkout>/.runtime/tmp13 ==
+Ran 19 tests in 3.515s
+OK
+
+== After, TEMP and TMP as the system sets them (outside the checkout) ==
+Ran 19 tests in 0.853s
+OK

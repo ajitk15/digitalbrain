@@ -197,12 +197,26 @@ python availability.py report up.jsonl --days 30 --target 99.9 --maintenance win
 ```
 
 Minutes nobody watched count as down, so a watcher that stops cannot help the figure. 99.9% of
-thirty days is 43 minutes.
+thirty days is 43 minutes - 2,592 seconds exactly, and 2,593 fails: the report counts whole seconds and
+compares them exactly, never a rounded share. Only a line whose `up` is `true` or `false` (not `"false"`),
+with a readable time and interval, is an answer; any other line is counted as ignored. Two answers at one
+moment count the worse. Maintenance windows that overlap are counted once.
+
+The report is `availability/2`: the window, the first answer, and seconds counted, up, down, unknown and
+maintenance. The reader works the decision out again from those (Run 13): a report that says `met` but
+whose seconds do not add up, reach the target, or start in time is not attested, and a `{"met": true}`
+without them is no evidence. A report made before it has no `schema` and is no evidence: run `report` again.
 
 ## E11 — People
 
 [Session kit](E11-session-kit.md). At least ten people, three in each role that takes part. Browser
 tests do not stand in for this.
+
+The score is `usability/2`. Each person has one role, one attempt at each task and one complete
+usability scale; a second one, a missing answer or an impossible value is a named fault and the score
+is not met, so the order of the rows changes nothing (Run 13: a second scale used to replace the first).
+The reader works the decision out again from the counts, each timed task's unassisted times and the
+scale's total, and judges them against `gates.json`'s limits, not the file's own.
 
 ## F3 — 500 reviewed questions
 

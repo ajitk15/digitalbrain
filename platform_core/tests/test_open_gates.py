@@ -8,11 +8,12 @@ file missing, a question nobody reviewed - never reads as a pass.
 import importlib.util
 import itertools
 import json
+import random
 import re
 import sys
 import tempfile
 import time
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, timezone
 from decimal import Decimal
 from io import StringIO
 from pathlib import Path
@@ -387,7 +388,9 @@ class AvailabilityTests(SimpleTestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "up.jsonl"
             path.write_text(json.dumps(self.log(1)[0]) + '\n{"at": "2027-01', encoding="utf-8")
-            self.assertEqual(len(self.tool.read(path)), 1)
+            rows = self.tool.read(path)
+            self.assertEqual((len(rows), rows[1]), (2, None))
+            self.assertEqual(self.tool.report(rows, 1, 99.9)["ignored_lines"], 1)
 
     def test_only_this_services_own_answer_is_up(self):
         class Opener:
@@ -1619,3 +1622,574 @@ class LiveEvaluationEstimateTests(TestCase):
     def test_a_model_with_no_price_is_said(self):
         self.configure("chat", model="unpriced-model", rates=(0, 0))
         self.assertIn("Not priced, so counted as $0: unpriced-model", self.said())
+
+
+#: A thirty-day window with one sample a minute, ending at `END`.
+END = datetime(2027, 1, 31, tzinfo=UTC)
+MONTH = 30 * 86400
+
+
+def watched(down_seconds=0, every=60, start_late=0, end=END, up=None):
+    """A month's log, down for its first `down_seconds` and up after, with one more answer
+    at the exact moment it came back: Run 13's own replay of the D6 edge."""
+    start = end - timedelta(seconds=MONTH)
+    back = start + timedelta(seconds=down_seconds)
+    times = {start + timedelta(seconds=every * n) for n in range(MONTH // every + 1)}
+    times = sorted(t for t in times | {back} if t >= start + timedelta(seconds=start_late))
+    return [{"at": t.isoformat(), "up": t >= back if up is None else up, "ms": 5,
+             "every": every} for t in times]
+
+
+def sessions(tool, count=10, roles=None, seconds=(120, 60), answers=None, fail=0, helped=0):
+    """Each person sets up and asks a first question; `fail` of them give up on the first
+    question and `helped` more are helped with it; everybody answers the scale once, on
+    their last row. `roles` is one a person: by default all but six are owners."""
+    roles = roles or ["owner"] * (count - 6) + ["viewer"] * 3 + ["operator"] * 3
+    answers = answers or [5, 1] * 5
+    rows = []
+    for number in range(count):
+        for task, took in zip(("setup", "first_answer"), seconds, strict=True):
+            asked = task == "first_answer"
+            rows.append({"participant": f"P{number:02}", "role": roles[number], "task": task,
+                         "completed": "n" if asked and number < fail else "y",
+                         "helped": "y" if asked and fail <= number < fail + helped else "n",
+                         "seconds": str(took)})
+        rows[-1].update({q: str(answer) for q, answer in zip(tool.QUESTIONS, answers,
+                                                               strict=True)})
+    return rows
+
+
+def approved(gates, gate, folder):
+    """A matching approval of each role a gate needs, by a different made-up person."""
+    today = date.today()
+    return [{**gates.binding(gate, folder), "by": f"Test person {n}", "role": role,
+             "on": today.isoformat(), "until": (today + timedelta(days=30)).isoformat(),
+             "decision": "approved"} for n, role in enumerate(gate["approvers"])]
+
+
+def one_gate(gates, pk, file, found):
+    """The reader's state for one report of one gate, with a matching approval."""
+    gate = next(gate for gate in json.loads(gates.GATES.read_text(encoding="utf-8"))["gates"]
+                if gate["id"] == pk)
+    with tempfile.TemporaryDirectory() as folder:
+        (Path(folder) / file).write_text(json.dumps(found), "utf-8")
+        (Path(folder) / "approvals.json").write_text(
+            json.dumps({pk: approved(gates, gate, folder)}), encoding="utf-8")
+        row = gates.judge([gate], folder)["gates"][0]
+    return row["state"], "\n".join(row["why"])
+
+
+class AvailabilityEdgeTests(SimpleTestCase):
+    """D6, Run 13: "false" read as up, and 99.89996% read as 99.9."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.tool, cls.gates = tool("availability"), tool("gates")
+
+    def command(self, rows, *more, lines=None):
+        """(exit status, what it printed) of `report` on these rows, as the command reads them."""
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "up.jsonl"
+            log.write_text("\n".join(lines or [json.dumps(row) for row in rows]) + "\n",
+                           encoding="utf-8")
+            with patch("sys.stdout", StringIO()) as out:
+                status = self.tool.main(["report", str(log), "--days", "30", *more])
+        return status, json.loads(out.getvalue())
+
+    def gate(self, found):
+        return one_gate(self.gates, "D6", "D6-availability.json", found)
+
+    def test_a_string_is_never_up(self):
+        """The evaluation's own replay: 43,201 lines saying "false" read as 100%, met, exit 0."""
+        status, found = self.command(watched(up="false"))
+        self.assertEqual((status, found["met"], found["ignored_lines"]), (1, False, 43201))
+        self.assertEqual(self.gate(found)[0], "not met")
+
+    def test_only_an_answer_as_watch_writes_it_counts(self):
+        good = watched()
+        for change in ({"up": "true"}, {"up": 1}, {"up": None}, {"every": 0}, {"every": -60},
+                       {"every": "60"}, {"every": True}, {"every": float("inf")},
+                       {"every": float("nan")}, {"every": 0.5}, {"at": None}, {"at": 5},
+                       {"at": "soon"}, {"at": "2027-13-40T00:00:00"}):
+            with self.subTest(change):
+                rows = [dict(row) for row in good]
+                for row in rows[1000:1100]:  # 100 minutes: more than the month allows down.
+                    row.update(change)
+                found = self.tool.report(rows, 30, 99.9)
+                self.assertEqual(found["ignored_lines"], 100)
+                self.assertFalse(found["met"])
+                # The answer before them speaks for two minutes; the rest is nobody's.
+                self.assertEqual(found["seconds"]["up"], MONTH - 99 * 60)
+                self.assertEqual(found["seconds"]["down"], 0)
+                self.assertEqual(found["seconds"]["unknown"], 99 * 60)
+        with self.subTest("a line that is not an answer"):
+            rows = [*good[:5], [], "up", 3, *good[5:]]
+            self.assertEqual(self.tool.report(rows, 30, 99.9)["ignored_lines"], 3)
+
+    def test_the_target_is_compared_exactly(self):
+        """2,593 seconds down in thirty days is 99.8999614%, shown as 99.9, and is under it."""
+        for down, met, state in ((2591, True, "attested"), (2592, True, "attested"),
+                                 (2593, False, "not met"), (2594, False, "not met")):
+            with self.subTest(down=down):
+                status, found = self.command(watched(down))
+                self.assertEqual((found["met"], status), (met, 0 if met else 1))
+                self.assertEqual(found["seconds"], {
+                    "maintenance": 0, "counted": MONTH, "up": MONTH - down, "down": down,
+                    "unknown": 0})
+                self.assertEqual(found["up_with_unknown_as_down"],
+                                 round(100 * (MONTH - down) / MONTH, 4))
+                state_now, why = self.gate(found)
+                self.assertEqual(state_now, state, why)
+        # Rounded, the two sides of the line read the same: the decision is not taken from them.
+        self.assertEqual(round(100 * (MONTH - 2593) / MONTH, 3), 99.9)
+
+    def test_two_answers_at_one_moment_are_the_worse(self):
+        for first in (True, False):
+            with self.subTest(first_written_up=first):
+                rows = watched()
+                twin = dict(rows[500])
+                rows[500]["up"], twin["up"] = first, not first
+                rows.insert(501, twin)
+                found = self.tool.report(rows, 30, 99.9)
+                self.assertEqual((found["seconds"]["down"], found["same_moment_answers"]),
+                                 (60, 1))
+
+    def test_answers_are_ordered_by_when_they_were_not_how_they_are_written(self):
+        rows = watched()
+        moved = dict(rows[10])
+        at = datetime.fromisoformat(moved["at"])
+        moved["at"] = at.astimezone(timezone(timedelta(hours=5))).isoformat()
+        rows[10] = moved
+        self.assertEqual(self.tool.report(rows, 30, 99.9)["seconds"]["up"], MONTH)
+        self.assertEqual(self.tool.report(rows[::-1], 30, 99.9)["seconds"]["up"], MONTH)
+
+    def test_overlapping_maintenance_is_taken_out_once(self):
+        start = END - timedelta(seconds=MONTH)
+        hour = timedelta(hours=1)
+        windows = [[(start + hour).isoformat(), (start + 3 * hour).isoformat()],
+                   [(start + 2 * hour).isoformat(), (start + 4 * hour).isoformat()]]
+        found = self.tool.report(watched(), 30, 99.9, windows)
+        self.assertEqual(found["seconds"]["maintenance"], 3 * 3600)
+        self.assertEqual(found["seconds"]["counted"], MONTH - 3 * 3600)
+        self.assertEqual(self.gate(found)[0], "attested")
+        for bad in ([[windows[0][1], windows[0][0]]], [["soon", windows[0][1]]], [[1, 2]],
+                    [[windows[0][0]]]):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                self.tool.report(watched(), 30, 99.9, bad)
+
+    def test_a_short_watch_and_a_missing_time_meet_nothing(self):
+        status, found = self.command(watched(start_late=20 * 86400))
+        self.assertEqual((status, found["met"]), (1, False))
+        self.assertIn("less than 30 days", found["why"])
+        self.assertEqual(self.gate(found)[0], "not met")
+        # An hour of answers that name no time is an hour nobody watched.
+        rows = watched()
+        lines = [json.dumps({k: v for k, v in row.items() if k != "at"}) if 600 <= n < 660
+                 else json.dumps(row) for n, row in enumerate(rows)]
+        status, found = self.command(rows, lines=[*lines, '{"at": "2027-01-3'])
+        self.assertEqual((status, found["ignored_lines"], found["met"]), (1, 61, False))
+        self.assertEqual(found["seconds"]["unknown"], 59 * 60)
+
+    def test_the_command_refuses_what_it_cannot_judge(self):
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "up.jsonl"
+            log.write_text(json.dumps(watched()[0]) + "\n", encoding="utf-8")
+            windows = Path(folder) / "windows.json"
+            windows.write_text('[["2027-01-02T00:00:00", "2027-01-01T00:00:00"]]', "utf-8")
+            for argv in (["--days", "0"], ["--days", "-30"], ["--target", "101"],
+                         ["--target", "nan"], ["--maintenance", str(windows)]):
+                with self.subTest(argv), patch("sys.stderr", StringIO()), \
+                        self.assertRaises(SystemExit) as stopped:
+                    self.tool.main(["report", str(log), *argv])
+                self.assertEqual(stopped.exception.code, 2)
+
+
+class UsabilityOrderTests(SimpleTestCase):
+    """E11, Run 13: the same sessions scored 100 one way round and 0 the other."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.tool, cls.gates = tool("usability"), tool("gates")
+
+    def people(self, *args, **kwargs):
+        return sessions(self.tool, *args, **kwargs)
+
+    def gate(self, found):
+        return one_gate(self.gates, "E11", "E11-usability.json", found)
+
+    def test_the_evaluations_own_sessions_fail_either_way_round(self):
+        def rows(first):
+            made = {"setup": [], "first_answer": []}
+            for number in range(10):
+                for task, scale in (("setup", [1, 5] * 5), ("first_answer", [5, 1] * 5)):
+                    made[task].append({
+                        "participant": f"P{number:02}", "role": "owner", "task": task,
+                        "completed": "y", "helped": "n", "seconds": "50",
+                        **{f"q{n}": str(a) for n, a in enumerate(scale, 1)}})
+            return [*made[first], *made["first_answer" if first == "setup" else "setup"]]
+
+        one, other = self.tool.score(rows("setup")), self.tool.score(rows("first_answer"))
+        for found in (one, other):
+            self.assertFalse(found["met"])
+            self.assertIn("P00 answered the scale 2 times: once a person", found["wrong"])
+            self.assertEqual(self.gate(found)[0], "not met")
+        self.assertEqual(one, other)
+
+    def test_one_survey_each_scores_the_same_in_any_order(self):
+        rows = self.people()
+        first = self.tool.score(rows)
+        self.assertTrue(first["met"], first["checks"])
+        self.assertEqual(self.gate(first)[0], "attested")
+        shuffle = random.Random(13)
+        for _ in range(25):
+            shuffle.shuffle(rows)
+            self.assertEqual(self.tool.score(rows), first)
+
+    def test_a_second_role_or_a_second_attempt_is_a_fault_whichever_comes_first(self):
+        for change, said in (("role", "one role a person"),
+                             ("attempt", "one attempt a person a task")):
+            results = []
+            for flip in (False, True):
+                rows = self.people()
+                extra = dict(rows[0])  # P00's setup, which holds no scale.
+                if change == "role":
+                    extra.update(task="find_source", role="viewer")
+                else:
+                    extra.update(completed="n", seconds="30")
+                rows = [extra, *rows] if flip else [*rows, extra]
+                results.append(self.tool.score(rows))
+            with self.subTest(change):
+                for found in results:
+                    self.assertFalse(found["met"])
+                    self.assertFalse(found["checks"]["file_is_clean"])
+                    self.assertEqual(self.gate(found)[0], "not met")
+                    self.assertIn(said, " ".join(found["wrong"]))
+                self.assertEqual(results[0], results[1])
+        # The worse attempt is the one kept, so a fault never improves a figure.
+        rows = self.people()
+        rows.append({**rows[0], "completed": "n"})
+        self.assertEqual(self.tool.score(rows)["tasks"]["setup"]["unassisted"], 9)
+
+    def test_partial_and_impossible_input_is_named(self):
+        for change, said in (
+            ({"seconds": "inf"}, "seconds must be a number over 0"),
+            ({"seconds": "1e400"}, "seconds must be a number over 0"),
+            ({"seconds": "nan"}, "seconds must be a number over 0"),
+            ({"seconds": "-5"}, "seconds must be a number over 0"),
+            ({"seconds": "0"}, "seconds must be a number over 0"),
+            ({"q3": ""}, "all ten of them"),
+            ({"q3": "6"}, "all ten of them"),
+            ({"completed": "yes"}, "y or n"),
+        ):
+            with self.subTest(change):
+                rows = self.people()
+                rows[1].update(change)  # P00's last row, which holds the scale.
+                found = self.tool.score(rows)
+                self.assertFalse(found["met"])
+                self.assertIn(said, " ".join(found["wrong"]))
+        rows = self.people()
+        rows.append({"participant": "P99", "role": "owner", "task": "nothing", "completed": "y",
+                     "helped": "n", "seconds": "5", **{q: "3" for q in self.tool.QUESTIONS}})
+        said = " ".join(self.tool.score(rows)["wrong"])
+        self.assertIn("P99 answered the scale and did no task that could be read", said)
+
+    def test_the_edge_of_each_limit(self):
+        eighty = [5, 1, 5, 1, 5, 1, 5, 5, 5, 5]
+        self.assertEqual(self.tool.sus(eighty), 80)
+        for name, rows, met in (
+            ("nine people", self.people(9), False),
+            ("ten people", self.people(10), True),
+            ("two in a role", self.people(10, roles=["owner"] * 5 + ["viewer"] * 3
+                                          + ["operator"] * 2), False),
+            ("three in a role", self.people(10, roles=["owner"] * 4 + ["viewer"] * 3
+                                            + ["operator"] * 3), True),
+            # 20 attempts, 2 not done: exactly 90% is not over 90.
+            ("exactly 90% unassisted", self.people(10, fail=2), False),
+            ("over 90% unassisted", self.people(10, fail=1), True),
+            ("helped is not alone", self.people(10, fail=1, helped=1), False),
+            ("an average of exactly 80", self.people(10, answers=eighty), False),
+            ("an average over 80", [*self.people(10, answers=eighty)[:-1], {
+                **self.people(10)[-1]}], True),
+            ("first answer at 300 s", self.people(10, seconds=(120, 300)), False),
+            ("first answer at 299 s", self.people(10, seconds=(120, 299)), True),
+            ("setup at 900 s", self.people(10, seconds=(900, 60)), False),
+            ("setup at 899 s", self.people(10, seconds=(899, 60)), True),
+        ):
+            with self.subTest(name):
+                found = self.tool.score(rows)
+                self.assertEqual(found["met"], met, found["checks"])
+                state, why = self.gate(found)
+                self.assertEqual(state, "attested" if met else "not met", why)
+        given_up = self.tool.score(self.people(10, fail=6))["tasks"]["first_answer"]
+        self.assertEqual((given_up["tried"], given_up["unassisted"], given_up["median_seconds"]),
+                         (10, 4, None))
+
+
+#: The fewest figures each gate reads, all good: dropping any one must attest nothing.
+REVISION = "b" * 40
+GOOD = {
+    "A9": {"A9-sharepoint.json": {"passed": True, "revocation": {"proved": True}},
+           "A9-servicenow.json": {"passed": True, "revocation": {"proved": True}}},
+    "A10": {},
+    "B9": {"B9-permission-windows.json": {"mode": "production", "expires_hours": 24}},
+    "B10": {"B10-permission-rate.json": {"answered": 200, "failed": 0, "scheduled": True,
+                                          "board": {"keeps_up": True, "within_recheck": True}}},
+    "D4": {"D4-recovery.json": {"passed": True, "revision": REVISION, "environment": "staging",
+                                "restore_minutes": 60, "recovery_point_minutes": 15,
+                                "outcome": {"point_in_time": True, "lost_server": True}},
+           "D4-restore-check.json": {"ok": True, "complete": True}},
+    "D5": {"D4-recovery.json": {"revision": REVISION, "environment": "staging", "outcome": {
+        "failover": True, "restart": True, "rollback": True}}},
+    "D6": {"D6-availability.json": {
+        "schema": "availability/2", "met": True, "target": 99.9,
+        "window": {"days": 30, "seconds": MONTH, "from": "2027-01-01T00:00:00+00:00",
+                   "to": "2027-01-31T00:00:00+00:00"},
+        "first_answer": {"at": "2027-01-01T00:02:00+00:00", "every": 60},
+        "seconds": {"maintenance": 0, "counted": MONTH, "up": MONTH - 2592, "down": 2000,
+                    "unknown": 592}}},
+    "E11": {"E11-usability.json": {
+        "schema": "usability/2", "met": True, "people": 10,
+        "roles": {"owner": 4, "viewer": 3, "operator": 3}, "attempts": 20, "unassisted": 19,
+        "tasks": {"setup": {"tried": 10, "unassisted": 10, "unassisted_seconds": [899] * 10,
+                            "median_seconds": 899},
+                  "first_answer": {"tried": 10, "unassisted": 9,
+                                   "unassisted_seconds": [60] * 4 + [299.5] * 5,
+                                   "median_seconds": 299.5}},
+        "usability_scale": {"people": 10, "total": 802.5}, "wrong": []}},
+    "F3": {"F3-progress.json": EvidenceTests.progress},
+    "F6": {"F3-progress.json": EvidenceTests.progress,
+           "F6-live-evaluation.json": EvidenceTests.live},
+    "G2": {"G2-mixed-load.json": {
+        "assumption": False, "agreed_by": "Person 0", "complete": True, "revision": REVISION,
+        "database": "postgresql", "redis": "real", "phases": [
+            {"phase": "peak", "met": True}, {"phase": "burst", "times_peak": 4, "met": True},
+            {"phase": "after-burst", "met": True},
+            {"phase": "noisy-neighbour", "noisy": True, "met": True}]}},
+    "G3": {"G2-mixed-load.json": {
+        "assumption": False, "agreed_by": "Person 0", "complete": True, "revision": REVISION,
+        "database": "postgresql", "redis": "real",
+        "phases": [{"phase": "twice-peak", "times_peak": 2, "met": True}]}},
+    "H5": {"H5-pilot.json": {"applications": 3, "people": 30, "weeks": 4,
+                             "tasks_timed_before_and_after": 3, "disclosures": 0}},
+    "H6": {"H6-assurance.json": {"open_critical": 0, "open_high": 0,
+                                 "privacy_review_complete": True}},
+}
+#: The criteria D6 and E11 had in version 7, which a report's own `met` satisfied.
+VERSION_7 = {
+    "D6": {"id": "D6", "title": "99.9% available over the agreed window", "evidence": [{
+        "file": "D6-availability.json", "tool": "revalidation/tools/availability.py report",
+        "checks": [["met", "is", True], ["target", ">=", 99.9], ["window.days", ">=", 30]]}],
+        "approvers": ["operations-lead"]},
+    "E11": {"id": "E11", "title": "People do the work unassisted and rate it usable",
+            "evidence": [{"file": "E11-usability.json",
+                          "tool": "revalidation/tools/usability.py score",
+                          "checks": [["met", "is", True]]}], "approvers": ["product-owner"]},
+}
+FILES = {"D6": "D6-availability.json", "E11": "E11-usability.json"}
+
+
+def leaves(data, at=()):
+    """Every place in a report that holds a figure: keys, and keys of dicts in lists."""
+    if isinstance(data, dict) and data:
+        for key, held in data.items():
+            yield from leaves(held, (*at, key))
+    elif isinstance(data, list) and data and all(isinstance(row, dict) for row in data):
+        for number, row in enumerate(data):
+            yield from leaves(row, (*at, number))
+    else:
+        yield at
+
+
+def without(data, at):
+    made = json.loads(json.dumps(data))
+    held = made
+    for part in at[:-1]:
+        held = held[part]
+    del held[at[-1]]
+    return made
+
+
+class EveryGateTests(SimpleTestCase):
+    """Run 13, step 1: a valid control for each of the fourteen, then one figure gone at a time."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.tool = tool("gates")
+        cls.gates = {gate["id"]: gate for gate in json.loads(
+            cls.tool.GATES.read_text(encoding="utf-8"))["gates"]}
+
+    def approvals(self, gate, folder, today, **change):
+        scope = gate.get("terms", [{}])[0].get("scope")
+        return [{**self.tool.binding(gate, folder), "by": f"Person {n}", "role": role,
+                 "on": (today - timedelta(days=1)).isoformat(),
+                 "until": (today + timedelta(days=30)).isoformat(), "decision": "approved",
+                 **({"terms": {"maximum_revocation_delay": {
+                     "value": 24, "unit": "hours", "scope": scope}}} if scope else {}),
+                 **change} for n, role in enumerate(gate["approvers"])]
+
+    def judged(self, pk, files, approvals=None, change_after=None):
+        gate, today = self.gates[pk], date.today()
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            for file, held in files.items():
+                (folder / file).write_text(json.dumps(held), encoding="utf-8")
+            rows = (approvals or self.approvals)(gate, folder, today)
+            (folder / "approvals.json").write_text(json.dumps({pk: rows}), encoding="utf-8")
+            for file, held in (change_after or {}).items():
+                (folder / file).write_text(json.dumps(held), encoding="utf-8")
+            found = self.tool.judge([gate], folder)
+        self.assertEqual((found["met"], found["go"]), (0, False))  # Never a release.
+        row = found["gates"][0]
+        return row["state"], "\n".join(row["why"])
+
+    def test_every_gate_has_a_valid_control(self):
+        self.assertEqual(set(GOOD), set(self.gates))
+        for pk, files in GOOD.items():
+            with self.subTest(pk):
+                self.assertEqual(self.judged(pk, files)[0], "attested")
+
+    def test_no_figure_any_gate_reads_can_be_left_out(self):
+        for pk, files in GOOD.items():
+            for file, held in files.items():
+                for at in leaves(held):
+                    with self.subTest(pk=pk, file=file, at=at):
+                        state, why = self.judged(pk, {**files, file: without(held, at)})
+                        self.assertNotEqual(state, "attested")
+                        named = [part for part in at if isinstance(part, str)]
+                        self.assertTrue(any(part in why for part in named), why)
+
+    def test_no_part_of_an_approval_can_be_left_out(self):
+        for pk, files in GOOD.items():
+            gate = self.gates[pk]
+            asked = ["by", "role", "on", "until", "decision", "criteria"]
+            asked += ["evidence"] * bool(gate["evidence"]) + ["policy"] * ("policy" in gate)
+            asked += ["terms"] * ("terms" in gate)
+            for key in asked:
+                with self.subTest(pk=pk, key=key):
+                    def less(gate, folder, today, key=key):
+                        rows = self.approvals(gate, folder, today)
+                        del rows[0][key]
+                        return rows
+
+                    state, why = self.judged(pk, files, approvals=less)
+                    self.assertNotEqual(state, "attested")
+                    self.assertTrue(why)
+
+    def test_the_reports_run_13_attested_are_not_any_more(self):
+        for pk, held, state, said in (
+            ("E11", {"met": True}, "no evidence", "schema is not recorded"),
+            ("E11", {"met": True, "people": 1, "unassisted_percent": 20,
+                     "usability_scale": {"average": 10}}, "not met", "people is 1, needs >= 10"),
+            ("D6", {"met": True, "target": 99.9, "window": {"days": 30}}, "no evidence",
+             "window.seconds is not recorded"),
+            ("D6", {"met": True, "target": 99.9, "window": {"days": 30},
+                    "up_with_unknown_as_down": 20}, "no evidence",
+             "window.seconds is not recorded"),
+        ):
+            with self.subTest(pk=pk, held=held):
+                found, why = self.judged(pk, {FILES[pk]: held})
+                self.assertEqual(found, state, why)
+                self.assertIn(said, why)
+
+    def test_figures_that_do_not_add_up_are_invalid_and_limits_missed_are_not_met(self):
+        d6, e11 = GOOD["D6"][FILES["D6"]], GOOD["E11"][FILES["E11"]]
+        under = put(put(put(d6, "seconds.up", MONTH - 2593), "seconds.down", 2001),
+                    "seconds.unknown", 592)
+        for pk, data, state in (
+            ("D6", put(d6, "window.seconds", MONTH - 1), "invalid evidence"),
+            ("D6", put(d6, "window.to", "2027-01-31T00:00:01+00:00"), "invalid evidence"),
+            ("D6", put(d6, "window.from", "2027-01-01T00:00:00"), "invalid evidence"),
+            ("D6", put(d6, "seconds.counted", MONTH - 1), "invalid evidence"),
+            ("D6", put(d6, "seconds.unknown", 0), "invalid evidence"),
+            ("D6", put(d6, "seconds.up", float("nan")), "invalid evidence"),
+            ("D6", put(d6, "seconds.up", -1), "invalid evidence"),
+            ("D6", put(d6, "seconds.up", True), "invalid evidence"),
+            ("D6", put(d6, "seconds.up", "2589408"), "invalid evidence"),
+            ("D6", put(d6, "seconds.down", 2001), "invalid evidence"),
+            ("D6", put(d6, "seconds.maintenance", 10), "invalid evidence"),
+            ("D6", {**d6, "up_with_unknown_as_down": 100}, "invalid evidence"),
+            ("D6", put(d6, "first_answer.at", "2027-01-01T00:02:01+00:00"), "not met"),
+            ("D6", under, "not met"),  # Adds up, and is under 99.9% by one second.
+            ("D6", put(d6, "met", False), "not met"),
+            ("E11", put(e11, "roles.owner", 5), "invalid evidence"),
+            ("E11", put(put(e11, "roles.owner", 0), "roles.analyst", 4), "invalid evidence"),
+            ("E11", put(e11, "attempts", 21), "invalid evidence"),
+            ("E11", put(e11, "unassisted", 20), "invalid evidence"),
+            ("E11", put(e11, "tasks.setup.tried", 11), "invalid evidence"),
+            ("E11", put(e11, "tasks.setup.unassisted", 11), "invalid evidence"),
+            ("E11", put(e11, "tasks.setup.unassisted_seconds", [899] * 9), "invalid evidence"),
+            ("E11", put(e11, "tasks.setup.unassisted_seconds", [899] * 9 + [float("inf")]),
+             "invalid evidence"),
+            ("E11", put(e11, "tasks.first_answer.median_seconds", 299), "invalid evidence"),
+            ("E11", put(e11, "tasks.first_answer.median_seconds", 300), "invalid evidence"),
+            ("E11", put(e11, "usability_scale.total", 802), "invalid evidence"),
+            ("E11", put(e11, "usability_scale.total", 1002.5), "invalid evidence"),
+            ("E11", put(e11, "usability_scale.average", 10), "invalid evidence"),
+            ("E11", put(e11, "usability_scale.total", 800), "not met"),
+            ("E11", put(e11, "usability_scale.people", 9), "not met"),
+            ("E11", put(e11, "wrong", ["row 3: seconds must be a number over 0"]), "not met"),
+            ("E11", put(e11, "wrong", "none"), "invalid evidence"),
+            ("E11", put(e11, "met", False), "not met"),
+            ("E11", put(e11, "schema", "usability/1"), "not met"),
+        ):
+            with self.subTest(pk=pk, data=data):
+                found, why = self.judged(pk, {FILES[pk]: data})
+                self.assertEqual(found, state, why)
+        # A limit is the criteria's: a report that wrote its own is judged by these.
+        slow = put(put(e11, "tasks.first_answer.unassisted_seconds", [400] * 9),
+                   "tasks.first_answer.median_seconds", 400)
+        slow["tasks"]["first_answer"]["limit_seconds"] = 500
+        self.assertEqual(self.judged("E11", {FILES["E11"]: slow})[0], "not met")
+
+    def test_what_the_tools_write_is_what_the_reader_reads(self):
+        written = tool("availability").report(watched(2000), 30, 99.9)
+        self.assertEqual(self.judged("D6", {FILES["D6"]: written})[0], "attested")
+        usability = tool("usability")
+        found = usability.score(sessions(usability, fail=1))
+        self.assertNotIn("P00", json.dumps(found))  # It names nobody.
+        self.assertEqual(self.judged("E11", {FILES["E11"]: found})[0], "attested")
+
+    def test_an_approval_of_the_criteria_before_this_counts_for_nothing(self):
+        self.assertGreaterEqual(json.loads(self.tool.GATES.read_text("utf-8"))["version"], 8)
+        for pk in ("D6", "E11"):
+            with self.subTest(pk):
+                old = self.tool.criteria(VERSION_7[pk])
+                self.assertNotEqual(old, self.tool.criteria(self.gates[pk]))
+
+                def then(gate, folder, today, old=old):
+                    return self.approvals(gate, folder, today, criteria=old)
+
+                state, why = self.judged(pk, GOOD[pk], approvals=then)
+                self.assertEqual(state, "no evidence")
+                self.assertIn("does not name these criteria", why)
+                # A new evidence schema is a new criterion too.
+                gate = json.loads(json.dumps(self.gates[pk]).replace("/2", "/3"))
+                self.assertNotEqual(self.tool.criteria(gate), self.tool.criteria(self.gates[pk]))
+
+    def test_tampered_expired_and_mismatched_evidence_still_fails(self):
+        d6 = GOOD["D6"][FILES["D6"]]
+        tampered = put(put(put(d6, "seconds.up", MONTH), "seconds.down", 0), "seconds.unknown", 0)
+        state, why = self.judged("D6", GOOD["D6"], change_after={FILES["D6"]: tampered})
+        self.assertEqual(state, "no evidence")
+        self.assertIn("not given for this evidence as it is now", why)
+
+        def ended(gate, folder, today):
+            return self.approvals(gate, folder, today,
+                                  on=(today - timedelta(days=40)).isoformat(),
+                                  until=(today - timedelta(days=1)).isoformat())
+
+        state, why = self.judged("E11", GOOD["E11"], approvals=ended)
+        self.assertEqual(state, "no evidence")
+        self.assertIn("the approval ended", why)
+        files = {**GOOD["D4"], "D4-restore-check.json": {
+            **GOOD["D4"]["D4-restore-check.json"], "revision": "c" * 40}}
+        state, why = self.judged("D4", files)
+        self.assertEqual(state, "invalid evidence")
+        self.assertIn("names 2 revisions", why)
+        moved = put(GOOD["G3"]["G2-mixed-load.json"], "revision", "c" * 40)
+        state, why = self.judged("G3", GOOD["G3"], change_after={"G2-mixed-load.json": moved})
+        self.assertEqual(state, "no evidence")
+        self.assertIn("not given for this evidence as it is now", why)

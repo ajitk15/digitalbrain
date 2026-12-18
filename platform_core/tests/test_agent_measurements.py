@@ -170,7 +170,14 @@ class MeasurementTests(TestCase):
         self.assertEqual(AgentMeasurement.objects.count(), 1)
 
     def test_a_record_made_elsewhere_loads_from_its_packs_folder_only(self):
-        with tempfile.TemporaryDirectory() as folder:
+        # Outside the checkout a record is named by its file alone. The checkout is
+        # a folder of the test's own, so where TEMP points cannot move the file
+        # inside it (Run 13: with TEMP under the checkout it was named by its path).
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            tempfile.TemporaryDirectory() as checkout,
+            patch.object(agent_measurements, "ROOT", Path(checkout).resolve()),
+        ):
             made = Path(folder) / "factory" / "2026-11-01T1200-claude-sonnet-5.json"
             made.parent.mkdir()
             made.write_text(json.dumps(factory_record(
@@ -192,7 +199,11 @@ class MeasurementTests(TestCase):
     def test_record_keeps_what_the_command_recorded(self):
         record = factory_record(WHEN, factory_totals(1, 50.0), factory_totals(2, 60.0))
         record["details"] = []
-        with tempfile.TemporaryDirectory() as folder:
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            tempfile.TemporaryDirectory() as checkout,
+            patch.object(agent_measurements, "ROOT", Path(checkout).resolve()),
+        ):
             path = Path(folder) / "factory" / "made.json"
             with (
                 patch("platform_core.factory_pack.run", return_value=record),
@@ -208,6 +219,33 @@ class MeasurementTests(TestCase):
             (row.agent, row.verdict, row.file), ("code-factory", "clears", "made.json")
         )
         self.assertEqual(row.recorded_by, self.owner)
+
+    def test_a_record_is_named_from_the_checkout_inside_it_and_by_name_outside(self):
+        with (
+            tempfile.TemporaryDirectory() as checkout,
+            tempfile.TemporaryDirectory() as elsewhere,
+            patch.object(agent_measurements, "ROOT", Path(checkout).resolve()),
+        ):
+            inside = Path(checkout) / "benchmarks" / "factory" / "inside.json"
+            outside = Path(elsewhere) / "factory" / "outside.json"
+            for hours, made in enumerate((inside, outside)):
+                made.parent.mkdir(parents=True)
+                made.write_text(json.dumps(factory_record(
+                    WHEN + timedelta(hours=hours),
+                    factory_totals(1, 50.0), factory_totals(1, 50.0),
+                )), encoding="utf-8")
+            self.assertEqual(
+                agent_measurements.relative(inside), "benchmarks/factory/inside.json"
+            )
+            self.assertEqual(agent_measurements.relative(outside), "outside.json")
+            row, _ = agent_measurements.load(self.app, inside)
+            self.assertEqual(row.file, "benchmarks/factory/inside.json")
+            self.assertEqual(agent_measurements.load(self.app, outside)[0].file, "outside.json")
+            self.assertEqual(AgentMeasurement.objects.count(), 2)
+            agent_measurements.forget(self.app, inside)
+            agent_measurements.forget(self.app, outside)
+            self.assertFalse(AgentMeasurement.objects.exists())
+            self.assertFalse(inside.exists() or outside.exists())
 
     def test_the_list_command_loads_and_lists(self):
         self.keep(factory_totals(1, 50.0), factory_totals(2, 60.0))

@@ -21,6 +21,8 @@ are stuck for two minutes; if I do, it goes down as helped, and that is useful."
 
 Start the clock when you finish reading. Stop when they say they are done, or give up. Write what
 happened, not what nearly did: completed `n` if they stopped, helped `y` if you said anything useful.
+One row a person a task, and the same role on each of their rows: a second attempt is not scored - it
+is a fault the score names, and the sitting is not met until the sheet is corrected.
 
 **After the last task**, the ten System Usability Scale statements, 1 (strongly disagree) to 5
 (strongly agree), in this order, before any discussion:
@@ -40,12 +42,15 @@ happened, not what nearly did: completed `n` if they stopped, helped `y` if you 
 screen reader. Automated checks found no problem in any of these; they do not certify it.
 
 **Score**: `python revalidation/tools/usability.py score sessions.csv --json E11-usability.json`.
+Write the ten answers once for each person, on one row; all ten, each 1 to 5. A person with no
+scale, a scale written twice, a missing answer or an unreadable time is listed under `wrong`, and
+anything listed there means not met. The rows can be in any order.
 
 | Target | How it is judged |
 |---|---|
-| Setup under 15 minutes, first useful answer under 5 | The median, where giving up or being helped counts as never finishing |
-| More than 90% unassisted | Of every attempt, with its 95% interval |
-| System Usability Scale over 80 | The mean; everybody who took part must have answered |
+| Setup under 15 minutes, first useful answer under 5 | The median, where giving up or being helped counts as never finishing; exactly 900 or 300 seconds fails |
+| More than 90% unassisted | Of every attempt, with its 95% interval; exactly 90% fails |
+| System Usability Scale over 80 | The mean, unrounded; exactly 80 fails, and everybody who took part must have answered once |
 | Enough people | Ten in all, three in each role that took part |
 
 Fix what three people trip over, then repeat with new people. A second sitting with the same people
