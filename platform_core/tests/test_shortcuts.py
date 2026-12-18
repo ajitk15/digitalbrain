@@ -265,7 +265,7 @@ class ShortcutTests(TestCase):
 
         apps = self.many(TREE_APPLICATIONS + 5)
         Application.objects.filter(pk=apps[1].pk).update(active=False)
-        locked = self.application("Locked", grant=False)
+        self.application("Locked", grant=False)
         OrganizationMember.objects.filter(user=self.user).update(is_admin=True)
         current = apps[3]
         made, judged = [], []
