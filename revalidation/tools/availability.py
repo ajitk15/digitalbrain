@@ -9,26 +9,33 @@ Run it from outside the deployment's own network and host, under whatever
 restarts processes there. It sends no credential and keeps nothing of the reply.
 
 `report` turns the log into a percentage. Each answer speaks for the time until
-the next one, at most twice the interval: **time nobody was watching is unknown,
-never up**. So two figures are given - of the time watched, and of the whole
-window with the unknown counted as down - and the target is met only by the
+the next one when that comes within its interval and half of it more (`follows`), and
+for its own interval only when it does not: **time nobody was watching is unknown,
+never up**, and so is an answer that was missed (Run 14: one missed used to be spoken
+for by the answer before it, two intervals long). So two figures are given - of the
+time watched, and of the whole window with the unknown counted as down - and the
+target is met only by the
 second, over a window at least as long as agreed. Agreed maintenance is taken
 out of the window with `--maintenance windows.json`: [["from", "to"], ...].
 
 **A line is an answer only as `watch` writes it** (`sample`): `at` a time, `up` a
 JSON true or false - never the string "false", which is not empty and so read as
 up - and `every` a whole number of seconds over 0. Anything else is not an answer,
-so the time it would have spoken for is unknown, and the report counts such lines.
+so the time it would have spoken for is unknown, and the report counts such lines. One
+that still says when it was written ends the answer before it there (Run 14: every
+other line `"up": "false"` read 100% up, each spoken over by the answer before it).
 Two answers at one moment are the worse of them. Times are read to the whole
 second, so every duration is a whole number of seconds and **the target is
 compared exactly** (`reaches`): 2,593 seconds down in thirty days is 99.89996%,
 which is shown rounded as 99.9 and is under it. `revalidation/tools/gates.py`
-recomputes the same from the seconds the report gives (`schema` "availability/2").
+recomputes the same from the seconds the report gives (`schema` "availability/3": a
+report the collector wrote before Run 14 credited a missed answer, and is not read).
 
 Standard library only, so it runs on a machine with nothing of the platform.
 """
 
 import argparse
+import bisect
 import json
 import math
 import sys
@@ -41,7 +48,7 @@ from pathlib import Path
 
 PATH = "/health/ready"
 TIMEOUT = 10
-SCHEMA = "availability/2"
+SCHEMA = "availability/3"
 SECOND = timedelta(seconds=1)
 DAY = 86400
 
@@ -110,6 +117,24 @@ def sample(row):
     return None if every is None else (at, row["up"], every)
 
 
+def written_at(row):
+    """When a line that is not an answer says it was written, or None."""
+    if not isinstance(row, dict):
+        return None
+    try:
+        return moment(row.get("at"))
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+
+def follows(every):
+    """The longest gap after which the next answer still takes over from this one: its
+    interval and half of it more - the probe's own time and whole-second rounding, since
+    `watch` sleeps an interval after each answer. Past that an answer speaks for its own
+    interval only, so an answer that was never written is unknown, never up (Run 14)."""
+    return (every + max(1, every // 2)) * SECOND
+
+
 def windows_of(maintenance):
     """Agreed maintenance as (from, to) pairs. ValueError for one that is not a window."""
     found = []
@@ -154,6 +179,10 @@ def report(rows, days, target, maintenance=(), now=None):
     # last, so it is the one that speaks for the time after it.
     found.sort(key=lambda answer: (answer[0], not answer[1]))
     ignored = len(rows) - len(found)
+    # Lines that are not answers but say when they were written: an answer stops speaking
+    # at the first of them at or after it, so what could not be read is unknown - never
+    # the answer before it, which used to speak over it (Run 14).
+    unread = sorted(at for row in rows if sample(row) is None and (at := written_at(row)))
     if not found:
         return {"schema": SCHEMA, "met": False, "ignored_lines": ignored,
                 "why": "nothing was watched"}
@@ -165,8 +194,9 @@ def report(rows, days, target, maintenance=(), now=None):
     inside = [answer for answer in found if answer[0] <= now]
     twice = sum(1 for one, two in zip(inside, inside[1:], strict=False) if one[0] == two[0])
     for (at, is_up, every), after in zip(inside, [*inside[1:], None], strict=True):
-        most = at + every * 2 * SECOND
-        until = min(most, after[0] if after else most, now)
+        spoken = after[0] if after and after[0] - at <= follows(every) else at + every * SECOND
+        cut = bisect.bisect_left(unread, at)
+        until = min(spoken, unread[cut] if cut < len(unread) else spoken, now)
         counted = outside(max(at, start), until, windows) if until > start else timedelta()
         if is_up:
             up += counted

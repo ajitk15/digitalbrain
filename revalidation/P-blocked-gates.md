@@ -200,12 +200,18 @@ Minutes nobody watched count as down, so a watcher that stops cannot help the fi
 thirty days is 43 minutes - 2,592 seconds exactly, and 2,593 fails: the report counts whole seconds and
 compares them exactly, never a rounded share. Only a line whose `up` is `true` or `false` (not `"false"`),
 with a readable time and interval, is an answer; any other line is counted as ignored. Two answers at one
-moment count the worse. Maintenance windows that overlap are counted once.
+moment count the worse. Maintenance windows that overlap are counted once. An answer speaks until the next
+one only when that comes within its interval and half of it more; otherwise for its own interval, and the
+rest is unknown - so a missed answer, or a line that cannot be read, is never up (Run 14: either used to be
+spoken for by the answer before it, and every other line `"up": "false"` read 100%).
 
-The report is `availability/2`: the window, the first answer, and seconds counted, up, down, unknown and
+The report is `availability/3`: the window, the first answer, and seconds counted, up, down, unknown and
 maintenance. The reader works the decision out again from those (Run 13): a report that says `met` but
 whose seconds do not add up, reach the target, or start in time is not attested, and a `{"met": true}`
-without them is no evidence. A report made before it has no `schema` and is no evidence: run `report` again.
+without them is no evidence. A report made before it - no `schema`, or `availability/2` from the collector
+before Run 14 - is not attested: run `report` again on the same log. What the collector writes beside the
+seconds - minutes, shares, answers, outages, `why` - decides nothing; where it is there it must be what the
+seconds make it, so `outages: -1` or `down_minutes: "43.2"` is invalid evidence (Run 14).
 
 ## E11 — People
 
@@ -216,7 +222,10 @@ The score is `usability/2`. Each person has one role, one attempt at each task a
 usability scale; a second one, a missing answer or an impossible value is a named fault and the score
 is not met, so the order of the rows changes nothing (Run 13: a second scale used to replace the first).
 The reader works the decision out again from the counts, each timed task's unassisted times and the
-scale's total, and judges them against `gates.json`'s limits, not the file's own.
+scale's total, and judges them against `gates.json`'s limits, not the file's own. What the score writes
+beside those - its share and interval, each task's limit and `met`, its `limits`, its `checks` and `met` -
+decides nothing; where it is there it must agree with the counts and with the limits the file itself
+wrote, so a check the file says failed cannot stand beside an attested score (Run 14).
 
 ## F3 — 500 reviewed questions
 

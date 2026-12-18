@@ -1719,10 +1719,11 @@ class AvailabilityEdgeTests(SimpleTestCase):
                 found = self.tool.report(rows, 30, 99.9)
                 self.assertEqual(found["ignored_lines"], 100)
                 self.assertFalse(found["met"])
-                # The answer before them speaks for two minutes; the rest is nobody's.
-                self.assertEqual(found["seconds"]["up"], MONTH - 99 * 60)
+                # The answer before them speaks for its own minute and no more (Run 14:
+                # it used to speak for two, over the first line it could not read).
+                self.assertEqual(found["seconds"]["up"], MONTH - 100 * 60)
                 self.assertEqual(found["seconds"]["down"], 0)
-                self.assertEqual(found["seconds"]["unknown"], 99 * 60)
+                self.assertEqual(found["seconds"]["unknown"], 100 * 60)
         with self.subTest("a line that is not an answer"):
             rows = [*good[:5], [], "up", 3, *good[5:]]
             self.assertEqual(self.tool.report(rows, 30, 99.9)["ignored_lines"], 3)
@@ -1789,7 +1790,7 @@ class AvailabilityEdgeTests(SimpleTestCase):
                  else json.dumps(row) for n, row in enumerate(rows)]
         status, found = self.command(rows, lines=[*lines, '{"at": "2027-01-3'])
         self.assertEqual((status, found["ignored_lines"], found["met"]), (1, 61, False))
-        self.assertEqual(found["seconds"]["unknown"], 59 * 60)
+        self.assertEqual(found["seconds"]["unknown"], 60 * 60)
 
     def test_the_command_refuses_what_it_cannot_judge(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -1803,6 +1804,49 @@ class AvailabilityEdgeTests(SimpleTestCase):
                         self.assertRaises(SystemExit) as stopped:
                     self.tool.main(["report", str(log), *argv])
                 self.assertEqual(stopped.exception.code, 2)
+
+    def test_an_answer_that_cannot_be_read_is_never_spoken_over(self):
+        """Run 14: every other answer the string "false" read 100% up, met, exit 0 - the
+        good answer before each spoke for two intervals, over the one it could not read."""
+        rows = watched()
+        for row in rows[1::2]:
+            row["up"] = "false"
+        status, found = self.command(rows)
+        self.assertEqual((status, found["met"], found["ignored_lines"]), (1, False, MONTH // 120))
+        self.assertEqual(found["seconds"], {"maintenance": 0, "counted": MONTH,
+                                            "up": MONTH // 2, "down": 0, "unknown": MONTH // 2})
+        self.assertEqual(self.gate(found)[0], "not met")
+        # One such line at the very moment of an answer leaves that answer's minute unknown.
+        rows = watched()
+        rows.insert(501, {**rows[500], "up": "false"})
+        self.assertEqual(self.tool.report(rows, 30, 99.9)["seconds"]["unknown"], 60)
+
+    def test_a_missing_observation_is_unknown_and_a_late_one_is_not(self):
+        """Run 14: one answer missing, or every other one, was still all up."""
+        rows = watched()
+        found = self.tool.report([row for n, row in enumerate(rows) if n != 5000], 30, 99.9)
+        self.assertEqual((found["seconds"]["up"], found["seconds"]["unknown"]), (MONTH - 60, 60))
+        status, found = self.command(rows[::2])
+        self.assertEqual((status, found["met"]), (1, False))
+        self.assertEqual(found["seconds"]["unknown"], MONTH // 2)
+        self.assertEqual(self.gate(found)[0], "not met")
+        # Drift is not a missing answer: up to half an interval late still follows on.
+        for late, unknown in ((1, 0), (29, 0), (30, 0), (31, 31)):
+            with self.subTest(late=late):
+                moved = [dict(row) for row in rows]
+                at = datetime.fromisoformat(moved[5000]["at"]) + timedelta(seconds=late)
+                moved[5000]["at"] = at.isoformat()
+                found = self.tool.report(moved, 30, 99.9)
+                self.assertEqual(found["seconds"]["unknown"], unknown)
+                self.assertEqual(found["met"], True)
+        # A watch whose every answer comes a second late, as `watch` sleeping between
+        # answers does, is watched throughout.
+        drifting = [{"at": (END - timedelta(seconds=61 * n)).isoformat(), "up": True,
+                     "ms": 900, "every": 60} for n in range(MONTH // 61 + 2)]
+        found = self.tool.report(drifting, 30, 99.9)
+        self.assertEqual((found["seconds"]["unknown"], found["met"]), (0, True))
+        status, found = self.command(watched(2592))
+        self.assertEqual((status, self.gate(found)[0]), (0, "attested"))
 
 
 class UsabilityOrderTests(SimpleTestCase):
@@ -1943,7 +1987,7 @@ GOOD = {
     "D5": {"D4-recovery.json": {"revision": REVISION, "environment": "staging", "outcome": {
         "failover": True, "restart": True, "rollback": True}}},
     "D6": {"D6-availability.json": {
-        "schema": "availability/2", "met": True, "target": 99.9,
+        "schema": "availability/3", "met": True, "target": 99.9,
         "window": {"days": 30, "seconds": MONTH, "from": "2027-01-01T00:00:00+00:00",
                    "to": "2027-01-31T00:00:00+00:00"},
         "first_answer": {"at": "2027-01-01T00:02:00+00:00", "every": 60},
@@ -2000,6 +2044,12 @@ def leaves(data, at=()):
             yield from leaves(row, (*at, number))
     else:
         yield at
+
+
+def value_at(data, path):
+    for part in path.split("."):
+        data = data[part]
+    return data
 
 
 def without(data, at):
@@ -2114,6 +2164,8 @@ class EveryGateTests(SimpleTestCase):
             ("D6", put(d6, "first_answer.at", "2027-01-01T00:02:01+00:00"), "not met"),
             ("D6", under, "not met"),  # Adds up, and is under 99.9% by one second.
             ("D6", put(d6, "met", False), "not met"),
+            # Written by the collector before Run 14, which spoke for a missed answer.
+            ("D6", put(d6, "schema", "availability/2"), "not met"),
             ("E11", put(e11, "roles.owner", 5), "invalid evidence"),
             ("E11", put(put(e11, "roles.owner", 0), "roles.analyst", 4), "invalid evidence"),
             ("E11", put(e11, "attempts", 21), "invalid evidence"),
@@ -2152,6 +2204,88 @@ class EveryGateTests(SimpleTestCase):
         self.assertNotIn("P00", json.dumps(found))  # It names nobody.
         self.assertEqual(self.judged("E11", {FILES["E11"]: found})[0], "attested")
 
+    def test_what_a_tool_writes_beside_its_counts_is_held_to_them_where_it_is_there(self):
+        """Run 14: a report's minutes, shares, line counts, a task's and a check's own verdict
+        and the limits it was scored against decide nothing, so the reader never looked at
+        them, and `outages: -1`, `down_minutes: "43.2"` or a task the report itself says
+        failed were attested. There, each must be of its kind and what the report's own
+        figures make it, to its rounding. Left out or null, it claims nothing."""
+        usability = tool("usability")
+        written = {"D6": tool("availability").report(watched(2000), 30, 99.9),
+                   "E11": usability.score(sessions(usability, fail=1))}
+        beside = {"D6": ["maintenance_minutes", "answers", "ignored_lines",
+                         "same_moment_answers", "watched_percent", "up_of_time_watched",
+                         "up_with_unknown_as_down", "down_minutes", "allowed_down_minutes",
+                         "outages", "longest_outage_minutes", "why"],
+                  "E11": ["unassisted_percent", "unassisted_interval", "usability_scale.average",
+                          *(f"tasks.{task}.{key}" for task in ("setup", "first_answer")
+                            for key in ("limit_seconds", "met")),
+                          *(f"limits.{key}" for key in ("people", "in_a_role",
+                                                        "unassisted_percent", "usability_scale",
+                                                        "seconds.setup", "seconds.first_answer")),
+                          *(f"checks.{key}" for key in written["E11"]["checks"])]}
+        for pk, report in written.items():
+            read = self.tool.figures(self.gates[pk])
+            # Every figure the tool writes is either read to decide or listed here.
+            for at in leaves(report):
+                path = ".".join(map(str, at))
+                if path not in beside[pk] and not path.startswith(("roles.", "wrong")):
+                    self.assertIn(path, read, f"{pk} writes {path}: is it read or beside?")
+            self.assertEqual(self.judged(pk, {FILES[pk]: report})[0], "attested")
+            for path in beside[pk]:
+                held = value_at(report, path)
+                with self.subTest(pk=pk, path=path):
+                    self.assertEqual(self.judged(pk, {FILES[pk]: put(report, path, ...)})[0],
+                                     "attested")  # Left out, it says nothing.
+                    self.assertEqual(self.judged(pk, {FILES[pk]: put(report, path, None)})[0],
+                                     "attested")
+                    for bad in ([str(held), 1, ""] if isinstance(held, bool | str)
+                                else [str(held), True, -1, float("nan"), float("inf"), [held]]
+                                if not isinstance(held, list)
+                                else [str(held), [held[0]], [held[1], held[0] - 1], 1]):
+                        if isinstance(held, str) and bad == held:
+                            continue
+                        state, why = self.judged(pk, {FILES[pk]: put(report, path, bad)})
+                        self.assertEqual(state, "invalid evidence", (bad, why))
+                        self.assertIn(path, why)
+        d6, e11 = written["D6"], written["E11"]
+        for pk, path, bad in (
+            ("D6", "maintenance_minutes", 1.0),
+            ("D6", "down_minutes", d6["down_minutes"] + 0.1),
+            ("D6", "allowed_down_minutes", 0.0),
+            ("D6", "watched_percent", 90.0),
+            ("D6", "up_of_time_watched", 100.0),
+            ("D6", "outages", 0),
+            ("D6", "longest_outage_minutes", 30 * 1440 + 1),
+            ("D6", "answers", 0),
+            ("D6", "same_moment_answers", d6["answers"] + 1),
+            ("D6", "why", "up for less than the target, counting time nobody watched as down"),
+            ("E11", "unassisted_percent", 90.0),
+            ("E11", "unassisted_interval", [0.0, 100.0]),
+            ("E11", "usability_scale.average", 80.0),
+            ("E11", "tasks.setup.met", False),
+            ("E11", "tasks.first_answer.met", False),
+            ("E11", "tasks.setup.limit_seconds", 100),  # Its own median is 120: met is false.
+            ("E11", "checks.enough_people", False),
+            ("E11", "checks.unassisted", False),
+            ("E11", "checks.setup_time", False),
+            ("E11", "checks.usability_scale", False),
+            ("E11", "checks.file_is_clean", False),
+            ("E11", "limits.people", 11),  # Ten people are not enough by its own limit.
+            ("E11", "limits.in_a_role", 0),
+            ("E11", "limits.unassisted_percent", 101),
+        ):
+            with self.subTest(pk=pk, path=path, bad=bad):
+                state, why = self.judged(pk, {FILES[pk]: put(written[pk], path, bad)})
+                self.assertEqual(state, "invalid evidence", why)
+                self.assertIn(path.split(".")[-1], why)
+        # One the report's own limit fails is still judged by the criteria, and named.
+        own = put(put(e11, "tasks.first_answer.limit_seconds", 50),
+                  "tasks.first_answer.met", False)
+        state, why = self.judged("E11", {FILES["E11"]: put(own, "checks.first_answer_time", False)})
+        self.assertEqual(state, "invalid evidence", why)  # Its own `met` says otherwise.
+        self.assertIn("met", why)
+
     def test_an_approval_of_the_criteria_before_this_counts_for_nothing(self):
         self.assertGreaterEqual(json.loads(self.tool.GATES.read_text("utf-8"))["version"], 8)
         for pk in ("D6", "E11"):
@@ -2166,7 +2300,9 @@ class EveryGateTests(SimpleTestCase):
                 self.assertEqual(state, "no evidence")
                 self.assertIn("does not name these criteria", why)
                 # A new evidence schema is a new criterion too.
-                gate = json.loads(json.dumps(self.gates[pk]).replace("/2", "/3"))
+                schema = next(wanted for path, _, wanted in self.gates[pk]["evidence"][0]["checks"]
+                              if path == "schema")
+                gate = json.loads(json.dumps(self.gates[pk]).replace(schema, f"{schema}.1"))
                 self.assertNotEqual(self.tool.criteria(gate), self.tool.criteria(self.gates[pk]))
 
     def test_tampered_expired_and_mismatched_evidence_still_fails(self):

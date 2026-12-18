@@ -53,6 +53,14 @@ figure missing is no evidence, one that cannot be its kind or does not add up is
 invalid evidence, and a limit missed is not met, whatever `met` says. Evidence files of
 one gate that name different revisions are invalid evidence too: they describe
 different code.
+
+**What a tool writes beside those figures is held to them where it is there** (Run 14).
+Minutes, shares, counts of lines and answers, each task's and each check's own verdict,
+the limits a report was scored against: none decides anything, so the reader never looked,
+and `outages: -1`, `down_minutes: "43.2"` or a task the report itself says failed was
+attested. There, each must be of its kind and what the report's own figures make it, to its
+rounding; a verdict is held to the limit the report itself wrote. Left out or null, it
+claims nothing, as Run 13's fewest-figures controls always assumed.
 """
 
 import argparse
@@ -302,6 +310,172 @@ def exactly(held):
     return Fraction(str(held)) if isinstance(held, float) else Fraction(held)
 
 
+def stated(data, path):
+    """What a report says beside the figures it is decided from, or None where it says
+    nothing: left out and null alike claim nothing."""
+    held, there = present(data, path)
+    return held if there else None
+
+
+def rounded(held, exact, places):
+    """Whether `held` is the exact fraction `exact` written to `places` decimal places."""
+    return number(held) and abs(exactly(held) - exact) <= Fraction(1, 2 * 10**places)
+
+
+def beside(checks):
+    """The first of (path, what is there, whether it is right, what it should be) that is
+    wrong, as (INVALID, why), or None. Run 14: a tool writes minutes, shares, line counts
+    and its own verdicts beside the figures a gate is decided from. They decide nothing,
+    and were never read, so `outages: -1` or a task a report itself says failed was
+    attested. Where one is there it must be of its kind and what those figures make it."""
+    for path, held, right, should in checks:
+        if held is not None and not (right() if callable(right) else right):
+            return INVALID, f"{path} is {held!r}, and {should}"
+    return None
+
+
+def availability_beside(data, held, span):
+    """What `availability.py report` writes beside its seconds, held to them."""
+    up, down, counted = held["up"], held["down"], held["counted"]
+    target = exactly(data["target"])
+    said = {key: stated(data, key) for key in (
+        "maintenance_minutes", "answers", "ignored_lines", "same_moment_answers",
+        "watched_percent", "up_of_time_watched", "down_minutes", "allowed_down_minutes",
+        "outages", "longest_outage_minutes", "why")}
+
+    def share(part, of):
+        return Fraction(100 * part, of) if of else None
+
+    def minutes(key, exact):
+        return (key, said[key], rounded(said[key], exact, 1),
+                f"the seconds make it {float(exact):.4g} minutes")
+
+    def percent(key, exact):
+        return (key, said[key], exact is not None and rounded(said[key], exact, 4),
+                "the seconds make it " + (f"{float(exact):.4f}%" if exact is not None
+                                          else "no share of nothing"))
+
+    answers, twice, outages = said["answers"], said["same_moment_answers"], said["outages"]
+    longest = said["longest_outage_minutes"]
+    return beside((
+        minutes("maintenance_minutes", Fraction(held["maintenance"], 60)),
+        minutes("down_minutes", Fraction(down, 60)),
+        minutes("allowed_down_minutes", Fraction(counted, 60) * (100 - target) / 100),
+        percent("watched_percent", share(up + down, counted)),
+        percent("up_of_time_watched", share(up, up + down)),
+        *((key, said[key], counted_(said[key]), "must be a whole number from 0")
+          for key in ("answers", "ignored_lines", "same_moment_answers", "outages")),
+        ("answers", answers, lambda: not (up + down) or answers > 0,
+         f"{up + down} seconds were answered for"),
+        ("same_moment_answers", twice,
+         lambda: answers is None or twice <= max(answers - 1, 0),
+         f"answers is {answers}: two at one moment are two of them"),
+        ("outages", outages, lambda: not down or outages > 0, f"{down} seconds were down"),
+        ("longest_outage_minutes", longest, number(longest) and 0 <= longest <= span / 60
+         and not (outages == 0 and longest), f"there were {outages} outages in a window of "
+         f"{span // 60} minutes"),
+        ("why", said["why"], isinstance(said["why"], str)
+         and not (data.get("met") is True and said["why"]), "met is true: nothing is missed"),
+    ))
+
+
+def counted_(held):
+    """`counted` for a figure that may be anything at all, a list or a string included."""
+    return isinstance(held, int) and counted(held)
+
+
+def wilson(hits, of):
+    """The 95% interval `usability.py` writes beside a rate, in percent, not rounded."""
+    z, rate = 1.96, hits / of
+    middle = (rate + z * z / (2 * of)) / (1 + z * z / of)
+    half = z * math.sqrt(rate * (1 - rate) / of + z * z / (4 * of * of)) / (1 + z * z / of)
+    return [100 * max(0, middle - half), 100 * min(1, middle + half)]
+
+
+def usability_beside(data, found, middles):
+    """What `usability.py score` writes beside its counts and times, held to them: its
+    share and interval, each task's limit and verdict, its limits, each check and `met`.
+    A verdict is held to the limit the report itself wrote; the gate's are its criteria."""
+    people, roles, attempts = found["people"], found["roles"], found["attempts"]
+    alone, tasks, wrong = found["unassisted"], found["tasks"], found["wrong"]
+    scale_people, total = found["usability_scale.people"], found["usability_scale.total"]
+    percent, interval = stated(data, "unassisted_percent"), stated(data, "unassisted_interval")
+    expected = wilson(alone, attempts) if attempts else None
+    own = {key: stated(data, f"limits.{key}") for key in (
+        "people", "in_a_role", "unassisted_percent", "usability_scale")}
+    seconds = stated(data, "limits.seconds")
+    problem = beside((
+        ("unassisted_percent", percent,
+         bool(attempts) and rounded(percent, Fraction(100 * alone, attempts), 1),
+         f"{alone} of {attempts} attempts were unassisted"),
+        ("unassisted_interval", interval, expected is not None and isinstance(interval, list)
+         and len(interval) == 2 and all(number(n) for n in interval)
+         and all(abs(n - e) <= 0.05 + 1e-9 for n, e in zip(interval, expected, strict=True)),
+         f"{alone} of {attempts} make it [{', '.join(f'{e:.1f}' for e in expected or ())}]"),
+        ("limits", stated(data, "limits"), isinstance(stated(data, "limits"), dict),
+         "must be the limits by name"),
+        *((f"limits.{key}", own[key], counted_(own[key]) and own[key] > 0,
+           "must be a whole number over 0") for key in ("people", "in_a_role")),
+        *((f"limits.{key}", own[key], number(own[key]) and 0 < own[key] <= 100,
+           "must be over 0 and at most 100") for key in ("unassisted_percent",
+                                                          "usability_scale")),
+        ("limits.seconds", seconds, isinstance(seconds, dict),
+         "must be seconds over 0 by task"),
+        *((f"limits.seconds.{key}", n, timed(n), "must be seconds over 0")
+          for key, n in (seconds.items() if isinstance(seconds, dict) else ())),
+        ("checks", stated(data, "checks"), isinstance(stated(data, "checks"), dict),
+         "must be true or false by name"),
+        *((f"checks.{key}", held, isinstance(held, bool), "must be true or false")
+          for key, held in (stated(data, "checks").items()
+                            if isinstance(stated(data, "checks"), dict) else ())),
+        *((f"tasks.{task}.limit_seconds", row.get("limit_seconds"),
+           timed(row.get("limit_seconds")), "must be seconds over 0")
+          for task, row in tasks.items()),
+        *((f"tasks.{task}.met", row.get("met"), isinstance(row.get("met"), bool),
+           "must be true or false") for task, row in tasks.items()),
+    ))
+    if problem:
+        return problem
+    verdict = {}
+    for task, middle in middles.items():
+        limit, said = tasks[task].get("limit_seconds"), tasks[task].get("met")
+        if limit is None:
+            continue
+        verdict[task] = middle < limit
+        if said is not None and said != verdict[task]:
+            shown = "never" if middle == math.inf else f"{float(middle):g} s"
+            return INVALID, (f"tasks.{task}.met is {said}, and its median of {shown} against "
+                             f"its limit_seconds of {limit} makes it {verdict[task]}")
+    recomputed = {
+        "enough_people": None if None in (own["people"], own["in_a_role"]) else (
+            people >= own["people"] and all(n >= own["in_a_role"] for n in roles.values()),
+            f"{people} people, each role at least {min(roles.values(), default=0)}, against "
+            f"limits.people of {own['people']} and limits.in_a_role of {own['in_a_role']}"),
+        "unassisted": None if own["unassisted_percent"] is None else (
+            bool(attempts) and alone * 100 > exactly(own["unassisted_percent"]) * attempts,
+            f"{alone} of {attempts} unassisted against limits.unassisted_percent of "
+            f"{own['unassisted_percent']}"),
+        "setup_time": None if "setup" not in verdict else (
+            verdict["setup"], f"tasks.setup.met is {verdict['setup']}"),
+        "first_answer_time": None if "first_answer" not in verdict else (
+            verdict["first_answer"], f"tasks.first_answer.met is {verdict['first_answer']}"),
+        "usability_scale": None if own["usability_scale"] is None else (
+            bool(scale_people) and scale_people == people
+            and exactly(total) > exactly(own["usability_scale"]) * scale_people,
+            f"{scale_people} of {people} people scored {total} against "
+            f"limits.usability_scale of {own['usability_scale']}"),
+        "file_is_clean": (not wrong, f"wrong holds {len(wrong)}"),
+    }
+    checks = stated(data, "checks") or {}
+    for key, held in checks.items():
+        if held is not None and recomputed.get(key) and held != recomputed[key][0]:
+            return INVALID, (f"checks.{key} is {held}, and {recomputed[key][1]} makes it "
+                             f"{recomputed[key][0]}")
+    if data.get("met") is True and (failed := [k for k, v in checks.items() if v is False]):
+        return INVALID, f"met is true, and checks.{failed[0]} is false"
+    return None
+
+
 def availability_form(asked):
     return (("window.days", "whole"), ("window.seconds", "count"), ("window.from", "time"),
             ("window.to", "time"), ("first_answer.at", "time"),
@@ -342,6 +516,8 @@ def availability(data, asked):
     ):
         return INVALID, (f"up_with_unknown_as_down is {shown}, and {held['up']} of "
                          f"{held['counted']} seconds is {100 * held['up'] / held['counted']:.4f}")
+    if problem := availability_beside(data, held, span):
+        return problem
     if not held["counted"]:
         return False, "nothing is left of the window but maintenance"
     first, every = when(found["first_answer.at"]), found["first_answer.every"]
@@ -420,6 +596,8 @@ def usability(data, asked):
     ):
         return INVALID, (f"usability_scale.average is {average}, and {total} from "
                          f"{asked_scale} people is {total / asked_scale:.2f}")
+    if problem := usability_beside(data, found, middles):
+        return problem
     if found["wrong"]:
         return False, (f"the sessions file has {len(found['wrong'])} fault(s), the first: "
                        f"{found['wrong'][0]}")
