@@ -5,6 +5,7 @@ each tool counts what it is shown correctly, and that a gap - nobody watching, a
 file missing, a question nobody reviewed - never reads as a pass.
 """
 
+import csv
 import importlib.util
 import itertools
 import json
@@ -1877,7 +1878,8 @@ class UsabilityOrderTests(SimpleTestCase):
         one, other = self.tool.score(rows("setup")), self.tool.score(rows("first_answer"))
         for found in (one, other):
             self.assertFalse(found["met"])
-            self.assertIn("P00 answered the scale 2 times: once a person", found["wrong"])
+            self.assertEqual(
+                found["wrong"], ["somebody answered the scale 2 times: once a person"] * 10)
             self.assertEqual(self.gate(found)[0], "not met")
         self.assertEqual(one, other)
 
@@ -1937,7 +1939,7 @@ class UsabilityOrderTests(SimpleTestCase):
         rows.append({"participant": "P99", "role": "owner", "task": "nothing", "completed": "y",
                      "helped": "n", "seconds": "5", **{q: "3" for q in self.tool.QUESTIONS}})
         said = " ".join(self.tool.score(rows)["wrong"])
-        self.assertIn("P99 answered the scale and did no task that could be read", said)
+        self.assertIn("somebody answered the scale and did no task that could be read", said)
 
     def test_the_edge_of_each_limit(self):
         eighty = [5, 1, 5, 1, 5, 1, 5, 5, 5, 5]
@@ -2128,13 +2130,14 @@ class RunFifteenTests(SimpleTestCase):
                 self.assertEqual(self.state("D6", found)[0], "not met")
 
     def test_an_answer_does_not_speak_for_longer_than_anybody_would_wait(self):
-        """One answer that says it comes every thirty days read as thirty days up."""
+        """One answer that says it comes every thirty days read as thirty days up, then as
+        five minutes. `watch` writes no such line, so it is not an answer (Run 16)."""
         at = (END - timedelta(seconds=MONTH)).isoformat()
         rows = [{"at": at, "up": True, "ms": 5, "every": MONTH},
                 {"at": END.isoformat(), "up": True, "ms": 5, "every": MONTH}]
         found = self.availability.report(rows, 30, 99.9)
-        self.assertFalse(found["met"])
-        self.assertEqual(found["seconds"]["up"], 300)
+        self.assertEqual((found["met"], found["ignored_lines"], found["why"]),
+                         (False, 2, "nothing was watched"))
         with patch("sys.stderr", StringIO()), self.assertRaises(SystemExit):
             self.availability.main(["watch", "http://localhost", "--log", "x", "--every", "301"])
 
@@ -2246,10 +2249,10 @@ class RunFifteenTests(SimpleTestCase):
                     for _ in range(3)]
             worst = {}
             for at, up, every in rows:
-                if isinstance(up, bool):
-                    one = (not up, -min(every, 300))
+                if isinstance(up, bool) and every <= 300:
+                    one = (not up, -every)
                     worst[at] = max(worst.get(at, one), one)
-            unread = {at for at, up, _ in rows if up == "false"}
+            unread = {at for at, up, every in rows if up == "false" or every > 300}
             count = dict.fromkeys(("maintenance", "counted", "up", "down", "unknown"), 0)
             heard = sorted(worst)
             following = dict(itertools.pairwise(heard))
@@ -2259,7 +2262,7 @@ class RunFifteenTests(SimpleTestCase):
                     down, less = worst[second]
                     after = following.get(second, day * 2)
                     lasts = after - second if after - second <= -less + -less // 2 else -less
-                    speaker = (second + lasts, "down" if down else "up")
+                    speaker = (second + min(lasts, 300), "down" if down else "up")
                 if second in unread:
                     speaker = None
                 if second < 0:
@@ -2350,6 +2353,448 @@ class RunFifteenTests(SimpleTestCase):
         self.assertNotIn("observations", printed)
         self.assertEqual({**printed, "observations": written["observations"]}, written)
         self.assertEqual(self.state("D6", written)[0], "attested")
+
+
+class RunSixteenTests(SimpleTestCase):
+    """P1, D12 and E31: an answer spoke for 450 seconds, and two columns of one name were one."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.availability, cls.usability = tool("availability"), tool("usability")
+        cls.gates = tool("gates")
+        cls.start = END - timedelta(seconds=MONTH)
+
+    def state(self, pk, found):
+        return one_gate(self.gates, pk, FILES[pk], found)
+
+    def rows(self, moments, every=300, up=True):
+        return [{"at": (self.start + timedelta(seconds=at)).isoformat(), "up": up, "ms": 5,
+                 "every": every} for at in moments]
+
+    def every(self, gap, interval=300):
+        """Thirty days of good answers `gap` apart, the last at their very end."""
+        return self.rows([*range(0, MONTH, gap), MONTH], interval)
+
+    # The five minutes (D12).
+
+    def test_no_answer_speaks_past_five_minutes_whenever_the_next_one_comes(self):
+        """Counted by hand: of each gap, the first 300 seconds are known and no more."""
+        for gap, known in ((299, 299), (300, 300), (301, 300), (449, 300), (450, 300),
+                           (451, 300)):
+            whole, rest = divmod(MONTH, gap)
+            up = whole * known + min(rest, 300)
+            with self.subTest(gap=gap):
+                found = self.availability.report(self.every(gap), 30, 99.9)
+                self.assertEqual(found["seconds"], {"maintenance": 0, "counted": MONTH, "up": up,
+                                                    "down": 0, "unknown": MONTH - up})
+                self.assertEqual(found["met"], gap <= 300)
+                self.assertEqual(self.state("D6", found)[0],
+                                 "attested" if gap <= 300 else "not met")
+        found = self.availability.report(self.every(450), 30, 99.9)
+        self.assertEqual((found["seconds"]["up"], found["seconds"]["unknown"],
+                          found["up_with_unknown_as_down"]), (1728000, 864000, 66.6667))
+
+    def test_every_interval_watch_allows_and_one_late_answer(self):
+        """Up to half an interval late is still watched, as before, and never past 300."""
+        day = 86400
+        for interval in (1, 2, 3, 30, 60, 200, 201, 299, 300):
+            half, at = interval + interval // 2, interval * 100
+            for gap in sorted({interval, interval + 1, half, half + 1, 2 * interval}):
+                known = min(gap, 300) if gap <= half else interval
+                with self.subTest(interval=interval, gap=gap):
+                    moments = [*range(0, at + 1, interval), *range(at + gap, day, interval), day]
+                    found = self.availability.report(self.rows(moments, interval), 1, 99.9)
+                    self.assertEqual((found["seconds"]["up"], found["seconds"]["unknown"]),
+                                     (day - gap + known, gap - known))
+
+    def test_an_interval_watch_refuses_is_not_an_answer(self):
+        for interval in (301, 400, MONTH):
+            with self.subTest(interval=interval):
+                rows = self.every(min(interval, 400), interval)
+                status, found, _ = self.command(rows)
+                self.assertEqual((status, found["met"], found["ignored_lines"]),
+                                 (1, False, len(rows)))
+                self.assertNotEqual(self.state("D6", found)[0], "attested")
+                # A few among good ones are time nobody watched, up or not.
+                good = self.every(60, 60)
+                for row in good[1000:1010]:
+                    row["every"] = interval
+                found = self.availability.report(good, 30, 99.9)
+                self.assertEqual((found["seconds"]["unknown"], found["ignored_lines"]),
+                                 (600, 10))
+        # And written into a report whose every figure agrees with it, it is refused by name.
+        with patch.object(self.availability, "LONGEST", 400):
+            found = self.availability.report(self.every(400, 400), 30, 99.9)
+        self.assertEqual((found["met"], found["seconds"]["up"]), (True, MONTH))
+        state, why = self.state("D6", found)
+        self.assertEqual(state, "invalid evidence", why)
+        self.assertIn("names an interval that line cannot have", why)
+
+    def test_lines_nobody_can_read_at_the_end_do_not_shorten_the_window(self):
+        """Thirty good days and then one of "false": the window closed at the last good
+        answer, met, with the day after it left out of every figure."""
+        good = self.every(60, 60)
+        for change in ({"up": "false"}, {"every": 400}):
+            with self.subTest(change):
+                after = [{**row, **change} for row in self.rows(
+                    range(MONTH + 60, MONTH + 86401, 60), 60)]
+                found = self.availability.report([*good, *after], 30, 99.9)
+                self.assertEqual((found["met"], found["seconds"]["unknown"]), (False, 86340))
+                self.assertEqual(self.state("D6", found)[0], "not met")
+
+    def test_maintenance_takes_its_own_seconds_and_no_others(self):
+        """One gap of 450 in a watch of 300: its last 150 seconds are unknown unless agreed."""
+        rows = self.rows([*range(0, 3001, 300), *range(3450, MONTH, 300), MONTH])
+        for away, unknown, taken in (
+            ([], 150, 0), ([(3300, 3450)], 0, 150), ([(3000, 3300)], 150, 300),
+            ([(3200, 3400)], 50, 200), ([(3200, 3350), (3340, 3400)], 50, 200),
+            ([(0, 3000)], 150, 3000), ([(-900, 300), (MONTH - 60, MONTH + 900)], 150, 360),
+        ):
+            with self.subTest(away=away):
+                windows = [[(self.start + timedelta(seconds=n)).isoformat() for n in pair]
+                           for pair in away]
+                found = self.availability.report(rows, 30, 99.9, windows)
+                self.assertEqual((found["seconds"]["unknown"], found["seconds"]["maintenance"]),
+                                 (unknown, taken))
+                self.assertEqual(self.state("D6", found)[0], "attested")
+
+    def test_a_cadence_that_changes_and_a_log_cut_short(self):
+        # From a minute to five and back; the last minute before the change is heard in time.
+        moments = [*self.rows(range(0, 6000, 60), 60), *self.rows(range(6000, 12000, 300), 300),
+                   *self.rows([*range(12000, MONTH, 30), MONTH], 30)]
+        found = self.availability.report(moments, 30, 99.9)
+        self.assertEqual((found["seconds"]["unknown"], found["met"]), (0, True))
+        # Four minutes late after one that said a minute: that minute, and three unknown.
+        cut = [row for row in moments if not 5760 < self.second(row) < 6000]
+        self.assertEqual(self.availability.report(cut, 30, 99.9)["seconds"]["unknown"], 180)
+        # A line the machine died in the middle of says nothing, not even when.
+        status, found, _ = self.command(self.every(300)[:8000], '{"at": "2027-01-29T00:0')
+        self.assertEqual((status, found["met"], found["ignored_lines"]), (1, False, 1))
+        self.assertIn("less than 30 days", found["why"])
+
+    def second(self, row):
+        return (datetime.fromisoformat(row["at"]) - self.start) // timedelta(seconds=1)
+
+    def test_every_second_is_what_a_count_that_shares_nothing_makes_it(self):
+        """Each second on its own: who spoke last, for how long at most, and whether anything
+        unreadable or agreed came since. Its limits are written here, not read from the tool."""
+        pick = random.Random(16)
+        day = 86400
+        for number in range(12):
+            events, at = {}, -500
+            while at < day:
+                interval = pick.choice((1, 2, 3, 30, 60, 200, 299, 300, 301, 400))
+                for _ in range(pick.randrange(1, 40)):
+                    events.setdefault(at, []).append(
+                        (pick.choice((True,) * 6 + (False, "true")), interval))
+                    at += pick.choice((interval, interval, interval + 1, 299, 300, 301, 449, 450,
+                                       451, 2 * interval, interval + interval // 2, 0))
+            events = {at: held for at, held in events.items() if at < day}
+            events[day] = [(True, 60)]
+            away = [(since := pick.randrange(-300, day), since + pick.randrange(1, 5000))
+                    for _ in range(4)]
+            heard, broken = {}, set()
+            for at, held in events.items():
+                answers = [(up, every) for up, every in held if up != "true" and every <= 300]
+                if answers:
+                    heard[at] = min(answers)  # The worse, then the shorter.
+                if len(answers) < len(held):
+                    broken.add(at)
+            count = dict.fromkeys(("maintenance", "counted", "up", "down", "unknown"), 0)
+            reach, last, quiet = 0, None, False
+            following = dict(itertools.pairwise(sorted(heard)))
+            for second in range(-500, day):
+                if second in heard:
+                    last, later, quiet = second, following.get(second), False
+                if second in broken:
+                    quiet = True
+                if second < 0:
+                    continue
+                if any(a <= second < b for a, b in away):
+                    count["maintenance"] += 1
+                    continue
+                count["counted"] += 1
+                known = False
+                if last is not None:
+                    up, every = heard[last]
+                    ago = second - last
+                    in_time = later is not None and 2 * (later - last) <= 3 * every
+                    known = not quiet and ago < 300 and (in_time or ago < every)
+                    reach += ago < 300
+                count[("up" if heard[last][0] else "down") if known else "unknown"] += 1
+            start = END - timedelta(seconds=day)
+            rows = [{"at": (start + timedelta(seconds=at)).isoformat(), "up": up, "every": every}
+                    for at, held in events.items() for up, every in held]
+            pick.shuffle(rows)
+            windows = [[(start + timedelta(seconds=n)).isoformat() for n in pair]
+                       for pair in away]
+            with self.subTest(number):
+                found = self.availability.report(rows, 1, 99.9, windows)
+                self.assertEqual(found["seconds"], count)
+                # The reader's own bound, and that it is one.
+                told, second = found["observations"], self.availability.epoch
+                lines = self.availability.lines_of(
+                    second(datetime.fromisoformat(told["from"])), told["runs"], 10**6)
+                agreed = [tuple(second(datetime.fromisoformat(n)) for n in pair)
+                          for pair in found["maintenance"]]
+                most = self.gates.coverable(lines, second(start), second(END), agreed, 300)
+                self.assertEqual(most, reach)
+                self.assertLessEqual(count["up"] + count["down"], most)
+
+    def test_a_fault_the_tool_and_the_reader_share_is_still_found(self):
+        """Run 15's own: both let 300 become 450, so they agreed, and it was attested."""
+        rows = self.every(450)
+        for module in (self.availability, self.gates.AVAILABILITY):
+            holder = patch.object(module, "LONGEST", 450)
+            holder.start()
+            self.addCleanup(holder.stop)
+        found = self.availability.report(rows, 30, 99.9)
+        self.assertEqual((found["met"], found["seconds"]["up"]), (True, MONTH))
+        state, why = self.state("D6", found)
+        self.assertEqual(state, "invalid evidence", why)
+        self.assertIn("speak for 300 seconds at most cover 1728000", why)
+        # Two answers at one moment cover it once, and maintenance is not covered at all.
+        second = self.availability.epoch(self.start)
+        for lines, windows, most in (
+            ([(0, "up", 300)] * 5, [], 300), ([(0, "up", 300), (100, "down", 300)], [], 400),
+            ([(-200, "up", 300)], [], 100), ([(0, "unread", 0)], [], 0),
+            ([(0, "up", 300)], [(50, 100), (250, 900)], 200), ([(950, "up", 300)], [], 50),
+        ):
+            with self.subTest(lines=lines, windows=windows):
+                self.assertEqual(self.gates.coverable(
+                    [(second + at, kind, every) for at, kind, every in lines], second,
+                    second + 1000, [(second + a, second + b) for a, b in windows], 300), most)
+
+    def test_a_sheet_scored_again_makes_the_same_file(self):
+        """How a reviewer confirms a score: on any machine, whatever order the sheet is in."""
+        rows = [[f"P{person:02d}", "owner", task, "y", "n", 50 + person,
+                 *(("5", "1") * 5 if task == "first_answer" else [""] * 10)]
+                for person in range(10) for task in ("setup", "first_answer")]
+        columns, made = list(self.usability.COLUMNS), set()
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, out = Path(folder) / "sessions.csv", Path(folder) / "score.json"
+            for seed in range(5):
+                order = list(range(len(columns)))
+                if seed:
+                    random.Random(seed).shuffle(order)
+                    random.Random(seed).shuffle(rows)
+                with sheet.open("w", encoding="utf-8", newline="") as kept:
+                    csv.writer(kept).writerows(
+                        [[row[at] for at in order] for row in (columns, *rows)])
+                with patch("sys.stdout", StringIO()):
+                    self.assertEqual(
+                        self.usability.main(["score", str(sheet), "--json", str(out)]), 0)
+                made.add(out.read_bytes())
+        self.assertEqual(len(made), 1)
+        self.assertNotIn(b"\r", made.pop())
+
+    def test_the_criteria_decide_how_long_an_answer_may_speak_for(self):
+        """Not the collector: criteria that ask for less than it allows are kept to."""
+        found = self.availability.report(
+            [{**row, "every": 300} for row in self.every(200)], 30, 99.9)
+        for longest, right in ((300, True), (299, None), (200, None)):
+            with self.subTest(longest=longest):
+                right_, why = self.gates.availability(
+                    found, {"target": 99.9, "longest_seconds": longest})
+                self.assertEqual(right_, self.gates.INVALID if right is None else right, why)
+                if right is None:
+                    self.assertIn(f"names 300 seconds, and {longest} is the most", why)
+
+    def command(self, rows, *lines, out=None, flags=()):
+        """(exit status, what `report` printed, what it wrote) of the command on a log."""
+        with tempfile.TemporaryDirectory() as folder:
+            log, out = Path(folder) / "up.jsonl", out or Path(folder) / "out.json"
+            log.write_text("\n".join([*map(json.dumps, rows), *lines]) + "\n", "utf-8")
+            with patch("sys.stdout", StringIO()) as said, patch("sys.stderr", StringIO()):
+                try:
+                    status = self.availability.main(
+                        ["report", str(log), "--json", str(out), *flags])
+                except SystemExit as stopped:
+                    status = stopped.code
+            return (status, json.loads(said.getvalue() or "null"),
+                    json.loads(out.read_text("utf-8")))
+
+    def test_the_command_the_reader_and_the_package_say_the_same(self):
+        for gap, status, state in ((300, 0, "attested"), (450, 1, "not met")):
+            with self.subTest(gap=gap), tempfile.TemporaryDirectory() as folder:
+                folder = Path(folder)
+                left, printed, written = self.command(
+                    self.every(gap), out=folder / FILES["D6"])
+                self.assertEqual((left, printed["met"], written["met"]),
+                                 (status, not status, not status))
+                gate = next(gate for gate in json.loads(self.gates.GATES.read_text("utf-8"))[
+                    "gates"] if gate["id"] == "D6")
+                (folder / "approvals.json").write_text(json.dumps(
+                    {"D6": approved(self.gates, gate, folder)}), encoding="utf-8")
+                kept = self.gates.packaged([gate], folder)["gates"][0]
+                self.assertEqual(kept["state"], state)
+        # A log no report can be made of does not leave the last good one in its place.
+        with tempfile.TemporaryDirectory() as folder:
+            out, bad = Path(folder) / FILES["D6"], Path(folder) / "windows.json"
+            self.assertEqual(self.command(self.every(300), out=out)[0], 0)
+            bad.write_text('[["soon", "later"]]', "utf-8")
+            status, _, written = self.command(
+                self.every(300), out=out, flags=("--maintenance", str(bad)))
+            self.assertEqual((status, written["met"]), (2, False))
+            self.assertNotEqual(self.state("D6", written)[0], "attested")
+
+    # The sessions sheet (E31).
+
+    def scored(self, data, before=None):
+        """(exit status, the report, what only the observer is told) of `score --json`."""
+        with tempfile.TemporaryDirectory() as folder:
+            sheet, out = Path(folder) / "sessions.csv", Path(folder) / "out.json"
+            sheet.write_bytes(data if isinstance(data, bytes) else data.encode())
+            if before:
+                out.write_text(json.dumps(before), encoding="utf-8")
+            with patch("sys.stdout", StringIO()) as said, patch("sys.stderr", StringIO()) as told:
+                status = self.usability.main(["score", str(sheet), "--json", str(out)])
+            written = out.read_text("utf-8")
+        self.assertEqual(json.loads(said.getvalue()), json.loads(written))
+        return status, json.loads(written), told.getvalue()
+
+    def sheet(self, columns=None, change=(), **kwargs):
+        """The text of a sheet of good sessions; `change` edits its rows of cells."""
+        columns = columns or self.usability.COLUMNS
+        rows = [list(columns), *([row.get(name, "") for name in columns]
+                                 for row in sessions(self.usability, **kwargs))]
+        for edit in change:
+            edit(rows)
+        out = StringIO(newline="")
+        csv.writer(out).writerows(rows)
+        return out.getvalue()
+
+    def refused(self, data, said):
+        """Refused whole: exit 2, nobody named, nothing met, and no older report left."""
+        good = self.usability.score(sessions(self.usability))
+        status, found, told = self.scored(data, before=good)
+        self.assertEqual((status, found["met"], found["people"]), (2, False, 0))
+        self.assertIn(said, " ".join(found["wrong"]))
+        self.assertIn(said, told)
+        self.assertNotIn("P0", json.dumps(found))
+        state, why = self.state("E11", found)
+        self.assertEqual(state, "not met", why)
+
+    def test_a_column_named_twice_is_refused_whichever_way_round(self):
+        """Ten people, all helped: with a second `helped` of "n" after it, 100% unassisted."""
+        self.assertEqual(self.scored(self.sheet())[0], 0)
+        other = {"participant": "P99", "role": "viewer", "task": "setup", "completed": "n",
+                 "helped": "y", "seconds": "9999"}
+        for name in self.usability.COLUMNS:
+            at = self.usability.COLUMNS.index(name)
+            for where, spelt in ((at, name), (None, name), (None, f" {name.upper()} "),
+                                 (None, f"\ufeff{name}"), (None, f"{name}\u200b")):
+                def twice(rows, where=where, spelt=spelt, name=name):
+                    for number, row in enumerate(rows):
+                        cell = other.get(name, "3") if number else spelt
+                        row.insert(len(row) if where is None else where, cell)
+
+                with self.subTest(name=name, where=where, spelt=spelt):
+                    self.refused(self.sheet(change=[twice]), f"{name} is named twice")
+
+    def test_the_first_row_names_each_column_and_nothing_else(self):
+        def named(at, text):
+            return lambda rows: rows[0].__setitem__(at, text)
+
+        asks = "the first row must name each of these once: participant, role, task"
+        good = self.sheet()
+        for name, data in (
+            ("missing", self.sheet(self.usability.COLUMNS[:-1])),
+            ("unknown", self.sheet([*self.usability.COLUMNS, "notes"])),
+            ("misspelt", self.sheet(change=[named(4, "help")])),
+            ("unnamed", self.sheet(change=[named(4, "")])),
+            ("blank", self.sheet(change=[named(4, "  ")])),
+            ("an unnamed one more", self.sheet([*self.usability.COLUMNS, ""])),
+            ("no first row", good.split("\n", 1)[1]),
+            ("semicolons", good.replace(",", ";")), ("tabs", good.replace(",", "\t")),
+            ("a blank line first", "\n" + good), ("empty", ""), ("only a mark", "\ufeff"),
+        ):
+            with self.subTest(name):
+                self.refused(data, asks)
+        self.refused(self.sheet([*self.usability.COLUMNS, "", ""]), "a column is named twice")
+
+    def test_every_row_holds_one_cell_for_each_column(self):
+        for name, edit, said in (
+            ("one more", lambda rows: rows[3].append("n"), "row 4: not one cell"),
+            ("one blank more", lambda rows: rows[3].append(""), "row 4: not one cell"),
+            ("one fewer", lambda rows: rows[3].pop(), "row 4: not one cell"),
+            ("cells moved along", lambda rows: rows[3].insert(4, "n"), "row 4: not one cell"),
+            ("two rows", lambda rows: (rows[3].pop(), rows[6].pop()), "row 4, 7: not one cell"),
+        ):
+            with self.subTest(name):
+                self.refused(self.sheet(change=[edit]), said)
+
+    def test_what_is_not_a_sheet_is_refused(self):
+        good = self.sheet()
+        for name, data, said in (
+            ("a quote never closed", good.replace("P05", '"P05', 1), "not comma-separated"),
+            ("text after a quote", good.replace("P05", '"P"05', 1), "not comma-separated"),
+            ("another encoding", good.encode("utf-16"), "not UTF-8"),
+            ("bytes that are no text", good.encode() + b"\xff\xfe", "not UTF-8"),
+        ):
+            with self.subTest(name):
+                self.refused(data, said)
+        good = self.usability.score(sessions(self.usability))
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "out.json"
+            out.write_text(json.dumps(good), "utf-8")
+            with patch("sys.stdout", StringIO()), patch("sys.stderr", StringIO()):
+                self.assertEqual(self.usability.main(
+                    ["score", str(Path(folder) / "gone.csv"), "--json", str(out)]), 2)
+            self.assertFalse(json.loads(out.read_text("utf-8"))["met"])
+
+    def test_a_sheet_written_another_way_is_the_same_sessions(self):
+        good = self.sheet()
+        status, first, told = self.scored(good)
+        self.assertEqual((status, first["met"], told), (0, True, ""))
+        self.assertEqual(self.state("E11", first)[0], "attested")
+        quoted = "\n".join(",".join(f'"{cell}"' for cell in line.split(","))
+                           for line in good.split())
+        for name, data in (
+            ("again", good), ("with a mark", "\ufeff" + good), ("quoted", quoted),
+            ("other line ends", good.replace("\r\n", "\n")),
+            ("columns the other way round", self.sheet(self.usability.COLUMNS[::-1])),
+            ("columns shuffled", self.sheet(random.Random(16).sample(
+                self.usability.COLUMNS, len(self.usability.COLUMNS)))),
+            ("names with space and case", good.replace("helped", " Helped ", 1)),
+            ("rows left blank", good.replace("\r\n", "\r\n\r\n" + "," * 15 + "\r\n", 3)),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.scored(data), (0, first, ""))
+
+    def test_a_form_that_is_filled_in_is_read(self):
+        with tempfile.TemporaryDirectory() as folder:
+            form = Path(folder) / "sessions.csv"
+            with patch("sys.stdout", StringIO()):
+                self.assertEqual(self.usability.main(["template", str(form)]), 0)
+            head = form.read_text("utf-8")
+        self.assertEqual(self.scored(head + self.sheet().split("\n", 1)[1])[0], 0)
+
+    def test_one_person_written_two_ways_is_one(self):
+        """Five people, each a second time in another case, were ten."""
+        rows = sessions(self.usability, 5, roles=["owner"] * 5)
+        twins = [{**row, "participant": row["participant"].replace("P", " p")} for row in rows]
+        found = self.usability.score([*rows, *twins])
+        self.assertEqual((found["people"], found["met"]), (5, False))
+        self.assertIn("somebody did setup 2 times: one attempt a person a task", found["wrong"])
+        # One person's rows spelt both ways are still that person's.
+        rows = sessions(self.usability)
+        rows[0].update(participant="p00 ", role="Owner")
+        self.assertEqual(self.usability.score(rows), self.usability.score(
+            sessions(self.usability)))
+
+    def test_who_is_at_fault_is_told_to_the_observer_and_to_nobody_else(self):
+        def again(rows):
+            rows += [[*rows[1][:3], "n", *rows[1][4:]], ["P77", "owner", "setup", "y", "n", "5",
+                                                         *["3"] * 9, "9"]]
+
+        status, found, told = self.scored(self.sheet(change=[again]))
+        self.assertEqual((status, found["met"]), (1, False))
+        self.assertIn("p00 did setup 2 times", told)
+        self.assertIn("somebody did setup 2 times: one attempt a person a task", found["wrong"])
+        self.assertNotRegex(json.dumps(found), "(?i)p[0-9]{2}")
+        self.assertEqual(self.state("E11", found)[0], "not met")
 
 
 class EveryGateTests(SimpleTestCase):
@@ -2465,6 +2910,8 @@ class EveryGateTests(SimpleTestCase):
             # Written by a collector that spoke for a missed answer.
             ("D6", put(d6, "schema", "availability/2"), "not met"),
             ("D6", put(d6, "schema", "availability/3"), "not met"),
+            # And by one that spoke for seven and a half minutes.
+            ("D6", put(d6, "schema", "availability/4"), "not met"),
             ("E11", put(e11, "roles.owner", 5), "invalid evidence"),
             ("E11", put(put(e11, "roles.owner", 0), "roles.analyst", 4), "invalid evidence"),
             ("E11", put(e11, "attempts", 21), "invalid evidence"),
@@ -2489,6 +2936,7 @@ class EveryGateTests(SimpleTestCase):
             ("E11", put(e11, "met", False), "not met"),
             ("E11", put(e11, "schema", "usability/1"), "not met"),
             ("E11", put(e11, "schema", "usability/2"), "not met"),
+            ("E11", put(e11, "schema", "usability/3"), "not met"),
         ):
             with self.subTest(pk=pk, data=data):
                 found, why = self.judged(pk, {FILES[pk]: data})
@@ -2505,7 +2953,13 @@ class EveryGateTests(SimpleTestCase):
                          {"in_a_role": 4}):
             with self.subTest(stricter):
                 self.assertIs(self.tool.usability(e11, {**asked, **stricter})[0], False)
-        self.assertIs(self.tool.availability(d6, {"target": 99.91})[0], False)
+        asked = next(wanted for _, test, wanted in self.gates["D6"]["evidence"][0]["checks"]
+                     if test == "availability")
+        self.assertIs(self.tool.availability(d6, asked)[0], True)
+        self.assertIs(self.tool.availability(d6, {**asked, "target": 99.91})[0], False)
+        # The most an answer speaks for is the criteria's too: this one's came every minute.
+        self.assertEqual(self.tool.availability(d6, {**asked, "longest_seconds": 59})[0],
+                         self.tool.INVALID)
 
     def test_what_the_tools_write_is_what_the_reader_reads(self):
         written = tool("availability").report(watched(2000), 30, 99.9)
@@ -2593,10 +3047,14 @@ class EveryGateTests(SimpleTestCase):
                 self.assertIn(path.split(".")[-1], why)
 
     def test_an_approval_of_the_criteria_before_this_counts_for_nothing(self):
-        self.assertGreaterEqual(json.loads(self.tool.GATES.read_text("utf-8"))["version"], 10)
-        for pk in ("D6", "E11"):
+        self.assertGreaterEqual(json.loads(self.tool.GATES.read_text("utf-8"))["version"], 11)
+        version_10 = {pk: json.loads(json.dumps(self.gates[pk]).replace(now, then))
+                      for pk, now, then in (("D6", "availability/5", "availability/4"),
+                                            ("E11", "usability/4", "usability/3"))}
+        del version_10["D6"]["evidence"][0]["checks"][-1][-1]["longest_seconds"]
+        for pk, before in itertools.product(("D6", "E11"), (VERSION_7, version_10)):
             with self.subTest(pk):
-                old = self.tool.criteria(VERSION_7[pk])
+                old = self.tool.criteria(before[pk])
                 self.assertNotEqual(old, self.tool.criteria(self.gates[pk]))
 
                 def then(gate, folder, today, old=old):

@@ -62,6 +62,11 @@ whole report again from those, and every figure written has to be the one it mak
 which decide nothing and were once never read (Run 14: `outages: -1` was attested). One
 left out or null claims nothing, unless the gate reads it. Whether the observations are
 true is still for whoever approves them to ask.
+
+**A fault the tool and this file share is one neither sees** (Run 16): both let an answer
+speak for 450 seconds where the criteria say 300, so they agreed, and it was attested. So
+the seconds watched are also held to what the answers could have covered (`coverable`),
+which is worked out here from when they came and nothing else of the tool's.
 """
 
 import argparse
@@ -372,6 +377,21 @@ def brief(held):
     return said_as if len(said_as) <= 120 else f"{said_as[:117]}..."
 
 
+def coverable(lines, start, end, windows, longest):
+    """The most seconds of the window these answers could speak for: each moment one came, the
+    time from it to the next or for `longest`, whichever is sooner, inside the window and
+    outside maintenance. A bound and no more - it knows nothing of intervals, of lines that
+    could not be read or of what was up - so a tool that counts over it is wrong."""
+    moments = sorted({at for at, kind, _ in lines if kind != AVAILABILITY.UNREAD})
+    total = 0
+    for at, after in itertools.zip_longest(moments, moments[1:], fillvalue=end):
+        since, until = max(at, start), min(after, at + longest, end)
+        total += max(until - since, 0)
+        for away, back in windows:
+            total -= max(min(until, back) - max(since, away), 0)
+    return total
+
+
 def availability_form(asked):
     return (("window.days", "whole"), ("window.seconds", "count"), ("window.from", "time"),
             ("window.to", "time"), ("first_answer.at", "time"),
@@ -388,8 +408,9 @@ def availability(data, asked):
 
     The window is whole days of seconds, from one time to another; maintenance is taken
     out of it, and what is left is up, down or unknown - unknown counts as down. Those are
-    read from the report, added up here, and then made again from its observations. The
-    target is compared exactly: 2,593 seconds down in thirty days is under 99.9%.
+    read from the report, added up here, made again from its observations, and held to what
+    answers that speak for `longest_seconds` at most could cover. The target is compared
+    exactly: 2,593 seconds down in thirty days is under 99.9%.
     """
     found, problem = gathered(data, availability_form(asked))
     if problem:
@@ -417,17 +438,24 @@ def availability(data, asked):
         windows = AVAILABILITY.windows_of(found["maintenance"])
         lines = AVAILABILITY.lines_of(
             second(when(found["observations.from"])), found["observations.runs"], MOST_LINES)
+        windows = [(second(a), second(b)) for a, b in windows]
         made = AVAILABILITY.measured(
-            lines, found["observations.elsewhere"], days, found["target"],
-            [(second(a), second(b)) for a, b in windows], second(until))
+            lines, found["observations.elsewhere"], days, found["target"], windows, second(until))
     except (ValueError, OverflowError) as failure:
         return INVALID, f"observations: {failure}"
+    longest = asked["longest_seconds"]
+    if over := max((every for _, _, every in lines if every > longest), default=0):
+        return INVALID, f"observations: an answer names {over} seconds, and {longest} is the most"
     if problem := agrees(data, made):
         return problem
+    most = coverable(lines, second(since), second(until), windows, longest)
+    if held["up"] + held["down"] > most:
+        return INVALID, (f"seconds up and down are {held['up'] + held['down']}, and answers that "
+                         f"speak for {longest} seconds at most cover {most}")
     if not held["counted"]:
         return False, "nothing is left of the window but maintenance"
     first, every = when(found["first_answer.at"]), found["first_answer.every"]
-    if first > since + timedelta(seconds=2 * min(every, AVAILABILITY.LONGEST)):
+    if first > since + timedelta(seconds=2 * every):
         return False, (f"first_answer.at is {found['first_answer.at']}: nobody was watching "
                        f"when the window opened at {found['window.from']}")
     target = max(exactly(found["target"]), exactly(asked["target"]))

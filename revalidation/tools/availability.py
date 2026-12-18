@@ -20,17 +20,23 @@ is taken out of the window with `--maintenance windows.json`: [["from", "to"], .
 
 `watch` sleeps its interval after each answer, so answers come a little further apart
 than that. At one second there is no room for it: a second that slips past is unknown,
-which is what it was. Thirty, the default, loses nothing. An answer speaks for
-`LONGEST` at most, whatever interval it names: asked every hour, a service that was
-down for fifty minutes of it looks up, and one answer that named an interval of thirty
-days read as thirty days up (Run 15). `watch` refuses a longer one.
+which is what it was. Thirty, the default, loses nothing.
+
+**No answer speaks for more than `LONGEST`, whatever it names and whenever the next one
+comes.** Asked every hour, a service that was down for fifty minutes of it looks up. The
+limit used to hold the interval and not the half of it more: answers 450 seconds apart
+that each named 300 read as thirty days up with 864,000 seconds nobody saw (Run 16). And
+`watch` refuses a longer interval, so a line that names one was not written by it: it is
+not an answer, where it used to be read as if it had said 300.
 
 **A line is an answer only as `watch` writes it** (`sample`): `at` a time, `up` a
 JSON true or false - never the string "false", which is not empty and so read as
-up - and `every` a whole number of seconds over 0. Anything else is not an answer,
-so the time it would have spoken for is unknown, and the report counts such lines. One
-that still says when it was written ends the answer before it there (Run 14: every
-other line `"up": "false"` read 100% up, each spoken over by the answer before it).
+up - and `every` a whole number of seconds from 1 to `LONGEST`. Anything else is not an
+answer, so the time it would have spoken for is unknown, and the report counts such lines.
+One that still says when it was written ends the answer before it there (Run 14: every
+other line `"up": "false"` read 100% up, each spoken over by the answer before it), and
+the window runs to the last line that says when, answer or not: lines nobody can read at
+the end of a log are time nobody watched, not a shorter month (Run 16).
 Two answers at one moment are the worse of them. Times are read to the whole
 second, so every duration is a whole number of seconds and **the target is
 compared exactly** (`reaches`): 2,593 seconds down in thirty days is 99.89996%,
@@ -41,14 +47,16 @@ the down seconds in it: inside the window, outside maintenance, and watched. So 
 outages add up to the time down, maintenance in the middle of one does not make it two,
 and one wholly inside maintenance is none.
 
-**The report carries what it was worked out from** (`schema` "availability/4"):
+**The report carries what it was worked out from** (`schema` "availability/5"):
 `observations`, every answer and every line that could not be read from the last answer
 at or before the window opened to its end, run together where they came evenly, and the
 `maintenance` taken out. `revalidation/tools/gates.py` works every figure out again from
 those (`measured`) - figures that only add up to each other said nothing of when anybody
 looked (Run 15: a month watched with one answer was attested). Earlier reports do not
-carry them and are not read: run `report` again on the same log. With `--json` the
-observations are written to the file and left out of what is printed.
+carry them, or spoke for more than `LONGEST`, and are not read: run `report` again on the
+same log. With `--json` the observations are written to the file and left out of what is
+printed, and a report that cannot be made replaces the file too, so the last good one is
+never read as this one.
 
 Standard library only, so it runs on a machine with nothing of the platform.
 """
@@ -69,13 +77,14 @@ from pathlib import Path
 
 PATH = "/health/ready"
 TIMEOUT = 10
-SCHEMA = "availability/4"
+SCHEMA = "availability/5"
 SECOND = timedelta(seconds=1)
 DAY = 86400
 EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
-#: The most seconds an answer speaks for, and the longest `watch` waits between two. This
-#: tool's own: an outage shorter than the interval can go unseen, and five minutes is
-#: already more than a tenth of what 99.9% of thirty days allows.
+#: The most seconds an answer speaks for, and the longest `watch` waits between two: an
+#: outage shorter than the interval can go unseen, and five minutes is already more than a
+#: tenth of what 99.9% of thirty days allows. `gates.json` holds the same number, and the
+#: gates' reader holds a report to its own.
 LONGEST = 300
 #: What a line can be, the one that counts least last: two at one moment are the worse.
 UP, DOWN, UNREAD = "up", "down", "unread"
@@ -144,7 +153,7 @@ def sample(row):
         at = moment(row.get("at"))
     except (ValueError, TypeError, OverflowError):
         return None
-    return None if every is None else (at, row["up"], every)
+    return (at, row["up"], every) if every and every <= LONGEST else None
 
 
 def written_at(row):
@@ -162,7 +171,8 @@ def follows(every):
     interval and at most half of it more - the probe's own time and whole-second rounding,
     since `watch` sleeps an interval after each answer. Always under two intervals, so an
     answer that was never written is unknown, never up (Run 14; Run 15: at one second this
-    was two of them). Past it an answer speaks for its own interval only."""
+    was two of them). Past it an answer speaks for its own interval only, and never for
+    more than `LONGEST` either way (`measured`)."""
     return (every + every // 2) * SECOND
 
 
@@ -244,7 +254,7 @@ def report(rows, days, target, maintenance=(), now=None):
         else:
             untimed += 1
     answers = [at for at, kind, _ in lines if kind != UNREAD]
-    end = epoch(moment(now.isoformat())) if now else max(answers, default=None)
+    end = epoch(moment(now.isoformat())) if now else max((at for at, _, _ in lines), default=None)
     if not answers or min(answers) > end:
         return {"schema": SCHEMA, "met": False, "ignored_lines": len(rows) - len(answers),
                 "why": "nothing was watched"}
@@ -279,12 +289,12 @@ def measured(lines, elsewhere, days, target, windows, end):
     up = down = 0
     outages, lasting = [], 0
     for (at, kind, every), after in zip(heard, [*heard[1:], None], strict=True):
-        speaks = min(every, LONGEST)
-        follows_on = after and after[0] - at <= follows(speaks) // SECOND
+        follows_on = after and after[0] - at <= follows(every) // SECOND
         # What could not be read is unknown, never the answer before it: that one stops
-        # speaking at the first such line at or after it (Run 14).
+        # speaking at the first such line at or after it (Run 14). Whoever speaks next,
+        # nobody speaks past `LONGEST`: the half interval more used to (Run 16).
         cut = bisect_left(unread, at)
-        until = min(after[0] if follows_on else at + speaks, end,
+        until = min(after[0] if follows_on else at + every, at + LONGEST, end,
                     unread[cut] if cut < len(unread) else end)
         counted = outside(max(at, start), until) if until > start else 0
         if kind == UP:
@@ -298,7 +308,7 @@ def measured(lines, elsewhere, days, target, windows, end):
     whole = outside(start, end)
     shown = lambda part, of: round(100 * part / of, 4) if of else None  # noqa: E731
     first_at, _, first_every = answers[0]
-    long_enough = first_at <= start + 2 * min(first_every, LONGEST)
+    long_enough = first_at <= start + 2 * first_every
     met = long_enough and reaches(up, whole, target)
     return {
         "schema": SCHEMA,
@@ -355,7 +365,7 @@ def lines_of(start, told, most):
             int(told_as[1]), told_as[2], int(told_as[3]), int(told_as[4]))
         if not count or len(found) + count > most:
             raise ValueError(f"{text!r} is no lines, or makes more than {most}")
-        if (kind == UNREAD) == bool(every):
+        if not (every == 0 if kind == UNREAD else 1 <= every <= LONGEST):
             raise ValueError(f"{text!r} names an interval that line cannot have")
         found += [(at + step * n, kind, every) for n in range(1, count + 1)]
         at += step * count
@@ -429,9 +439,14 @@ def main(argv=None):
             raise ValueError("the maintenance file is a list of [from, to]")
         found = report(read(given.log), given.days, given.target, windows)
     except (OSError, ValueError, TypeError, OverflowError) as failure:
+        if given.json:  # What an earlier run wrote there is not this log's.
+            Path(given.json).write_text(json.dumps(
+                {"schema": SCHEMA, "met": False, "why": "no report could be made"}, indent=1),
+                encoding="utf-8")
         parser.error(str(failure))
     if given.json:
-        Path(given.json).write_text(json.dumps(found, indent=1), encoding="utf-8")
+        Path(given.json).write_text(
+            json.dumps(found, indent=1), encoding="utf-8", newline="\n")
         found.pop("observations", None)  # One line a run: the file holds them.
     print(json.dumps(found, indent=1))
     return 0 if found["met"] else 1
