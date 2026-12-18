@@ -1,0 +1,84 @@
+P1, D12, E31 and F8 (fourteenth pass, Run 16): the gate reader, both report producers and the question
+file, before and after. Synthetic data only, in temporary folders; no real approval, person or system is
+named. Windows 11, Python 3.12.16, SQLite. Starting revision 633448d; corrections in 0e67168, 28b5e7d and
+0ffc626, which is the final code. "The probe" is the acceptance probe of the Run 16 handoff, word for word.
+
+== Before: the probe on 633448d: exit 1, five failures ==
+300 s declared, an answer every 300 s   up 2,592,000, unknown 0                 attested (right)
+300 s declared, an answer every 450 s   up 2,592,000, unknown 0, exit 0         attested  FAIL coverage 300/450
+                                        864,000 of those seconds should be unknown        FAIL five minute cap
+400 s declared, an answer every 400 s   up 2,592,000, unknown 0, exit 0         attested  FAIL coverage 400/400
+two `helped` columns, y then n          100% unassisted, exit 0                 attested  FAIL duplicate helped y/n
+two `helped` columns, n then y          0% unassisted, exit 1, nothing wrong    not met   FAIL duplicate helped n/y
+
+== After: the same probe on 0ffc626 (clean checkout): exit 0, "Outstanding assertions []" ==
+300 / 300      up 2,592,000, unknown 0                       attested, exit 0
+300 / 450      up 1,728,000, unknown 864,000                 not met,  exit 1
+400 / 400      no answer in it is one `watch` can write      not met,  exit 1
+helped n       100% unassisted                               attested, exit 0
+helped y       0% unassisted                                 not met,  exit 1
+helped y/n, n/y  the sheet is refused: "helped is named twice"  not met, exit 2, both ways
+
+== Found here, beside the three rows the handoff named ==
+F8  A review sheet with two `decision` columns kept the last: reject then accept was recorded as an
+    accepted question, exit 0, and would have counted towards F3. `--questions` read a sheet the same way.
+    Now refused by name, in either order, and nothing is written (0e67168).
+D12, F8  JSON keeps the last of two keys as a CSV does of two columns. In a watch log,
+    {"up": false, "up": true} was up; in the question file a second "state" hid the first. Such a line is
+    now unreadable, so never up, and such a file is refused (0ffc626). The gates' reader already did this.
+No real sheet, log or question file has either fault: the 16 seed questions read as they did, 0 reviewed.
+
+== The change ==
+availability.py  availability/5. 300 seconds is the most an answer speaks for, also when the next one comes
+                 (`until = min(next, its moment + 300, the window's end, the next unreadable line)`); the
+                 shorter rule, its interval and half of it more, is unchanged below that. A line that names a
+                 longer interval is unreadable in the log, and refused in a report's observations. The
+                 window ends at the last line that says when, readable or not. If no report can be made, the
+                 --json file says so, over whatever an earlier run left there.
+usability.py     usability/4. The first row is checked before any row is read: every column once, in any
+                 order; each row one cell a column. A refused sheet writes a score that is not met and exits
+                 2. Names and labels are compared without case, spaces or a byte-order mark. The file says
+                 "somebody"; which person it was goes to the observer's screen only.
+gates.py         `coverable`: the most seconds these answers could cover, from their moments alone, with no
+                 code of the collector's. A report that counts more is invalid evidence, even where the
+                 collector and the reader share the fault. The longest interval is the criteria's.
+gates.json       Version 11 asks for the two new report versions and names 300 seconds. An approval of
+                 version 10 counts for nothing; an earlier report is made again from its own log or sheet.
+
+== Boundaries, each as the expected seconds and not as what the tool says ==
+intervals   1, 2, 3, 30, 60, 200, 201, 299 and 300 s accepted; 301, 400 and 2,592,000 refused
+gaps at 300 s declared   299, 300: nothing unknown. 301: 1 s in each. 449, 450, 451: 149, 150, 151 s in each
+gaps below  the next answer is used within the interval and half of it more: at 1 s a late second is unknown
+reader      up 2,589,408 s (2,592 down) attested; 2,593 down not met
+            observations at 450 s, with the collector's own limit set to 450 as well: invalid evidence,
+            "answers that speak for 300 seconds at most cover 1728000"
+also        a cadence that changes; maintenance across a gap, at either edge and overlapping; a log cut
+            short; unreadable lines at the end; a second-by-second count that shares no code with the tool
+people      exactly 90% unassisted, 80.0, 300 s and 900 s each fail; ten people with one scale each pass
+sheets      each of the 16 columns twice, both ways; a column missing, blank or unknown; a cell too many or
+            too few; byte-order mark, other case, spaces, quotes, columns in another order
+by hand     the command, its exit code, the --json file, the reader with a synthetic decision and the
+            release package give the same answer. The whole decision was no-go every time.
+
+== A reviewer can confirm a score ==
+The same sheet scored again makes the same file byte for byte, whatever order its rows and columns are in,
+on Windows or Linux (files are written with one line ending). The raw sheet and its labels stay private.
+
+== Tests ==
+On 633448d's tools   RunSixteenTests (20 tests) and test_review_integrity (30): 153 failures and 3 errors, in 18 of
+                     the 20 and in both new ones of the 30. The two of the 20 that pass are controls: a cadence
+                     that changes, and the form filled in as the template wrote it.
+On 0ffc626           test_open_gates 160 tests, test_review_integrity 30, test_eval_dataset 51: 241 OK
+Guards taken out in turn (mutation)   27: each is noticed but one, and that one changes no result - two
+                     answers at one moment counted twice in `coverable` add nothing, being 0 seconds apart.
+                     The criteria's own limit was the other not noticed at first; a test was added for it.
+ruff with revalidation/tools   clean
+
+== What this does not prove ==
+Somebody could still write a log, a sheet or observations by hand. The reader says "attested", never "met":
+the operations lead and the product owner confirm where the records came from.
+`watch` waits its interval after each answer, so at --every 300 answers come 301 s apart or more and a
+month is 99.67% at best. The default, 30, has no such limit. It is written down, not changed.
+
+P1, D12, E31 and F8 all changed. Each stays VERIFICATION PENDING until somebody other than their author
+replays them.

@@ -1,0 +1,310 @@
+{
+ "what": "Run 16: both held-out draws, each asked in five fresh processes with its sources stored in five shuffled orders, on the final code, against every rank and every order of citations Run 15 recorded. Demonstration documents only.",
+ "candidate": "0ffc626",
+ "compared_with": "711eab0 (F17-retrieval-run15.json)",
+ "command": "revalidation/tools/retrieval_lab.py --heldout --sample <draw> --repeat 5 --stored 101",
+ "draws": {
+  "first": {
+   "drawn": {
+    "sample": "first",
+    "sources": {
+     "01-requirements/business-requirements.docx": "2705ea0b2e39766431093ec99cca4e6f5d00e26efa91324feef401dec0ebe6e9",
+     "01-requirements/non-functional-requirements.xlsx": "141a5bb64a4ba0fd40a3861b183afc347ec5ba63d2796507bf7e940c7b6ba78d",
+     "01-requirements/regulatory-requirements.pdf": "165f409bf8daf9c9518fe26173b3b249fb671fa9ee04ef2d1afa2de630c59e25",
+     "01-requirements/user-stories.docx": "77404b11472bc909d3f035b442fd7e806fb065d1d6e2956e8c5218afb8b10a34",
+     "02-design/adr/0001-sqlite-for-release-one.md": "7712cb1008b6198ac631b0b0eb3f681627661ac0f669e185a74cc7d5f14b2756",
+     "02-design/adr/0004-fhir-profile-scope.md": "8c4ff2331fbda11226ab4935a271d9deac317e1bb838fd1ac22ad42d1a044bac",
+     "02-design/security-design.docx": "e705a886061dc0c48bf8cf6dc8da4ae33c78251cad919dcf8b031d5eb599d32a",
+     "03-build/coding-standards.md": "04f0d99b6c6094e6a8154ff548682e7db2bc07034c643322e17959e2562f995e",
+     "04-test/test-plan.docx": "a52a1e83620debf3b9350cfafbdca027caa5ed905fd7e50b7d824c46ded13e71",
+     "04-test/test-strategy.docx": "1d5b66cb579ed857deca0b773a6343e723df97715e1e66072aa86d46068a0722",
+     "05-release/release-notes-1.0.0.html": "7063e95e25c83899096038a4a1eaba4d059ad897ca5c17103e04d5060890320d",
+     "05-release/release-plan.docx": "0f6f64ce6b992cc0d01a2d914bcd7ef04202991fa4df5b26d606a0d9153be7ba",
+     "05-release/release-readiness-review.pptx": "a309c7f204af7da83550742a6968ddbbe6ae8657528059f43980e7bc1e8acb7e",
+     "06-operate/service-level-objectives.xlsx": "8e798ffc6235690a3980aace7faab102882c93933bde815e4f97a627c1443d8d",
+     "07-govern/change-management.docx": "ea35a31c141f7932ddb9583d181d2559179d596e6b900ebcf57a7ea03f10b281",
+     "08-quality-samples/escalation-policy-copy.md": "380f5776602d30e6688bf85e36f6540c3e4a997703a4a7091106ee88aa54a5f6",
+     "08-quality-samples/escalation-policy.md": "380f5776602d30e6688bf85e36f6540c3e4a997703a4a7091106ee88aa54a5f6",
+     "08-quality-samples/on-call-handover.txt": "4256e1472880284a982b60a20e73573125813f41488222e5c10f497a9bdb04bd",
+     "CARE-401 - Patient consent is not checked before a record is exported to a partner": "cf82e4935a5126a91c111b401a3bec29451d9ba3c37e677e3926b17eac7302be",
+     "CARE-412 - Patient search accepts an unbounded limit": "b02349baea55b0929c5a12c7593b71952b8a59c75fd32ca21e0890a97ae8db2e",
+     "CARE-425 - Referral status changes are not written to the audit trail": "ee40db2443e7ba86b302d95eae29d63e0fdf14e46f2696a47062b5dc5d79e708",
+     "CARE-431 - An auditor receives the full patient record, including telephone and address": "ff8bc688f13c349cea9d884d5549646c2e0fdda74957118ffc0a06303a781a5a",
+     "CARE-437 - Rate limit the authentication path": "2b1730696ee28e5c6fc72d1a7a86cce207fc67c846fb03685e055ccdc1c00102",
+     "CARE-444 - Operations runbook names a deployment that was retired": "38333d5c86f335463dfc58e518efff19f446c70e4f1316f1bc6b823b4c326356"
+    },
+    "questions_sha256": "c3258d3b3c58dcd03062df1c2edb0eeb4e7ee7b1fdb3b14c58fda190167c3201"
+   },
+   "same_as_run_15": {
+    "questions": true,
+    "sources": true
+   },
+   "ran": [
+    {
+     "python": "3.12.16",
+     "platform": "Windows-11-10.0.26300-SP0",
+     "hash_seed": "1770914697",
+     "database": "sqlite",
+     "order": 101,
+     "stored": "65aef4926294a6dad931f0e039f6775426d0376a11aeb64d85b4ed4bcf4fa080"
+    },
+    {
+     "python": "3.12.16",
+     "platform": "Windows-11-10.0.26300-SP0",
+     "hash_seed": "38241443",
+     "database": "sqlite",
+     "order": 102,
+     "stored": "10bf18a977b71d2049e027bbe13bd87e6c5b8e2005a8abf3177a5ad51d0ed7a6"
+    },
+    {
+     "python": "3.12.16",
+     "platform": "Windows-11-10.0.26300-SP0",
+     "hash_seed": "662718245",
+     "database": "sqlite",
+     "order": 103,
+     "stored": "41ebb3b239f7a56f648ac44aa932e8b6c60ae368508a865a653b86f725509139"
+    },
+    {
+     "python": "3.12.16",
+     "platform": "Windows-11-10.0.26300-SP0",
+     "hash_seed": "913219595",
+     "database": "sqlite",
+     "order": 104,
+     "stored": "c442f88ddd125952624bd3e299e0fe9ade63d8f620abce680824be3643fc59de"
+    },
+    {
+     "python": "3.12.16",
+     "platform": "Windows-11-10.0.26300-SP0",
+     "hash_seed": "1127655993",
+     "database": "sqlite",
+     "order": 105,
+     "stored": "9c6d6585c89add9afea7187a64daa48eb93c4281c6f80a7ee7ae9cca6cd5d863"
+    }
+   ],
+   "same_questions_and_sources": true,
+   "questions": 672,
+   "answered_in_another_order": 0,
+   "expected_source_moved": {},
+   "each_run": [
+    {
+     "asked": 672,
+     "found": 663,
+     "top3": 640,
+     "mrr": 0.857
+    },
+    {
+     "asked": 672,
+     "found": 663,
+     "top3": 640,
+     "mrr": 0.857
+    },
+    {
+     "asked": 672,
+     "found": 663,
+     "top3": 640,
+     "mrr": 0.857
+    },
+    {
+     "asked": 672,
+     "found": 663,
+     "top3": 640,
+     "mrr": 0.857
+    },
+    {
+     "asked": 672,
+     "found": 663,
+     "top3": 640,
+     "mrr": 0.857
+    }
+   ],
+   "benchmark": [
+    {
+     "asked": 16,
+     "found": 16,
+     "top3": 15,
+     "mrr": 0.849
+    },
+    {
+     "asked": 16,
+     "found": 16,
+     "top3": 15,
+     "mrr": 0.849
+    },
+    {
+     "asked": 16,
+     "found": 16,
+     "top3": 15,
+     "mrr": 0.849
+    },
+    {
+     "asked": 16,
+     "found": 16,
+     "top3": 15,
+     "mrr": 0.849
+    },
+    {
+     "asked": 16,
+     "found": 16,
+     "top3": 15,
+     "mrr": 0.849
+    }
+   ],
+   "questions_with_a_tie_among_those_shown": 373,
+   "against_run_15": {
+    "ranks_that_differ": {},
+    "citations_in_another_order": []
+   }
+  },
+  "pass9": {
+   "drawn": {
+    "sample": "pass9",
+    "sources": {
+     "01-requirements/business-requirements.docx": "2705ea0b2e39766431093ec99cca4e6f5d00e26efa91324feef401dec0ebe6e9",
+     "01-requirements/non-functional-requirements.xlsx": "141a5bb64a4ba0fd40a3861b183afc347ec5ba63d2796507bf7e940c7b6ba78d",
+     "01-requirements/regulatory-requirements.pdf": "165f409bf8daf9c9518fe26173b3b249fb671fa9ee04ef2d1afa2de630c59e25",
+     "01-requirements/user-stories.docx": "77404b11472bc909d3f035b442fd7e806fb065d1d6e2956e8c5218afb8b10a34",
+     "02-design/adr/0001-sqlite-for-release-one.md": "7712cb1008b6198ac631b0b0eb3f681627661ac0f669e185a74cc7d5f14b2756",
+     "02-design/adr/0004-fhir-profile-scope.md": "8c4ff2331fbda11226ab4935a271d9deac317e1bb838fd1ac22ad42d1a044bac",
+     "02-design/security-design.docx": "e705a886061dc0c48bf8cf6dc8da4ae33c78251cad919dcf8b031d5eb599d32a",
+     "03-build/coding-standards.md": "04f0d99b6c6094e6a8154ff548682e7db2bc07034c643322e17959e2562f995e",
+     "04-test/test-plan.docx": "a52a1e83620debf3b9350cfafbdca027caa5ed905fd7e50b7d824c46ded13e71",
+     "04-test/test-strategy.docx": "1d5b66cb579ed857deca0b773a6343e723df97715e1e66072aa86d46068a0722",
+     "05-release/release-notes-1.0.0.html": "7063e95e25c83899096038a4a1eaba4d059ad897ca5c17103e04d5060890320d",
+     "05-release/release-plan.docx": "0f6f64ce6b992cc0d01a2d914bcd7ef04202991fa4df5b26d606a0d9153be7ba",
+     "05-release/release-readiness-review.pptx": "a309c7f204af7da83550742a6968ddbbe6ae8657528059f43980e7bc1e8acb7e",
+     "06-operate/service-level-objectives.xlsx": "8e798ffc6235690a3980aace7faab102882c93933bde815e4f97a627c1443d8d",
+     "07-govern/change-management.docx": "ea35a31c141f7932ddb9583d181d2559179d596e6b900ebcf57a7ea03f10b281",
+     "08-quality-samples/escalation-policy-copy.md": "380f5776602d30e6688bf85e36f6540c3e4a997703a4a7091106ee88aa54a5f6",
+     "08-quality-samples/escalation-policy.md": "380f5776602d30e6688bf85e36f6540c3e4a997703a4a7091106ee88aa54a5f6",
+     "08-quality-samples/on-call-handover.txt": "4256e1472880284a982b60a20e73573125813f41488222e5c10f497a9bdb04bd",
+     "CARE-401 - Patient consent is not checked before a record is exported to a partner": "cf82e4935a5126a91c111b401a3bec29451d9ba3c37e677e3926b17eac7302be",
+     "CARE-412 - Patient search accepts an unbounded limit": "b02349baea55b0929c5a12c7593b71952b8a59c75fd32ca21e0890a97ae8db2e",
+     "CARE-425 - Referral status changes are not written to the audit trail": "ee40db2443e7ba86b302d95eae29d63e0fdf14e46f2696a47062b5dc5d79e708",
+     "CARE-431 - An auditor receives the full patient record, including telephone and address": "ff8bc688f13c349cea9d884d5549646c2e0fdda74957118ffc0a06303a781a5a",
+     "CARE-437 - Rate limit the authentication path": "2b1730696ee28e5c6fc72d1a7a86cce207fc67c846fb03685e055ccdc1c00102",
+     "CARE-444 - Operations runbook names a deployment that was retired": "38333d5c86f335463dfc58e518efff19f446c70e4f1316f1bc6b823b4c326356"
+    },
+    "questions_sha256": "543fe66b207f7a81c4771b2db488fb23ffc844f9be150bd8603dec79b339a9cf"
+   },
+   "same_as_run_15": {
+    "questions": true,
+    "sources": true
+   },
+   "ran": [
+    {
+     "python": "3.12.16",
+     "platform": "Windows-11-10.0.26300-SP0",
+     "hash_seed": "1218710245",
+     "database": "sqlite",
+     "order": 101,
+     "stored": "65aef4926294a6dad931f0e039f6775426d0376a11aeb64d85b4ed4bcf4fa080"
+    },
+    {
+     "python": "3.12.16",
+     "platform": "Windows-11-10.0.26300-SP0",
+     "hash_seed": "3386491539",
+     "database": "sqlite",
+     "order": 102,
+     "stored": "10bf18a977b71d2049e027bbe13bd87e6c5b8e2005a8abf3177a5ad51d0ed7a6"
+    },
+    {
+     "python": "3.12.16",
+     "platform": "Windows-11-10.0.26300-SP0",
+     "hash_seed": "55643815",
+     "database": "sqlite",
+     "order": 103,
+     "stored": "41ebb3b239f7a56f648ac44aa932e8b6c60ae368508a865a653b86f725509139"
+    },
+    {
+     "python": "3.12.16",
+     "platform": "Windows-11-10.0.26300-SP0",
+     "hash_seed": "2150818236",
+     "database": "sqlite",
+     "order": 104,
+     "stored": "c442f88ddd125952624bd3e299e0fe9ade63d8f620abce680824be3643fc59de"
+    },
+    {
+     "python": "3.12.16",
+     "platform": "Windows-11-10.0.26300-SP0",
+     "hash_seed": "2477371616",
+     "database": "sqlite",
+     "order": 105,
+     "stored": "9c6d6585c89add9afea7187a64daa48eb93c4281c6f80a7ee7ae9cca6cd5d863"
+    }
+   ],
+   "same_questions_and_sources": true,
+   "questions": 672,
+   "answered_in_another_order": 0,
+   "expected_source_moved": {},
+   "each_run": [
+    {
+     "asked": 672,
+     "found": 662,
+     "top3": 646,
+     "mrr": 0.868
+    },
+    {
+     "asked": 672,
+     "found": 662,
+     "top3": 646,
+     "mrr": 0.868
+    },
+    {
+     "asked": 672,
+     "found": 662,
+     "top3": 646,
+     "mrr": 0.868
+    },
+    {
+     "asked": 672,
+     "found": 662,
+     "top3": 646,
+     "mrr": 0.868
+    },
+    {
+     "asked": 672,
+     "found": 662,
+     "top3": 646,
+     "mrr": 0.868
+    }
+   ],
+   "benchmark": [
+    {
+     "asked": 16,
+     "found": 16,
+     "top3": 15,
+     "mrr": 0.849
+    },
+    {
+     "asked": 16,
+     "found": 16,
+     "top3": 15,
+     "mrr": 0.849
+    },
+    {
+     "asked": 16,
+     "found": 16,
+     "top3": 15,
+     "mrr": 0.849
+    },
+    {
+     "asked": 16,
+     "found": 16,
+     "top3": 15,
+     "mrr": 0.849
+    },
+    {
+     "asked": 16,
+     "found": 16,
+     "top3": 15,
+     "mrr": 0.849
+    }
+   ],
+   "questions_with_a_tie_among_those_shown": 365,
+   "against_run_15": {
+    "ranks_that_differ": {},
+    "citations_in_another_order": []
+   }
+  }
+ }
+}

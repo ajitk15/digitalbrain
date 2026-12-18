@@ -1,0 +1,69 @@
+Every local gate on the final code of the fourteenth pass (Run 16), 2026-12-19, at 0ffc626 (over 633448d). Windows 11, 14 logical cores,
+Python 3.12.16, SQLite, on mains. All of it ran in a clean checkout of 0ffc626, which leaves out two uncommitted edits of the CarePath
+example that are not part of this pass. What changed after it is records only.
+
+== manage.py check; makemigrations --check --dry-run; ruff check digitalbrain platform_core scripts manage.py revalidation/tools;
+   collectstatic; scripts/production_preflight.py
+exit 0, five times; no changes detected; all checks passed
+== manage.py test, with DIGITAL_BRAIN_REQUIRE_BROWSER=1 and DIGITAL_BRAIN_REQUIRE_EDGE=1, --parallel 5 -v 2
+first run    Ran 4301 tests in 444.871s FAILED (errors=1, skipped=72): see "Failures", 1
+second run   Ran 4301 tests in 455.102s OK (skipped=72)
+             22 tests more than Run 15; none of them skips. The same 72 skips, for the same reasons:
+   25  Set DIGITAL_BRAIN_TEST_REDIS=host:port to run these against a real Redis.
+   11  Only PostgreSQL partitions the audit table; SQLite keeps one.
+    8  Row security is PostgreSQL's; on SQLite the code is the only layer.
+    5  needs PostgreSQL with the pgvector extension available
+    4  Roles are PostgreSQL's; SQLite has none.
+    3  Row security is PostgreSQL's; SQLite has none.
+    2  Advisory locks exist only on PostgreSQL; SQLite just migrates.
+    2  Database doesn't support feature(s): has_select_for_update_skip_locked
+    2  REVALIDATION_EVIDENCE names no folder. (run by themselves below)
+    2  Row security is PostgreSQL's.
+    2  VPS initialization uses Linux flock and symlinks.
+    1  Permission bits are POSIX; read_secret checks them only there.
+    1  PostgreSQL full-text search runs only against PostgreSQL; this run uses sqlite.
+    1  Roles are PostgreSQL's; on SQLite the step only migrates.
+    1  Tesseract is not installed here; the Dockerfile has it
+    1  The stored search vectors exist only on PostgreSQL; this run uses sqlite.
+    1  This account cannot create symlinks.
+== test_desktop_gallery with an evidence folder, both browsers required
+Ran 2 tests in 68.391s OK, none skipped
+== test_retrieval_order, test_ranking, test_scorecard, test_disclosure_matrix, with an evidence folder
+Ran 46 tests in 15.135s OK. The matrix: 875 checks, 794 where the reader may not open the record, 0 disclosures, 0 permitted reads
+missing; the same file, row for row, as A-disclosure-matrix.json
+== manage.py scorecard --check
+No regressions: graph answers 16 of 16 found, 15 of 16 in the first three, MRR 0.8489583333333334; restricted and permission leaks 0.
+== retrieval_lab.py --heldout --sample first | pass9 --repeat 5 --stored 101
+exit 0, twice; 0 of 672 answered in another order in either; 640 and 646 in the first three (F18-retrieval-run16.json)
+== manage.py bench_overview --sizes 1,100,500 --repetitions 30
+exit 0; 88 and 76 queries at 100 and at 500 (G17-run16-overview.json)
+== the Run 16 handoff's acceptance probe
+exit 0, "Outstanding assertions []" (exit 1 with five on 633448d)
+== manage.py eval_dataset revalidation/eval/carepath-seed.json --progress
+exit 0; 0 reviewed of 500, 16 rows waiting
+== revalidation/tools/gates.py revalidation/evidence
+0 of 14 met, 0 attested but unconfirmed: no-go (exit 1, as it must be with no evidence)
+
+== CI run 50372975579 on 0ffc626: all seven jobs pass, first attempt
+verify       4,301 tests OK, 70 skipped; coverage 88%; scorecard --check, no regressions
+postgres     36 tests OK, 1 skipped (roles, isolation, vector index); 4,301 OK, 17 skipped; scorecard --check, no regressions
+desktop      82 tests OK, Chrome and Edge; 110 screens each, no problem found; geometry and queue rows the same files as Run 15
+recovery     passed (containers made for the drill: not D4 or D5)
+mixed-load   all five phases met, 3,272 requests offered, 0 failed, PostgreSQL and Redis, on the assumed profile: not G2 or G3
+audit, slo-rules  pass
+The scorecards: 766 values each on SQLite and PostgreSQL; only the timings, the commit and the date differ from Run 15's at 711eab0.
+
+== Failures met on the way, and what they were
+1. manage.py test at 0ffc626, first run: one error in 4,301,
+      test_browser.KnowledgeMapTests.test_the_path_between_a_ticket_and_the_requirement_it_breaks
+      Page.goto: Timeout 15000ms exceeded, opening /applications/<id>/graph/
+   The page never finished loading; no assertion was reached. The cause was not found. Windows was awake, nothing in the log is near it,
+   and nothing this pass changed is read by that page or its test. It did not come back: the second full run, CI's two runs of the
+   same test on this code, and six repeats of its module
+   with three others under the same five-way load (142 tests each) passed. It is the one failure here answered by running
+   the same thing again, and it stays open as a possible stall of the test server under parallel load.
+2. The first as-served timing read an owner's Overview 10.3% faster, with no code to explain it. Windows left standby at 00:56:13, inside
+   it, and two blocks of the old code had run 3.5 times slower. Measured again awake: -1.6% (-3.9 to +4.5). Both are kept.
+3. One new test took 88 s over thirty-day logs; it was rewritten over one day before it was committed. One guard of the gates' reader had
+   no test that noticed it gone; one was added.
+No test was removed, no assertion weakened, and no threshold, label or baseline changed.
