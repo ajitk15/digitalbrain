@@ -47,6 +47,7 @@ needs, asks for an administrator sign-in, a password and an AI key, then opens o
 |---|---|
 | `start-all.cmd` | First run and every normal start |
 | `start-all.cmd -Install -Demo` | First run with the CarePath demo data |
+| `start-all.cmd -Mode enterprise` | Switch this machine to enterprise settings and restart; `-Mode demo` switches back |
 | `stop-all.cmd` | Stop the server |
 | `uninstall.cmd -Reinstall` | Wipe this install and set it up fresh from the same code |
 

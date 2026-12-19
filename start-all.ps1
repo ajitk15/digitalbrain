@@ -17,7 +17,12 @@ param(
     # Start without Docker even when it is running: SQLite, no Redis (so
     # waitress), no virus scanner. Chosen on its own when Docker is missing or
     # not running.
-    [switch]$NoDocker
+    [switch]$NoDocker,
+    # Switch this machine between demo and enterprise settings and start with
+    # them, restarting the server if it is running. It rewrites the settings in
+    # config/local.toml and keeps what each one was, so demo brings them back.
+    # Without it a start changes none of them.
+    [ValidateSet('demo','enterprise')][string]$Mode
 )
 . (Join-Path $PSScriptRoot 'scripts/runtime-common.ps1')
 . (Join-Path $PSScriptRoot 'scripts/environment.ps1')
@@ -98,6 +103,20 @@ function Install-Administrator {
         throw 'Administrator setup did not complete. Nothing was started.'
     }
 }
+# Before anything is stopped or written: these two cannot do what they say.
+$modeArguments = @()
+if ($Mode) {
+    if ($env:DIGITAL_BRAIN_CONFIG) {
+        throw "-Mode changes config/local.toml, but DIGITAL_BRAIN_CONFIG names $env:DIGITAL_BRAIN_CONFIG."
+    }
+    if ($Demo -and $Mode -eq 'enterprise') {
+        throw '-Demo builds the demonstration, which needs demo settings. Use -Demo -Mode demo, or -Mode enterprise alone.'
+    }
+    $modeArguments = @('--mode', $Mode)
+}
+# Read in finally, which also runs when this stops before choosing one: unset, it
+# failed there under strict mode and hid the message that mattered.
+$localConfig = $null
 $operationLock = Lock-Lifecycle
 Push-Location $ProjectRoot
 try {
@@ -105,8 +124,14 @@ try {
         $state = Get-Content -LiteralPath $StateFile -Raw | ConvertFrom-Json
         $existing = Get-OwnedProcess $state
         if ($null -ne $existing) {
-            Write-Output "Digital Brain is already running at http://127.0.0.1:$($state.Port)"
-            return
+            if (-not $Mode) {
+                Write-Output "Digital Brain is already running at http://127.0.0.1:$($state.Port)"
+                return
+            }
+            # A running server reads its settings once, as it starts.
+            Write-Output "Restarting Digital Brain with $Mode settings."
+            if (-not $PSBoundParameters.ContainsKey('Port')) { $Port = [int]$state.Port }
+            Stop-OwnedProcess $state
         }
         Remove-Item -LiteralPath $StateFile
     }
@@ -133,7 +158,6 @@ try {
     # copied would otherwise keep pointing at the old machine's secrets - or fail
     # with an error that names the missing signing key and not the real cause.
     $runtimeConfig = $null
-    $localConfig = $null
     $withoutDocker = $null
     if (-not $env:DIGITAL_BRAIN_CONFIG) {
         # The services production runs - PostgreSQL 16 as two roles, Redis over
@@ -158,7 +182,7 @@ try {
     }
     if ($withoutDocker) {
         Write-Warning $withoutDocker
-        Invoke-Checked $PythonExecutable @('scripts/init_local.py', '--no-services')
+        Invoke-Checked $PythonExecutable (@('scripts/init_local.py', '--no-services') + $modeArguments)
         # Only when local.toml names the Docker services: a machine that never
         # ran Docker has no such file and runs local.toml itself.
         $candidate = Join-Path $ProjectRoot 'config/local.nodocker.toml'
@@ -168,7 +192,7 @@ try {
             $env:DIGITAL_BRAIN_CONFIG = $localConfig
         }
     } elseif (-not $env:DIGITAL_BRAIN_CONFIG) {
-        Invoke-Checked $PythonExecutable @('scripts/init_local.py', '--services')
+        Invoke-Checked $PythonExecutable (@('scripts/init_local.py', '--services') + $modeArguments)
         $compose = @('compose', '-f', 'docker-compose.dev.yaml', '-p', 'digitalbrain-dev')
         Invoke-Docker ($compose + @('up', '-d', '--wait', 'postgres', 'redis'))
         # Not waited for: a first start downloads signatures for several minutes,

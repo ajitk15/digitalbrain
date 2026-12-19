@@ -23,6 +23,9 @@ until their paid comparison says otherwise.
 `--no-services` is the start without Docker: when local.toml names those
 services it writes `config/local.nodocker.toml`, the same file without them, and
 start-all runs everything with that.
+
+`--mode enterprise` and `--mode demo` (start-all's `-Mode`) are the one time a key
+that is written down is changed, because somebody asked: see `set_mode`.
 """
 
 import json
@@ -221,6 +224,114 @@ def switch_on(path, root):
     return [key for key, _, _ in added]
 
 
+#: What `--mode enterprise` writes over a development machine's own settings: what a
+#: deployment's enterprise mode leaves off (deploy/entrypoint.sh). None is no line at
+#: all. `claude_use_host_login` is deliberately not here - it says whose account
+#: pays, and switching it off would stop every AI task on a machine with no key.
+ENTERPRISE = {
+    "allow_self_approval": "false",
+    "allow_demo_reset": "false",
+    "code_factory_local_write": "false",
+    "code_factory_local_tests": "false",
+    "code_graph_local_roots": "[]",
+    "connector_secret_directory": None,
+    "code_factory_agent_tools": "false",
+    "code_factory_revise": "false",
+    "serviceops_triage_agent_tools": "false",
+    "code_review_agent_tools": "false",
+    "code_docs_agent_tools": "false",
+    "document_review_agent_tools": "false",
+    "gap_analysis_agent_tools": "false",
+    "claude_messages_agents": "false",
+    "claude_prompt_caching": "false",
+}
+MODES = ("demo", "enterprise")
+#: The line as it was, kept above the one that replaced it, so going back restores
+#: what this machine had - a path, or a setting that was off already - and nothing
+#: is remembered anywhere else.
+KEPT = "# demo: "
+HOURS_NOTE = "# enterprise: added by start-all.cmd -Mode enterprise, removed by -Mode demo"
+HOURS = [HOURS_NOTE, "[permissions]", "recheck_hours = 12", "expires_hours = 24"]
+
+
+def set_mode(path, mode, root):
+    """Switch a development configuration between demo and enterprise settings.
+
+    Returns {key: new value} for what changed. Going to demo only undoes what going to
+    enterprise did: a setting somebody turned off by hand is theirs, and stays off. The
+    result is read back before it is written: a file this cannot rewrite line by line
+    (a list over several lines) is left exactly as it was.
+    """
+    before = tomllib.loads(path.read_text(encoding="utf-8"))
+    lines = path.read_text(encoding="utf-8").splitlines()
+    defaults = {key: value for key, value, _ in development(root)}
+    defaults["allow_self_approval"] = "true"
+
+    def find(wanted):
+        # Top-level keys only: the same name inside a table is another setting.
+        end = next((i for i, line in enumerate(lines) if line.startswith("[")), len(lines))
+        return next((i for i in range(end) if lines[i].partition("=")[0].strip() == wanted), None)
+
+    for key, off in ENTERPRISE.items():
+        at, kept = find(key), find(KEPT + key)
+        if mode == "enterprise":
+            line = [] if off is None else [f"{key} = {off}"]
+            if at is not None:
+                lines[at : at + 1] = ([] if kept is not None else [KEPT + lines[at]]) + line
+            elif kept is not None:
+                lines[kept + 1 : kept + 1] = line
+            elif line:
+                position = first_table(lines)
+                lines[position:position] = [f"{KEPT}{key} = {defaults[key]}", *line]
+        elif kept is not None:
+            if at is not None:
+                del lines[at]
+            kept = find(KEPT + key)
+            lines[kept] = lines[kept].removeprefix(KEPT)
+
+    if mode == "enterprise" and "permissions" not in before:
+        lines += ["", *HOURS]
+    elif mode == "demo" and HOURS_NOTE in lines:
+        start = end = lines.index(HOURS_NOTE)
+        # To the end of that table, whatever its hours were changed to since.
+        end += 2
+        while end < len(lines) and lines[end].strip() and lines[end][0] not in "[#":
+            end += 1
+        if start and not lines[start - 1].strip():
+            start -= 1
+        del lines[start:end]
+
+    text = "\n".join(lines) + "\n"
+    after = tomllib.loads(text)
+    moved = {*ENTERPRISE, "permissions"}
+    if {k: v for k, v in before.items() if k not in moved} != {
+        k: v for k, v in after.items() if k not in moved
+    }:
+        raise ValueError("a setting the mode does not name would have changed")
+    path.write_text(text, encoding="utf-8")
+    return {key: after.get(key) for key in moved if before.get(key) != after.get(key)}
+
+
+def say_mode(mode, changed, current):
+    """What was switched, and what somebody may not expect about it."""
+    if not changed:
+        print(f"This machine already uses {mode} settings; nothing was changed.")
+    else:
+        print(f"This machine now uses {mode} settings, in config/local.toml:")
+        for key in sorted(changed):
+            value = "not set" if changed[key] is None else json.dumps(changed[key])
+            print(f"  {key}: {value}")
+    if mode == "enterprise":
+        print("Somebody else has to approve your change plans now. Working alone, set")
+        print("allow_self_approval = true in config/local.toml and start again.")
+        print("It is still a development machine: no real data belongs on it.")
+        return
+    own = [key for key, off in ENTERPRISE.items() if off == "false" and not current.get(key, True)]
+    if own:
+        print("Still off, as they were set by hand: " + ", ".join(own) + ".")
+        print("Change them to true in config/local.toml to use them.")
+
+
 #: docker-compose.dev.yaml's services, as production's configuration names them:
 #: the owner connects for migrations and tooling, the runtime role serves. An
 #: address, not "localhost": Windows tries ::1 first, which Docker does not
@@ -377,6 +488,12 @@ def main(argv=None):
     arguments = sys.argv[1:] if argv is None else argv
     services = "--services" in arguments
     local = "--no-services" in arguments
+    mode = None
+    if "--mode" in arguments:
+        mode = next(iter(arguments[arguments.index("--mode") + 1 :]), None)
+        if mode not in MODES:
+            sys.stderr.write("--mode must be demo or enterprise. Nothing was changed.\n")
+            return 2
     secret_dir = ROOT / ".runtime" / "secrets"
     secret_dir.mkdir(parents=True, exist_ok=True)
     restrict(secret_dir)
@@ -410,6 +527,17 @@ def main(argv=None):
     added = switch_on(config, ROOT)
     if added:
         print("Switched on for development: " + ", ".join(added) + ".")
+    if mode:
+        # Before the two copies below are written from this file.
+        try:
+            changed = set_mode(config, mode, ROOT)
+            say_mode(mode, changed, tomllib.loads(config.read_text(encoding="utf-8")))
+        except (tomllib.TOMLDecodeError, ValueError) as problem:
+            sys.stderr.write(
+                f"config/local.toml could not be switched to {mode} ({problem}). It was left\n"
+                "as it was; put each setting on one line and try again.\n"
+            )
+            return 1
     with config.open("rb") as source:
         managed = tomllib.load(source).get("managed_secret_directory")
     if managed:

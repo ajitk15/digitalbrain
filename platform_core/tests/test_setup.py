@@ -254,6 +254,175 @@ ACCEPTED_IN_PRODUCTION = {
 }
 
 
+class LocalModeTests(TestCase):
+    """`start-all.cmd -Mode`: init_local.set_mode over a development configuration."""
+
+    OWN = (
+        'mode = "development"\n'
+        'hosts = ["localhost"]\n'
+        'secret_directory = "C:/s"\n'
+        "# mine: never on here\n"
+        "code_factory_local_tests = false\n"
+        'code_graph_local_roots = ["C:/code", "D:/other"]\n'
+        'connector_secret_directory = "C:/shared/connectors"\n'
+        'clamd = "127.0.0.1:3310"\n'
+        "\n"
+        "# The development PostgreSQL.\n"
+        "[database]\n"
+        'name = "digital_brain"\n'
+        'user = "digital_brain_app"\n'
+        'runtime_user = "digital_brain_runtime"\n'
+    )
+
+    def setUp(self):
+        self.module = load_script("init_local")
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name) / "project"
+        self.config = Path(self.directory.name) / "local.toml"
+
+    def prepare(self, text):
+        """As a start leaves it: whatever it does not mention is switched on."""
+        self.config.write_text(text, encoding="utf-8")
+        self.module.switch_on(self.config, self.root)
+        return self.config.read_text(encoding="utf-8")
+
+    def switch(self, mode):
+        return self.module.set_mode(self.config, mode, self.root)
+
+    def read(self, path=None):
+        import tomllib
+
+        return tomllib.loads((path or self.config).read_text(encoding="utf-8"))
+
+    def test_enterprise_leaves_nothing_of_the_demonstration_on(self):
+        for text in (self.OWN, 'mode = "development"\nsecret_directory = "C:/s"\n'):
+            with self.subTest(text=text[:60]):
+                self.prepare(text)
+                self.switch("enterprise")
+                current = self.read()
+                for key, off in self.module.ENTERPRISE.items():
+                    if off is None:
+                        self.assertNotIn(key, current)
+                    else:
+                        self.assertFalse(current[key], key)
+                        self.assertIn(key, current)
+                self.assertEqual(
+                    current["permissions"], {"recheck_hours": 12, "expires_hours": 24}
+                )
+                # Whose account pays is not a safeguard, so it is not switched.
+                self.assertTrue(current["claude_use_host_login"])
+                self.assertEqual(current["mode"], "development")
+
+    def test_it_is_what_a_deployments_enterprise_mode_leaves_off(self):
+        # Every demonstration line the entrypoint writes is one this switches, so the
+        # two meanings of "enterprise" cannot drift apart.
+        import re
+
+        script = (ROOT / "deploy/entrypoint.sh").read_text(encoding="utf-8")
+        start = script.index('if [ "$DEMONSTRATION" = "1" ]; then\n            echo')
+        block = script[start : script.index("\n        fi\n", start)]
+        written = set(re.findall(r"echo '(\w+) = ", block)) - {"demonstration"}
+        self.assertEqual(written | {"allow_self_approval"}, set(self.module.ENTERPRISE))
+        hours = dict(line.split(" = ") for line in self.module.HOURS if " = " in line)
+        self.assertIn(f"DEFAULT_RECHECK_HOURS={hours['recheck_hours']}", script)
+        self.assertIn(f"DEFAULT_EXPIRES_HOURS={hours['expires_hours']}", script)
+
+    def test_demo_brings_back_exactly_what_was_there(self):
+        before = self.prepare(self.OWN)
+        self.switch("enterprise")
+        once = self.config.read_text(encoding="utf-8")
+        self.assertEqual(self.switch("enterprise"), {})
+        self.assertEqual(self.config.read_text(encoding="utf-8"), once)
+        # An ordinary start in between adds nothing back.
+        self.assertEqual(self.module.switch_on(self.config, self.root), [])
+        self.switch("demo")
+        after = self.read()
+        self.assertFalse(after["code_factory_local_tests"])  # It was off before.
+        self.assertEqual(after["code_graph_local_roots"], ["C:/code", "D:/other"])
+        self.assertEqual(after["connector_secret_directory"], "C:/shared/connectors")
+        self.assertNotIn("permissions", after)
+        # The one line more is the default that was never written down.
+        left = self.config.read_text(encoding="utf-8").splitlines()
+        left.remove("allow_self_approval = true")
+        self.assertEqual(left, before.splitlines())
+        self.assertEqual(self.switch("demo"), {})
+
+    def test_a_change_made_by_hand_in_enterprise_does_not_stop_the_way_back(self):
+        self.prepare(self.OWN)
+        self.switch("enterprise")
+        text = self.config.read_text(encoding="utf-8")
+        text = text.replace("allow_self_approval = false", "allow_self_approval = true")
+        text = text.replace("expires_hours = 24", "expires_hours = 48")
+        text += "\n# Uploads.\n[originals]\nstore = \"disk\"\n"
+        self.config.write_text(text, encoding="utf-8")
+        self.switch("demo")
+        after = self.read()
+        self.assertTrue(after["allow_self_approval"])
+        self.assertNotIn("permissions", after)
+        self.assertEqual(after["originals"], {"store": "disk"})
+        self.assertIn("# Uploads.", self.config.read_text(encoding="utf-8"))
+
+    def test_demo_never_switches_on_what_was_turned_off_by_hand_and_says_so(self):
+        import contextlib
+        import io
+
+        self.prepare(self.OWN)
+        changed = self.switch("demo")
+        self.assertEqual(changed, {})
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            self.module.say_mode("demo", changed, self.read())
+        self.assertIn("by hand: code_factory_local_tests.", said.getvalue())
+
+    def test_a_permission_delay_of_ones_own_is_left_alone(self):
+        self.prepare(self.OWN + "\n[permissions]\nrecheck_hours = 4\nexpires_hours = 8\n")
+        own = {"recheck_hours": 4, "expires_hours": 8}
+        for mode in ("enterprise", "demo"):
+            self.switch(mode)
+            self.assertEqual(self.read()["permissions"], own, mode)
+
+    def test_a_file_it_cannot_rewrite_is_left_as_it_was(self):
+        text = self.OWN.replace('["C:/code", "D:/other"]', '[\n  "C:/code",\n]')
+        before = self.prepare(text)
+        with self.assertRaises(ValueError):
+            self.switch("enterprise")
+        self.assertEqual(self.config.read_text(encoding="utf-8"), before)
+
+    def test_what_the_server_reads_carries_the_mode(self):
+        self.prepare(self.OWN)
+        self.switch("enterprise")
+        for path in (self.module.without_services(self.config),
+                     self.module.runtime_config(self.config)):
+            current = self.read(path)
+            self.assertFalse(current["allow_demo_reset"], path.name)
+            self.assertFalse(current["allow_self_approval"], path.name)
+            self.assertEqual(current["permissions"]["expires_hours"], 24, path.name)
+
+    def test_the_loader_accepts_both(self):
+        import os
+        from unittest import mock
+
+        from digitalbrain.configuration import load_config
+
+        self.prepare(self.OWN)
+        for mode, allowed in (("enterprise", False), ("demo", True)):
+            self.switch(mode)
+            target = self.module.without_services(self.config)
+            with mock.patch.dict(os.environ, {"DIGITAL_BRAIN_CONFIG": str(target)}):
+                self.assertIs(load_config()["allow_demo_reset"], allowed)
+
+    def test_a_misspelt_mode_changes_nothing(self):
+        import contextlib
+        import io
+
+        for arguments in (["--mode", "enterprize"], ["--mode"]):
+            said = io.StringIO()
+            with contextlib.redirect_stderr(said):
+                self.assertEqual(self.module.main(arguments), 2)
+            self.assertIn("Nothing was changed", said.getvalue())
+
+
 class HostLoginFlagTests(TestCase):
     """scripts/ai_setup.py editing config/local.toml in place."""
 

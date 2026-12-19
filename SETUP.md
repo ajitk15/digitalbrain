@@ -24,6 +24,8 @@ Nothing needs to be installed first: setup installs `uv` and builds `.venv` itse
 | `start-all.cmd -Demo` | Add or refresh the demo on an existing setup (safe to repeat) |
 | `start-all.cmd -ConfigureAI` | Change or add the AI provider key only |
 | `start-all.cmd -NoDocker` | Run on SQLite even though Docker is running |
+| `start-all.cmd -Mode enterprise` | Switch this machine to enterprise settings and restart: no reset, no code written or tests run here, no extra agent tools, two people for every change |
+| `start-all.cmd -Mode demo` | Switch back, with every setting as it was |
 | `start-all.cmd -Port 8123` | Port 8000 is already in use |
 | `stop-all.cmd` | Stop the server (data is kept; Docker containers keep running) |
 | `uninstall.cmd` | Remove everything this checkout made, so the next start is a first run - see section 6 |

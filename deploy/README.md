@@ -48,6 +48,9 @@ time and run time) and deploy again. Unset, it is `demo`.
 | Source permissions checked again / believed at most | 24 / 72 hours | 12 / 24 hours | `DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS`, `DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS` |
 | Sample documents, test tools and browser in the image | Yes | No | No |
 
+On a developer's own Windows machine, `start-all.cmd -Mode enterprise` and `-Mode demo`
+switch the same settings in `config/local.toml` and restart. It stays a development machine.
+
 TLS, secure cookies, upload scanning and the restricted database role are on in both.
 Administration → Settings shows what is in force. Any other value of the variable stops
 the container, and so does `enterprise` beside `DIGITAL_BRAIN_DEMONSTRATION=1` or a

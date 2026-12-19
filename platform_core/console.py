@@ -205,8 +205,12 @@ def deployment():
         settings.DOCUMENT_REVIEW_AGENT_TOOLS,
         settings.GAP_ANALYSIS_AGENT_TOOLS,
     ]
+    powers = [settings.ALLOW_DEMO_RESET, settings.CODE_FACTORY_LOCAL_WRITE,
+              settings.CODE_FACTORY_LOCAL_TESTS, settings.ALLOW_SELF_APPROVAL, *agents]
     return {
         "mode": mode,
+        # What `start-all.cmd -Mode enterprise` leaves a developer's machine with.
+        "guarded": not any(powers),
         "two_people": not settings.ALLOW_SELF_APPROVAL,
         "reset": settings.ALLOW_DEMO_RESET,
         "local_write": settings.CODE_FACTORY_LOCAL_WRITE,

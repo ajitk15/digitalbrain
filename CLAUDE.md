@@ -160,7 +160,10 @@ drive root), `managed_secret_directory`, the six agents' tools,
 stay off), `ocr` and
 `tesseract_path` where Tesseract is
 installed - above the first table, so no table swallows it. A key written down, true or
-false, is never changed. `load_config`'s production refusals are untouched, and
+false, is never changed, except when somebody asks with `start-all.cmd -Mode enterprise`
+(`init_local.set_mode`): it writes what a deployment's enterprise mode leaves off, keeps each
+line as it was in a `# demo:` comment above, restarts, and `-Mode demo` puts them back.
+`claude_use_host_login` is not part of it, since it says whose account pays. `load_config`'s production refusals are untouched, and
 `test_setup` checks each one is still refused. Onboarding's connector question starts
 with every kind ticked, so saving it as offered switches nothing off. So with no
 `claude_<application id>` mounted, Claude calls go to the CLI on this machine's own

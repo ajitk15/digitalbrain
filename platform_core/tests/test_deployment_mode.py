@@ -230,5 +230,14 @@ class DeploymentPanelTests(TestCase):
             page = self.client.get(url)
             self.assertContains(page, "<strong>Demo</strong>")
             self.assertContains(page, "its author included")
-        with override_settings(PRODUCTION=False):
-            self.assertContains(self.client.get(url), "<strong>Development</strong>")
+        with override_settings(PRODUCTION=False, ALLOW_DEMO_RESET=True):
+            page = self.client.get(url)
+            self.assertContains(page, "<strong>Development</strong>.")
+            self.assertContains(page, "start-all.cmd -Mode enterprise")
+        with override_settings(
+            PRODUCTION=False, ALLOW_SELF_APPROVAL=False, ALLOW_DEMO_RESET=False,
+            CODE_FACTORY_LOCAL_WRITE=False, CODE_FACTORY_LOCAL_TESTS=False,
+        ):
+            self.assertContains(
+                self.client.get(url), "<strong>Development</strong>, with enterprise settings."
+            )
