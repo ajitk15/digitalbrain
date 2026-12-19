@@ -405,7 +405,9 @@ class LocalModeTests(TestCase):
 
         from digitalbrain.configuration import load_config
 
-        self.prepare(self.OWN)
+        # A folder absolute where this runs: "C:/code" is a relative path on Linux.
+        folder = Path(self.directory.name).as_posix()
+        self.prepare(self.OWN.replace('"C:/code", "D:/other"', f'"{folder}"'))
         for mode, allowed in (("enterprise", False), ("demo", True)):
             self.switch(mode)
             target = self.module.without_services(self.config)
