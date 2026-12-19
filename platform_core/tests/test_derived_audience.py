@@ -385,6 +385,26 @@ class WiderAudienceTests(Fixture, TestCase):
 
         self.assertEqual(shareable(self.app.pk, [shown.pk])[0], {})
 
+    def test_a_reader_is_never_told_how_many_records_are_hidden(self):
+        """A10's rule, version 2: that some are hidden can be told, "not what or how many".
+        The page used to say "Written from 2 records" and "1 you cannot open"."""
+        request = self.ask()
+        shown = audience.decide(
+            self.second, self.app.pk, request.pk, True, self.seen()
+        ).published
+        url = reverse("knowledge-detail", args=[self.app.pk, shown.pk])
+        self.client.force_login(self.viewer)
+        panel = self.client.get(url).context["audience"]
+        self.assertEqual((len(panel["records"]), panel["withheld"]), (1, 1))
+        page = self.client.get(url)
+        self.assertContains(page, self.cause.title)
+        self.assertContains(page, "records you cannot open")
+        self.assertNotContains(page, "Written from 2 record")
+        self.assertNotContains(page, "1 you cannot open")
+        # Who may open every record still reads the whole count.
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(url), "Written from 2 records")
+
     def test_whoever_asked_cannot_approve_even_where_one_person_may_review_a_change(self):
         request = self.ask()
         with override_settings(ALLOW_SELF_APPROVAL=True), self.assertRaises(ValidationError):

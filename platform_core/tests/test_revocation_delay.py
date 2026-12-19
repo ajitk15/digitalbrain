@@ -98,7 +98,7 @@ class RevocationDelayTests(Fixture):
 
     def test_the_agreed_maximum_holds_whatever_jira_does(self):
         kept = []
-        for recheck, expires in ((24, 72), (4, 12)):
+        for recheck, expires in ((24, 72), (12, 24), (4, 12)):
             for name, scenario in SCENARIOS.items():
                 with self.subTest(scenario=name, recheck=recheck, expires=expires):
                     KnowledgeEntry.objects.all().delete()

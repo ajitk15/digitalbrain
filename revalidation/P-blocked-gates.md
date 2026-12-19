@@ -85,8 +85,10 @@ approval that ended or was taken back.
 
 ## A9 — Delegated access for SharePoint and ServiceNow
 
-Both are read with one service account, so today their records import only where an owner states,
-audited, that every member may see all of them. Reading as each person is **not built**: whether it
+Both are read with one service account. A ServiceNow connector imports only where an owner states,
+audited, that every member may see all of its records. **A SharePoint link asks for no such statement**: an
+owner or contributor pastes it, the form says it is read as the application, and every member may open what
+it imports - so leave SharePoint unconfigured in the pilot. Reading as each person is **not built**: whether it
 can be relied on depends on the tenant, and this measures that first.
 
 1. In a *test* tenant, register an application with delegated permission (`Files.Read` for
