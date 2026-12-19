@@ -263,7 +263,7 @@ def demo_settings():
         required = ("DEMONSTRATION", "ALLOW_DEMO_RESET", "CODE_FACTORY_LOCAL_WRITE",
                     "CODE_FACTORY_LOCAL_TESTS", "SERVICEOPS_TEST_AUTOMATION")
         if not all(getattr(settings, name, False) for name in required):
-            raise ValueError("Deploy with DIGITAL_BRAIN_DEMONSTRATION=1 before building the demo.")
+            raise ValueError("Deploy with DIGITAL_BRAIN_MODE=demo before building the demo.")
         folders = (CODE_FOLDER, *KNOWLEDGE_FOLDERS.values())
         if not all(f.is_dir() for f in folders) or not AUTOMATIONS_FILE.is_file():
             raise ValueError("The demo image and persistent CarePath workspace are required.")

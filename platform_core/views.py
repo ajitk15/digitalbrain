@@ -571,7 +571,7 @@ def platform_operations(request):
 @require_GET
 def platform_settings(request):
     require_platform_admin(request.user)
-    return render(request, "platform_settings.html")
+    return render(request, "platform_settings.html", {"deployment": console.deployment()})
 
 
 @login_required

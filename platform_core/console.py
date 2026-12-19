@@ -186,6 +186,37 @@ def security(now=None):
     }
 
 
+def deployment():
+    """What this deployment may do, for the Settings page: read, never changed here.
+
+    These are the operator's, written where the platform is deployed
+    (`DIGITAL_BRAIN_MODE` in deploy/README.md). A switch in the browser would let
+    whoever holds an administrator's session turn a safeguard off.
+    """
+    if not settings.PRODUCTION:
+        mode = "development"
+    else:
+        mode = "demo" if settings.DEMONSTRATION else "enterprise"
+    agents = [
+        settings.CODE_FACTORY_AGENT_TOOLS,
+        settings.SERVICEOPS_TRIAGE_AGENT_TOOLS,
+        settings.CODE_REVIEW_AGENT_TOOLS,
+        settings.CODE_DOCS_AGENT_TOOLS,
+        settings.DOCUMENT_REVIEW_AGENT_TOOLS,
+        settings.GAP_ANALYSIS_AGENT_TOOLS,
+    ]
+    return {
+        "mode": mode,
+        "two_people": not settings.ALLOW_SELF_APPROVAL,
+        "reset": settings.ALLOW_DEMO_RESET,
+        "local_write": settings.CODE_FACTORY_LOCAL_WRITE,
+        "local_tests": settings.CODE_FACTORY_LOCAL_TESTS,
+        "agents_with_tools": sum(agents),
+        "agents": len(agents),
+        **settings.PERMISSION_CHECKS,
+    }
+
+
 def operations(now=None):
     now = now or timezone.now()
     return {

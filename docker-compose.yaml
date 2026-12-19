@@ -225,7 +225,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      target: demo
+      target: ${DIGITAL_BRAIN_MODE:-demo}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -249,8 +249,13 @@ services:
       # Non-secret settings, which the entrypoint renders into the TOML the
       # platform reads. No secret is ever here - those are files, by design.
       # Mounting your own /etc/digitalbrain/production.toml overrides all of it.
-      DIGITAL_BRAIN_DEMONSTRATION: "1"
-      DIGITAL_BRAIN_HOSTS: "ajitconnect.in,www.ajitconnect.in"
+      # demo or enterprise, for every service at once (deploy/README.md, "Demo or
+      # enterprise"). The three after it are left to the mode unless set.
+      DIGITAL_BRAIN_MODE: ${DIGITAL_BRAIN_MODE:-demo}
+      DIGITAL_BRAIN_SELF_APPROVAL: ${DIGITAL_BRAIN_SELF_APPROVAL:-}
+      DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS: ${DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS:-}
+      DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS: ${DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS:-}
+      DIGITAL_BRAIN_HOSTS: ${DIGITAL_BRAIN_HOSTS:-ajitconnect.in,www.ajitconnect.in}
       DIGITAL_BRAIN_INSTANCE: "coolify-1"
       DIGITAL_BRAIN_PORT: "8000"
       # Coolify assigns its proxy's address at start, and waitress compares the
@@ -262,7 +267,7 @@ services:
       DIGITAL_BRAIN_REDIS: "redis:6379"
       # Uploaded originals in S3, as in development; its keys are the mounted
       # files originals_access_key_id and originals_secret_access_key.
-      DIGITAL_BRAIN_ORIGINALS_BUCKET: "digital-brain-originals-prod"
+      DIGITAL_BRAIN_ORIGINALS_BUCKET: ${DIGITAL_BRAIN_ORIGINALS_BUCKET-digital-brain-originals-prod}
       DIGITAL_BRAIN_ORIGINALS_REGION: "us-west-2"
       # Sign in with Microsoft Entra ID (documentation/engineering/single-sign-on.md): the directory
       # (tenant) id and the application (client) id, both or neither. The client

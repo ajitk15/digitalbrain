@@ -92,8 +92,15 @@ wondering why your change does nothing.
 ## Development runs production's services
 
 The Hostinger VPS is now the hosted demonstration, replacing the local demo.
-`docker-compose.yaml` and the scale overlay build the `demo` Docker target and
-set `DIGITAL_BRAIN_DEMONSTRATION=1`. This renders production mode with
+`docker-compose.yaml` and the scale overlay pass `DIGITAL_BRAIN_MODE`, `demo` unless the
+deployment sets `enterprise`; it names the Docker target and, in the entrypoint, only the
+**defaults** of the settings (`DIGITAL_BRAIN_DEMONSTRATION`, `_SELF_APPROVAL`,
+`_PERMISSION_*_HOURS`), each of which still wins when set. Enterprise is no demonstration,
+two-person review and permissions believed for 24 hours; a misspelt mode, or enterprise
+beside anything that says demonstration, stops the container. Every service must render the
+same mode, since they share one configuration volume. Administration → Settings shows what is
+in force and changes nothing: a browser switch would let an administrator's session turn a
+safeguard off. Demo renders production mode with
 `demonstration = true`, allowing reset and Code Factory local write/tests and
 enabling the ServiceOps test workbench. All transport, cookie, scanner and
 database security remains production-grade; host Claude login is still refused.

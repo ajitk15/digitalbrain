@@ -4,9 +4,10 @@ For `srv1874861.hstgr.cloud` (200.141.11.23), serving `ajitconnect.in`.
 
 ## Hosted demo on this VPS
 
-This deployment replaces the local demo. Both Compose configurations select
-the Dockerfile's `demo` target and set `DIGITAL_BRAIN_DEMONSTRATION=1` on every
-application service. The entrypoint renders `mode = "production"` with
+This deployment replaces the local demo. Unless
+`DIGITAL_BRAIN_MODE` says `enterprise` (next section), both Compose configurations
+select the Dockerfile's `demo` target and run every application service as a
+demonstration. The entrypoint renders `mode = "production"` with
 `demonstration = true`: demo reset, local Code Factory delivery/tests and the
 ServiceOps test workbench are enabled while TLS, secure cookies, scanning and
 the restricted database role remain enabled. Code Factory, ServiceOps triage,
@@ -31,7 +32,38 @@ Back up this volume with the database; do not delete it to upgrade the image.
 The ServiceOps workbench runs its fixed suites in a disposable SQLite database
 with its own configuration and signing key, without live provider credentials.
 
-After deploying, create or refresh the demo from the app container:
+### Demo or enterprise
+
+One variable decides it for every service. Set it where the deployment keeps its
+variables (in Coolify, the resource's Environment Variables, available at both build
+time and run time) and deploy again. Unset, it is `demo`.
+
+| | `DIGITAL_BRAIN_MODE=demo` | `DIGITAL_BRAIN_MODE=enterprise` | Set on its own |
+|---|---|---|---|
+| Reset an organization | On | Off | No |
+| Code Factory writes into a server folder and runs its tests | On | Off | No |
+| Shared connector credentials | Read | Not read | No |
+| Six agents read further with tools (costs more) | On | Off | `DIGITAL_BRAIN_DEMO_AGENT_TOOLS=0` turns them off in a demo |
+| An author may approve their own plan | Yes | No: two people | `DIGITAL_BRAIN_SELF_APPROVAL=1` or `0` |
+| Source permissions checked again / believed at most | 24 / 72 hours | 12 / 24 hours | `DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS`, `DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS` |
+| Sample documents, test tools and browser in the image | Yes | No | No |
+
+TLS, secure cookies, upload scanning and the restricted database role are on in both.
+Administration → Settings shows what is in force. Any other value of the variable stops
+the container, and so does `enterprise` beside `DIGITAL_BRAIN_DEMONSTRATION=1` or a
+mounted configuration that says `demonstration = true`.
+
+- **Working alone in enterprise mode**, nobody can approve your plans. Add a second person
+  with approval rights or set `DIGITAL_BRAIN_SELF_APPROVAL=1`.
+- **Switching keeps the data.** Going to `enterprise` removes no demo organization, and
+  going back to `demo` lets an administrator reset whatever is there. For real data, deploy
+  a separate project with its own volumes, `DIGITAL_BRAIN_HOSTS` and
+  `DIGITAL_BRAIN_ORIGINALS_BUCKET` (empty keeps originals on the volume) instead of
+  switching the demo.
+- **Enterprise mode is settings, not an approval.** The gates in `revalidation/gates.json`
+  still need their people and measurements.
+
+After deploying in demo mode, create or refresh the demo from the app container:
 
 ```bash
 docker compose exec app python scripts/rebuild_demo.py

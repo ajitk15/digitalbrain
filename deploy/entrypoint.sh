@@ -129,13 +129,48 @@ case "$RUNTIME_ROLE" in
 esac
 mkdir -p /app/.runtime
 
+# What this deployment is for, in one word. "demo" may reset an organization,
+# write code into a server folder and run its tests; "enterprise" may do none of
+# that, has two people review every change and stops believing a permission
+# check sooner. It only chooses the defaults of the settings below, so each can
+# still be set on its own. The compose files pass demo unless told otherwise;
+# with no mode at all every setting keeps the default it always had.
+#
+# Anything else is refused rather than read as one of the two: a misspelt
+# "enterprise" that quietly started a demonstration is the mistake to prevent.
+MODE="${DIGITAL_BRAIN_MODE:-}"
+DEFAULT_DEMONSTRATION=0
+DEFAULT_SELF_APPROVAL=1
+DEFAULT_RECHECK_HOURS=""
+DEFAULT_EXPIRES_HOURS=""
+case "$MODE" in
+    "") ;;
+    demo) DEFAULT_DEMONSTRATION=1 ;;
+    enterprise)
+        DEFAULT_SELF_APPROVAL=0
+        DEFAULT_RECHECK_HOURS=12
+        DEFAULT_EXPIRES_HOURS=24
+        ;;
+    *) echo "entrypoint: DIGITAL_BRAIN_MODE must be demo or enterprise." >&2; exit 1 ;;
+esac
 # Demo is an explicit production capability, not development mode. Keep TLS,
 # secure cookies, scanning and the restricted database role in force.
-DEMONSTRATION="${DIGITAL_BRAIN_DEMONSTRATION:-0}"
+DEMONSTRATION="${DIGITAL_BRAIN_DEMONSTRATION:-$DEFAULT_DEMONSTRATION}"
 case "$DEMONSTRATION" in
     0|1) ;;
     *) echo "entrypoint: DIGITAL_BRAIN_DEMONSTRATION must be 0 or 1." >&2; exit 1 ;;
 esac
+if [ "$MODE" = "enterprise" ] && [ "$DEMONSTRATION" = "1" ]; then
+    echo "entrypoint: DIGITAL_BRAIN_MODE=enterprise and DIGITAL_BRAIN_DEMONSTRATION=1 contradict each other; remove one." >&2
+    exit 1
+fi
+SELF_APPROVAL="${DIGITAL_BRAIN_SELF_APPROVAL:-$DEFAULT_SELF_APPROVAL}"
+case "$SELF_APPROVAL" in
+    0|1) ;;
+    *) echo "entrypoint: DIGITAL_BRAIN_SELF_APPROVAL must be 0 or 1." >&2; exit 1 ;;
+esac
+RECHECK_HOURS="${DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS:-$DEFAULT_RECHECK_HOURS}"
+EXPIRES_HOURS="${DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS:-$DEFAULT_EXPIRES_HOURS}"
 if [ "$DEMONSTRATION" = "1" ] && [ "$MIGRATIONS" = "apply" ]; then
     python scripts/init_vps_demo.py
 fi
@@ -144,6 +179,12 @@ if [ -f "$MOUNTED" ]; then
     cp "$MOUNTED" "$CONFIG.$$" && mv "$CONFIG.$$" "$CONFIG"
     cp "$CONFIG" "$OWNER_CONFIG.$$" && mv "$OWNER_CONFIG.$$" "$OWNER_CONFIG"
     echo "entrypoint: using the mounted configuration from $MOUNTED"
+    # A mounted file wins over every variable here, so it is the one way an
+    # enterprise deployment could still be a demonstration without saying so.
+    if [ "$MODE" = "enterprise" ] && grep -Eq '^[[:space:]]*demonstration[[:space:]]*=[[:space:]]*true' "$CONFIG"; then
+        echo "entrypoint: DIGITAL_BRAIN_MODE=enterprise, but $MOUNTED says demonstration = true." >&2
+        exit 1
+    fi
 else
     hosts=""
     origins=""
@@ -197,9 +238,10 @@ else
         # image is deployed single-operator: with it off, a plan can only be
         # approved by a second member holding can_approve, and an instance with
         # one person deadlocks at the review gate with no way out through the
-        # UI. Set DIGITAL_BRAIN_SELF_APPROVAL=0 where two people really do
-        # review every change - the audit record names the approver either way.
-        if [ "${DIGITAL_BRAIN_SELF_APPROVAL:-1}" = "1" ]; then
+        # UI. Off by default in enterprise mode, where two people review every
+        # change; DIGITAL_BRAIN_SELF_APPROVAL=1 or 0 decides it either way, and
+        # the audit record names the approver in both.
+        if [ "$SELF_APPROVAL" = "1" ]; then
             echo 'allow_self_approval = true'
         else
             echo 'allow_self_approval = false'
@@ -278,12 +320,13 @@ else
         # How soon a member removed in the source system stops seeing its
         # records: hours a permission check stands (recheck), and the most it
         # is believed when the source stops answering (expires). Shorter than
-        # the defaults, 24 and 72, or not at all; load_config refuses the rest.
-        if [ -n "${DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS:-}${DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS:-}" ]; then
+        # the defaults, 24 and 72 (12 and 24 in enterprise mode), or not at
+        # all; load_config refuses the rest.
+        if [ -n "$RECHECK_HOURS$EXPIRES_HOURS" ]; then
             echo ''
             echo '[permissions]'
-            echo "recheck_hours = ${DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS:-24}"
-            echo "expires_hours = ${DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS:-72}"
+            echo "recheck_hours = ${RECHECK_HOURS:-24}"
+            echo "expires_hours = ${EXPIRES_HOURS:-72}"
         fi
         if [ -n "$OTEL" ]; then
             # Ids and timings only (telemetry.ATTRIBUTES); a collector's
@@ -305,7 +348,7 @@ else
         cp "$CONFIG" "$OWNER_CONFIG.$$"
     fi
     mv "$OWNER_CONFIG.$$" "$OWNER_CONFIG"
-    echo "entrypoint: rendered configuration for ${DIGITAL_BRAIN_HOSTS:-localhost}"
+    echo "entrypoint: rendered ${MODE:-production} configuration for ${DIGITAL_BRAIN_HOSTS:-localhost}"
 fi
 export DIGITAL_BRAIN_CONFIG="$CONFIG"
 if grep -q '^store = "s3"$' "$CONFIG"; then

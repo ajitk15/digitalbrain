@@ -66,7 +66,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      target: demo
+      target: ${DIGITAL_BRAIN_MODE:-demo}
     restart: "no"
     depends_on:
       postgres:
@@ -77,16 +77,21 @@ services:
         condition: service_completed_successfully
     environment:
       DIGITAL_BRAIN_ROLE: "migrate"
-      DIGITAL_BRAIN_DEMONSTRATION: "1"
+      # demo or enterprise, for every service at once (deploy/README.md, "Demo or
+      # enterprise"). The three after it are left to the mode unless set.
+      DIGITAL_BRAIN_MODE: ${DIGITAL_BRAIN_MODE:-demo}
+      DIGITAL_BRAIN_SELF_APPROVAL: ${DIGITAL_BRAIN_SELF_APPROVAL:-}
+      DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS: ${DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS:-}
+      DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS: ${DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS:-}
       # The same settings the web container renders, so `check --deploy` here
       # judges the configuration the web container is about to serve with.
-      DIGITAL_BRAIN_HOSTS: "ajitconnect.in,www.ajitconnect.in"
+      DIGITAL_BRAIN_HOSTS: ${DIGITAL_BRAIN_HOSTS:-ajitconnect.in,www.ajitconnect.in}
       DIGITAL_BRAIN_INSTANCE: "coolify-1-migrate"
       DIGITAL_BRAIN_CLAMD: "clamd:3310"
       DIGITAL_BRAIN_REDIS: "redis:6379"
       # Uploaded originals in S3, as in development; its keys are the mounted
       # files originals_access_key_id and originals_secret_access_key.
-      DIGITAL_BRAIN_ORIGINALS_BUCKET: "digital-brain-originals-prod"
+      DIGITAL_BRAIN_ORIGINALS_BUCKET: ${DIGITAL_BRAIN_ORIGINALS_BUCKET-digital-brain-originals-prod}
       DIGITAL_BRAIN_ORIGINALS_REGION: "us-west-2"
       # Where it writes the secrets every other container reads.
       DIGITAL_BRAIN_RUNTIME_SECRETS: "/run/runtime-secrets"
@@ -126,7 +131,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      target: demo
+      target: ${DIGITAL_BRAIN_MODE:-demo}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -139,16 +144,21 @@ services:
         condition: service_completed_successfully
     environment:
       DIGITAL_BRAIN_ROLE: "worker"
-      DIGITAL_BRAIN_DEMONSTRATION: "1"
+      # demo or enterprise, for every service at once (deploy/README.md, "Demo or
+      # enterprise"). The three after it are left to the mode unless set.
+      DIGITAL_BRAIN_MODE: ${DIGITAL_BRAIN_MODE:-demo}
+      DIGITAL_BRAIN_SELF_APPROVAL: ${DIGITAL_BRAIN_SELF_APPROVAL:-}
+      DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS: ${DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS:-}
+      DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS: ${DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS:-}
       DIGITAL_BRAIN_CLAMD: "clamd:3310"
       DIGITAL_BRAIN_REDIS: "redis:6379"
       # Uploaded originals in S3, as in development; its keys are the mounted
       # files originals_access_key_id and originals_secret_access_key.
-      DIGITAL_BRAIN_ORIGINALS_BUCKET: "digital-brain-originals-prod"
+      DIGITAL_BRAIN_ORIGINALS_BUCKET: ${DIGITAL_BRAIN_ORIGINALS_BUCKET-digital-brain-originals-prod}
       DIGITAL_BRAIN_ORIGINALS_REGION: "us-west-2"
       # Settings are read in full by the worker too, so it needs the same
       # non-secret values the web container renders its configuration from.
-      DIGITAL_BRAIN_HOSTS: "ajitconnect.in,www.ajitconnect.in"
+      DIGITAL_BRAIN_HOSTS: ${DIGITAL_BRAIN_HOSTS:-ajitconnect.in,www.ajitconnect.in}
       DIGITAL_BRAIN_INSTANCE: "coolify-1-worker"
       DIGITAL_BRAIN_LANES: "graph,connectors,serviceops,serviceops-tests,automations,maintenance"
     volumes:
@@ -177,7 +187,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      target: demo
+      target: ${DIGITAL_BRAIN_MODE:-demo}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -190,7 +200,12 @@ services:
         condition: service_completed_successfully
     environment:
       DIGITAL_BRAIN_ROLE: "worker"
-      DIGITAL_BRAIN_DEMONSTRATION: "1"
+      # demo or enterprise, for every service at once (deploy/README.md, "Demo or
+      # enterprise"). The three after it are left to the mode unless set.
+      DIGITAL_BRAIN_MODE: ${DIGITAL_BRAIN_MODE:-demo}
+      DIGITAL_BRAIN_SELF_APPROVAL: ${DIGITAL_BRAIN_SELF_APPROVAL:-}
+      DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS: ${DIGITAL_BRAIN_PERMISSION_RECHECK_HOURS:-}
+      DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS: ${DIGITAL_BRAIN_PERMISSION_EXPIRES_HOURS:-}
       DIGITAL_BRAIN_LANES: "intake,code-graph,factory"
       # Threads for a lane: each claims its own row and holds a database
       # connection while it works, so count them against max_connections.
@@ -199,9 +214,9 @@ services:
       DIGITAL_BRAIN_REDIS: "redis:6379"
       # Uploaded originals in S3, as in development; its keys are the mounted
       # files originals_access_key_id and originals_secret_access_key.
-      DIGITAL_BRAIN_ORIGINALS_BUCKET: "digital-brain-originals-prod"
+      DIGITAL_BRAIN_ORIGINALS_BUCKET: ${DIGITAL_BRAIN_ORIGINALS_BUCKET-digital-brain-originals-prod}
       DIGITAL_BRAIN_ORIGINALS_REGION: "us-west-2"
-      DIGITAL_BRAIN_HOSTS: "ajitconnect.in,www.ajitconnect.in"
+      DIGITAL_BRAIN_HOSTS: ${DIGITAL_BRAIN_HOSTS:-ajitconnect.in,www.ajitconnect.in}
       DIGITAL_BRAIN_INSTANCE: "coolify-1-sandbox"
     volumes:
       # Read, never written: the signing key and every credential are made by

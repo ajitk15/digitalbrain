@@ -95,10 +95,12 @@ COPY --from=deps  --chown=root:root /app/.venv       /app/.venv
 # and mode from the directory it is first mounted on, so it has to exist here.
 RUN set -eu; \
     mkdir -p /app/.runtime /var/lib/clamav /var/lib/digitalbrain/credentials /var/log/clamav \
+        /var/lib/digitalbrain/demo /var/lib/digitalbrain/connectors \
         /run/secrets /run/runtime-secrets; \
     chown -R brain:brain /app/.runtime /var/lib/clamav /var/lib/digitalbrain /var/log/clamav \
         /run/secrets /run/runtime-secrets; \
-    chmod 700 /var/lib/digitalbrain/credentials; \
+    chmod 700 /var/lib/digitalbrain/credentials /var/lib/digitalbrain/demo \
+        /var/lib/digitalbrain/connectors; \
     chmod 700 /run/secrets /run/runtime-secrets
 
 EXPOSE 8000
@@ -112,6 +114,10 @@ COPY --from=static --chown=root:root /app/staticfiles /app/staticfiles
 COPY --chown=root:root . /app
 RUN chmod +x /app/deploy/entrypoint.sh
 USER brain
+
+# The same image under the name the compose files' DIGITAL_BRAIN_MODE asks for:
+# no demo documents, sample application, test tools or browser in it.
+FROM runtime AS enterprise
 
 # The current Hostinger deployment is the demo. Keep a runtime target above
 # for installations that do not need the demo's browser or sample application.
