@@ -289,6 +289,9 @@ class FileTests(PersonalBrowserCase):
         self.page.keyboard.press("Escape")
         self.page.wait_for_selector("dialog[open]", state="hidden")
         self.assertIn("q=garden", self.page.url)
+        # Closing hands the keyboard back to the row a moment after the source is gone:
+        # typing before that can send Enter to the row instead of the search.
+        self.page.wait_for_selector("tbody a.source-name:focus")
         self.page.fill("#document-search", "nothing has this in it")
         self.page.press("#document-search", "Enter")
         self.page.wait_for_selector("text=No matching sources")
@@ -534,6 +537,15 @@ class EveryDesktopSizeTests(PersonalBrowserCase):
                     shots = Path(evidence_folder(), "personal-sizes", self.browser_name)
                     shots.mkdir(parents=True, exist_ok=True)
                     self.page.screenshot(path=str(shots / f"{name}-{width}x{height}.png"))
+                # Nor only in Segoe UI: Verdana is as wide as Linux's own font.
+                self.page.evaluate(SET_FONT, "Verdana, 'DejaVu Sans', sans-serif")
+                over = self.page.evaluate(GEOMETRY)
+                if over["overflow"] > 1:
+                    problems.append(
+                        f"{where}, wide font: {over['overflow']}px too wide, {over['widest']}"
+                    )
+                for check in (CLIPPED, BROKEN_WORDS, OUT_OF_SIGHT):
+                    problems += [f"{where}, wide font: {t}" for t in self.page.evaluate(check)]
         if evidence_folder():
             Path(evidence_folder(), f"personal-sizes-{self.browser_name}.json").write_text(
                 json.dumps(problems, indent=1), encoding="utf-8"
@@ -649,7 +661,7 @@ class ComfortTests(PersonalBrowserCase):
 
     def test_bigger_and_wider_letters_still_fit(self):
         problems = []
-        for width, height in ((1366, 768), (1093, 614)):
+        for width, height in ((1366, 768), (1093, 614), (1024, 576)):
             self.page.set_viewport_size({"width": width, "height": height})
             for screen in self.screens:
                 self.open(screen, self.app.pk)

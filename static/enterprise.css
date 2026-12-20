@@ -1176,6 +1176,7 @@
   .map-list dl > div + div { border-top: 1px solid var(--c-line-soft); }
   .map-list dt { font-weight: 600; overflow-wrap: anywhere; }
   .map-list dd { display: flex; flex-wrap: wrap; gap: 2px var(--s-4); margin: 0; }
+  .map-list dd a { min-width: 0; overflow-wrap: anywhere; }
   .map-empty { max-width: 640px; padding: var(--s-5) var(--s-6); }
   .map-empty h2 { margin-top: 0; }
   /* A map nobody published is not a warning here: it draws, and search never reads it. */
