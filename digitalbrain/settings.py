@@ -64,6 +64,10 @@ SERVICEOPS_TEST_AUTOMATION = DEMONSTRATION_ALLOWED
 #: Off unless written down, and `load_config` has already refused it under
 #: production unless the instance is a demonstration; forced off here as well.
 ALLOW_DEMO_RESET = bool(CONFIG.get("allow_demo_reset", False)) and DEMONSTRATION_ALLOWED
+#: Offer "Create my workspace" and "Try the sample workspace" to somebody who may
+#: create an organization (platform_core/personal.py). Off unless written down, and
+#: an offer only: no workspace is made, or drawn simply, until a person asks.
+PERSONAL_WORKSPACES = bool(CONFIG.get("personal_workspaces", False))
 # Internal hosts an operator permits link import to reach. Everything else is
 # held to the public-internet rule in platform_core/fetching.py.
 FETCH_ALLOW_HOSTS = [h.strip().lower() for h in CONFIG.get("fetch_allow_hosts", [])]
@@ -241,12 +245,17 @@ MIDDLEWARE = [
     # security, and clears whatever was bound on the way out (tenancy.py).
     "platform_core.tenancy.TenantMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    # Directly inside it, so it decides before what was shown is cleared.
+    "platform_core.middleware.PopupMessagesMiddleware",
     # A platform administrator signed in by password with no authenticator app
     # reaches only the screen that adds one (authenticator.py).
     "platform_core.authenticator.RequireAuthenticatorMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "axes.middleware.AxesMiddleware",
     "platform_core.middleware.ResponsePolicyMiddleware",
+    # While a presenter shows the sample workspace, nothing else of theirs can be
+    # reached in that session (platform_core/presenting.py).
+    "platform_core.presenting.PresentingMiddleware",
     # Remembers the application a page just opened, for the switcher's recents
     # (shortcuts.py). Last, so it only sees what the view itself answered.
     "platform_core.shortcuts.VisitMiddleware",

@@ -5,6 +5,11 @@ REM changes nothing machine-wide - it is what makes this wrapper double-clickabl
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0start-all.ps1" %*
 REM Captured before anything else runs: pause itself succeeds and would erase it.
 set "EXITCODE=%ERRORLEVEL%"
+REM 3: it is running, and the window says something that has to be read first.
+if "%EXITCODE%"=="3" (
+    pause
+    exit /b 0
+)
 if not "%EXITCODE%"=="0" (
     echo.
     echo Digital Brain did not start. The message above explains why.

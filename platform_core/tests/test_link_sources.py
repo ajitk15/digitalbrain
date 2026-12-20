@@ -169,7 +169,7 @@ class LinkViewTests(TestCase):
         offline(self)
 
     def test_the_rail_opens_the_same_add_a_source_popup_as_sources(self):
-        """One way in on both screens: files, a folder and a link, with one set of rules."""
+        """One way in on both screens: a note, files, a folder and a link, one set of rules."""
         response = self.client.get(reverse("graph", args=[self.app.pk]))
         popup = reverse("source-add", args=[self.app.pk]) + "?next=graph"
         self.assertContains(response, f'href="{popup}" data-modal')
@@ -177,7 +177,7 @@ class LinkViewTests(TestCase):
         page = self.client.get(popup)
         self.assertContains(page, 'name="url"')
         self.assertContains(page, 'value="folder"')
-        self.assertContains(page, '<input type="hidden" name="next" value="graph">', count=3)
+        self.assertContains(page, '<input type="hidden" name="next" value="graph">', count=4)
 
     def test_a_link_added_from_the_graph_returns_to_the_graph(self):
         response = self.client.post(

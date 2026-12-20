@@ -231,6 +231,7 @@ def knowledge_detail(request, pk, entry_id):
     from .capability_views import panel as capability_panel
     from .document_ai import panel as document_ai_panel
     from .document_types import CHOICES as TYPE_CHOICES
+    from .documents import library_return
     from .sensitivity import category as personal_category
     from .sensitivity import summary as personal_summary
     from .source_library import entry_origin, graph_usage, ticket_quality
@@ -255,6 +256,7 @@ def knowledge_detail(request, pk, entry_id):
         request,
         "knowledge_detail.html",
         {
+            "library": library_return(request, app),
             "application": app,
             "entry": entry,
             "origin": origin,

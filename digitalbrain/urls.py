@@ -25,6 +25,8 @@ from platform_core import (
     learning,
     mirror,
     portfolio_search,
+    presenting,
+    reading,
     release,
     rules,
     scim,
@@ -140,6 +142,25 @@ urlpatterns = [
         knowledge_views.knowledge_detail,
         name="knowledge-detail",
     ),
+    path(
+        "applications/<uuid:pk>/knowledge/<uuid:entry_id>/read/",
+        reading.source_read,
+        name="source-read",
+    ),
+    path(
+        "applications/<uuid:pk>/knowledge/<uuid:entry_id>/remove/",
+        documents.source_remove,
+        name="source-remove",
+    ),
+    path(
+        "applications/<uuid:pk>/simple-view/", presenting.simple_view, name="application-simple"
+    ),
+    path("workspace/new/", presenting.create_workspace, name="workspace-create"),
+    path("sample/", presenting.open_sample, name="sample-open"),
+    path("sample/exit/", presenting.exit_demo, name="demo-exit"),
+    path("sample/restart/", presenting.restart_demo, name="demo-restart"),
+    path("sample/script/", presenting.script, name="demo-script"),
+    path("sample/checklist/", presenting.put_away, name="demo-checklist"),
     path(
         "applications/<uuid:pk>/knowledge/<uuid:entry_id>/rules/",
         rules.mark_view,
@@ -372,6 +393,7 @@ urlpatterns = [
         name="password",
     ),
     path("", views.dashboard, name="dashboard"),
+    path("overview/", views.overview, name="overview"),
     path("attention/", views.attention_list, name="attention"),
     path("applications/", shortcuts.applications, name="applications"),
     path("applications/<uuid:pk>/pin/", shortcuts.pin, name="application-pin"),

@@ -136,6 +136,38 @@ class Application(NamedResource):
     #: fingerprint read it with the application row and cost no query of their
     #: own. Blank - no capability mapped - leaves extraction exactly as it was.
     capability_names = models.TextField(blank=True, default="", db_default="")
+    #: Whose personal workspace this is, and which: the one they keep their own
+    #: notes in, or the disposable sample (`personal.py`). Written only when a
+    #: person presses one of those two buttons - never worked out from a grant, a
+    #: mode or a role - and it opens nothing: the owner grant made beside it does.
+    personal_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    personal_kind = models.CharField(
+        max_length=12,
+        blank=True,
+        default="",
+        db_default="",
+        choices=[("own", "Personal workspace"), ("sample", "Sample workspace")],
+    )
+    #: Drawn with the simple shell - Home, Library, Conversations, Map, More - and
+    #: no setup reminders. An owner switches it on or off; it changes what a page
+    #: shows first, never what anybody may open.
+    simple_view = models.BooleanField(default=False, db_default=False)
+
+    class Meta(NamedResource.Meta):
+        constraints = [
+            # One of each kind a person, so pressing the button twice makes one.
+            models.UniqueConstraint(
+                fields=["personal_to", "personal_kind"],
+                condition=models.Q(personal_to__isnull=False, deleted_at__isnull=True),
+                name="one_personal_workspace_of_a_kind",
+            )
+        ]
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -506,6 +538,9 @@ class ApplicationShortcut(models.Model):
     )
     visited_at = models.DateTimeField(null=True, blank=True)
     pinned_at = models.DateTimeField(null=True, blank=True)
+    #: When this person first read a source from an answer here: the last of the
+    #: three first steps a simple workspace shows (`personal.milestones`).
+    source_opened_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [

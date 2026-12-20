@@ -49,6 +49,17 @@
     messages.querySelector(".chat-message")
   ) {
     messages.scrollTop = messages.scrollHeight;
+    // Drawn simply, an answer is read from its first line: a short conversation is
+    // opened at the last question, and a link to one message (the way back from its
+    // source) at that message.
+    const linked = location.hash.startsWith("#message-")
+      && document.getElementById(location.hash.slice(1));
+    const questions = messages.querySelectorAll(".chat-user");
+    const first = linked && messages.contains(linked) ? linked : questions[questions.length - 1];
+    if (first && document.body.classList.contains("personal")) {
+      messages.scrollTop += first.getBoundingClientRect().top
+        - messages.getBoundingClientRect().top - 8;
+    }
   }
 
   const scrollDown = () => { messages.scrollTop = messages.scrollHeight; };
@@ -441,6 +452,8 @@
       badge.addEventListener("focus", () => light(true));
       badge.addEventListener("blur", () => light(false));
       const open = () => {
+        // In a simple workspace the source is a link that opens over the answer.
+        if (chip.matches("a")) { chip.click(); return; }
         const more = chip.closest(".more-sources");
         if (more) more.open = true;
         chip.open = true;

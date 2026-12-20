@@ -364,22 +364,25 @@ class ChatStreamViewTests(TestCase):
         self.assertRegex(page, r'name="submission" value="[0-9a-f-]{36}"')
 
     def test_an_empty_chat_offers_starters_that_send_nothing(self):
+        add_knowledge(self.owner, self.app.pk, "Runbook", "# Runbook\n\n## Rolling back\n\nStop.")
         page = self.client.get(self.url, {"new": "1"}).content.decode()
         self.assertIn('class="chat-starters"', page)
-        self.assertIn(f"Summarise what {self.app.name} does", page)
+        self.assertIn("What does Runbook say about Rolling back?", page)
         self.assertFalse(ChatMessage.objects.exists())
 
-    def test_source_search_offers_things_to_find_not_summaries(self):
-        """Excerpts cannot summarise, so a search-mode chat was offering
-        questions its answers could not meet."""
+    def test_starters_are_never_about_what_nobody_added(self):
+        """Every application used to be offered the same deployment and incident
+        questions, so a library of recipes opened on one it could not answer."""
         self.chat_config.delete()
+        add_knowledge(self.owner, self.app.pk, "Bread", "# Bread\n\n## Proving\n\nTwo hours.")
         page = self.client.get(self.url, {"new": "1"}).content.decode()
-        self.assertIn('class="chat-starters"', page)
-        self.assertIn(f"What {self.app.name} does and who uses it", page)
-        self.assertNotIn("Summarise", page)
+        self.assertIn("What does Bread say about Proving?", page)
+        for unasked in ("Summarise", "released", "rolled back", "incidents"):
+            self.assertNotIn(unasked, page.split('class="chat-starters"')[1].split("</div>")[0])
 
     def test_a_starter_fills_the_composer(self):
-        starter = "How is a release rolled back?"
+        add_knowledge(self.owner, self.app.pk, "Runbook", "# Runbook\n\n## Rolling back\n\nStop.")
+        starter = "What does Runbook say about Rolling back?"
         page = self.client.get(self.url, {"new": "1", "q": starter}).content.decode()
         self.assertIn(f"{starter}</textarea>", page)
         self.assertFalse(ChatMessage.objects.exists())

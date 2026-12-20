@@ -12,6 +12,8 @@
   const status = form.querySelector("[role=status]");
   const hint = form.querySelector("kbd");
   const SHOWN = 8;
+  // What a row is called where this is drawn: the simple view never says application.
+  const noun = form.closest(".workspace-picker") ? "workspace" : "application";
   let request = null;
   let timer = 0;
   let active = -1;
@@ -19,7 +21,7 @@
 
   hint.hidden = false;
   panel.setAttribute("role", "listbox");
-  panel.setAttribute("aria-label", "Applications");
+  panel.setAttribute("aria-label", noun === "workspace" ? "Workspaces" : "Applications");
   input.setAttribute("role", "combobox");
   input.setAttribute("aria-autocomplete", "list");
   input.setAttribute("aria-controls", panel.id);
@@ -70,14 +72,14 @@
     });
     if (!links.length) {
       const none = document.createElement("p");
-      none.textContent = "No application you can open matches.";
+      none.textContent = `No ${noun} you can open matches.`;
       panel.append(none);
     }
     panel.hidden = false;
     input.setAttribute("aria-expanded", "true");
     status.textContent = links.length
       ? `${links.length > SHOWN ? `First ${SHOWN} shown` : links.length} - use the arrow keys`
-      : "No application matches";
+      : `No ${noun} matches`;
     // A search has a first answer, so Enter opens it; before one, Enter is the
     // form's own, which opens the whole list.
     choose(query && links.length ? 0 : -1);

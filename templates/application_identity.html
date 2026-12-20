@@ -12,4 +12,8 @@
 <div class="identity-options"><div class="identity-icon-option">{{ form.icon.label_tag }}{{ form.icon.errors }}{{ form.icon }}</div><div class="identity-logo-option">{{ form.logo.label_tag }}{{ form.logo.errors }}{{ form.logo }}<small>{{ form.logo.help_text }}</small>{% if application.logo_digest %}<small>Leave the file empty to keep the current logo.</small>{% endif %}</div></div>
 <div class="actions"><button class="button" type="submit">Save appearance</button><a class="button secondary" href="{% if return_to == 'onboarding' %}{% url 'onboarding' application.pk %}{% else %}{% url 'application' application.pk %}{% endif %}">Cancel</a></div>
 </form></section>
+<section class="card form-card" aria-labelledby="simple-heading"><h2 id="simple-heading">Simple view</h2>
+<p>{% if application.simple_view %}This workspace opens on Home, Library, Conversations and Map. Everything else is under More.{% else %}Shows Home, Library, Conversations and Map first, and puts everything else under More. Nothing is switched off or removed.{% endif %}</p>
+<p class="muted">Everyone who can open this workspace sees the same view. You can change it back here.</p>
+<form method="post" action="{% url 'application-simple' application.pk %}">{% csrf_token %}<input type="hidden" name="simple" value="{{ application.simple_view|yesno:'0,1' }}"><button class="button secondary">{% if application.simple_view %}Use the full view{% else %}Use the simple view{% endif %}</button></form></section>
 {% endsettings_page %}{% endblock %}

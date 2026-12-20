@@ -121,6 +121,12 @@ def development(root):
             "# demonstrations. Refused in production.",
         ),
         (
+            "personal_workspaces",
+            "true",
+            "Offer an administrator a personal workspace and a sample one to practise\n"
+            "# with. Nothing is made until somebody presses the button.",
+        ),
+        (
             "code_graph_local_roots",
             json.dumps(local_roots(root)),
             "Folders Code Graph may index a repository from (\"From a folder on this\n"

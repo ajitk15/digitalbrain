@@ -22,6 +22,79 @@ function Lock-Lifecycle {
     }
 }
 
+function Wait-Ready {
+    <#
+    .SYNOPSIS
+    Whether this port answers as a ready Digital Brain within the time given.
+    Stops early when the process that should answer has ended.
+    #>
+    param([int]$Port, [int]$Seconds, $Process = $null)
+    $until = [DateTime]::UtcNow.AddSeconds($Seconds)
+    do {
+        if ($Process) { $Process.Refresh(); if ($Process.HasExited) { return $false } }
+        try {
+            $health = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health/ready" -TimeoutSec 2
+            if ($health.status -eq 'ready') { return $true }
+        } catch { }
+        Start-Sleep -Milliseconds 500
+    } while ([DateTime]::UtcNow -lt $until)
+    return $false
+}
+
+function Test-BrowserWanted {
+    <#
+    .SYNOPSIS
+    Whether somebody is at this window to see a browser open.
+    A script or a scheduled task redirects what this prints, and gets none.
+    DIGITAL_BRAIN_OPEN_WITH names a program to open the address with instead of the
+    default browser, and is asking for one.
+    #>
+    if ($env:DIGITAL_BRAIN_OPEN_WITH) { return $true }
+    return [Environment]::UserInteractive -and -not [Console]::IsOutputRedirected -and
+        -not [Console]::IsInputRedirected
+}
+
+function Open-Browser {
+    <#
+    .SYNOPSIS
+    Open one tab on the address. False, with the address left on screen, if it could not.
+    Called only after Wait-Ready.
+    #>
+    param([string]$Url)
+    try {
+        if ($env:DIGITAL_BRAIN_OPEN_WITH) {
+            Start-Process -FilePath $env:DIGITAL_BRAIN_OPEN_WITH -ArgumentList $Url -ErrorAction Stop | Out-Null
+        } else {
+            Start-Process -FilePath $Url -ErrorAction Stop | Out-Null
+        }
+        return $true
+    } catch {
+        Write-Host ''
+        Write-Host 'Your browser could not be opened from here. Digital Brain is running.'
+        Write-Host 'Copy this address into a browser:'
+        Write-Host ''
+        Write-Host "    $Url"
+        Write-Host ''
+        return $false
+    }
+}
+
+function Get-PortProblem {
+    <#
+    .SYNOPSIS
+    What to tell somebody whose port is taken: by what, and the command that avoids it.
+    Nothing here stops the other program.
+    #>
+    param([int]$Port)
+    $holder = ''
+    try {
+        $owner = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction Stop | Select-Object -First 1
+        $holder = " by $((Get-Process -Id $owner.OwningProcess -ErrorAction Stop).ProcessName)"
+    } catch { }
+    $next = if ($Port -lt 65535) { $Port + 1 } else { $Port - 1 }
+    return "Port $Port is already in use$holder, which was left running. Nothing was started. Use another port:  start-all.cmd -Port $next"
+}
+
 function Get-OwnedProcess {
     param($State)
     # A copied or moved project folder brings .runtime/services.json with it. That

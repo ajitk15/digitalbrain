@@ -1,11 +1,13 @@
 """One inventory for uploaded documents and searchable imported records."""
 
+from dataclasses import dataclass
 from pathlib import PurePosixPath
 from urllib.parse import urlencode, urlparse
 
 from django.core.paginator import Paginator
-from django.db.models import CharField, Count, Prefetch, Q, Value
-from django.db.models.functions import Lower
+from django.db.models import CharField, Count, F, OuterRef, Prefetch, Q, Subquery, Value
+from django.db.models.functions import Coalesce, Lower
+from django.utils import timezone
 
 from . import sensitivity, sorting, source_map
 from .models import (
@@ -45,6 +47,111 @@ def file_type(name):
     """("PDF", "pdf") for "folder/report.PDF": a label and the bare extension."""
     suffix = PurePosixPath(name.replace("\\", "/")).suffix.lower()
     return FILE_TYPES.get(suffix, suffix[1:].upper() or "File"), suffix[1:]
+
+
+#: Files whose words can be read here, as the upload form says before anything is
+#: sent (`scripts/extract_text.py`). A picture is read only where OCR is on.
+SEARCHABLE = (
+    ".pdf", ".docx", ".pptx", ".xlsx", ".xls", ".md", ".markdown", ".txt", ".csv",
+    ".html", ".htm", ".json", ".xml", ".epub",
+)
+PICTURES = (".png", ".jpg", ".jpeg", ".tif", ".tiff")
+
+
+def searchable_suffixes():
+    from django.conf import settings
+
+    return SEARCHABLE + (PICTURES if settings.CONFIG.get("ocr", False) else ())
+
+
+#: Where a note somebody wrote here says it came from (`documents.save_note`).
+NOTE_PREFIX = "note://"
+#: And where the sample workspace's own notes do (`personal.FIXTURES`).
+SAMPLE_PREFIX = "sample://kyoto/"
+
+
+@dataclass(frozen=True)
+class State:
+    """One source's standing now: what a person can do with it, in a few words."""
+
+    key: str
+    label: str
+    #: "ok", "wait", "bad" or "none", for the mark beside the words.
+    tone: str
+    detail: str = ""
+
+    @property
+    def moving(self):
+        return self.tone == "wait"
+
+    @property
+    def searchable(self):
+        return self.key == "ready"
+
+
+def source_state(document, entry, knowledge_enabled=True, reading=True):
+    """The one current state of a source, for a list of them.
+
+    The stages a document went through are history, and drawing all three on
+    every row made a finished file and a failed one look alike. Read from the
+    row alone, so it never claims more than was recorded. `reading` is whether
+    anything is taking files from the queue (`intake_running`).
+    """
+    if entry is not None and (document is None or document.status in {"ready", "deleted"}):
+        if entry.sensitivity == "restricted":
+            return State("restricted", "Saved, kept from answers", "none",
+                         "Restricted from AI: people can open it, and no answer uses it.")
+        return State("ready", "Ready to search", "ok")
+    if document is None:
+        return State("stored", "Saved, not searchable", "none")
+    status = document.status
+    if status in {"pending", "queued", "fetching", "converting"} and not reading:
+        return State("stalled", "Waiting: nothing is reading files", "wait",
+                     "It is saved. The file reader is not running; it carries on from here "
+                     "when Digital Brain is started again.")
+    if status == "converting":
+        return State("processing", "Reading it now", "wait")
+    if status == "fetching":
+        return State("processing", "Downloading it now", "wait")
+    if status == "pending":
+        return State("queued", "Waiting to download", "wait")
+    if status == "queued":
+        return State("queued", "Waiting to be read", "wait")
+    if status == "rejected":
+        return State("rejected", "Refused by the virus scanner", "bad",
+                     "It was not opened and nothing can be read from it.")
+    if status == "failed":
+        kind = file_type(document.name)[1]
+        if document.sha256 and f".{kind}" not in SEARCHABLE + PICTURES:
+            return State("stored", "Saved, not searchable", "none",
+                         "Digital Brain cannot read the words in this kind of file.")
+        return State("failed", "Could not be read", "bad", document.conversion_error)
+    if status == "quarantined" and knowledge_enabled:
+        return State("stored", "Saved, not read yet", "none",
+                     "Open it and choose Convert to make it searchable.")
+    return State("stored", "Saved, not searchable", "none",
+                 "" if knowledge_enabled else "Knowledge is switched off for this application.")
+
+
+def lane_running(lane):
+    """Whether a worker has been doing this lane's work in the last few minutes."""
+    from .models import LaneHeartbeat
+    from .queue_status import STALE_AFTER
+
+    beat = LaneHeartbeat.objects.filter(lane=lane).values_list("beat_at", flat=True).first()
+    return beat is not None and timezone.now() - beat <= STALE_AFTER
+
+
+def intake_running():
+    """Whether anything is taking files from the queue."""
+    return lane_running("intake")
+
+
+def waiting_documents(documents):
+    """Whether any of these is in the queue, which is when `intake_running` is worth asking."""
+    from .models import Document
+
+    return any(document and document.status in Document.IN_FLIGHT for document in documents)
 
 
 #: What `personal` and `_data_tags.html` read of a source. A list that narrows its
@@ -140,6 +247,10 @@ def entry_origin(app, entry, index=None):
     """What the Sources table and the record page say about a standalone entry."""
     if not entry.source:
         return {"label": "Knowledge record", "kind": None, "connector": None}
+    if entry.source.startswith(NOTE_PREFIX):
+        return {"label": "Note", "kind": None, "connector": None}
+    if entry.source.startswith(SAMPLE_PREFIX):
+        return {"label": "Sample note", "kind": None, "connector": None}
     kind, connector = connector_of(entry.source, connector_index(app) if index is None else index)
     return {"label": imported_label(kind, connector), "kind": kind, "connector": connector}
 
@@ -180,13 +291,28 @@ def graph_usage(app, entries):
 LIBRARY_COLUMNS = {
     "source": sorting.Column("Source", field="label"),
     "added": sorting.Column("Added (UTC)", "desc", field="created_at"),
+    #: A file read again says when its text last changed, not when it arrived.
+    "updated": sorting.Column("Last updated (UTC)", "desc", field="updated"),
 }
 
 
 def library_context(app, request):
+    """The Documents page: one row a source, its current state first.
+
+    Four columns answer what somebody scanning the list asks - which source,
+    can I search it, how old, what can I do - and each row opens on the rest.
+    They are what a simple view opens on; the full workspace opens on a column for
+    everything, as it always did. `?columns=all` and `?columns=brief` ask for either.
+    """
     from .ops_graph import typed
     from .ticket_library import ticket_filter
 
+    usual = "brief" if app.simple_view else "all"
+    shown = request.GET.get("columns")
+    if shown not in {"all", "brief"}:
+        shown = usual
+    every_column = shown == "all"
+    other = "brief" if every_column else "all"
     enabled = feature_enabled("knowledge", app)
     documents = Document.objects.filter(application=app).exclude(status="deleted")
     # Only what the source system lets this person open (`visible_to`), so the
@@ -245,20 +371,28 @@ def library_context(app, request):
         documents = documents.filter(source__isnull=True)
     # A file is named by its file name and a record by its title, so the union
     # carries one lower-cased label for the Source heading to sort on.
+    read_at = Subquery(
+        KnowledgeEntry.objects.filter(document=OuterRef("pk"), active=True)
+        .order_by("-created_at")
+        .values("created_at")[:1]
+    )
     inventory = documents.order_by().annotate(
         kind=Value("document", output_field=CharField()), label=Lower("name"),
-    ).values_list("pk", "created_at", "kind", "label")
+        updated=Coalesce(read_at, F("created_at")),
+    ).values_list("pk", "created_at", "kind", "label", "updated")
     if enabled:
         inventory = inventory.union(standalone.order_by().annotate(
             kind=Value("entry", output_field=CharField()), label=Lower("title"),
-        ).values_list("pk", "created_at", "kind", "label"))
-    sort, direction = sorting.choose(request, LIBRARY_COLUMNS, "added")
+            updated=F("created_at"),
+        ).values_list("pk", "created_at", "kind", "label", "updated"))
+    first_column = "added" if every_column else "updated"
+    sort, direction = sorting.choose(request, LIBRARY_COLUMNS, first_column)
     # A union orders by its own column names, not by expressions.
     field = LIBRARY_COLUMNS[sort].field
     page = Paginator(
         inventory.order_by(f"-{field}" if direction == "desc" else field, "-pk"), 20
     ).get_page(request.GET.get("page"))
-    selected = [(pk, created_at, kind) for pk, created_at, kind, _ in page.object_list]
+    selected = [(pk, created_at, kind) for pk, created_at, kind, _, _ in page.object_list]
     docs = {doc.pk: doc for doc in documents.filter(
         pk__in=[pk for pk, _, kind in selected if kind == "document"]
     )}
@@ -293,6 +427,8 @@ def library_context(app, request):
         if feature_enabled("code_graph", app)
         else {}
     )
+    reading = True
+
     def build_row(doc, entry, created_at):
         """One table row, whether it is shown in the table or under its origin.
 
@@ -316,11 +452,16 @@ def library_context(app, request):
             "file_type": file_type(doc.name) if doc else None,
             "personal": personal(entry),
             "created_at": created_at,
+            "updated_at": entry.created_at if entry else created_at,
+            "state": source_state(doc, entry, enabled, reading),
+            "note": bool(entry and entry.source.startswith(NOTE_PREFIX)),
             "versions": usage.get(str(entry.pk), []) if entry else [],
             "code_repository": code_repository,
             "code_snapshot": code_repository.snapshots.first() if code_repository else None,
         }
 
+    if waiting_documents(docs.values()):
+        reading = intake_running()
     rows = []
     for pk, created_at, kind in selected:
         doc = docs.get(pk) if kind == "document" else None
@@ -381,6 +522,8 @@ def library_context(app, request):
         grouped_by_document = {entry.document_id: entry for entry in grouped_entries}
         checks.update(for_entries(grouped_entries))
         usage.update(graph_usage(app, grouped_entries))
+        if reading and waiting_documents(grouped_documents):
+            reading = intake_running()
         for origin in origins:
             origin.rows = [
                 build_row(doc, grouped_by_document.get(doc.pk), doc.created_at)
@@ -389,7 +532,17 @@ def library_context(app, request):
     return {
         "page": page, "query": search, "source_count": count,
         "columns": sorting.headers(request, LIBRARY_COLUMNS, sort, direction),
-        "extra_query": urlencode(sorting.carried(sort, direction, LIBRARY_COLUMNS, "added")),
+        "extra_query": urlencode(
+            ({} if shown == usual else {"columns": shown})
+            | sorting.carried(sort, direction, LIBRARY_COLUMNS, first_column)
+        ),
+        "every_column": every_column,
+        # Carried by a search only where it is not what this workspace opens on.
+        "columns_asked": "" if shown == usual else shown,
+        # The same list with the other set of columns: the search stays.
+        "columns_query": urlencode(
+            ({"q": search} if search else {}) | ({} if other == usual else {"columns": other})
+        ),
         "ticket_matches": ticket_matches,
         "automation_matches": automation_matches,
         # The grouped view answers "what came from where"; the table answers
@@ -403,6 +556,9 @@ def library_context(app, request):
         "quality_column": quality_column,
         # How the set reads and connects, in one line above the table. Worked
         # out once per graph fingerprint, so a second visit reads no text.
-        "source_summary": source_map.summary(app.pk) if enabled and count else None,
+        # A workspace drawn simply says it with every column only.
+        "source_summary": source_map.summary(app.pk)
+        if enabled and count and (every_column or not app.simple_view)
+        else None,
         "conversion_pending": documents.filter(status__in=Document.IN_FLIGHT).exists(),
     }

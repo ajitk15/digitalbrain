@@ -1,7 +1,11 @@
 {% extends 'base.html' %}{% load workspace static icons %}{% block title %}AI settings · {{ application.name }}{% endblock %}{% block content %}{% application_nav %}{% settings_page %}
-<div class="page-heading"><div><h1>AI settings</h1><p class="muted">Each task that calls a model, the model it uses and what it spent this month. Applies to this application only.</p></div></div>
+<div class="page-heading"><div><h1>AI settings</h1><p class="muted">Each task that calls a model, the model it uses and what it spent this month. Applies to this {% if application.simple_view %}workspace{% else %}application{% endif %} only.</p></div></div>
 {% if host_login %}<p class="notice notice-warning" role="note">{% icon "warning" %}<span>Claude answers use this machine's own Claude Code login, not a credential belonging to {{ application.name }}. Spend is billed to that login while usage is still recorded here. This is refused outright in production. <strong>Nobody using Chat is told this</strong> &mdash; this page is owner-only, so mount <code class="mono">{{ claude_secret }}</code> before other people ask questions here.</span></p>{% endif %}
 
+{% if searches %}<section class="ways-to-answer" aria-label="How questions are answered">
+<div><h2>Source excerpts <span class="state state-ok">Always on</span></h2><p>Finds the passages in your own sources by their words and quotes them. No AI, no key and no cost.</p></div>
+<div><h2>AI answers {% if not answers_on %}<span class="state state-none">Off</span>{% elif answers_blocked %}<span class="state state-warn">No key yet</span>{% elif budget.reached %}<span class="state state-warn">Budget used up</span>{% else %}<span class="state state-ok">On</span>{% endif %}</h2><p>{% if answers_on and budget.reached %}Source excerpts still work. AI answers start again when the budget is raised or the month ends.{% elif answers_on and answers_blocked %}Source excerpts still work. Add the provider's key on <a href="{% url 'credentials' application.pk %}">Credentials</a> to use AI answers.{% else %}Optional. A model writes an answer from those passages, sent to its provider, and each question is paid for.{% if not answers_on %} To use them, add a key on <a href="{% url 'credentials' application.pk %}">Credentials</a>, set a monthly budget, then switch on Chat conversation.{% elif not budget %} No monthly budget is set.{% endif %}{% endif %}</p></div>
+</section>{% endif %}
 <div class="ai-summary">
 <details class="card ai-tile" id="budget"{% if budget_form.errors %} open{% endif %}>
 <summary><span class="ai-tile-label">Spent this month</span><strong class="ai-tile-figure">{% if budget %}${{ budget.spent|floatformat:2 }} of ${{ budget.limit|floatformat:2 }} this month{% else %}${{ month_spent|floatformat:2 }}{% endif %}</strong>{% if budget %}<progress class="share-bar" value="{{ budget.percent }}" max="100">{{ budget.percent }}%</progress>{% else %}<small>No monthly cap</small>{% endif %}<span class="ai-tile-action">{% if budget %}Change budget{% else %}Set a budget{% endif %}</span></summary>
@@ -20,10 +24,11 @@
 </section>
 
 <section class="card ai-tile">
-<form method="post" class="ai-all-form" data-confirm="Give every task this model? Each task's own choice is replaced; search embeddings keep theirs.">{% csrf_token %}<input type="hidden" name="purpose" value="all">
+<form method="post" class="ai-all-form" data-confirm="Give every task this model? Each task's own choice is replaced; search embeddings keep theirs.{% if application.personal_kind %} No task is switched on by this.{% endif %}{% if not budget %} No monthly budget is set.{% endif %}">{% csrf_token %}<input type="hidden" name="purpose" value="all">
 <label class="ai-tile-label" for="{{ all_form.model_choice.id_for_label }}">One model for every task</label>
 {{ all_form.model_choice.errors }}{{ all_form.model_choice }}
 <button class="button secondary">Use for every task</button>
+{% if application.personal_kind %}<small class="muted">Changes the model only. Switched-off tasks stay off.</small>{% endif %}
 </form>
 </section>
 </div>

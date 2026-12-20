@@ -25,9 +25,9 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import agent_catalog, metrics, usage_surface
+from . import agent_catalog, metrics, presenting, usage_surface
 from .agent_runtime import streaming
-from .models import AIConfiguration, ChatConversation, ChatMessage
+from .models import AIConfiguration, ChatConversation, ChatMessage, KnowledgeEntry
 from .services import audit
 from .workbench import (
     QuestionForm,
@@ -135,8 +135,11 @@ def chat(request, pk):
         # Only one this page offers: what a person types never goes in an address
         # (`chat_draft`), and a link somebody else wrote cannot fill the composer.
         starter = request.GET.get("q", "").strip()
-        offered = chat_starters(app, "ai") + chat_starters(app, "search") if starter else []
+        offered = chat_starters(app, request.user) if starter else []
         form = QuestionForm(initial={"question": starter if starter in offered else ""})
+        if conversation is not None and "map" in request.session.get(presenting.SEEN, []):
+            # The demonstration's last step: back to a question after looking elsewhere.
+            presenting.note(request, "resumed")
     setup = answer_setup(app, conversation, request)
     _, ai_enabled, graph_ai_enabled, mode = setup
     if request.method == "POST" and form.is_valid():
@@ -326,7 +329,15 @@ def chat_page(request, app, grant, conversation, form, setup):
             # A fresh key per rendered composer; chat.js makes a new one after
             # each send it completes without reloading the page.
             "submission": uuid.uuid4(),
-            "starters": chat_starters(app, mode) if conversation is None else [],
+            "starters": chat_starters(app, request.user) if conversation is None else [],
+            # Asked only of an empty chat: with nothing to read, every question
+            # has the same answer, and what helps is a way to add something.
+            "nothing_to_search": conversation is None
+            and not KnowledgeEntry.objects.filter(application=app)
+            .answerable()
+            .visible_to(request.user)
+            .exists(),
+            "can_add": grant.role in {"owner", "contributor"},
             # What the collapsed "Answer settings" line says is in effect.
             "mode_label": dict(CHAT_MODE_LABELS).get(mode, mode),
             "answer_version": answering_graph,
@@ -343,38 +354,17 @@ def chat_page(request, app, grant, conversation, form, setup):
 CHAT_MODE_LABELS = (("search", "Source excerpts"), ("ai", "AI answer"), ("graph", "Graph answer"))
 
 
-def chat_starters(app, mode="ai"):
-    """Three questions worth asking any application first, for an empty chat.
+def chat_starters(app, user):
+    """Questions this person's own readable sources can answer, for an empty chat.
 
-    Suggestions only: each fills the composer and sends nothing. Shaped by what
-    the application is for, so an operations team is not offered code questions,
-    and by how answers are made here: source search returns matching passages
-    and cannot summarise, so it is offered things to find rather than questions
-    that promise a synthesis it will not give.
+    Suggestions only: each fills the composer and sends nothing. They used to be
+    the same three for every application - "How is a release rolled back?" to
+    somebody whose library was one recipe - and the first thing offered was a
+    question with no answer. See `personal.starters`.
     """
-    from .services import purposes
+    from .personal import starters
 
-    serving = purposes(app)
-    if mode == "search":
-        starters = [f"What {app.name} does and who uses it"]
-        if "operations" in serving:
-            starters += ["Deployment and rollback steps", "Past incidents and their causes"]
-        if "engineering" in serving:
-            starters += ["Requirements not met yet", "Where the system design is written down"]
-        if len(starters) == 1:
-            starters += ["How it is deployed and operated", "Known risks"]
-        return starters[:3]
-    starters = [f"Summarise what {app.name} does"]
-    if "operations" in serving:
-        starters.append("How is a release rolled back?")
-        starters.append("What has caused incidents before?")
-    if "engineering" in serving:
-        starters.append("Which requirements are not met yet?")
-        starters.append("How is the system structured?")
-    if len(starters) == 1:
-        starters.append("How is it deployed and operated?")
-        starters.append("What are the open risks?")
-    return starters[:3]
+    return starters(app, user)
 
 
 def submission_key(request):

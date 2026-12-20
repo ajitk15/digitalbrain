@@ -56,6 +56,29 @@ class RequestContextMiddleware:
             request_id_context.reset(token)
 
 
+class PopupMessagesMiddleware:
+    """A popup's "Saved" is shown on the page it leads to, not used up on the way.
+
+    `modal.js` posts a form, follows the redirect to learn where it went, then opens
+    that address. The page it read on the way had already shown the message to nobody.
+    Its `X-Modal-Form` header names the form's own address and follows the redirect,
+    so a GET of any other page is that reading, and its messages are left for the
+    next. Nothing is kept for a page the popup itself draws.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        form = request.headers.get("X-Modal-Form")
+        if form and request.method == "GET" and request.path != form:
+            stored = getattr(request, "_messages", None)
+            if stored is not None and stored.used:
+                stored.used = False
+        return response
+
+
 class ResponsePolicyMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response

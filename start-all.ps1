@@ -22,7 +22,10 @@ param(
     # them, restarting the server if it is running. It rewrites the settings in
     # config/local.toml and keeps what each one was, so demo brings them back.
     # Without it a start changes none of them.
-    [ValidateSet('demo','enterprise')][string]$Mode
+    [ValidateSet('demo','enterprise')][string]$Mode,
+    # Do not open a browser when it is ready. A start whose output is redirected
+    # (a script, a scheduled task) never opens one.
+    [switch]$NoBrowser
 )
 . (Join-Path $PSScriptRoot 'scripts/runtime-common.ps1')
 . (Join-Path $PSScriptRoot 'scripts/environment.ps1')
@@ -103,6 +106,25 @@ function Install-Administrator {
         throw 'Administrator setup did not complete. Nothing was started.'
     }
 }
+function Show-Ready([int]$ReadyPort) {
+    # The last thing a start does, and only once the site answers. Returns what the
+    # window should do: 0 close, 3 stay, because something on it has to be read.
+    $address = "http://127.0.0.1:$ReadyPort"
+    if ((Get-AdminState) -eq 'missing') {
+        Write-Host ''
+        Write-Host 'Nobody can sign in yet: this copy has no administrator account.'
+        Write-Host 'Create one with these two commands, in this order:'
+        Write-Host ''
+        Write-Host '    stop-all.cmd'
+        Write-Host '    start-all.cmd -Install'
+        Write-Host ''
+        return 3
+    }
+    if ($NoBrowser -or -not (Test-BrowserWanted)) { return 0 }
+    if (Open-Browser $address) { return 0 }
+    return 3
+}
+
 # Before anything is stopped or written: these two cannot do what they say.
 $modeArguments = @()
 if ($Mode) {
@@ -126,7 +148,10 @@ try {
         if ($null -ne $existing) {
             if (-not $Mode) {
                 Write-Output "Digital Brain is already running at http://127.0.0.1:$($state.Port)"
-                return
+                if (-not (Wait-Ready -Port ([int]$state.Port) -Seconds 15 -Process $existing)) {
+                    throw 'It is running but does not answer, so no browser was opened. Run  stop-all.cmd  then  start-all.cmd  to restart it. Your data is kept.'
+                }
+                exit (Show-Ready ([int]$state.Port))
             }
             # A running server reads its settings once, as it starts.
             Write-Output "Restarting Digital Brain with $Mode settings."
@@ -136,7 +161,7 @@ try {
         Remove-Item -LiteralPath $StateFile
     }
     $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, $Port)
-    try { $listener.Start() } catch { throw "Port $Port is already occupied; choose -Port." }
+    try { $listener.Start() } catch { throw (Get-PortProblem $Port) }
     finally { $listener.Stop() }
     # A run with no virtual environment is not the "ordinary start" that is meant
     # to stay predictable - it is a first run, and the only thing it can do is
@@ -247,30 +272,18 @@ try {
     if ($runtimeConfig) { Remove-Item Env:DIGITAL_BRAIN_CONFIG }
     $state = [ordered]@{ ProjectRoot=$ProjectRoot; ProcessId=$started.Id; StartTicks=$started.StartTime.ToUniversalTime().Ticks.ToString(); Instance=$instance; Port=$Port; BasePython=$basePython }
     $state | ConvertTo-Json | Set-Content -LiteralPath $StateFile -Encoding utf8
-    $healthy = $false
-    for ($attempt=0; $attempt -lt 30; $attempt++) {
-        if ($started.HasExited) { break }
-        try {
-            $health = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health/ready" -TimeoutSec 1
-            if ($health.status -eq 'ready') { $healthy = $true; break }
-        } catch { }
-        Start-Sleep -Milliseconds 500
+    # Long enough for a laptop on battery, which Windows runs several times slower.
+    if (-not (Wait-Ready -Port $Port -Seconds 90 -Process $started)) {
         $started.Refresh()
-    }
-    if (-not $healthy) {
+        $what = if ($started.HasExited) { 'stopped while it was starting' } else { 'did not answer within 90 seconds, and was stopped' }
         Stop-OwnedProcess ([pscustomobject]$state)
         Remove-Item -LiteralPath $StateFile
-        throw 'Startup failed. See .runtime/server-error.log for diagnostic events.'
+        throw "Digital Brain $what. No browser was opened and your data was not changed. The reason is at the end of  $(Join-Path $RuntimeDirectory 'server-error.log')  Then run  start-all.cmd  again."
     }
     Write-Output "Digital Brain is ready: http://127.0.0.1:$Port"
-    if (-not $Install -and (Get-AdminState) -eq 'missing') {
-        Write-Output ''
-        Write-Output 'No administrator account exists yet, so nobody can sign in.'
-        Write-Output 'Run  stop-all.cmd  then  start-all.cmd -Install  to finish setting up.'
-        Write-Output ''
-    }
     # The .cmd, not the .ps1: Windows blocks .ps1 files out of the box.
     Write-Output 'Stop with stop-all.cmd. Logs: .runtime\server-error.log'
+    exit (Show-Ready $Port)
 } finally {
     if ($localConfig) { Remove-Item Env:DIGITAL_BRAIN_CONFIG -ErrorAction SilentlyContinue }
     Pop-Location

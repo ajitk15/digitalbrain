@@ -66,6 +66,7 @@ def load_config():
         "allow_self_approval",
         "allow_demo_reset",
         "demonstration",
+        "personal_workspaces",
         "fetch_allow_hosts",
         "mcp_servers",
         "local_embeddings",
@@ -237,6 +238,8 @@ def load_config():
             "and cannot be set in production unless demonstration = true. Let the "
             "repository's CI run the tests."
         )
+    if type(config.get("personal_workspaces", False)) is not bool:
+        raise ImproperlyConfigured("personal_workspaces must be a boolean.")
     if type(config.get("allow_demo_reset", False)) is not bool:
         raise ImproperlyConfigured("allow_demo_reset must be a boolean.")
     limit = config.get("import_max_files", 100)

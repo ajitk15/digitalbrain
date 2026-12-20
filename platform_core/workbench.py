@@ -379,14 +379,13 @@ def readable_evidence(citations):
             "No matching evidence was found in this application's knowledge. "
             "Try naming a document, system or topic, or add a relevant source in Knowledge."
         )
-    parts = ["Here's what I found in your application's sources:"]
+    parts = ["Here is what your sources say, word for word:"]
     for index, citation in enumerate(citations, 1):
         # Extractive fallback: preserve source wording rather than invent a synthesis.
         excerpt = citation["excerpt"].strip()
         if len(excerpt) > 650:
             excerpt = excerpt[:650].rsplit(" ", 1)[0] + "…"
         parts.append(f"**{citation['title']} [{index}]**\n\n{excerpt}")
-    parts.append("These are source excerpts. Choose AI answer for a conversational explanation.")
     return "\n\n".join(parts)
 
 

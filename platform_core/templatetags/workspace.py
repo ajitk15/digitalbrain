@@ -50,6 +50,9 @@ def application_nav(context):
         # step the page already leads with.
         # Nor on the application's home, whose attention list carries the one
         # setup prompt there (tracker E3): two prompts said the same thing.
+        # Nor in the simple view, whose home leads with its own three steps: a
+        # person with one note was told on every page to answer about connectors.
+        and not app.simple_view
         and getattr(match, "url_name", "")
         not in {"onboarding", "onboarding-connectors", "application"}
         and user is not None
@@ -157,6 +160,130 @@ def workspace_menu(context):
             )
         ]
     }
+
+
+@register.simple_tag(takes_context=True)
+def shell(context):
+    """How this page is framed: "presenting", "personal", or "" for the full workspace.
+
+    The frame only. Which pages may be opened is `policy` and `presenting`, and a
+    simple frame still links everything else under More.
+    """
+    from platform_core.presenting import active
+
+    if active(context["request"]):
+        return "presenting"
+    app = context.get("application")
+    return "personal" if app is not None and app.simple_view else ""
+
+
+#: What a workspace of one's own starts without (`personal.STARTS_WITH`).
+MORE_TOOLS = ("code_graph", "code_factory", "connectors", "service_ops")
+#: The simple view's own four places: (label, route, icon, pages it is current on).
+SIMPLE_MENU = (
+    ("Home", "application", "application", {"application"}),
+    (
+        "Library",
+        "documents",
+        "document",
+        {"documents", "document-detail", "document-delete", "knowledge-detail", "source-add",
+         "source-read", "source-check", "source-impact"},
+    ),
+    ("Conversations", "chat", "chat",
+     {"chat", "chat-draft", "chat-report", "chat-conversation"}),
+    ("Map", "graph", "network", {"graph", "graph-generate"}),
+)
+
+
+@register.inclusion_tag("personal_menu.html", takes_context=True)
+def personal_menu(context):
+    """The simple view's rail: four places, and everything else this person may open.
+
+    More holds what the full menu holds, from the same lists - the features that
+    are on, the settings screens this grant may reach, what reads across
+    workspaces - so nothing is lost by drawing a workspace simply.
+    """
+    from platform_core.personal import is_sample
+    from platform_core.presenting import active
+
+    app = context["application"]
+    request = context["request"]
+    shown = active(request)
+    match = request.resolver_match
+    current = match.url_name if match else ""
+    tab = request.GET.get("tab", "") if current == "graph" else ""
+    knows, chats = feature_enabled("knowledge", app), feature_enabled("chat", app)
+    items = [
+        {
+            "label": label,
+            "icon": name,
+            "url": reverse(route, args=[app.pk]),
+            "current": current in routes and not tab,
+        }
+        for label, route, name, routes in SIMPLE_MENU
+        if route == "application" or (chats if route == "chat" else knows)
+    ]
+    if shown:
+        return {"application": app, "items": items, "presenting": True, "groups": []}
+    grant = page_grant(context, app, request.user)
+
+    def link(label, route, name, current_on=None, query=""):
+        return {
+            "label": label,
+            "icon": name,
+            "url": reverse(route, args=[app.pk]) + query,
+            "current": current in (current_on or {route}),
+        }
+
+    work = []
+    if knows:
+        graph = reverse("graph", args=[app.pk])
+        work += [
+            {"label": "Quality", "icon": "success", "url": f"{graph}?tab=quality",
+             "current": tab == "quality"},
+            {"label": "Versions", "icon": "history", "url": f"{graph}?tab=versions",
+             "current": tab == "versions"},
+        ]
+        work.append(link("Setup checklist", "onboarding", "check",
+                         {"onboarding", "onboarding-connectors"}))
+    if feature_enabled("code_graph", app):
+        work.append(link("Code Repos", "code-repositories", "code"))
+    if feature_enabled("code_factory", app):
+        work.append(link("Code Factory", "plans", "code", {"plans", "plan-detail", "runs"}))
+    if knows and feature_enabled("service_ops", app):
+        work.append(link("ServiceOps", "serviceops", "pulse"))
+    # A workspace of one's own starts without these, and a menu that only lists what
+    # is on reads as though they had gone.
+    if (
+        grant is not None and grant.role == "owner" and not is_sample(app)
+        and not all(feature_enabled(key, app) for key in MORE_TOOLS)
+    ):
+        work.append({
+            "label": "Add code, tickets or incidents", "icon": "plus", "current": False,
+            "url": reverse("application-features", args=[app.pk]),
+        })
+    sections = [
+        link(label, route, name, routes)
+        for label, route, routes, name in settings_sections(app, grant)
+    ]
+    groups = [{"name": "Work", "items": work}, {"name": "Settings", "items": sections}]
+    return {
+        "application": app,
+        "items": items,
+        "presenting": False,
+        "groups": [group for group in groups if group["items"]],
+        "open": any(item["current"] for group in groups for item in group["items"]),
+        "owner": grant is not None and grant.role == "owner",
+        "request": request,
+    }
+
+
+@register.simple_tag(takes_context=True)
+def may_try_sample(context):
+    """Whether this person is offered the sample workspace."""
+    from platform_core.personal import may_create
+
+    return may_create(context["request"].user)
 
 
 @register.inclusion_tag("application_menu.html", takes_context=True)

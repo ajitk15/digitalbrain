@@ -1989,6 +1989,9 @@ def graph_view(request, pk):
             else "There is no failed or interrupted generation to retry.",
         )
         return redirect("graph", pk=pk)
+    from .presenting import note
+
+    note(request, "map")
     active_graph = KnowledgeGraph.objects.filter(application=app).first()
     graph = active_graph
     current = bool(graph and graph.status == "ready" and graph.fingerprint == fingerprint(pk))
@@ -2062,6 +2065,8 @@ def graph_view(request, pk):
     # reimplementing it, so one set of rules governs both places.
     from .documents import LinkForm, intake_enabled
     from .link_sources import sharepoint_available
+    from .personal import map_list
+    from .source_library import lane_running
 
     can_upload = bool(
         intake_enabled()
@@ -2205,6 +2210,11 @@ def graph_view(request, pk):
             "can_write": grant.role in {"owner", "contributor"},
             "graph_themes": graph_themes,
             "graph_map": graph_overview,
+            # The simple view's list of the same links, and whether anything draws maps.
+            "map_list": map_list(graph_overview) if app.simple_view else None,
+            "map_worker_quiet": app.simple_view
+            and run_in_flight(active_graph)
+            and not lane_running("graph"),
             "can_upload": can_upload,
             "recent_documents": recent_documents,
             "link_form": LinkForm(),

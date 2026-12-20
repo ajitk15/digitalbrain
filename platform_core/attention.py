@@ -231,12 +231,13 @@ def writes(grant):
     return grant.role in {ApplicationGrant.Role.OWNER, ApplicationGrant.Role.CONTRIBUTOR}
 
 
-def items(user, apps, grants=None, states=None):
+def items(user, apps, grants=None, states=None, cycle=True):
     """What is waiting on this person, most pressing first.
 
     `grants` ({application id: this person's grant}) and `states`
     ({application id: `lifecycle.summary`}) are what the page has read already in
-    this request; anything missing is read here.
+    this request; anything missing is read here. `cycle=False` leaves out setup and
+    publishing, which a workspace drawn simply keeps under More (`personal.home`).
 
     All of it: the caller shows the first MAX_ITEMS and says how many there are,
     so a long list is never cut short without saying so. Each query is bounded in
@@ -485,7 +486,8 @@ def items(user, apps, grants=None, states=None):
     # the Overview's queries grew with every grant a person held.
     from .lifecycle import attention_for as knowledge_waiting
 
-    found.extend(knowledge_waiting(apps, grants, states))
+    if cycle:
+        found.extend(knowledge_waiting(apps, grants, states))
 
     # An owner's threat watches past their daily threshold (`screening`).
     from .screening import attention_for as watched
@@ -493,7 +495,7 @@ def items(user, apps, grants=None, states=None):
     found.extend(watched(apps, grants))
 
     detailed = 0
-    for app in apps:
+    for app in apps if cycle else ():
         if (
             app.setup_completed_at is None
             and app.pk in grants

@@ -19,6 +19,7 @@ model says is ever written to it.
 
 import hashlib
 import re
+from collections import Counter
 from datetime import timedelta
 
 from django.db import transaction
@@ -43,6 +44,11 @@ from .serviceops import (
 
 #: How many similar past incidents each incident keeps an edge to.
 SIMILAR_PER_INCIDENT = 8
+#: How many open incidents that may be the same event each one keeps an edge to, from each
+#: group the same people may open. A page shows `WALK_LIMITS["related"]`. Every pair used to
+#: be kept: 130 alike incidents were 16,770 edges, and the first page opened after they
+#: came in wrote them all - 2 s, and past 15 s on a busy machine.
+SAME_EVENT_PER_INCIDENT = 10
 #: A change counts as "before" an incident if it started at most this long before.
 BEFORE_WINDOW = timedelta(days=2)
 #: Header fields that name a shared thing, the node kind, and the relation to it.
@@ -155,7 +161,7 @@ MIN_NAME_LENGTH = 4
 #: At most this many passages are joined to any one component or service.
 PASSAGES_PER_NAME = 12
 #: Bumped when a linking rule changes, so every graph is rebuilt under it.
-RULES_VERSION = 2
+RULES_VERSION = 3
 
 
 def name_pattern(name):
@@ -358,11 +364,21 @@ def plan(app):
                 score,
                 {"reasons": reasons, "differences": differences, "similarity": round(alike, 2)},
             )
+        matches = []
         for other in still_open:
             if other.entry.pk == record.entry.pk:
                 continue
             match = same_event(record, other, weights)
             if match:
+                matches.append((match, other))
+        # The order a page shows them in. Counted apart for each audience, so one
+        # somebody may not open never takes the place of one they may.
+        matches.sort(key=lambda row: (not row[0]["same_fingerprint"], -row[0]["similarity"]))
+        linked = Counter()
+        for match, other in matches:
+            audience = repr(other.entry.access_principals)
+            if linked[audience] < SAME_EVENT_PER_INCIDENT:
+                linked[audience] += 1
                 edge(
                     keys[record.entry.pk],
                     keys[other.entry.pk],

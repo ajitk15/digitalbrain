@@ -80,6 +80,22 @@
   const legendEdges = document.getElementById("graph-legend-edges");
   const modeButtons = [...document.querySelectorAll(".graph-mode [data-mode]")];
   const dimBox = document.getElementById("graph-dim");
+  // A workspace drawn simply: the same picture, with what a selected dot means
+  // said first and in words, and the rest of the inspector folded under it.
+  const simple = canvas.hasAttribute("data-simple");
+  // A quoted line without the marks a heading, a list or a table row is written with.
+  const plainly = (line) =>
+    line.replace(/^[#>*\s-]+/, "").replace(/^\|\s*|\s*\|\s*$/g, "").replace(/\s*\|\s*/g, " · ");
+  function sourceLink(id, text, line) {
+    const link = document.createElement("a");
+    link.textContent = text;
+    link.href = `../knowledge/${id}/`;
+    if (simple) {
+      link.href += `read/${line ? `?line=${line}` : ""}`;
+      link.dataset.modal = "";
+    }
+    return link;
+  }
 
   const reducedMotion =
     !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1158,7 +1174,7 @@
 
   function count() {
     counter.textContent =
-      `${bodies.length} of ${graph.nodes.length} nodes shown` +
+      `${bodies.length} of ${graph.nodes.length} ${simple ? "" : "nodes "}shown` +
       (visible.size >= MAX_NODES ? " · display limit reached" : "");
     expandButton.disabled =
       visible.size >= MAX_NODES || visible.size >= graph.nodes.length;
@@ -1243,10 +1259,77 @@
     goal = centreGoal(sim.get(id), Math.max(cam.k, 1.6));
   }
 
+  // "KYOTO-24 is in 3 of your sources", each with the line that says so; or, for
+  // a source, what it shares and with which others.
+  function inspectSimply(id, node) {
+    const add = (tag, text, parent = inspector) => {
+      const made = document.createElement(tag);
+      made.textContent = text;
+      parent.append(made);
+      return made;
+    };
+    const choose = (target, parent) => {
+      const go = add("button", nodes.get(target).label, parent);
+      go.type = "button";
+      go.className = "link-button";
+      go.addEventListener("click", () => focusOn(target));
+    };
+    add("h2", node.label);
+    const related = edges.filter((e) => e.source === id || e.target === id);
+    const farOf = (e) => (e.source === id ? e.target : e.source);
+    if (!node.knowledge_id) {
+      const near = new Map(related.map((e) => [farOf(e), e]));
+      add("p", near.size === 1
+        ? "Named in one of your sources."
+        : `Joins ${near.size} of your sources. Each names it, in the line shown.`).className = "map-lead";
+      near.forEach((e, other) => {
+        const block = add("div", "");
+        block.className = "graph-evidence";
+        const line = (e.examples || [])[0] || { line: e.line, evidence: e.evidence };
+        block.append(sourceLink(nodes.get(other).knowledge_id || e.knowledge_id, nodes.get(other).label, line.line));
+        if (line.evidence) add("q", plainly(line.evidence), block);
+      });
+    } else {
+      const shared = related
+        .map((e) => [e, edges.filter((o) => o !== e && (o.source === farOf(e) || o.target === farOf(e)))])
+        .filter(([, others]) => others.length);
+      add("p", shared.length
+        ? `Shares ${shared.length === 1 ? "one name" : `${shared.length} names`} with your other sources.`
+        : "Shares nothing with your other sources.").className = "map-lead";
+      inspector.append(sourceLink(node.knowledge_id, "Open this source"));
+      shared.forEach(([e, others]) => {
+        const middle = farOf(e);
+        const block = add("div", "");
+        block.className = "graph-evidence";
+        const said = add("p", "", block);
+        choose(middle, said);
+        said.append(" is also in ");
+        [...new Set(others.map((o) => (o.source === middle ? o.target : o.source)))].forEach((other, i) => {
+          if (i) said.append(", ");
+          choose(other, said);
+        });
+        const line = (e.examples || [])[0] || { evidence: e.evidence };
+        if (line.evidence) add("q", plainly(line.evidence), block);
+      });
+    }
+    const before = inspector.childNodes.length;
+    pathControl(id);
+    modeSwitch(id);
+    const more = document.createElement("details");
+    more.className = "map-inspector-more";
+    add("summary", "More about this dot", more);
+    [...inspector.childNodes].slice(before).forEach((part) => more.append(part));
+    inspector.append(more);
+  }
+
   function inspect(id) {
     codeControl("Related code appears with the node you find.");
     const node = nodes.get(id);
     inspector.replaceChildren();
+    if (simple && mode === "map") {
+      inspectSimply(id, node);
+      return;
+    }
     const title = document.createElement("h2");
     title.textContent = node.label;
     inspector.append(title);
@@ -1296,10 +1379,7 @@
     }
 
     if (node.knowledge_id) {
-      const open = document.createElement("a");
-      open.textContent = "Open the record";
-      open.href = `../knowledge/${node.knowledge_id}/`;
-      inspector.append(open);
+      inspector.append(sourceLink(node.knowledge_id, "Open the record"));
     }
 
     const related = edges.filter((e) => e.source === id || e.target === id);
@@ -1344,10 +1424,9 @@
       block.append(relation);
       if (e.count > 1) relation.append(` · ${e.count} lines`);
       if (e.knowledge_id && !e.examples) {
-        const link = document.createElement("a");
-        link.textContent = e.line ? `View source · line ${e.line}` : "View source";
-        link.href = `../knowledge/${e.knowledge_id}/`;
-        block.append(link);
+        block.append(
+          sourceLink(e.knowledge_id, e.line ? `View source · line ${e.line}` : "View source", e.line)
+        );
       }
       if (e.evidence) {
         const quote = document.createElement("pre");
@@ -1356,10 +1435,13 @@
       }
       (e.examples || []).forEach((example) => {
         if (e.knowledge_id) {
-          const link = document.createElement("a");
-          link.textContent = example.line ? `View source · line ${example.line}` : "View source";
-          link.href = `../knowledge/${e.knowledge_id}/`;
-          block.append(link);
+          block.append(
+            sourceLink(
+              e.knowledge_id,
+              example.line ? `View source · line ${example.line}` : "View source",
+              example.line
+            )
+          );
         }
         if (example.evidence) {
           const quote = document.createElement("pre");

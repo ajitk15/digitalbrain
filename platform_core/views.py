@@ -31,6 +31,7 @@ from .forms import (
     ResourceForm,
 )
 from .models import (
+    AIConfiguration,
     AIUsage,
     Application,
     ApplicationFeature,
@@ -327,6 +328,8 @@ def application_home(request, pk):
     from .models import ApplicationShortcut
 
     app, grant = application_for(request.user, pk)
+    if app.simple_view:
+        return simple_home(request, app, grant)
     # Read once and handed on: what each reader below asks for again is this
     # person's own grant, this application's version and their view of its
     # sources, and all of them live for this request only.
@@ -358,6 +361,47 @@ def application_home(request, pk):
             "questions": attention.questions(request.user, [app]),
         },
     )
+
+
+def simple_home(request, app, grant):
+    """A simple workspace's home: ask, carry on, add, and the one next step.
+
+    The knowledge cycle, publishing and whatever else the application does are in
+    More, and an owner can bring the full page back (`personal.set_simple`).
+    """
+    import uuid
+
+    from . import personal, presenting
+    from .documents import NoteForm
+
+    sample = personal.is_sample(app)
+    return render(
+        request,
+        "personal_home.html",
+        {
+            "application": app,
+            "grant": grant,
+            "sample": sample,
+            "standing": personal.standing(app) if sample else None,
+            "note_form": NoteForm(),
+            "submission": uuid.uuid4(),
+            # Its own key: a suggestion pressed after a question is another send.
+            "starter_submission": uuid.uuid4(),
+            "ai_answers": chat_ai_enabled(app),
+            "starters": personal.starters(app, request.user),
+            "checklist": presenting.checklist(request, app)
+            if presenting.active(request) and not request.session.get(presenting.HIDDEN)
+            else [],
+            **personal.home(app, grant, request.user),
+        },
+    )
+
+
+def chat_ai_enabled(app):
+    """Whether a question here would be answered by a model, and so cost something."""
+    return AIConfiguration.objects.filter(
+        application=app, purpose="chat", enabled=True
+    ).exists()
 
 
 @login_required
@@ -409,6 +453,21 @@ def attention_list(request):
 @login_required
 @require_GET
 def dashboard(request):
+    """Where signing in lands: a person's own workspace, or the Overview.
+
+    Only somebody who made a workspace for themselves and still draws it simply is
+    taken to it; the Overview is one press away there, at an address of its own.
+    """
+    return overview_page(request, landing=True)
+
+
+@login_required
+@require_GET
+def overview(request):
+    return overview_page(request)
+
+
+def overview_page(request, landing=False):
     """Where to start and what is waiting, rather than how many things exist.
 
     Everything is read for all of a person's applications at once: the list of
@@ -416,11 +475,13 @@ def dashboard(request):
     same summaries the attention list was worked out from, so a row costs no
     query (`test_overview` holds the count flat).
     """
-    from . import attention, shortcuts
+    from . import attention, personal, shortcuts
     from .lifecycle import summaries
     from .services import prime_features
 
     applications = sharing_parents(applications_for(request.user))
+    if landing and (own := personal.landing(request.user, applications)):
+        return redirect("application", pk=own.pk)
     prime_features(applications)
     found = shortcuts.marks(request.user)
     # Every one while they fit; then the pinned and recent, with the rest one
@@ -458,6 +519,9 @@ def dashboard(request):
             "more": more,
             "attention": waiting[: attention.MAX_ITEMS],
             "attention_total": len(waiting),
+            # Offered, never assumed: see `personal.may_create`.
+            "may_create": personal.may_create(request.user),
+            "own_workspace": personal.mine(request.user, personal.OWN, applications),
         },
     )
 

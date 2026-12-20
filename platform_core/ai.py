@@ -1232,7 +1232,10 @@ def apply_to_all(request, app, groups):
             if config is None:
                 # Missing rows start the way a new application's do.
                 config = AIConfiguration(
-                    application=app, purpose=purpose, enabled=purpose not in SEEDED_DISABLED
+                    application=app, purpose=purpose,
+                    # Somebody's own workspace starts with every paid task off, and
+                    # choosing a model for all of them is not switching them on.
+                    enabled=purpose not in SEEDED_DISABLED and not app.personal_kind,
                 )
             config.provider, config.model = provider, model
             config.input_rate, config.output_rate = rates
@@ -1399,6 +1402,7 @@ def ai_settings(request, pk):
         if failed is None:
             return redirect("ai-settings", pk=pk)
     rows, blocked = task_rows(app, groups, configs)
+    answers = configs.get("chat")
     return render(
         request,
         "ai_settings.html",
@@ -1406,6 +1410,13 @@ def ai_settings(request, pk):
             "application": app,
             "groups": rows,
             "blocked": blocked,
+            # Finding passages is always there and free; a written answer is a choice
+            # that costs money, said before any control that could spend.
+            "answers_on": bool(answers and answers.model and answers.enabled),
+            "answers_blocked": any(
+                dict(AI_PURPOSES)["chat"] in labels for _, labels in blocked
+            ),
+            "searches": feature_enabled("chat", app) and feature_enabled("knowledge", app),
             "hidden": hidden,
             "prices": prices,
             "price_rows": price_rows(found, prices),

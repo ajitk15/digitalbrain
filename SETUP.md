@@ -9,10 +9,24 @@
 | 3 | Sign-in ID prompt: press **Enter** for `siteadmin@db.com`, or type your own |
 | 4 | Password prompt: type a strong password twice (hidden, never saved to a file) |
 | 5 | AI provider prompt: pick **Claude** (this machine's Claude Code login, or paste an API key or `claude setup-token` token) or **OpenAI** (paste the key), or press Enter to skip |
-| 6 | Open **http://127.0.0.1:8000** and sign in |
+| 6 | Your browser opens **http://127.0.0.1:8000** when it is ready. Sign in |
+| 7 | First sign-in only: add an authenticator app and keep the recovery codes. An administrator account needs one |
+| 8 | Choose **Create my workspace** for your own notes and files, or **Try the sample workspace** |
 
 Use `start-all.cmd`, not `start-all.ps1` - Windows blocks `.ps1` files by default.
 Nothing needs to be installed first: setup installs `uv` and builds `.venv` itself.
+
+### For your own notes
+
+**Create my workspace** makes a private, empty workspace. Write a note, ask about it, open
+the source. It needs no AI key, no Docker and no network. If you already have other
+workspaces, the same two choices are on **Overview**.
+
+### For a demonstration
+
+**Try the sample workspace** (or **Open the sample workspace** in the workspace menu at the
+top) opens three made-up notes and shows nothing else of yours until **Exit demo**. The
+page has a checklist and a five-minute script. **Restart sample** clears only the sample.
 
 ## 2. All options
 
@@ -23,6 +37,7 @@ Nothing needs to be installed first: setup installs `uv` and builds `.venv` itse
 | `start-all.cmd -Install -Demo` | First run **with** the CarePath demo data |
 | `start-all.cmd -Demo` | Add or refresh the demo on an existing setup (safe to repeat) |
 | `start-all.cmd -ConfigureAI` | Change or add the AI provider key only |
+| `start-all.cmd -NoBrowser` | Start without opening a browser |
 | `start-all.cmd -NoDocker` | Run on SQLite even though Docker is running |
 | `start-all.cmd -Mode enterprise` | Switch this machine to enterprise settings and restart: no reset, no code written or tests run here, no extra agent tools, two people for every change |
 | `start-all.cmd -Mode demo` | Switch back, with every setting as it was |
@@ -101,9 +116,9 @@ Other users' passwords: sign in as siteadmin, **Administration -> People**, issu
 
 | Message | Fix |
 |---|---|
-| Port 8000 is already occupied | `start-all.cmd -Port 8123` |
+| Port 8000 is already in use | `start-all.cmd -Port 8123` |
 | Digital Brain is already running | Open the printed URL, or `stop-all.cmd` first |
-| No administrator account exists yet | `stop-all.cmd`, then `start-all.cmd -Install` |
+| Nobody can sign in yet | `stop-all.cmd`, then `start-all.cmd -Install` |
 | AI provider setup did not complete | `start-all.cmd -ConfigureAI` |
 | The demo did not finish | `start-all.cmd -Demo` again; it picks up where it stopped |
 | Docker is not running, so starting without it | Start Docker Desktop, then `stop-all.cmd` and `start-all.cmd` |

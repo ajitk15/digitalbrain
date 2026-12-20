@@ -18,9 +18,12 @@
   let request = null;
   let generation = 0;
   let submitting = false;
-  function close() { if (!submitting) dialog.close(); }
+  // Anything on the page may ask for it to stay: `notes.js`, for a note not saved.
+  const staying = () =>
+    !body.dispatchEvent(new CustomEvent("modal:closing", { bubbles: true, cancelable: true }));
+  function close() { if (!submitting && !staying()) dialog.close(); }
   dismiss.addEventListener("click", close);
-  dialog.addEventListener("cancel", (event) => { if (submitting) event.preventDefault(); });
+  dialog.addEventListener("cancel", (event) => { if (submitting || staying()) event.preventDefault(); });
   dialog.addEventListener("click", (event) => { if (event.target === dialog) close(); });
   dialog.addEventListener("close", () => {
     generation += 1;
@@ -99,9 +102,12 @@
         submitting = true;
         form.setAttribute("aria-busy", "true");
         let uncertain = false;
+        let landedAway = false;
         try {
           const response = await fetch(target, { method: "POST", body: data,
-            headers: { "X-Requested-With": "fetch" }, credentials: "same-origin", redirect: "follow", signal: AbortSignal.timeout(30000) });
+            // The second header rides along a redirect, so the page it lands on knows it
+            // is about to be opened properly and keeps what it has to say until then.
+            headers: { "X-Requested-With": "fetch", "X-Modal-Form": new URL(target).pathname }, credentials: "same-origin", redirect: "follow", signal: AbortSignal.timeout(30000) });
           if (!response.ok) {
             uncertain = response.status >= 500;
             status(uncertain ? "The server could not confirm the result. Close this window and check the list before trying again." :
@@ -109,7 +115,7 @@
             return;
           }
           const landed = new URL(response.url);
-          if (landed.pathname !== new URL(target).pathname) { window.location.assign(landed.href); return; }
+          if (landed.pathname !== new URL(target).pathname) { landedAway = true; window.location.assign(landed.href); return; }
           render(await response.text(), target);
           focusContent();
         } catch {
@@ -118,6 +124,7 @@
         } finally {
           submitting = false;
           form.removeAttribute("aria-busy");
+          if (form.isConnected && !landedAway) delete form.dataset.sent;
           if (uncertain) form.dataset.outcomeUnknown = "true";
           else enabledButtons.forEach((button) => { button.disabled = false; });
         }
@@ -157,6 +164,8 @@
       if (ticket !== generation || !dialog.open) return;
       render(markup, link.href);
       focusContent();
+      // The link named a place in the page (`reading.source_read`): go to it.
+      if (link.hash) body.querySelector(`#${CSS.escape(link.hash.slice(1))}`)?.scrollIntoView({ block: "center" });
     } catch (error) {
       if (ticket !== generation || error.name === "AbortError") return;
       close();

@@ -239,9 +239,11 @@ class DevelopmentDefaultsTests(TestCase):
 
 #: What development switches on that production accepts too: OCR, and the
 #: agents' tools, which spend through the same budget and receipts and are left
-#: off there until their paid comparison clears the bar.
+#: off there until their paid comparison clears the bar. A personal workspace is
+#: offered only to a platform administrator, who may make an application anyway.
 ACCEPTED_IN_PRODUCTION = {
     "ocr",
+    "personal_workspaces",
     "code_factory_agent_tools",
     "code_factory_revise",
     "serviceops_triage_agent_tools",

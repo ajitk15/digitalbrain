@@ -47,8 +47,21 @@ def require_platform_admin(user):
         raise PermissionDenied
 
 
+def presenting(user):
+    """The one application this session may reach, or None for no limit.
+
+    Set on the request's user by `presenting.PresentingMiddleware` while somebody
+    shows the sample workspace to others. It only ever narrows: read here, beside
+    the grant, so a list, a search or a typed address cannot show the presenter's
+    own work whatever the page forgot.
+    """
+    return getattr(user, "presenting_only", None)
+
+
 def organizations_for(user):
-    return Organization.objects.filter(active=True, members__user=user)
+    found = Organization.objects.filter(active=True, members__user=user)
+    only = presenting(user)
+    return found if only is None else found.filter(portfolios__products__applications=only)
 
 
 def organization_for(user, pk, *, admin=False):
@@ -62,8 +75,10 @@ def applications_for(user):
     if not User.objects.filter(pk=user.pk, is_active=True).exists():
         return Application.objects.none()
     org_ids = OrganizationMember.objects.filter(user=user).values("organization_id")
+    only = presenting(user)
+    applications = Application.objects if only is None else Application.objects.filter(pk=only)
     return (
-        Application.objects.filter(
+        applications.filter(
             # Every level up the tree on (`hierarchy.LIVE`): a disabled
             # portfolio or product hides what is under it, as an organization does.
             **LIVE,

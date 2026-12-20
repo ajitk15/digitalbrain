@@ -11,6 +11,9 @@ from django.test.runner import DiscoverRunner, ParallelTestSuite, _init_worker
 def hermetic(settings_holder):
     # A test that wants the shared folder sets it with override_settings.
     settings_holder.CONNECTOR_SECRET_DIRECTORY = ""
+    # Development offers an administrator a personal workspace, which changes what
+    # the Overview draws; a test of the offer switches it on.
+    settings_holder.PERSONAL_WORKSPACES = False
     # An operator's outside MCP servers would add tools to every run the suite pins.
     settings_holder.MCP_SERVERS = []
     # Local embeddings would switch Embeddings on for every application.

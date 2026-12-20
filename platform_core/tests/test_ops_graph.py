@@ -2,15 +2,23 @@
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from platform_core.models import (
     ApplicationFeature,
     ApplicationGrant,
+    KnowledgeEntry,
     OperationsGraph,
     OpsEdge,
     OpsNode,
 )
-from platform_core.ops_graph import clear, ensure_current, rebuild
+from platform_core.ops_graph import (
+    SAME_EVENT_PER_INCIDENT,
+    clear,
+    ensure_current,
+    neighbourhood,
+    rebuild,
+)
 from platform_core.serviceops import create_manual_incident, precedent_rows, related_open_rows
 from platform_core.workbench import add_knowledge
 
@@ -88,6 +96,34 @@ class OperationsGraphTests(Fixtures, TestCase):
         symptoms = set(OpsNode.objects.filter(kind="symptom").values_list("label", flat=True))
         self.assertIn("timeout", symptoms)
         self.assertEqual(state.node_count, OpsNode.objects.filter(application=self.app).count())
+
+    def test_a_storm_of_alike_incidents_keeps_the_strongest_links_only(self):
+        """Every pair was kept, and the first page opened after an import paid for it."""
+        storm = [
+            self.incident(f"INC{100 + number}", "Export times out", "504 Gateway Timeout.")
+            for number in range(SAME_EVENT_PER_INCIDENT + 6)
+        ]
+        closest = self.incident("INC9", "Export times out", "504 Gateway Timeout.")
+        # The older ones are records only some people may open.
+        KnowledgeEntry.objects.filter(pk__in=[entry.pk for entry in storm[:6]]).update(
+            access_principals=["someone-else"], access_checked_at=timezone.now()
+        )
+        rebuild(self.app)
+        node = OpsNode.objects.get(key=f"incident:{closest.pk}")
+        linked = {edge.target.entry_id for edge in node.outgoing.filter(relation="duplicate")}
+        self.assertEqual(linked, {entry.pk for entry in storm})
+        shown = neighbourhood(self.app, closest, self.owner)["related"]
+        self.assertEqual(len(shown), 5)
+        self.assertFalse({row["entry"].pk for row in shown} & {entry.pk for entry in storm[:6]})
+
+        KnowledgeEntry.objects.filter(pk__in=[entry.pk for entry in storm]).update(
+            access_principals=None
+        )
+        rebuild(self.app)
+        for edges in OpsNode.objects.filter(kind="incident"):
+            self.assertLessEqual(
+                edges.outgoing.filter(relation="duplicate").count(), SAME_EVENT_PER_INCIDENT
+            )
 
     def test_graph_and_page_share_one_definition(self):
         current = self.scenario()

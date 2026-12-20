@@ -516,6 +516,13 @@ class ChatLayoutTests(BrowserTestCase):
         the lower suggestions."""
         from platform_core.models import AIConfiguration, Application
 
+        # Starters are about the sources here, so there have to be some: as long
+        # as a title may be before a starter leaves it out.
+        for name in ("Payment", "Appointment", "Prescription"):
+            add_knowledge(
+                self.owner, self.app.pk, f"{name} gateway release runbook",
+                f"# {name}\n\n## Rolling back a release that failed its checks\n\nStop it first.",
+            )
         cases = [(finished, ai) for finished in (True, False) for ai in (False, True)]
         for finished, ai in cases:
             Application.objects.filter(pk=self.app.pk).update(
@@ -523,7 +530,6 @@ class ChatLayoutTests(BrowserTestCase):
             )
             AIConfiguration.objects.filter(application=self.app, purpose="chat").delete()
             if ai:
-                # AI mode offers the longer synthesis questions.
                 AIConfiguration.objects.create(
                     application=self.app,
                     purpose="chat",

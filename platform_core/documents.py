@@ -4,7 +4,9 @@ import hashlib
 import json
 import logging
 import uuid
+from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from django import forms
 from django.conf import settings
@@ -14,15 +16,16 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import DatabaseError, transaction
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from . import originals
 from .fetching import FetchError
-from .models import ApplicationGrant, Document, KnowledgeEntry, KnowledgeSource
+from .models import Application, ApplicationGrant, Document, KnowledgeEntry, KnowledgeSource
 from .policy import application_for
 from .services import audit, feature_enabled
-from .source_library import graph_usage, library_context
+from .source_library import graph_usage, library_context, searchable_suffixes
 
 logger = logging.getLogger(__name__)
 
@@ -198,6 +201,27 @@ class LinkForm(forms.Form):
     )
 
 
+#: As long as a note may be: far more than anybody types, far less than a file.
+NOTE_CHARACTERS = 100_000
+
+
+class NoteForm(forms.Form):
+    """Something written here, in plain text: the quickest source there is."""
+
+    title = forms.CharField(
+        max_length=200,
+        label="Title",
+        widget=forms.TextInput(
+            attrs={"placeholder": "For example: Kitchen paint colours", "autocomplete": "off"}
+        ),
+    )
+    text = forms.CharField(
+        max_length=NOTE_CHARACTERS,
+        label="Note",
+        widget=forms.Textarea(attrs={"rows": 8, "placeholder": "Write or paste anything."}),
+    )
+
+
 class DocumentForm(forms.Form):
     file = MultipleFileField(
         label="Choose documents",
@@ -255,7 +279,17 @@ def not_stored(failure):
         )
 
 
-def store_document(actor, application_id, upload, *, name=None, source=None, origin="upload"):
+#: The same file from the same person this soon after is one press sent twice.
+ONCE = timedelta(minutes=2)
+
+
+class AlreadyStored(Exception):
+    """This file was saved a moment ago: the form was sent twice."""
+
+
+def store_document(
+    actor, application_id, upload, *, name=None, source=None, origin="upload", once=False
+):
     app, grant = application_for(actor, application_id)
     if grant.role not in {ApplicationGrant.Role.OWNER, ApplicationGrant.Role.CONTRIBUTOR}:
         raise PermissionDenied
@@ -280,11 +314,24 @@ def store_document(actor, application_id, upload, *, name=None, source=None, ori
                 "document_uploads", app
             ):
                 raise PermissionDenied
+            name = (name or Path(upload.name.replace("\\", "/")).name)[:200]
+            if once:
+                # Two sends at once: the second waits here, then finds the first's file.
+                Application.objects.select_for_update().get(pk=app.pk)
+                if (
+                    Document.objects.filter(
+                        application=app, uploaded_by=actor, name=name,
+                        sha256=digest.hexdigest(), created_at__gt=timezone.now() - ONCE,
+                    )
+                    .exclude(status="deleted")
+                    .exists()
+                ):
+                    raise AlreadyStored
             doc = Document.objects.create(
                 id=document_id,
                 application=app,
                 uploaded_by=actor,
-                name=(name or Path(upload.name.replace("\\", "/")).name)[:200],
+                name=name,
                 source=source,
                 origin=origin,
                 size=size,
@@ -313,10 +360,44 @@ def store_document(actor, application_id, upload, *, name=None, source=None, ori
         raise
 
 
+def save_note(actor, application_id, title, text, key):
+    """(entry, whether it was saved now). One key saves one note, however often it is sent.
+
+    Through `add_knowledge`, like every other source: the same grant, masking and
+    personal-data scan, and no file, so no scanner and no queue - it can be found
+    as soon as this returns.
+    """
+    from .source_library import NOTE_PREFIX
+    from .workbench import access, add_knowledge
+
+    with transaction.atomic():
+        app, _ = access(actor, application_id, "knowledge", write=True)
+        # Two sends at once: the second waits here, then finds the first's note.
+        Application.objects.select_for_update().get(pk=app.pk)
+        source = f"{NOTE_PREFIX}{key}"
+        held = KnowledgeEntry.objects.filter(application=app, source=source).first()
+        if held is not None:
+            return held, False
+        return add_knowledge(actor, app.pk, title, text, source=source), True
+
+
+def note_key(request):
+    """The form's own one-time key, or a new one where it sent none."""
+    try:
+        return uuid.UUID(request.POST.get("submission", ""))
+    except ValueError:
+        return uuid.uuid4()
+
+
+def can_write_notes(app, grant):
+    """A note needs no upload switch and no virus scanner: nothing is uploaded."""
+    return grant.role in {"owner", "contributor"} and feature_enabled("knowledge", app)
+
+
 #: Where an upload or import may return to. `next` names a view, never a URL:
 #: redirect() falls back to treating an unreversible string as a location, so an
 #: unchecked value here would be an open redirect.
-RETURN_ROUTES = {"graph", "documents"}
+RETURN_ROUTES = {"graph", "documents", "application"}
 
 
 def return_route(request):
@@ -385,9 +466,11 @@ def documents(request, pk):
             "application": app,
             "grant": grant,
             "can_upload": can_upload,
+            "can_add": can_upload or can_write_notes(app, grant),
             "intake_enabled": intake_enabled(),
             "uploads_enabled": feature_enabled("document_uploads", app),
             "ai_plan": graph_ai_plan(app) if can_upload else None,
+            "chat_here": feature_enabled("chat", app) and feature_enabled("knowledge", app),
             **library_context(app, request),
         },
     )
@@ -420,7 +503,7 @@ def source_add(request, pk):
     """
     app, grant = application_for(request.user, pk)
     can_upload = can_add_sources(app, grant)
-    if not can_upload:
+    if not can_upload and not can_write_notes(app, grant):
         raise PermissionDenied
     response, form, link_form = intake(request, pk, can_upload)
     if response is not None:
@@ -430,12 +513,34 @@ def source_add(request, pk):
     )
 
 
+def library_return(request, app):
+    """Back to the library as it was left: the same search, order and page.
+
+    Read from the page that linked here, only when it was this application's own
+    library on this site, and only its query is used - so there is nothing to store
+    and nowhere else it can lead.
+    """
+    library = reverse("documents", args=[app.pk])
+    came = urlsplit(request.META.get("HTTP_REFERER", ""))
+    if came.netloc == request.get_host() and came.path == library and came.query:
+        return f"{library}?{came.query}"
+    return library
+
+
 def render_source_add(request, app, grant, form, link_form, folder_form=None):
     from .link_sources import sharepoint_available
 
     # Where the popup was opened from, so its forms return there. Only a name
     # `return_route` accepts ever reaches the page.
     wanted = request.POST.get("next") or request.GET.get("next")
+    can_upload, can_note = can_add_sources(app, grant), can_write_notes(app, grant)
+    ways = ["note"] * can_note + ["files", "folder", "link"] * can_upload
+    asked = {"folder": "folder", "link": "link", "note": "note"}.get(
+        request.POST.get("action") or request.GET.get("kind", ""), "files"
+    )
+    # A note is first where notes and files are somebody's own.
+    if request.method == "GET" and "kind" not in request.GET and app.simple_view:
+        asked = "note"
     return render(
         request,
         "source_add.html",
@@ -445,22 +550,33 @@ def render_source_add(request, app, grant, form, link_form, folder_form=None):
             "form": form,
             "link_form": link_form,
             "folder_form": folder_form or FolderForm(),
+            "note_form": getattr(request, "note_form", None) or NoteForm(),
+            # Kept when a form comes back with an error: it is the same note.
+            "submission": note_key(request),
+            "can_upload": can_upload,
+            "can_note": can_note,
+            "searchable": searchable_suffixes(),
+            "pictures_read": bool(settings.CONFIG.get("ocr", False)),
             "next": wanted if wanted in RETURN_ROUTES else "",
+            # Where Cancel goes with script off; a popup only closes.
+            "back": reverse(
+                wanted if wanted in ("graph", "application") else "documents", args=[app.pk]
+            ),
             "sharepoint_ready": sharepoint_available(app),
             # Said before the upload, not after: whether the version these sources
             # start is built with AI, and if not, why.
             "ai_plan": graph_ai_plan(app),
             # Which way of adding is shown: the one just posted, so a form that
             # comes back with an error is the one on screen.
-            "chosen": {"folder": "folder", "link": "link"}.get(
-                request.POST.get("action") or request.GET.get("kind", ""), "files"
-            ),
+            "chosen": asked if asked in ways else ways[0],
         },
     )
 
 
 def intake(request, pk, can_upload):
-    """Handle an upload or link POST. Returns (redirect or None, form, link_form)."""
+    """Handle a note, upload or link POST. Returns (redirect or None, form, link_form)."""
+    if request.method == "POST" and request.POST.get("action") == "note":
+        return take_note(request, pk), DocumentForm(), LinkForm()
     form = DocumentForm(request.POST or None, request.FILES or None)
     link_form = LinkForm(request.POST or None)
     if request.method == "POST" and request.POST.get("action") == "link":
@@ -476,8 +592,8 @@ def intake(request, pk, can_upload):
             else:
                 messages.success(
                     request,
-                    f"Queued {len(created)} source(s) for download. "
-                    "Progress appears beside each one.",
+                    f"{counted(len(created), 'link')} added. Each is downloaded, then read; "
+                    "its state below says when it can be searched.",
                 )
                 # A warning rather than part of the success line: not everything
                 # the link held was queued, and that needs to read as a caveat
@@ -509,7 +625,7 @@ def intake(request, pk, can_upload):
                     "and uploading the folder again adds only what is missing.",
                 )
             else:
-                parts = [f"{added} document(s) uploaded from {source.name}"]
+                parts = [f"{counted(added, 'document')} added from {source.name}"]
                 if replaced:
                     parts.append(f"{replaced} replaced a changed file")
                 if unchanged:
@@ -521,11 +637,13 @@ def intake(request, pk, can_upload):
         if not can_upload:
             raise PermissionDenied
         if form.is_valid():
-            saved = 0
+            saved = repeated = 0
             for upload in form.cleaned_data["file"]:
                 try:
-                    store_document(request.user, pk, upload)
+                    store_document(request.user, pk, upload, once=True)
                     saved += 1
+                except AlreadyStored:
+                    repeated += 1
                 except (forms.ValidationError, OSError) as failure:
                     not_stored(failure)
                     messages.error(
@@ -534,13 +652,52 @@ def intake(request, pk, can_upload):
                     )
                     break
             if saved:
-                messages.success(
+                messages.success(request, saved_note(request, pk, saved))
+            if repeated:
+                messages.info(
                     request,
-                    f"Uploaded {saved} document(s). "
-                    "Markdown conversion runs automatically when Knowledge is enabled.",
+                    f"{counted(repeated, 'document')} "
+                    f"{'was' if repeated == 1 else 'were'} saved a moment ago already.",
                 )
             return redirect(return_route(request), pk=pk), form, link_form
     return None, form, link_form
+
+
+def counted(count, word):
+    return f"{count} {word}{'' if count == 1 else 's'}"
+
+
+def saved_note(request, pk, saved):
+    """What happens next to a file just saved, for this application as it is."""
+    app, _ = application_for(request.user, pk)
+    said = f"{counted(saved, 'document')} saved."
+    if not feature_enabled("knowledge", app):
+        return f"{said} Knowledge is switched off here, so nothing is read from it."
+    if not settings.DOCUMENT_AUTO_CONVERT:
+        return f"{said} Open it and choose Convert to make it searchable."
+    which = "It can" if saved == 1 else "They can"
+    return f"{said} {which} be searched once its state below says Ready to search."
+
+
+def take_note(request, pk):
+    """Save the note that was sent, or None to draw the form again with what is wrong."""
+    form = NoteForm(request.POST)
+    request.note_form = form
+    if not form.is_valid():
+        return None
+    try:
+        entry, made = save_note(
+            request.user, pk, form.cleaned_data["title"], form.cleaned_data["text"],
+            note_key(request),
+        )
+    except ValidationError as refused:
+        form.add_error(None, " ".join(refused.messages))
+        return None
+    if made:
+        messages.success(request, f"Saved \u201c{entry.title}\u201d. You can search it now.")
+    else:
+        messages.info(request, f"\u201c{entry.title}\u201d was saved already.")
+    return redirect(return_route(request), pk=pk)
 
 
 def reconvert(request, app, grant, document):
@@ -663,6 +820,7 @@ def document_detail(request, pk, document_id):
         request,
         "document_detail.html",
         {
+            "library": library_return(request, app),
             "application": app,
             "grant": grant,
             "document": document,
@@ -842,6 +1000,32 @@ def document_delete(request, pk, document_id):
         except OSError:
             messages.error(request, "The file is currently in use. Please retry deletion shortly.")
             return redirect("document-delete", pk=pk, document_id=document_id)
-        messages.success(request, "Document and its converted Markdown deleted.")
-        return redirect("application", pk=pk)
+        messages.success(request, f"Deleted \u201c{doc.name}\u201d and the text read from it.")
+        return redirect("documents", pk=pk)
     return render(request, "document_delete.html", {"application": app, "document": doc})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def source_remove(request, pk, entry_id):
+    """Take a note or an imported record out of the library, after asking by name.
+
+    The same archiving its own page does (`knowledge_views.knowledge_detail`): the
+    row is retired, never deleted, so what was decided from it still says what it
+    rested on. A file has its own page for this (`document_delete`).
+    """
+    from .workbench import access
+
+    app, _ = access(request.user, pk, "knowledge", write=True)
+    entry = get_object_or_404(
+        KnowledgeEntry.objects.visible_to(request.user).filter(document__isnull=True),
+        pk=entry_id, application=app, active=True,
+    )
+    if request.method == "POST":
+        with transaction.atomic():
+            entry.active = False
+            entry.save(update_fields=["active"])
+            audit(request.user, "knowledge.archived", entry.pk, app.product.portfolio.organization)
+        messages.success(request, f"Removed \u201c{entry.title}\u201d from the library.")
+        return redirect("documents", pk=pk)
+    return render(request, "source_remove.html", {"application": app, "entry": entry})
