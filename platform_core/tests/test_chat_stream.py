@@ -367,7 +367,7 @@ class ChatStreamViewTests(TestCase):
         add_knowledge(self.owner, self.app.pk, "Runbook", "# Runbook\n\n## Rolling back\n\nStop.")
         page = self.client.get(self.url, {"new": "1"}).content.decode()
         self.assertIn('class="chat-starters"', page)
-        self.assertIn("What does Runbook say about Rolling back?", page)
+        self.assertIn("What does “Runbook” say about Rolling back?", page)
         self.assertFalse(ChatMessage.objects.exists())
 
     def test_starters_are_never_about_what_nobody_added(self):
@@ -376,13 +376,13 @@ class ChatStreamViewTests(TestCase):
         self.chat_config.delete()
         add_knowledge(self.owner, self.app.pk, "Bread", "# Bread\n\n## Proving\n\nTwo hours.")
         page = self.client.get(self.url, {"new": "1"}).content.decode()
-        self.assertIn("What does Bread say about Proving?", page)
+        self.assertIn("What does “Bread” say about Proving?", page)
         for unasked in ("Summarise", "released", "rolled back", "incidents"):
             self.assertNotIn(unasked, page.split('class="chat-starters"')[1].split("</div>")[0])
 
     def test_a_starter_fills_the_composer(self):
         add_knowledge(self.owner, self.app.pk, "Runbook", "# Runbook\n\n## Rolling back\n\nStop.")
-        starter = "What does Runbook say about Rolling back?"
+        starter = "What does “Runbook” say about Rolling back?"
         page = self.client.get(self.url, {"new": "1", "q": starter}).content.decode()
         self.assertIn(f"{starter}</textarea>", page)
         self.assertFalse(ChatMessage.objects.exists())

@@ -221,12 +221,15 @@ document.addEventListener("change", (event) => {
 
 // Times are rendered in UTC so the page reads the same everywhere and without
 // script. Here they are shown in the reader's own time, with the UTC original
-// kept as the tooltip. Nothing changes where the reader is on UTC already.
+// kept as the tooltip, its zone named. Nothing changes where the reader is on
+// UTC already. A column headed (UTC) is never marked data-local: its heading
+// would name the wrong zone for every row.
 function localTimes(root) {
   root.querySelectorAll("time[data-local]:not([data-localised])").forEach((node) => {
     const when = new Date(node.getAttribute("datetime"));
     if (Number.isNaN(when.getTime()) || when.getTimezoneOffset() === 0) return;
-    node.title = node.textContent.trim();
+    const utc = node.title || node.textContent.trim();
+    node.title = utc.endsWith("UTC") ? utc : `${utc} UTC`;
     node.textContent = when.toLocaleString([], {
       month: "short",
       day: "numeric",

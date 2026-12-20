@@ -11,6 +11,7 @@ whole module where it is installed.
 """
 
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from django.test import override_settings
@@ -248,7 +249,9 @@ class FileTests(PersonalBrowserCase):
         row.get_by_role("button", name="Ask about").click()
         self.page.wait_for_selector("#id_question")
         # A question to edit, not one already asked.
-        self.assertIn("allotment-plan", self.page.input_value("#id_question"))
+        self.assertEqual(
+            self.page.input_value("#id_question"), "What does “allotment-plan.md” say?"
+        )
         self.assertFalse(ChatMessage.objects.exists())
         self.assertNotIn("allotment", self.page.url)
         self.page.fill("#id_question", "When does the garlic go in?")
@@ -676,6 +679,287 @@ class ComfortTests(PersonalBrowserCase):
         self.assertEqual(problems, [])
 
 
+#: Each time column of the Library: its heading, then what every cell says, the
+#: instant it stands for and what hovering adds.
+TIME_CELLS = r"""() => [...document.querySelectorAll('.sources-table th')].flatMap((th) => {
+  if (!/^(Added|Last updated)/.test(th.innerText.trim())) return [];
+  const at = [...th.parentElement.children].indexOf(th);
+  return [...document.querySelectorAll('.sources-table tbody tr')].map((row) => {
+    const time = row.children[at].querySelector('time');
+    return {
+      heading: th.innerText.trim().split('\n')[0], row: row.querySelector('strong').innerText,
+      shown: row.children[at].innerText.trim(), at: time && time.getAttribute('datetime'),
+      hover: time && time.title,
+    };
+  });
+})"""
+
+
+class LibraryTimeTests(PersonalBrowserCase):
+    """A column headed UTC holds UTC, whoever reads it and wherever they are (V03)."""
+
+    maxDiff = None
+
+    #: A quarter to midnight in London's winter: already tomorrow in Kolkata.
+    LATE = datetime(2026, 12, 20, 23, 45, tzinfo=UTC)
+
+    def setUp(self):
+        super().setUp()
+        self.app = self.own(("Late note", "Written before midnight."), ("Old note", "Earlier."))
+        entries = KnowledgeEntry.objects.filter(application=self.app)
+        entries.filter(title="Late note").update(created_at=self.LATE)
+        entries.filter(title="Old note").update(created_at=self.LATE - timedelta(hours=20))
+        # A file sent before either note and read after both.
+        self.file = Document.objects.create(
+            application=self.app, uploaded_by=self.owner, name="lease.md", size=9,
+            sha256="0" * 64, status="converting", origin="upload",
+        )
+        Document.objects.filter(pk=self.file.pk).update(
+            created_at=self.LATE - timedelta(hours=30)
+        )
+
+    def read(self):
+        """What the worker leaves when it has read the file."""
+        entry = add_knowledge(self.owner, self.app.pk, "lease.md", "The lease ends in May.")
+        KnowledgeEntry.objects.filter(pk=entry.pk).update(
+            created_at=self.LATE + timedelta(minutes=10), document=self.file
+        )
+        Document.objects.filter(pk=self.file.pk).update(status="ready")
+
+    def reader(self, zone, script=True):
+        context = self.browser.new_context(
+            viewport=LAPTOP, timezone_id=zone, java_script_enabled=script
+        )
+        self.addCleanup(context.close)
+        context.add_cookies(self.context.cookies())
+        self.page = context.new_page()
+        self.page.set_default_timeout(15000)
+
+    def wrong(self, where):
+        """Every cell that does not show, in UTC, the instant it stands for."""
+        cells = self.page.evaluate(TIME_CELLS)
+        self.assertGreaterEqual(len(cells), 3, where)
+        found = []
+        for cell in cells:
+            self.assertRegex(cell["heading"], r"\(UTC\)$")
+            if not cell["at"]:
+                found.append(f"{where}: {cell['row']} names no instant, only {cell['shown']}")
+                continue
+            instant = datetime.fromisoformat(cell["at"]).astimezone(UTC)
+            if cell["shown"] != instant.strftime("%b %d, %H:%M"):
+                found.append(f"{where}: {cell['row']} at {instant:%H:%M} UTC reads {cell['shown']}")
+            if cell["hover"] != instant.strftime("%b %d, %Y %H:%M UTC"):
+                found.append(f"{where}: {cell['row']} hover reads {cell['hover']}")
+        return found
+
+    def rows(self):
+        return self.page.locator(".sources-table tbody strong:visible").all_inner_texts()
+
+    def test_the_time_under_a_utc_heading_is_utc_in_every_time_zone(self):
+        self.read()
+        found = []
+        for zone in ("Asia/Kolkata", "America/New_York", "UTC"):
+            for script in (True, False):
+                self.reader(zone, script)
+                for columns in ("brief", "all"):
+                    self.open("documents", self.app.pk, query=f"?columns={columns}")
+                    self.page.wait_for_load_state("networkidle")
+                    where = f"{zone}, {columns}, {'script' if script else 'no script'}"
+                    found += self.wrong(where)
+                    if script and columns == "brief":
+                        self.shot(f"V03-library-{zone.replace('/', '-')}")
+        self.assertEqual(found, [])
+
+    def test_it_is_utc_at_every_desktop_size(self):
+        self.read()
+        self.reader("Asia/Kolkata")
+        found = []
+        for name, (width, height) in SIZES.items():
+            self.page.set_viewport_size({"width": width, "height": height})
+            self.open("documents", self.app.pk)
+            self.page.wait_for_load_state("networkidle")
+            self.shot(f"V03-library-{width}x{height}")
+            found += self.wrong(name)
+        self.assertEqual(found, [])
+
+    def test_the_order_is_the_order_of_the_instants(self):
+        self.read()
+        self.reader("Asia/Kolkata")
+        self.open("documents", self.app.pk)
+        newest = ["lease.md", "Late note", "Old note"]
+        self.assertEqual(self.rows(), newest)
+        self.page.click(".sources-table th a:has-text('Last updated')")
+        self.page.wait_for_url("**dir=asc**")
+        self.assertEqual(self.rows(), newest[::-1])
+        self.assertEqual(self.wrong("oldest first"), [])
+
+    def test_a_row_replaced_while_it_is_read_still_says_utc(self):
+        self.reader("Asia/Kolkata")
+        self.open("documents", self.app.pk)
+        self.assertEqual(self.wrong("being read"), [])
+        self.read()
+        self.page.wait_for_selector(
+            "tr:has-text('lease.md') .source-state:has-text('Ready to search')"
+        )
+        cells = {cell["row"]: cell for cell in self.page.evaluate(TIME_CELLS)}
+        self.assertEqual(cells["lease.md"]["shown"], "Dec 20, 23:55")
+        self.assertEqual(self.wrong("read"), [])
+
+    def test_a_time_shown_locally_keeps_its_zone_on_hover(self):
+        """Elsewhere a time that says UTC itself is turned into the reader's own."""
+        self.reader("Asia/Kolkata")
+        self.open("documents", self.app.pk)
+        hovers = self.page.evaluate(
+            """(at) => {
+              const made = ['Dec 20, 23:45 UTC', 'Dec 20'].map((words) => {
+                const time = document.createElement('time');
+                time.dateTime = at;
+                time.dataset.local = '';
+                time.textContent = words;
+                document.querySelector('main').append(time);
+                return time;
+              });
+              const titled = made[1].cloneNode(true);
+              titled.title = 'Dec 20, 2026 23:45 UTC';
+              document.querySelector('main').append(titled);
+              localTimes(document);
+              return [...made, titled].map((time) => [time.textContent, time.title]);
+            }""",
+            self.LATE.isoformat(),
+        )
+        for shown, _ in hovers:
+            # Edge writes the day first on a machine set to do so.
+            self.assertRegex(shown, "Dec 21|21 Dec")
+        self.assertEqual(
+            [hover for _, hover in hovers],
+            ["Dec 20, 23:45 UTC", "Dec 20 UTC", "Dec 20, 2026 23:45 UTC"],
+        )
+
+
+#: Words in the rail that end outside what holds them: each line of each label
+#: against every box that cuts it off, the rail's own padding left clear.
+OUTSIDE_RAIL = r"""() => {
+  const rail = document.querySelector('.sidebar'), found = [];
+  const walker = document.createTreeWalker(rail, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const words = walker.currentNode.textContent.trim(), holder = walker.currentNode.parentElement;
+    if (!words || !holder.checkVisibility({ visibilityProperty: true })) continue;
+    const above = [];
+    for (let el = holder; el; el = el.parentElement) above.push(el);
+    // Kept for a screen reader alone, on purpose.
+    if (above.some((el) => getComputedStyle(el).clipPath !== 'none')) continue;
+    const range = document.createRange();
+    range.selectNodeContents(walker.currentNode);
+    for (const line of range.getClientRects()) {
+      for (const el of above) {
+        const style = getComputedStyle(el);
+        if (style.overflowX === 'visible' && el !== rail) continue;
+        const pad = el === rail ? [style.paddingLeft, style.paddingRight].map(parseFloat) : [0, 0];
+        const left = el.getBoundingClientRect().left + el.clientLeft;
+        const past = Math.max(line.right - (left + el.clientWidth - pad[1]),
+          left + pad[0] - line.left);
+        if (past > 1) found.push(`"${words}" ${Math.round(past)}px past ${el.className}`);
+      }
+    }
+  }
+  if (rail.scrollWidth > rail.clientWidth + 1) {
+    found.push(`the rail is ${rail.scrollWidth}px wide inside ${rail.clientWidth}px`);
+  }
+  return [...new Set(found)];
+}"""
+#: Whether the focused link is in the rail whole, and its name.
+WHOLE_IN_RAIL = r"""() => {
+  const link = document.activeElement;
+  const rail = link.closest('.rail-more') && link.closest('.sidebar');
+  if (!rail) return null;
+  const box = link.getBoundingClientRect(), within = rail.getBoundingClientRect();
+  return {
+    name: link.innerText.trim(),
+    whole: box.left >= within.left && box.right <= within.right + 0.5
+      && box.top >= within.top - 0.5 && box.bottom <= Math.min(within.bottom, innerHeight) + 0.5,
+  };
+}"""
+ADD_TOOLS = "Add code, tickets or incidents"
+
+
+class OpenMenuTests(PersonalBrowserCase):
+    """More, opened, in a workspace as it starts: engineering and operations off (V01)."""
+
+    maxDiff = None
+
+    def setUp(self):
+        super().setUp()
+        self.app = self.own(("Boiler", "# Boiler\n\nThe pressure should read 1.4 bar."))
+
+    def opened(self, route, size):
+        self.page.set_viewport_size({"width": size[0], "height": size[1]})
+        self.open(route, self.app.pk)
+        if not self.page.locator(".rail-more[open]").count():
+            self.page.click(".rail-more > summary")
+        self.page.wait_for_selector(".rail-more[open] .rail-full")
+
+    def test_every_label_of_the_open_menu_is_inside_it(self):
+        found = []
+        for name, size in SIZES.items():
+            for route in ("ai-settings", "application"):
+                self.opened(route, size)
+                where = f"{name}/{route}"
+                link = self.page.locator(f".rail-more a:has-text('{ADD_TOOLS}')")
+                link.scroll_into_view_if_needed()
+                self.shot(f"V01-{route}-{size[0]}x{size[1]}")
+                found += [f"{where}: {said}" for said in self.page.evaluate(OUTSIDE_RAIL)]
+                # Wider letters, as Linux draws them, then larger ones.
+                self.page.evaluate(SET_FONT, "Verdana, 'DejaVu Sans', sans-serif")
+                found += [f"{where}, wide: {said}" for said in self.page.evaluate(OUTSIDE_RAIL)]
+                self.page.evaluate(BIGGER, 1.2)
+                found += [f"{where}, larger: {said}" for said in self.page.evaluate(OUTSIDE_RAIL)]
+        self.assertEqual(found, [])
+        self.assertNoScriptErrors()
+
+    def test_the_keyboard_and_the_mouse_reach_every_item_whole(self):
+        for size in SIZES.values():
+            self.opened("ai-settings", size)
+            self.page.focus(".rail-more > summary")
+            reached = []
+            for _ in range(40):
+                self.page.keyboard.press("Tab")
+                stop = self.page.evaluate(WHOLE_IN_RAIL)
+                if stop is None:
+                    break
+                self.assertTrue(stop["whole"], f"{size}: {stop['name']}")
+                self.assertTrue(self.page.evaluate(FOCUS_RING)["ring"], stop["name"])
+                reached.append(stop["name"])
+            self.assertIn(ADD_TOOLS, reached)
+            self.assertEqual(reached[-1], "Show the full workspace")
+            # The name is the whole of it, however many lines it takes.
+            link = self.page.get_by_role("link", name=ADD_TOOLS, exact=True)
+            link.focus()
+            self.page.keyboard.press("Enter")
+            self.page.wait_for_selector("main h1:has-text('Features')")
+            self.opened("application", size)
+            self.page.get_by_role("link", name=ADD_TOOLS, exact=True).click()
+            self.page.wait_for_selector("main h1:has-text('Features')")
+            self.page.keyboard.press("Control+k")
+            self.page.wait_for_selector("#switcher-q:focus")
+        self.assertNoScriptErrors()
+
+    def test_the_icon_rail_and_focus_mode_are_as_they_were(self):
+        """Wrapping is for the open rail: an icon's row must not grow with its name."""
+        self.opened("ai-settings", (1093, 614))
+        self.page.click("#sidebar-toggle")
+        self.page.wait_for_selector("html.sidebar-collapsed")
+        for state in ("collapsed", "focus"):
+            if state == "focus":
+                self.page.click("#focus-toggle")
+                self.page.wait_for_selector("html.focus-mode")
+            self.shot(f"V01-{state}-1093x614")
+            heights = self.page.locator(".rail-more a:visible").evaluate_all(
+                "(links) => links.map((a) => Math.round(a.getBoundingClientRect().height))"
+            )
+            self.assertGreater(len(heights), 4, state)
+            self.assertEqual(set(heights), {34}, state)
+
+
 class Edge:
     browser_name = "edge"
     channel = "msedge"
@@ -705,3 +989,9 @@ class EdgeEveryDesktopSizeTests(Edge, EveryDesktopSizeTests):
     pass
 
 
+class EdgeLibraryTimeTests(Edge, LibraryTimeTests):
+    pass
+
+
+class EdgeOpenMenuTests(Edge, OpenMenuTests):
+    pass

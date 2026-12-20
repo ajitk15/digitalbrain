@@ -949,7 +949,11 @@
   @media (min-width: 701px) {
     .personal .application-bar { min-height: 100%; border-bottom: 0; }
     .personal .application-bar .application-menu a { min-height: 40px; font-size: 15px; }
-    .personal .rail-more .application-menu a { min-height: 34px; font-size: 14px; }
+    /* A name too long for the rail takes a second line, its icon on the first. Not
+       in the icon rail, where the name is pushed past the edge and a row stays a row. */
+    .personal .rail-more .application-menu a { align-items: flex-start; min-height: 34px; padding-block: 7px; font-size: 14px; line-height: 20px; white-space: normal; }
+    .personal .rail-more .application-menu a svg { margin-top: 2px; }
+    :is(.sidebar-collapsed, .focus-mode) .personal .rail-more .application-menu a { white-space: nowrap; }
     .personal .app-trail { align-items: center; }
     .personal .app-trail-name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: break-word; }
     .personal .focus-toggle { margin-top: auto; }

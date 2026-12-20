@@ -44,7 +44,7 @@ from platform_core.models import (
     User,
 )
 from platform_core.policy import applications_for
-from platform_core.workbench import add_knowledge
+from platform_core.workbench import add_knowledge, retrieve
 
 from .scratch import private_folder
 
@@ -243,7 +243,7 @@ class SimpleHomeTests(PersonalCase):
         )
         self.assertContains(landed, "1 searchable source<")
         self.assertContains(landed, "No published map")
-        self.assertContains(landed, "What does Boiler say?")
+        self.assertContains(landed, "What does “Boiler” say?")
         self.assertContains(landed, "Ready to search")
         self.assertContains(landed, "Saved “Boiler”. You can search it now.")
 
@@ -329,8 +329,31 @@ class SimpleHomeTests(PersonalCase):
         kept = add_knowledge(self.user, self.app.pk, "Will", "# Will\n\n## Who inherits\n\nNobody.")
         KnowledgeEntry.objects.filter(pk=kept.pk).update(sensitivity="restricted")
         self.assertEqual(
-            chat_starters(self.app, self.user), ["What does Garden say about Pruning dates?"]
+            chat_starters(self.app, self.user), ["What does “Garden” say about Pruning dates?"]
         )
+
+    def test_a_question_naming_a_source_finds_that_source(self):
+        """The marks round a title are for reading: they never change what is found."""
+        for title, text in (
+            ("My travel notes", "# Kyoto\n\n## What to bring\n\nA sketchbook and water."),
+            ("Orla's list", "Milk, string and a new lamp."),
+            ("boiler.md", "Serviced in May."),
+        ):
+            add_knowledge(self.user, self.app.pk, title, text)
+        offered = chat_starters(self.app, self.user)
+        self.assertIn("What does “My travel notes” say about What to bring?", offered)
+        self.assertIn("What does “Orla's list” say?", offered)
+        self.assertIn("What does “boiler” say?", offered)
+        library = self.page("documents", self.app.pk)
+        self.assertContains(library, 'value="What does “My travel notes” say?"')
+        for question, title in (
+            *((asked, next(t for t in ("My travel notes", "Orla's list", "boiler") if t in asked))
+              for asked in offered),
+            ("What does “My travel notes” say?", "My travel notes"),
+        ):
+            _, entry, _ = retrieve(self.app, question, self.user)[0]
+            self.assertTrue(entry.title.startswith(title), (question, entry.title))
+        self.assertFalse(ChatMessage.objects.exists())
 
     def test_a_long_name_is_left_out_of_a_suggestion_never_cut_short(self):
         add_knowledge(self.user, self.app.pk, "Meeting about the insurance_" + "x" * 80,

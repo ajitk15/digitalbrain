@@ -6,6 +6,9 @@ database and demo data were not touched; every test used a throwaway database or
 **All 16 items are built and their automated checks pass. One thing is pending: no person has
 tried it yet**, so "understands it in 30 seconds" and "useful within five minutes" are not proven.
 
+An [independent review](PERSONAL_DESKTOP_REVALIDATION.md) found two faults that this report had
+marked verified. Both are fixed; see [After the independent review](#after-the-independent-review).
+
 Pictures: [PERSONAL_DESKTOP_COMPARISON.html](PERSONAL_DESKTOP_COMPARISON.html) (17 matched
 before/after pairs, 8 new screens, and a table of where everything went). Raw evidence stays on the machine that ran it, in `.runtime/personal-after/`.
 
@@ -44,9 +47,9 @@ Verified means an automated check of the acceptance criteria passed. Test files 
 | **D01** Sample | Verified | Three fictional Kyoto notes through the real ingestion, map and search. Called ready only after its own question is answered | `SampleTests`, rehearsal with outside connections refused | |
 | **D02** Presenter privacy | Verified | The server serves only the sample while presenting. Exit and Escape. Sample-only restart | `PresentingTests`, `SampleTourTests` | Applies to the browser session that is presenting, not to others you are signed in on |
 | **D03** Rehearsal | Verified by program, **human part pending** | Checklist and script on screen. Works without AI keys and with no worker | `revalidation/tools/demo_rehearsal.py`; times below | Nobody has presented it yet |
-| **V01** Shell | Verified | One personal rail, a workspace picker, long names on two lines | `EveryDesktopSizeTests`, `ShellTests` (500 other workspaces add no queries to Home) | |
+| **V01** Shell | Verified after a fix | One personal rail, a workspace picker, long names on two lines | `EveryDesktopSizeTests`, `OpenMenuTests`, `ShellTests` (500 other workspaces add no queries to Home) | **Corrected:** a long name in the open More menu was cut off |
 | **V02** Readability | Verified | Larger text and controls, one filled action per area, amber only for attention | `EveryDesktopSizeTests` (contrast, clipping, names at 5 sizes), `ComfortTests` (focus, reduced motion, 20% larger text) | Not judged from across a real meeting table |
-| **V03** Library | Verified | Source, State, Last updated and Actions. Three rows fit at 1366 × 768. Search kept after reading a source | `FileTests`, `ReturningTests`, `StatesTests` | Short columns are the default in the personal view only. The full workspace keeps every column |
+| **V03** Library | Verified after a fix | Source, State, Last updated and Actions. Three rows fit at 1366 × 768. Search kept after reading a source | `LibraryTimeTests`, `FileTests`, `ReturningTests`, `StatesTests` | **Corrected:** local times showed under a UTC heading. Short columns are the default in the personal view only. The full workspace keeps every column |
 | **V04** Map | Verified | Map starts at 184 px (was 357). Plain sentence, then the quoted line from each source. Equivalent list | `SampleTourTests`, `StatesTests`, `test_browser.KnowledgeMapTests` | |
 | **V05** Settings | Verified | Free excerpts and paid answers explained before any control. Choosing one model for all tasks turns nothing on | `SettingsTests` (no provider, missing key, spent budget, viewer, full workspace) | No paid AI call was made |
 | **V06** Incident timeout | Verified, cause fixed | See below | `test_ops_graph`, `test_browser_desktop.IncidentQueueTests`, 10 timed runs before and 10 after | The timeout itself was not raised |
@@ -63,6 +66,34 @@ produced 17,160 links. Each incident now keeps its 10 strongest links for each a
 
 Incidents with more than 10 near-identical neighbours now link only to the closest 10. This
 applies to every workspace that uses ServiceOps.
+
+## After the independent review
+
+Pictures: [PERSONAL_DESKTOP_FIXES.html](PERSONAL_DESKTOP_FIXES.html).
+
+| Fault | Cause | Fix |
+|---|---|---|
+| **V03** Local times under “Last updated (UTC)” | A script turned the column's times into the reader's own, and dropped “UTC” from the hover text | The column stays in UTC, with the full date and zone on hover. Same with every column shown, and without script. Elsewhere, a time shown locally now always names UTC on hover |
+| **V01** “Add code, tickets or incidents” cut off in the open menu | Menu names were held on one line. At the three larger sizes it also let the menu slide 10 px sideways | A long name takes a second line. The icon-only menu and focus mode are unchanged |
+
+Also changed: suggested questions quote the title, as in What does “My travel notes” say? A test
+checks that each one still finds the source it names and that nothing is sent until Send.
+
+The eight new browser tests run in Chrome and in Edge. On the code before the fixes, 14 of those 16
+runs fail; the other two check the icon-only menu, which was never wrong. With the fixes, all 16 pass.
+They cover the five window sizes, wider and 20% larger letters, mouse and keyboard, three time
+zones, sorting, and a row replaced while its file is being read. The earlier size checks missed
+both faults because they never opened the menu and only compared the column's heading.
+
+| Check on the fixed code | Result |
+|---|---|
+| Whole suite, browsers included | 4,448 tests, 0 failures, 75 skipped |
+| The set the review named (personal, desktop, launcher, incidents, drafts) | 202 tests, 0 failures, in Chrome and Edge |
+| `ruff`, `manage.py check`, migration drift, production preflight | Passed |
+| Scorecard | No regressions |
+
+The rehearsal and check tables below are from the first delivery. D03 stays pending until real
+people have tried it.
 
 ## Rehearsal
 

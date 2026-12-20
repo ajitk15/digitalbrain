@@ -498,6 +498,9 @@ def starters(app, user):
     words in it are in a source, not because applications like this one usually
     have an answer. Nothing readable offers nothing, and the page says how to add
     something. Only what they may open and an answer may read is looked at.
+
+    A title is quoted, so "My travel notes" reads as a name rather than as words
+    of the sentence; a search reads past the marks (`ranking.words`).
     """
     from django.db.models.functions import Substr
 
@@ -534,7 +537,8 @@ def starters(app, user):
                 found.append(f"What do my notes say about {heading}?")
             continue
         found.append(
-            f"What does {title} say about {heading}?" if heading else f"What does {title} say?"
+            f"What does “{title}” say about {heading}?" if heading
+            else f"What does “{title}” say?"
         )
     return list(dict.fromkeys(found))
 
