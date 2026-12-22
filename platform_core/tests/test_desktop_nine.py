@@ -34,7 +34,15 @@ from platform_core.models import (
 )
 from platform_core.workbench import add_knowledge
 
-from .test_browser_desktop import CLIPPED, CONTRAST, GEOMETRY, OUT_OF_SIGHT, SIZES, UNNAMED
+from .test_browser_desktop import (
+    CLIPPED,
+    CONTRAST,
+    GEOMETRY,
+    OUT_OF_SIGHT,
+    SET_FONT,
+    SIZES,
+    UNNAMED,
+)
 from .test_browser_personal import FOCUSED, Edge, PersonalBrowserCase
 from .test_personal import PersonalCase
 
@@ -722,11 +730,14 @@ class LibraryScreenTests(PersonalBrowserCase):
             self.page.set_viewport_size({"width": width, "height": height})
             self.open("documents", app.pk, query=query)
             self.page.wait_for_load_state("networkidle")
-            whole = self.page.locator("tbody tr").evaluate_all(
-                "(rows) => rows.filter((r) => r.getBoundingClientRect().bottom <= innerHeight)"
-                ".length"
-            )
-            self.assertGreaterEqual(whole, least, f"{width}x{height} {query}")
+            # Nor only in Segoe UI: Verdana is as wide as Linux's own font.
+            for font in ("", "Verdana, 'DejaVu Sans', sans-serif"):
+                self.page.evaluate(SET_FONT, font)
+                whole = self.page.locator("tbody tr").evaluate_all(
+                    "(rows) => rows.filter((r) => r.getBoundingClientRect().bottom <= innerHeight)"
+                    ".length"
+                )
+                self.assertGreaterEqual(whole, least, f"{width}x{height} {query} {font}")
 
     def test_a_rows_menu_is_worked_by_the_keyboard_and_is_whole(self):
         app = self.own()
