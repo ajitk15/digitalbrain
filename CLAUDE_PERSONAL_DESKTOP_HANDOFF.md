@@ -1,6 +1,6 @@
 # Digital Brain | Personal desktop and demo implementation handover
 
-19 December 2026 · Windows · a2c981b plus existing local edits · [Open the 17-screen visual review](PERSONAL_DESKTOP_REVIEW.html)
+19 December 2026 · Windows · a2c981b plus existing local edits · [Open the 17-screen visual review](https://github.com/ajitk15/digitalbrain/blob/fa9f9cf/PERSONAL_DESKTOP_REVIEW.html)
 
 ## Assignment for Claude
 

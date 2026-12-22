@@ -69,14 +69,6 @@ class Summary:
     moved_code: int
 
 
-def knowledge_count(app, viewer=None):
-    """How many active sources feed the graph, of every kind, that this person
-    may open (`visible_to`; no viewer: only what every member may open)."""
-    from .models import KnowledgeEntry
-
-    return KnowledgeEntry.objects.filter(application=app, active=True).visible_to(viewer).count()
-
-
 def held(app, viewer=None):
     """What an application's home counts among its sources, in one read of them:
     all this person may open, the documents, what was learned, and the newest."""

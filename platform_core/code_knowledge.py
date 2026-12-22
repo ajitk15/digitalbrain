@@ -35,7 +35,6 @@ DERIVED_PREFIX = "code-graph://"
 #: Excluded beside `DERIVED_PREFIX`, for the same reason - the platform's own
 #: output is never proof of itself.
 LEARNED_PREFIX = "learned://"
-DERIVED_PREFIXES = (DERIVED_PREFIX, LEARNED_PREFIX)
 
 
 def derived():

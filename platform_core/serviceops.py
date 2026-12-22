@@ -537,38 +537,6 @@ SIMILAR_SYMPTOMS = 0.12
 RELATED_SIMILARITY = 0.35
 
 
-def related_open_rows(app, incident, limit=5):
-    """Open incidents that look like the same event, most alike first.
-
-    The one definition, used by the page and by the triage evidence pack. They
-    used to disagree: the page wanted an identical fingerprint and said "no
-    other open incident", while the pack matched any title word and sent the
-    model an incident the reader had just been told did not exist. A live clinic
-    C timeout and its near-duplicate report were worded differently, so the
-    fingerprint never matched - sharing terms is what finds a second report.
-
-    Open means not resolved or closed. When both carry a service it must match;
-    then the incident needs an identical fingerprint or symptoms at least
-    `RELATED_SIMILARITY` alike, weighted so rare words count more than common ones.
-    """
-    record = parse(incident)
-    if not record.terms:
-        return []
-    weights = term_weights(app)
-    rows = []
-    for candidate in incident_queryset(app).exclude(pk=incident.pk).order_by("-created_at")[:500]:
-        if not verified(candidate):
-            continue
-        theirs = parse(candidate)
-        if not is_open(theirs.fields):
-            continue
-        match = same_event(record, theirs, weights)
-        if match:
-            rows.append({"entry": candidate, "fields": theirs.fields, **match})
-    rows.sort(key=lambda row: (not row["same_fingerprint"], -row["similarity"]))
-    return rows[:limit]
-
-
 def graph_rows(app, incident, viewer=None):
     """The existing graph function performs live source and quote verification,
     and cites only what `viewer` may be shown. It calls no model."""

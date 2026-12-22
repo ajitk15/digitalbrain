@@ -158,25 +158,6 @@ def extract_relationships(app_id, config, citation, receipt=None, domain=None):
     return found
 
 
-#: Why an extracted relationship was refused, in the order they are checked.
-REJECTIONS = (
-    "malformed",
-    "unknown source",
-    "quote too long",
-    "quote not in source",
-    "name too long",
-    "subject not in quote",
-    "object not in quote",
-    "outside the ontology",
-    # A pack's own relations and person types only (`Ontology.refusal`).
-    "negated quote",
-    "unmasked person",
-)
-
-
-#: What a source can itself be, so may be the subject of what it says, under
-#: the core registry; a pack adds its own (`Ontology.self_types`).
-SELF_TYPES = frozenset(CORE.self_types)
 _KEY = re.compile(r"[A-Z][A-Z0-9]+-\d+")
 #: An imported record's own name in its header: a Jira key (`Key: KAN-8`), or
 #: a ServiceNow number (`Number: INC0010001`), whose title never carries it.

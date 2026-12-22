@@ -848,7 +848,7 @@ class ServiceOpsViewTests(TestCase):
         )
 
     def test_a_differently_worded_second_report_is_related(self):
-        from platform_core.serviceops import related_open_rows
+        from platform_core.ops_graph import neighbourhood, rebuild
 
         current = self.open_incident(
             "FHIR bulk export returning 504 gateway timeout for clinic C",
@@ -863,25 +863,28 @@ class ServiceOpsViewTests(TestCase):
         self.open_incident(
             "Clinic C export gateway timeout", "Patient panel export fails.", service="Billing"
         )
-        rows = related_open_rows(self.app, current)
+        rebuild(self.app)
+        rows = neighbourhood(self.app, current)["related"]
         self.assertEqual([row["entry"] for row in rows], [second])
         self.assertIn("gateway", rows[0]["shared"])
 
     def test_the_page_and_the_evidence_pack_list_the_same_related_incidents(self):
-        from platform_core.serviceops import related_open_rows
         from platform_core.serviceops_triage import evidence_pack
 
         current = self.open_incident(
             "FHIR bulk export 504 gateway timeout", "Clinic C patient panel export fails."
         )
-        self.open_incident("Clinic C export 504 gateway timeout", "Patient panel export times out.")
+        second = self.open_incident(
+            "Clinic C export 504 gateway timeout", "Patient panel export times out."
+        )
         with patch("platform_core.graph_ai.graph_citations", return_value=[]):
             pack, _ = evidence_pack(self.app, current)
         self.assertEqual(
             {row["id"] for row in pack if row["kind"] == "related_open"},
-            {str(row["entry"].pk) for row in related_open_rows(self.app, current)},
+            {str(second.pk)},
         )
         page = self.client.get(self.url, {"incident": str(current.pk)})
+        self.assertEqual([row["entry"] for row in page.context["related_open"]], [second])
         self.assertContains(page, "Shared symptoms:")
 
     def test_the_incident_tags_the_triage_its_agent_read_further_for(self):

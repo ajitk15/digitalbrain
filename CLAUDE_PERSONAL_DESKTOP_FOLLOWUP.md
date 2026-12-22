@@ -2,7 +2,7 @@
 
 20 December 2026 · reviewed revision `8a92459` · Windows desktop only
 
-Read [the independent review](PERSONAL_DESKTOP_REVALIDATION.md) and [the matched browser gallery](PERSONAL_DESKTOP_REVALIDATION.html). Fix the two reproduced issues below in one pass. Do not repeat the full redesign, open enterprise work or change the user's local installation. Leave the documentation folder, existing edits, working data, security policy and demo credentials alone. Use isolated profiles, fixture content and disposable databases. No remote providers or connector calls.
+Read [the independent review](PERSONAL_DESKTOP_REVALIDATION.md) and [the matched browser gallery](https://github.com/ajitk15/digitalbrain/blob/fa9f9cf/PERSONAL_DESKTOP_REVALIDATION.html). Fix the two reproduced issues below in one pass. Do not repeat the full redesign, open enterprise work or change the user's local installation. Leave the documentation folder, existing edits, working data, security policy and demo credentials alone. Use isolated profiles, fixture content and disposable databases. No remote providers or connector calls.
 
 ## V03 · Library reports the wrong time zone
 
@@ -20,7 +20,7 @@ Read [the independent review](PERSONAL_DESKTOP_REVALIDATION.md) and [the matched
 
 ## V01 · Expanded More menu clips text
 
-**Reproduce.** In a new personal workspace with engineering and operations tools off, open More and navigate to AI settings. At 1093 × 614 and 1024 × 576, the last part of “Add code, tickets or incidents” is cut off. See [screen 17](PERSONAL_DESKTOP_REVALIDATION.html#s17). In each browser the text range ended at approximately x=232 while the sidebar ended at x=208. Its scroll width reached 242 px. A document-level overflow check missed this nested container.
+**Reproduce.** In a new personal workspace with engineering and operations tools off, open More and navigate to AI settings. At 1093 × 614 and 1024 × 576, the last part of “Add code, tickets or incidents” is cut off. See [screen 17](https://github.com/ajitk15/digitalbrain/blob/fa9f9cf/PERSONAL_DESKTOP_REVALIDATION.html#s17). In each browser the text range ended at approximately x=232 while the sidebar ended at x=208. Its scroll width reached 242 px. A document-level overflow check missed this nested container.
 
 **Implement.** Inspect the link produced in `platform_core/templatetags/workspace.py`, the application menu and `static/enterprise.css` rules for `.personal .rail-more .application-menu a`. Allow wrapping at word boundaries, let the label shrink within its flex container, preserve icon alignment and let row height grow. Keep the full accessible link name, target and visible focus. Preserve the collapsed icon rail, Focus mode, demo navigation and regular workspace. Avoid hiding overflow, reducing label type size, adding horizontal scrolling or suppressing the link.
 

@@ -138,7 +138,6 @@ def labels(name, attributes):
 _meter = None
 _provider = None
 _built_for = None
-_made = {}
 _held = {}
 _lock = threading.Lock()
 
