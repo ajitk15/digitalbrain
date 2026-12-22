@@ -459,6 +459,8 @@ def documents(request, pk):
         return render_source_add(
             request, app, grant, form, link_form, getattr(request, "folder_form", None)
         )
+    from .views import chat_ai_enabled
+
     return render(
         request,
         "documents.html",
@@ -471,6 +473,10 @@ def documents(request, pk):
             "uploads_enabled": feature_enabled("document_uploads", app),
             "ai_plan": graph_ai_plan(app) if can_upload else None,
             "chat_here": feature_enabled("chat", app) and feature_enabled("knowledge", app),
+            "can_remove": grant.role in {"owner", "contributor"},
+            # "Find a passage about ..." beside a search: what it would be answered by.
+            "ai_answers": app.simple_view and chat_ai_enabled(app),
+            "submission": uuid.uuid4(),
             **library_context(app, request),
         },
     )
@@ -1002,7 +1008,12 @@ def document_delete(request, pk, document_id):
             return redirect("document-delete", pk=pk, document_id=document_id)
         messages.success(request, f"Deleted \u201c{doc.name}\u201d and the text read from it.")
         return redirect("documents", pk=pk)
-    return render(request, "document_delete.html", {"application": app, "document": doc})
+    entry = KnowledgeEntry.objects.filter(document=doc, active=True).first()
+    return render(
+        request,
+        "document_delete.html",
+        {"application": app, "document": doc, "quoted": times_quoted(app, request.user, entry)},
+    )
 
 
 @login_required
@@ -1028,4 +1039,23 @@ def source_remove(request, pk, entry_id):
             audit(request.user, "knowledge.archived", entry.pk, app.product.portfolio.organization)
         messages.success(request, f"Removed \u201c{entry.title}\u201d from the library.")
         return redirect("documents", pk=pk)
-    return render(request, "source_remove.html", {"application": app, "entry": entry})
+    return render(
+        request,
+        "source_remove.html",
+        {"application": app, "entry": entry, "quoted": times_quoted(app, request.user, entry)},
+    )
+
+
+def times_quoted(app, user, entry):
+    """How many of this person's own conversations quote a source: said before it goes."""
+    from .models import ChatMessage
+
+    if entry is None:
+        return 0
+    cited = ChatMessage.objects.filter(application=app, user=user, role="assistant").exclude(
+        citations=[]
+    ).values_list("conversation_id", "citations")
+    return len({
+        conversation for conversation, citations in cited
+        if any(citation.get("id") == str(entry.pk) for citation in citations)
+    })

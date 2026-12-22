@@ -375,6 +375,11 @@ def simple_home(request, app, grant):
     from .documents import NoteForm
 
     sample = personal.is_sample(app)
+    checklist = (
+        presenting.checklist(request, app)
+        if presenting.active(request) and not request.session.get(presenting.HIDDEN)
+        else []
+    )
     return render(
         request,
         "personal_home.html",
@@ -389,9 +394,8 @@ def simple_home(request, app, grant):
             "starter_submission": uuid.uuid4(),
             "ai_answers": chat_ai_enabled(app),
             "starters": personal.starters(app, request.user),
-            "checklist": presenting.checklist(request, app)
-            if presenting.active(request) and not request.session.get(presenting.HIDDEN)
-            else [],
+            "checklist": checklist,
+            "next_demo_step": next((step for step in checklist if not step["done"]), None),
             **personal.home(app, grant, request.user),
         },
     )

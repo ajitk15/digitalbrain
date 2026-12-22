@@ -289,10 +289,13 @@
   // Adjacency once per view, rather than scanning every edge on each interaction.
   let neighbours;
   let edges;
+  //: How many names each way of shortening leaves the same (`shorten`).
+  let alike = null;
   let degree;
   let isolates;
   function index() {
     nodes = new Map(graph.nodes.map((n) => [n.id, n]));
+    alike = null;
     neighbours = new Map();
     graph.nodes.forEach((n) => neighbours.set(n.id, new Set()));
     edges = graph.edges.filter((e) => nodes.has(e.source) && nodes.has(e.target));
@@ -752,13 +755,24 @@
       x1 = Math.max(x1, b.x + b.r);
       y1 = Math.max(y1, b.y + b.r);
     });
-    const pad = 40;
+    // Room for the names of the outermost nodes, and more under than over them: a
+    // name goes below its node first, and the legend sits along the bottom.
+    const side = clamp(width * 0.12, 40, 120);
+    const over = 44;
+    const under = 64;
     const k = clamp(
-      Math.min((width - pad * 2) / Math.max(1, x1 - x0), (height - pad * 2) / Math.max(1, y1 - y0)),
+      Math.min(
+        (width - side * 2) / Math.max(1, x1 - x0),
+        (height - over - under) / Math.max(1, y1 - y0)
+      ),
       0.05,
-      1.4
+      within.length <= SPARSE ? 2 : 1.4
     );
-    return { k, x: width / 2 - ((x0 + x1) / 2) * k, y: height / 2 - ((y0 + y1) / 2) * k };
+    return {
+      k,
+      x: width / 2 - ((x0 + x1) / 2) * k,
+      y: (over + height - under) / 2 - ((y0 + y1) / 2) * k,
+    };
   }
 
   function centreGoal(body, k) {
@@ -823,11 +837,173 @@
   //: How much of a long label survives, and from which end. Documents imported
   //: from a folder share their prefix; the filename at the end is what anyone
   //: recognises, so both ends are kept.
+  //: Where that leaves several the same, as forty design records with one ending
+  //: did, the start is kept instead if it tells more of them apart.
   const LABEL_MAX = 30;
   const LABEL_HEAD = 8;
+  const bothEnds = (text) =>
+    `${text.slice(0, LABEL_HEAD)}…${text.slice(-(LABEL_MAX - LABEL_HEAD - 1))}`;
+  const startOnly = (text) => `${text.slice(0, LABEL_MAX - 1).trimEnd()}…`;
   function shorten(text) {
     if (text.length <= LABEL_MAX) return text;
-    return `${text.slice(0, LABEL_HEAD)}…${text.slice(-(LABEL_MAX - LABEL_HEAD - 1))}`;
+    if (!alike) {
+      alike = new Map();
+      new Set([...nodes.values()].map((node) => node.label)).forEach((label) => {
+        if (label.length <= LABEL_MAX) return;
+        [bothEnds(label), startOnly(label)].forEach((cut) =>
+          alike.set(cut, (alike.get(cut) || 0) + 1));
+      });
+    }
+    return alike.get(startOnly(text)) < alike.get(bothEnds(text)) ? startOnly(text) : bothEnds(text);
+  }
+
+  /* Names ------------------------------------------------------------------
+   *
+   * Placed in the canvas's own pixels rather than the graph's, so a name is the
+   * same size however far out the view is. The one chosen goes first, then the one
+   * under the pointer, what is lit, and the busiest; each takes a side of its node
+   * where its measured box meets no other name and none of the controls that sit on
+   * the canvas, or is left out. A crowded map shows fewer names, never a heap. */
+  const FACE = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  //: A map this small has room for whole names.
+  const SPARSE = 24;
+  const GAP = 5;
+  const measured = new Map();
+  //: Where each name was last put, so it stays there while the view moves.
+  const sides = new Map();
+  //: The boxes of the theme button, the legend and the minimap, in canvas pixels.
+  let controls = [];
+
+  function measureControls() {
+    const box = canvas.getBoundingClientRect();
+    controls = [...canvas.parentElement.children]
+      .filter((node) => node !== canvas && node.getClientRects().length)
+      .map((node) => node.getBoundingClientRect())
+      .filter((rect) => rect.width && rect.height)
+      .map((rect) => ({
+        x: rect.left - box.left - GAP, y: rect.top - box.top - GAP,
+        w: rect.width + GAP * 2, h: rect.height + GAP * 2,
+      }));
+  }
+
+  // A name as lines, each measured: whole where it fits, else cut with a mark.
+  function lines(paint, text, size, wide, most) {
+    const key = `${size}|${wide}|${most}|${text}`;
+    const known = measured.get(key);
+    if (known) return known;
+    paint.font = `${size >= 16 ? 600 : 500} ${size}px ${FACE}`;
+    const fits = (words) => paint.measureText(words).width <= wide;
+    const cut = (words) => {
+      let kept = words;
+      while (kept.length > 1 && !fits(`${kept}…`)) kept = kept.slice(0, -1);
+      return `${kept.trimEnd()}…`;
+    };
+    const rows = [];
+    let row = "";
+    const words = text.split(/\s+/).filter(Boolean);
+    for (let at = 0; at < words.length; at += 1) {
+      const longer = row ? `${row} ${words[at]}` : words[at];
+      if (fits(longer)) { row = longer; continue; }
+      if (rows.length === most - 1) { row = cut([row, ...words.slice(at)].filter(Boolean).join(" ")); break; }
+      if (row) rows.push(row);
+      row = words[at];
+      // One word wider than a line: broken where it has to be.
+      while (!fits(row) && rows.length < most - 1) {
+        let part = row;
+        while (part.length > 1 && !fits(part)) part = part.slice(0, -1);
+        rows.push(part);
+        row = row.slice(part.length);
+      }
+      if (!fits(row)) { row = cut([row, ...words.slice(at + 1)].join(" ")); break; }
+    }
+    if (row) rows.push(row);
+    const found = {
+      rows, size, h: rows.length * Math.round(size * 1.25),
+      w: Math.max(...rows.map((words) => paint.measureText(words).width), 0),
+    };
+    if (measured.size > 4000) measured.clear();
+    measured.set(key, found);
+    return found;
+  }
+
+  const meets = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  function drawLabels(paint, { onScreen, px, lit, fade }) {
+    const k = cam.k;
+    const usual = simple || mode === "map" ? 14 : 12;
+    const sparse = bodies.length <= SPARSE;
+    const wanted = [];
+    bodies.forEach((b) => {
+      if (!onScreen(b, 120 * px)) return;
+      const chosen = b.id === focus || b.id === hover;
+      let visibility = clamp((b.r * k - 4) / 4, 0, 1);
+      if (hubs.has(b.id) || sparse) visibility = Math.max(visibility, 0.95);
+      if (lit) visibility = lit.has(b.id) ? Math.max(visibility, highlight) : visibility * fade;
+      if (chosen) visibility = 1;
+      if (visibility < 0.05) return;
+      const rank = (b.id === focus ? 4e6 : 0) + (b.id === hover ? 2e6 : 0)
+        + (lit && lit.has(b.id) ? 1e6 : 0)
+        + (nodes.get(b.id).kind === "reference" ? 1e3 : 0) + (degree.get(b.id) || 0);
+      wanted.push({ b, chosen, visibility, rank });
+    });
+    wanted.sort((a, b) => b.rank - a.rank || (a.b.id < b.b.id ? -1 : 1));
+    const placed = [];
+    const painted = [];
+    wanted.forEach(({ b, chosen, visibility }) => {
+      const name = nodes.get(b.id).label;
+      const size = chosen ? usual + 2 : usual;
+      const text = chosen ? lines(paint, name, size, Math.min(280, width - 24), 4)
+        : sparse ? lines(paint, name, size, Math.min(210, width / 4), 3)
+          : lines(paint, shorten(name), size, 230, 1);
+      const x = b.x * k + cam.x;
+      const y = b.y * k + cam.y;
+      const r = b.r * k + (chosen ? 6 : 3);
+      const w = text.w + 4;
+      const h = text.h;
+      const around = [
+        { x: x - w / 2, y: y + r }, { x: x - w / 2, y: y - r - h },
+        { x: x + r + 2, y: y - h / 2 }, { x: x - r - 2 - w, y: y - h / 2 },
+      ];
+      const last = sides.get(b.id) || 0;
+      const order = [last, 0, 1, 2, 3].filter((side, at, all) => all.indexOf(side) === at);
+      const free = (box) => box.x >= 2 && box.y >= 2 && box.x + w <= width - 2
+        && box.y + h <= height - 2 && !placed.some((other) => meets(box, other))
+        && !controls.some((other) => meets(box, other));
+      let side = order.find((at) => free({ ...around[at], w, h }));
+      if (side === undefined) {
+        if (!chosen) return;
+        // The one somebody asked about is named whatever is in the way, inside the canvas.
+        side = last;
+      }
+      sides.set(b.id, side);
+      const box = {
+        x: clamp(around[side].x, 2, Math.max(2, width - w - 2)),
+        y: clamp(around[side].y, 2, Math.max(2, height - h - 2)), w, h,
+      };
+      placed.push({ x: box.x - 3, y: box.y - 1, w: w + 6, h: h + 2 });
+      painted.push({
+        id: b.id, name, text: text.rows.join(" "), size, chosen, opacity: visibility, ...box,
+      });
+      paint.setTransform(ratio, 0, 0, ratio, 0, 0);
+      paint.font = `${chosen ? 600 : 500} ${size}px ${FACE}`;
+      paint.textAlign = side === 2 ? "left" : side === 3 ? "right" : "center";
+      paint.textBaseline = "middle";
+      paint.lineJoin = "round";
+      paint.lineWidth = 4;
+      paint.strokeStyle = COLORS.labelHalo;
+      paint.fillStyle = COLORS.label;
+      paint.globalAlpha = visibility;
+      const at = side === 2 ? box.x + 2 : side === 3 ? box.x + w - 2 : box.x + w / 2;
+      const step = h / text.rows.length;
+      text.rows.forEach((words, row) => {
+        paint.strokeText(words, at, box.y + step * (row + 0.5));
+        paint.fillText(words, at, box.y + step * (row + 0.5));
+      });
+    });
+    paint.globalAlpha = 1;
+    toCamera(paint);
+    // What is painted and where, for a test to measure: a canvas has no elements.
+    canvas.paintedLabels = painted;
   }
 
   // 0 with nothing hovered or selected, easing to 1 when something is: the
@@ -1047,28 +1223,7 @@
       paint.stroke();
     });
 
-    // Labels fade in with zoom, bigger nodes first; the busiest few, and
-    // whatever is lit, are always named.
-    paint.font = `${12 * px}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-    paint.textAlign = "center";
-    paint.textBaseline = "top";
-    paint.lineJoin = "round";
-    paint.lineWidth = 3 * px;
-    paint.strokeStyle = COLORS.labelHalo;
-    paint.fillStyle = COLORS.label;
-    bodies.forEach((b) => {
-      if (!onScreen(b, 120 * px)) return;
-      let visibility = clamp((b.r * k - 4) / 4, 0, 1);
-      if (hubs.has(b.id)) visibility = Math.max(visibility, 0.9);
-      if (lit) visibility = lit.has(b.id) ? Math.max(visibility, highlight) : visibility * fade;
-      if (b.id === focus) visibility = 1;
-      if (visibility < 0.03) return;
-      const text = shorten(nodes.get(b.id).label);
-      paint.globalAlpha = visibility;
-      paint.strokeText(text, b.x, b.y + b.r + 3 * px);
-      paint.fillText(text, b.x, b.y + b.r + 3 * px);
-    });
-    paint.globalAlpha = 1;
+    drawLabels(paint, view);
     return view;
   }
 
@@ -2303,8 +2458,11 @@
     canvas.height = Math.round(height * ratio);
     cam.x += (width - before.width) / 2;
     cam.y += (height - before.height) / 2;
+    measureControls();
     wake();
   }
+  const legend = document.getElementById("graph-legend");
+  if (legend) legend.addEventListener("toggle", () => { measureControls(); wake(); });
   if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas);
   window.addEventListener("resize", resize);
   document.addEventListener("visibilitychange", () => {

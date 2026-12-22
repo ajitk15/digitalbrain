@@ -1989,9 +1989,6 @@ def graph_view(request, pk):
             else "There is no failed or interrupted generation to retry.",
         )
         return redirect("graph", pk=pk)
-    from .presenting import note
-
-    note(request, "map")
     active_graph = KnowledgeGraph.objects.filter(application=app).first()
     graph = active_graph
     current = bool(graph and graph.status == "ready" and graph.fingerprint == fingerprint(pk))
@@ -2053,6 +2050,11 @@ def graph_view(request, pk):
         )
         response["Content-Disposition"] = f'attachment; filename="graph-{app.pk}.json"'
         return response
+    if data:
+        from .presenting import note
+
+        # A page that says the Map is still being drawn has not shown one.
+        note(request, "map")
     published = published_revision(pk)
     latest_revision = GraphRevision.objects.filter(application=app).first()
     # Drift on the revision that is actually answering. Display only - the

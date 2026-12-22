@@ -1661,7 +1661,7 @@ requires an explicit grant, and `test_security` pins the 404. The create form's
 **A personal workspace is asked for, never inferred** (`personal.py`, `Application.personal_to`/
 `personal_kind`/`simple_view`, migration 0137). Where `personal_workspaces = true` (off unless written
 down, on in development, accepted in production), a platform administrator - who could make the four
-levels by hand - is offered **Create my workspace** and **Try the sample workspace**; anybody else is
+levels by hand - is offered **Start with my notes** and **Explore the sample**; anybody else is
 told whom to ask (`may_create`). Never draw one from a single grant, a demonstration setting, development
 mode or a role. One press makes organization, portfolio, product, application and owner grant in one
 transaction, every paid AI task off, and a second press finds the first. `test_runner` pins the setting off.
@@ -1674,6 +1674,16 @@ application (`application-simple`). The full workspace draws as it did, the Libr
 end of `enterprise.css`. A source has **one** current state (`source_library.source_state`), "waiting" says
 so when no intake lane is beating, and chat's starters come from readable sources alone (`personal.starters`).
 
+**The simple view's words and sizes are one set** (`test_desktop_nine`, Chrome and Edge). **Find files**
+filters the Library, **Find a passage** searches the words in sources, **Open draft** hands words to
+Conversations unsent, **Send** asks. Headings are 24 to 28 px, nothing is under 13, one button a screen is
+filled, and what is pressable never moves as names or counts arrive. The Library lists every file once, narrowed
+by `?state=` and `?origin=` beside `?q=` (`of_standing`, by the rules `source_state` draws with); two sources of
+one name say what differs (`tell_apart`). An answer that is passages is drawn from its own citations
+(`chat_views.lay_out`), only while they are what the stored answer says, in the order answered. The Map
+measures each name before painting it and leaves one out rather than lay it on another: `canvas.paintedLabels`
+holds the boxes, which is what the tests read. The full workspace draws as it did.
+
 **A citation opens its source at the passage** (`reading.py`, `source-read`): the address names the answer
 and which citation, never the words, and only its asker's answer marks anything. Managing a source is the
 page it always was, behind Manage.
@@ -1685,7 +1695,9 @@ presenting until it is named there**, so ask first what it reads. It is the sess
 changes on the way in and out, and nothing of theirs is written. The sample is three fictional notes put
 through the real ingestion, graph, release check and retrieval, and is ready only once its own question was
 answered (`prepare`); restarting deletes only an application marked as that person's sample. The Kyoto
-script is `templates/demo_script.html`. `revalidation/tools/demo_rehearsal.py --out <folder>` walks it
+script is `templates/demo_script.html`. **A step of the walk is ticked by what happened** (`presenting.said`,
+`found_again`): the suggested question once answered with its passage, a new note once it was found, never by a
+page that was near it; nothing asked is kept. `revalidation/tools/demo_rehearsal.py --out <folder>` walks it
 against a real server with every outside connection refused, timing pages and pauses apart; it never stands
 in for a person.
 
@@ -1696,7 +1708,11 @@ redirect once to learn the address, and that reading used to use the message up.
 started by a person, also when already running, never with `-NoBrowser` or redirected output. It opens
 nothing when nobody can sign in yet, and prints the address when the browser will not open.
 `DIGITAL_BRAIN_OPEN_WITH` names a stand-in for tests; `revalidation/tools/launcher_drill.py` runs the whole
-thing in a folder of its own.
+thing in a folder of its own, some steps in a real console (`console.py`); `--cold` downloads everything.
+It names four steps and which one failed, offers Enter to try again (`start-all.cmd` loops on exit 4), and
+asks for an account wherever there is none. Asked of a script, with nobody at the window, it asks nothing.
+**What a program prints inside a function that returns a value is returned with it**, unseen: send it to
+`Out-Host`, and put what must be read before an answer in the question itself (`bootstrap_admin`).
 
 ## People and access
 
@@ -2041,7 +2057,7 @@ most it can cost (the gateway's `estimate` at the entered rates), who pays or
 takes a ticked box. The release report adds a note, never a check, when a version's AI
 follows a different pack from the published one's (`release._domains`).
 
-**A source may be the subject of what it says** (`graph_ai.own_names`, `SELF_TYPES`). A
+**A source may be the subject of what it says** (`graph_ai.own_names`, `Ontology.self_types`). A
 ticket's body never repeats its own key, so under the exact-quote rule "CARE-401 violates
 BR-05" could never verify: the drift check found 11 of 16 proposals were exactly that,
 refused, while the prompt asked for "what a ticket affects". The subject may now be the

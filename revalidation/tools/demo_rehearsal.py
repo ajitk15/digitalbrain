@@ -130,6 +130,8 @@ class Walk:
 
 
 class Rehearsal:
+    who = "ada"
+
     def __init__(self, folder, out, browser):
         self.folder, self.out, self.browser_name = folder, out, browser
         self.refused = folder / "refused.txt"
@@ -226,7 +228,7 @@ class Rehearsal:
     def sign_in(self, page, walk):
         """Password, then the app an administrator must have, then the two choices."""
         page.goto(f"http://localhost:{self.port}/")
-        walk.type("input[name=username]", "ada")
+        walk.type("input[name=username]", self.who)
         page.fill("input[name=password]", self.password)
         walk.click("main button[type=submit], main form button")
         walk.click("button:has-text('Add an authenticator app')")
@@ -239,7 +241,7 @@ class Rehearsal:
     def first_use(self, page, walk):
         """From the two choices to a passage of their own, checked in its source."""
         began = time.monotonic()
-        walk.click("text=Create my workspace")
+        walk.click("text=Start with my notes")
         walk.type("input[name=title]", "Spare key")
         walk.type("textarea[name=text]", f"The {SENTINEL} key is under the blue pot.")
         walk.click("text=Save note")
@@ -256,10 +258,10 @@ class Rehearsal:
     def demonstrate(self, page, name, paced):
         page.goto(f"http://localhost:{self.port}/")
         page.click(".workspace-picker > summary")
-        page.wait_for_selector("text=Open the sample workspace")
+        page.wait_for_selector("text=Explore the sample")
         self.presenting = True
         walk = Walk(page, paced, self.out, name)
-        walk.click("text=Open the sample workspace")
+        walk.click("text=Explore the sample")
         walk.see(".demo-badge", "Sample workspace")
         walk.say("These are three notes about a day trip. Everything here is made up.")
         walk.read("main")

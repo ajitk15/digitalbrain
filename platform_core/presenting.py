@@ -141,45 +141,110 @@ def note(request, step):
 # ── the checklist ─────────────────────────────────────────────────────────────
 
 
+def said(question):
+    """A question as two people would call it the same one."""
+    return " ".join(question.split()).casefold()
+
+
+def suggested(app, user):
+    """The first conversation in which the suggested question was really answered: the
+    answer is complete and quotes the passage that holds it. None until there is one."""
+    from .models import ChatMessage
+
+    asked = [
+        (message.conversation_id, message.sequence)
+        for message in ChatMessage.objects.filter(application=app, user=user, role="user")
+        .only("body", "conversation_id", "sequence")
+        .order_by("created_at")
+        if said(message.body) == said(personal.CHECK_QUESTION)
+    ]
+    for conversation, sequence in asked:
+        quoted = ChatMessage.objects.filter(
+            conversation=conversation, role="assistant", status="complete", sequence=sequence + 1
+        ).values_list("citations", flat=True)
+        if any(
+            all(word in citation.get("excerpt", "").casefold() for word in personal.CHECK_WORDS)
+            for citations in quoted
+            for citation in citations
+        ):
+            return conversation
+    return None
+
+
+def found_again(app, user, added):
+    """Whether an answer quotes one of the notes added during the demonstration."""
+    from .models import ChatMessage
+
+    if not added:
+        return False
+    answers = ChatMessage.objects.filter(
+        application=app, user=user, role="assistant", status="complete"
+    ).values_list("citations", flat=True)
+    return any(citation.get("id") in added for citations in answers for citation in citations)
+
+
+def returned(request, app, conversation):
+    """Coming back to the suggested question, after looking at something else."""
+    if (
+        active(request)
+        and conversation is not None
+        and "map" in request.session.get(SEEN, [])
+        and conversation.pk == suggested(app, request.user)
+    ):
+        note(request, "resumed")
+
+
 def checklist(request, app):
     """The rehearsal's steps with where each is done and whether it has been.
 
-    Read from what happened - a conversation, an added note - and from the pages
-    this session opened, so a tick is never a claim somebody made by clicking it.
+    Read from what happened - an answer that quotes the passage, a note an answer found -
+    and from the pages this session opened, so a tick is never a claim somebody made by
+    clicking it. Nothing that was asked is kept for this: it is looked up in the sample's
+    own conversations, and only its answer counts.
     """
     from django.urls import reverse
     from django.utils.http import urlencode
 
-    from .models import ChatConversation, KnowledgeEntry
+    from .models import KnowledgeEntry
 
     seen = request.session.get(SEEN, [])
-    chat = reverse("chat", args=[app.pk])
-    first = (
-        ChatConversation.objects.filter(application=app, user=request.user)
-        .order_by("created_at")
-        .first()
-    )
-    asked = f"{chat}?conversation={first.pk}" if first else ""
-    added = (
-        KnowledgeEntry.objects.filter(application=app, active=True)
+    chat, home = reverse("chat", args=[app.pk]), reverse("application", args=[app.pk])
+    first = suggested(app, request.user)
+    asked = f"{chat}?conversation={first}" if first else ""
+    added = {
+        str(pk)
+        for pk in KnowledgeEntry.objects.filter(application=app, active=True)
         .exclude(source__startswith=personal.SAMPLE_PREFIX)
-        .exists()
-    )
-    question = urlencode({"new": "1", "q": personal.CHECK_QUESTION})
+        .values_list("pk", flat=True)
+    }
+    found = found_again(app, request.user, added)
+    question = f"{chat}?" + urlencode({"new": "1", "q": personal.CHECK_QUESTION})
+    if added and not found:
+        add = {"label": "Ask about your note", "url": f"{home}#home-question",
+               "about": "The note is saved. Ask for something only it says."}
+    else:
+        add = {"label": "Add a note and find it", "modal": True,
+               "url": reverse("source-add", args=[app.pk]) + "?kind=note",
+               "about": "Save something new, then ask about it."}
     return [
-        {"at": "0:00", "label": "Open the sample", "url": reverse("application", args=[app.pk]),
-         "done": True},
-        {"at": "0:30", "label": "Ask what to bring", "url": asked or f"{chat}?{question}",
-         "done": first is not None},
-        {"at": "1:20", "label": "Open the source and check it", "url": asked or f"{chat}?new=1",
-         "done": "source" in seen},
-        {"at": "2:00", "label": f"See what shares {personal.SHARED_REFERENCE}",
-         "url": reverse("graph", args=[app.pk]), "done": "map" in seen},
-        {"at": "3:00", "label": "Add a note and find it",
-         "url": reverse("source-add", args=[app.pk]) + "?kind=note", "modal": True,
-         "done": added},
-        {"at": "4:15", "label": "Resume the first question, then restart the sample",
-         "url": asked or chat, "done": "resumed" in seen},
+        {"key": "open", "at": "0:00", "label": "Open the sample", "url": home, "done": True,
+         "about": "Three made-up notes, and nothing of yours."},
+        {"key": "ask", "at": "0:30", "label": "Ask what to bring", "url": asked or question,
+         "done": first is not None, "about": "Choose the first suggested question."},
+        {"key": "source", "at": "1:20", "label": "Check it in the source",
+         "url": asked or question, "done": "source" in seen,
+         "about": "Open the source beside the answer. The line it quoted is marked."},
+        {"key": "map", "at": "2:00", "label": "Open the Map",
+         "url": reverse("graph", args=[app.pk]), "done": "map" in seen,
+         "about": f"Choose {personal.SHARED_REFERENCE}: three notes name the same booking."},
+        {"key": "add", "at": "3:00", "done": found, **add},
+        {"key": "resume", "at": "4:15", "label": "Go back to the first question",
+         "url": asked or chat, "done": "resumed" in seen,
+         "about": "It is under Continue, where it was left."},
+        # Never ticked: doing it is what empties this list.
+        {"key": "restart", "at": "4:40", "label": "Restart the sample", "modal": True,
+         "url": reverse("demo-restart"), "done": False,
+         "about": "Puts the three notes back for the next person, and starts this list again."},
     ]
 
 
@@ -189,7 +254,7 @@ def checklist(request, app):
 @login_required
 @require_POST
 def create_workspace(request):
-    """"Create my workspace": one press, then its home with a note to write."""
+    """"Start with my notes": one press, then its home with a note to write."""
     try:
         app, _ = personal.create(request.user, personal.OWN)
     except ValidationError as refused:
@@ -203,7 +268,7 @@ def create_workspace(request):
 @login_required
 @require_POST
 def open_sample(request):
-    """"Try the sample workspace": make it if it is not there, then show only it."""
+    """"Explore the sample": make it if it is not there, then show only it."""
     try:
         app, _ = personal.create(request.user, personal.SAMPLE)
     except ValidationError as refused:

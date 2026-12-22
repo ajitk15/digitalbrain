@@ -111,6 +111,14 @@ async function refreshLive() {
     current.set(key, imported);
     changed = true;
   });
+  // Said aloud once, and only when a count is another one: a page that is read
+  // out again every few seconds is a page nobody can listen to.
+  document.querySelectorAll("[data-announce]").forEach((note) => {
+    const now = fresh.querySelector("[data-announce]");
+    if (!now || now.dataset.announce === note.dataset.announce) return;
+    note.dataset.announce = now.dataset.announce;
+    note.textContent = now.dataset.announce;
+  });
   localTimes(document);
   // Markup that arrived in place is new to every enhancement bound at load.
   if (changed) document.dispatchEvent(new CustomEvent("live:updated"));

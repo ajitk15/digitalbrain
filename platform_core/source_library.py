@@ -1,11 +1,22 @@
 """One inventory for uploaded documents and searchable imported records."""
 
+import uuid
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 from urllib.parse import urlencode, urlparse
 
 from django.core.paginator import Paginator
-from django.db.models import CharField, Count, F, OuterRef, Prefetch, Q, Subquery, Value
+from django.db.models import (
+    CharField,
+    Count,
+    Exists,
+    F,
+    OuterRef,
+    Prefetch,
+    Q,
+    Subquery,
+    Value,
+)
 from django.db.models.functions import Coalesce, Lower
 from django.utils import timezone
 
@@ -79,14 +90,16 @@ class State:
     #: "ok", "wait", "bad" or "none", for the mark beside the words.
     tone: str
     detail: str = ""
-
-    @property
-    def moving(self):
-        return self.tone == "wait"
+    #: What a person can do about it, where there is something.
+    remedy: str = ""
 
     @property
     def searchable(self):
         return self.key == "ready"
+
+
+#: Why a file is still waiting when nothing is wrong.
+IN_TURN = "Files are read one after another. This list updates by itself."
 
 
 def source_state(document, entry, knowledge_enabled=True, reading=True):
@@ -114,18 +127,21 @@ def source_state(document, entry, knowledge_enabled=True, reading=True):
     if status == "fetching":
         return State("processing", "Downloading it now", "wait")
     if status == "pending":
-        return State("queued", "Waiting to download", "wait")
+        return State("queued", "Waiting to download", "wait", IN_TURN)
     if status == "queued":
-        return State("queued", "Waiting to be read", "wait")
+        return State("queued", "Waiting to be read", "wait", IN_TURN)
     if status == "rejected":
         return State("rejected", "Refused by the virus scanner", "bad",
-                     "It was not opened and nothing can be read from it.")
+                     "It was not opened and nothing can be read from it.",
+                     "Remove it here, and ask whoever sent it for a clean copy.")
     if status == "failed":
         kind = file_type(document.name)[1]
         if document.sha256 and f".{kind}" not in SEARCHABLE + PICTURES:
             return State("stored", "Saved, not searchable", "none",
-                         "Digital Brain cannot read the words in this kind of file.")
-        return State("failed", "Could not be read", "bad", document.conversion_error)
+                         "Digital Brain cannot read the words in this kind of file.",
+                         "Paste its words into a note to search them.")
+        return State("failed", "Could not be read", "bad", document.conversion_error,
+                     "Retry, or paste its words into a note.")
     if status == "quarantined" and knowledge_enabled:
         return State("stored", "Saved, not read yet", "none",
                      "Open it and choose Convert to make it searchable.")
@@ -296,6 +312,73 @@ LIBRARY_COLUMNS = {
 }
 
 
+def from_where(document, origin):
+    """What a source came from, in the few words that tell it from another of its name."""
+    if document is None:
+        connector = (origin or {}).get("connector")
+        return f"from {connector.name}" if connector else ""
+    if document.source_id:
+        return f"from {document.source.name}"
+    folder = document.name.replace("\\", "/").rpartition("/")[0]
+    return f"from {folder}" if folder else ""
+
+
+def chosen_origin(app, request):
+    """The origin a simple library was narrowed to, if it is one of this application's."""
+    try:
+        return KnowledgeSource.objects.filter(
+            application=app, pk=uuid.UUID(request.GET.get("origin", ""))
+        ).first()
+    except ValueError:
+        return None
+
+
+#: What a list may be narrowed to: {asked for: what its button says}.
+STANDINGS = {
+    "ready": "Ready", "processing": "Being read", "attention": "Needs attention",
+}
+
+
+def of_standing(documents, standalone, state):
+    """Both halves of the library narrowed to one standing, by the rules `source_state`
+    draws each row with. A file nobody can read again here still needs somebody to know."""
+    if state == "processing":
+        return documents.filter(status__in=Document.IN_FLIGHT), standalone.none()
+    if state == "attention":
+        return documents.filter(status__in=("failed", "rejected")), standalone.none()
+    read = KnowledgeEntry.objects.filter(document=OuterRef("pk"), active=True).exclude(
+        sensitivity="restricted"
+    )
+    return (
+        documents.filter(Exists(read), status="ready"),
+        standalone.exclude(sensitivity="restricted"),
+    )
+
+
+def tell_apart(rows):
+    """Two sources with one name, on one page: say what is different about each.
+
+    Where each came from, else when it was added, else the start of its id - the first
+    of them that is not the same for both. Said only for a name that is there twice."""
+    named = {}
+    for row in rows:
+        row["apart"] = ""
+        named.setdefault(row["title"].casefold(), []).append(row)
+    for twins in named.values():
+        if len(twins) < 2:
+            continue
+        for tell in (
+            lambda row: row["from"],
+            lambda row: f"added {row['created_at']:%b %d, %H:%M} UTC",
+            lambda row: f"id {str((row['document'] or row['entry']).pk)[:8]}",
+        ):
+            said = [tell(row) for row in twins]
+            if all(said) and len(set(said)) == len(said):
+                for row, words in zip(twins, said, strict=True):
+                    row["apart"] = words
+                break
+
+
 def library_context(app, request):
     """The Documents page: one row a source, its current state first.
 
@@ -347,6 +430,7 @@ def library_context(app, request):
         else 0
     )
     count = documents.count() + (standalone.count() if enabled else 0)
+    narrowed_to = None
     if search:
         condition = Q(name__icontains=search) | Q(source_url__icontains=search)
         if enabled:
@@ -368,7 +452,35 @@ def library_context(app, request):
         # Searching is the exception, and deliberately so: someone looking for a
         # file by name wants it found wherever it lives, and grouping the answer
         # by origin would hide matches inside sources they have not opened.
-        documents = documents.filter(source__isnull=True)
+        #
+        # A workspace drawn simply has one list instead, and its origins are named
+        # under it with no rows of their own: "is it here?" has one place to look.
+        if app.simple_view:
+            narrowed_to = chosen_origin(app, request)
+            if narrowed_to:
+                documents = documents.filter(source=narrowed_to)
+                standalone = standalone.none()
+        else:
+            documents = documents.filter(source__isnull=True)
+    # Counted after the search, so a button says what it would show.
+    standings, state = [], ""
+    if app.simple_view:
+        state = request.GET.get("state", "")
+        state = state if state in STANDINGS else ""
+        total = documents.count() + (standalone.count() if enabled else 0)
+        carried = [(key, request.GET[key]) for key in ("q", "columns", "sort", "dir", "origin")
+                   if request.GET.get(key)]
+        for key, label in (("", "All"), *STANDINGS.items()):
+            found = total
+            if key:
+                files, notes = of_standing(documents, standalone, key)
+                found = files.count() + (notes.count() if enabled else 0)
+            standings.append({
+                "key": key, "label": label, "count": found, "current": key == state,
+                "query": urlencode(carried + ([("state", key)] if key else [])),
+            })
+        if state:
+            documents, standalone = of_standing(documents, standalone, state)
     # A file is named by its file name and a record by its title, so the union
     # carries one lower-cased label for the Source heading to sort on.
     read_at = Subquery(
@@ -393,7 +505,7 @@ def library_context(app, request):
         inventory.order_by(f"-{field}" if direction == "desc" else field, "-pk"), 20
     ).get_page(request.GET.get("page"))
     selected = [(pk, created_at, kind) for pk, created_at, kind, _, _ in page.object_list]
-    docs = {doc.pk: doc for doc in documents.filter(
+    docs = {doc.pk: doc for doc in documents.select_related("source").filter(
         pk__in=[pk for pk, _, kind in selected if kind == "document"]
     )}
     page_entries = list(entries.filter(
@@ -448,13 +560,14 @@ def library_context(app, request):
             "origin": doc.get_origin_display() if doc else (
                 origin["label"] if origin else "Knowledge record"
             ),
+            # The address or folder it was brought from, where there is one to name.
+            "from": from_where(doc, origin),
             "check": checks.get(entry.pk) if entry else None,
             "file_type": file_type(doc.name) if doc else None,
             "personal": personal(entry),
             "created_at": created_at,
             "updated_at": entry.created_at if entry else created_at,
             "state": source_state(doc, entry, enabled, reading),
-            "note": bool(entry and entry.source.startswith(NOTE_PREFIX)),
             "versions": usage.get(str(entry.pk), []) if entry else [],
             "code_repository": code_repository,
             "code_snapshot": code_repository.snapshots.first() if code_repository else None,
@@ -467,6 +580,7 @@ def library_context(app, request):
         doc = docs.get(pk) if kind == "document" else None
         entry = by_document.get(pk) if doc else by_id.get(pk)
         rows.append(build_row(doc, entry, created_at))
+    tell_apart(rows)
     page.object_list = rows
     # Only a page that holds a checked document gets the column, so a page of
     # imported records is not given a column of dashes. Tickets are scored on
@@ -508,7 +622,7 @@ def library_context(app, request):
         )
         .order_by("name")
     )
-    if origins:
+    if origins and not app.simple_view:
         # The rows under each origin need what the table's rows need: the
         # converted entry, which graph versions used it, and the repository it
         # belongs to. Gathered for every origin at once rather than per origin,
@@ -534,14 +648,22 @@ def library_context(app, request):
         "columns": sorting.headers(request, LIBRARY_COLUMNS, sort, direction),
         "extra_query": urlencode(
             ({} if shown == usual else {"columns": shown})
+            | ({"state": state} if state else {})
+            | ({"origin": str(narrowed_to.pk)} if narrowed_to else {})
             | sorting.carried(sort, direction, LIBRARY_COLUMNS, first_column)
         ),
         "every_column": every_column,
+        # The simple list's buttons, the one pressed, and the origin it was opened for.
+        "standings": standings, "state": state, "narrowed_to": narrowed_to,
+        "standing_label": STANDINGS.get(state, ""),
         # Carried by a search only where it is not what this workspace opens on.
         "columns_asked": "" if shown == usual else shown,
         # The same list with the other set of columns: the search stays.
         "columns_query": urlencode(
-            ({"q": search} if search else {}) | ({} if other == usual else {"columns": other})
+            ({"q": search} if search else {})
+            | ({"state": state} if state else {})
+            | ({"origin": str(narrowed_to.pk)} if narrowed_to else {})
+            | ({} if other == usual else {"columns": other})
         ),
         "ticket_matches": ticket_matches,
         "automation_matches": automation_matches,

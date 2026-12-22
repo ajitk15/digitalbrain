@@ -249,6 +249,41 @@ class OperationsTests(TestCase):
         self.assertFalse(initial.is_superuser)
         self.assertFalse(initial.is_staff)
 
+    def test_bootstrap_says_why_a_password_is_asked_for_again(self):
+        """In the question itself, which is the one line sure to be seen in its turn."""
+        from django.core.management.base import CommandError
+
+        User.objects.filter(is_platform_admin=True).update(is_platform_admin=False)
+        good = "Long-Unique-Test-Passphrase-6732!"
+        with (
+            override_settings(SITE_ADMIN_USER_ID="initial-admin"),
+            patch(
+                "platform_core.management.commands.bootstrap_admin.getpass",
+                side_effect=[good, f"{good}x", "short", "short", good, good],
+            ) as asked,
+        ):
+            call_command("bootstrap_admin", stdout=io.StringIO())
+        first, _, second, _, third, _ = (call.args[0] for call in asked.call_args_list)
+        self.assertIn("14 characters or more", first)
+        self.assertIn("Passwords do not match. Try again.", second)
+        self.assertIn("too short", third)
+        for question in (first, second, third):
+            self.assertTrue(question.endswith("New administrator password (14+ characters): "))
+            self.assertNotIn(good, question)
+        self.assertTrue(User.objects.get(username="initial-admin").check_password(good))
+        # Three tries and no more: then no account, and the reason.
+        User.objects.filter(username="initial-admin").update(is_platform_admin=False)
+        with (
+            override_settings(SITE_ADMIN_USER_ID="second-admin"),
+            patch(
+                "platform_core.management.commands.bootstrap_admin.getpass",
+                side_effect=["short"] * 6,
+            ),
+            self.assertRaisesMessage(CommandError, "too short"),
+        ):
+            call_command("bootstrap_admin", stdout=io.StringIO())
+        self.assertFalse(User.objects.filter(username="second-admin").exists())
+
     def test_account_list_is_paginated(self):
         User.objects.bulk_create([User(username=f"person{i}") for i in range(40)])
         page = self.client.get(reverse("users")).context["accounts"]

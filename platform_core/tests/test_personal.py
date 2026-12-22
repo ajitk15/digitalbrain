@@ -83,8 +83,8 @@ class CreatingTests(PersonalCase):
     def test_signing_in_to_nothing_offers_two_ways_in(self):
         page = self.page("dashboard")
         self.assertContains(page, "Find answers in your own notes and files.")
-        self.assertContains(page, "Create my workspace")
-        self.assertContains(page, "Try the sample workspace")
+        self.assertContains(page, "Start with my notes")
+        self.assertContains(page, "Explore the sample")
         self.assertContains(page, "Already have a workspace?")
         self.assertContains(page, "Advanced setup")
         self.assertNotContains(page, "portfolio")
@@ -143,7 +143,7 @@ class CreatingTests(PersonalCase):
         ben = self.another()
         self.client.force_login(ben)
         page = self.page("dashboard")
-        self.assertNotContains(page, "Create my workspace")
+        self.assertNotContains(page, "Start with my notes")
         self.assertContains(page, "ben")
         self.assertContains(page, "administrator")
         self.assertEqual(self.client.post(reverse("workspace-create")).status_code, 403)
@@ -152,7 +152,7 @@ class CreatingTests(PersonalCase):
 
     @override_settings(PERSONAL_WORKSPACES=False)
     def test_a_deployment_that_does_not_offer_it_refuses_it(self):
-        self.assertNotContains(self.page("dashboard"), "Create my workspace")
+        self.assertNotContains(self.page("dashboard"), "Start with my notes")
         self.assertEqual(self.client.post(reverse("workspace-create")).status_code, 403)
 
     def test_coming_back_lands_in_it_and_overview_still_shows_everything(self):

@@ -64,7 +64,7 @@ SERVICEOPS_TEST_AUTOMATION = DEMONSTRATION_ALLOWED
 #: Off unless written down, and `load_config` has already refused it under
 #: production unless the instance is a demonstration; forced off here as well.
 ALLOW_DEMO_RESET = bool(CONFIG.get("allow_demo_reset", False)) and DEMONSTRATION_ALLOWED
-#: Offer "Create my workspace" and "Try the sample workspace" to somebody who may
+#: Offer "Start with my notes" and "Explore the sample" to somebody who may
 #: create an organization (platform_core/personal.py). Off unless written down, and
 #: an offer only: no workspace is made, or drawn simply, until a person asks.
 PERSONAL_WORKSPACES = bool(CONFIG.get("personal_workspaces", False))

@@ -137,9 +137,7 @@ def chat(request, pk):
         starter = request.GET.get("q", "").strip()
         offered = chat_starters(app, request.user) if starter else []
         form = QuestionForm(initial={"question": starter if starter in offered else ""})
-        if conversation is not None and "map" in request.session.get(presenting.SEEN, []):
-            # The demonstration's last step: back to a question after looking elsewhere.
-            presenting.note(request, "resumed")
+        presenting.returned(request, app, conversation)
     setup = answer_setup(app, conversation, request)
     _, ai_enabled, graph_ai_enabled, mode = setup
     if request.method == "POST" and form.is_valid():
@@ -303,6 +301,7 @@ def chat_page(request, app, grant, conversation, form, setup):
         # followed from its first word, so the page picks it up too.
         message.following = live and streaming.resumable()
         message.resumes = streaming.resumable()
+    lay_out(message_page.object_list, app)
     return render(
         request,
         "chat.html",
@@ -788,11 +787,96 @@ def chat_message(request, pk, message_id):
     The browser swaps this in when a stream ends so provider Markdown is only
     ever rendered by the trusted template filter, never by JavaScript.
     """
-    app, _ = access(request.user, pk, "chat")
+    app, grant = access(request.user, pk, "chat")
     message = get_object_or_404(ChatMessage, pk=message_id, application=app, user=request.user)
     message.agent_calls = agent_catalog.calls("message", [message]).get(message.pk, 0)
     withhold([message], app, request.user)
-    return render(request, "_chat_message.html", {"message": message, "application": app})
+    lay_out([message], app, question_of(message) if app.simple_view else "")
+    return render(
+        request,
+        "_chat_message.html",
+        {
+            "message": message,
+            "application": app,
+            "mode": message.conversation.mode,
+            "can_add": grant.role in {"owner", "contributor"},
+        },
+    )
+
+
+def question_of(message):
+    """The question an answer is to: the last one before it in its conversation."""
+    return (
+        ChatMessage.objects.filter(
+            conversation=message.conversation, role="user", sequence__lt=message.sequence
+        )
+        .order_by("-sequence")
+        .values_list("body", flat=True)
+        .first()
+        or ""
+    )
+
+
+def lay_out(messages, app, asked=""):
+    """How a workspace drawn simply shows an answer that is passages: each on its own,
+    under the source it is from, with the lines nearest the question marked as they are
+    where the source opens.
+
+    Drawn from the answer's own citations, and only where they are what the stored
+    answer says, so nothing is shown that was not answered. `asked` is the question a
+    single message answers; in a list it is read on the way past."""
+    if not app.simple_view:
+        return
+    from .reading import blocks, mark
+    from .workbench import readable_evidence, shortened
+
+    for message in messages:
+        if message.role == "user":
+            asked = message.body
+            continue
+        message.asked = asked
+        # For "Find a passage instead". Its own, never the composer's: chat.js renews that
+        # one after a send, and a key already used opens the conversation it was used in.
+        message.passage_key = uuid.uuid4()
+        citations = message.citations or []
+        if (
+            message.mode != "search"
+            or message.status != "complete"
+            or message.body != readable_evidence(citations)
+        ):
+            continue
+        message.found_nothing = not citations
+        message.passages = []
+        for number, citation in enumerate(citations, 1):
+            text = shortened(citation["excerpt"])
+            found = blocks(text)
+            if not found:
+                continue
+            mark(found, (0, len(text)), asked)
+            title = citation.get("title", "")
+            if (
+                len(found) > 1
+                and found[0].kind == "heading"
+                and not found[0].marked
+                and found[0].text.casefold() == title.casefold()
+            ):
+                # The title is the line above it already.
+                found = found[1:]
+            message.passages.append(
+                {
+                    "chip": {
+                        "id": citation.get("id"),
+                        "title": title,
+                        "graph_version": citation.get("graph_version"),
+                        "as_of": citation.get("as_of"),
+                        "stands": citation.get("stands", ""),
+                        "numbers": [number],
+                        "excerpts": [{"number": number, "text": citation["excerpt"]}],
+                    },
+                    "blocks": found,
+                    "line": next((block for block in found if block.marked), found[0]),
+                }
+            )
 
 
 def withhold(messages, app, user):
