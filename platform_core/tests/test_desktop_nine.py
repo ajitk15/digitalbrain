@@ -592,19 +592,22 @@ class ScreenTests(PersonalBrowserCase):
         self.assertEqual(self.page.evaluate(CONTRAST), [])
         self.shot("40-failed")
 
-    def test_the_way_in_shows_one_made_up_example(self):
-        context = self.browser.new_context(viewport={"width": 1093, "height": 614})
-        self.addCleanup(context.close)
-        page = context.new_page()
-        page.goto(f"{self.live_server_url}{reverse('login')}")
-        example = page.locator(".login-example")
-        self.assertIn("made-up", example.inner_text())
-        box = example.bounding_box()
-        self.assertGreaterEqual(box["y"], 0)
-        self.assertLessEqual(box["y"] + box["height"], 614)
-        self.assertEqual(page.evaluate("document.activeElement.name"), "username")
-        for check in (CONTRAST, UNNAMED, CLIPPED):
-            self.assertEqual(page.evaluate(check), [])
+    def test_the_way_in_says_what_this_is_for(self):
+        for width, height in ((1920, 1080), (1366, 768), (1093, 614), (1024, 576)):
+            with self.subTest(size=(width, height)):
+                context = self.browser.new_context(viewport={"width": width, "height": height})
+                self.addCleanup(context.close)
+                page = context.new_page()
+                page.goto(f"{self.live_server_url}{reverse('login')}")
+                uses = page.locator(".login-uses strong").all_inner_texts()
+                self.assertEqual(uses, ["Find answers", "Plan code changes", "Resolve incidents"])
+                # The whole story is read without scrolling, first line to last.
+                self.assertGreaterEqual(page.locator(".login-story h1").bounding_box()["y"], 0)
+                last = page.locator(".login-story > small").bounding_box()
+                self.assertLessEqual(last["y"] + last["height"], height)
+                self.assertEqual(page.evaluate("document.activeElement.name"), "username")
+                for check in (CONTRAST, UNNAMED, CLIPPED):
+                    self.assertEqual(page.evaluate(check), [])
 
     def test_the_way_in_is_chosen_with_the_keyboard(self):
         self.home()

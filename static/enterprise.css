@@ -793,8 +793,8 @@
   .login-story { background: var(--c-nav); color: var(--c-nav-ink); }
   .login-story h1 { margin: 0 0 var(--s-3); color: var(--c-nav-ink); font-size: 34px; line-height: 1.15; letter-spacing: -0.02em; }
   .login-story :is(p, small) { color: var(--c-nav-ink-2); }
-  .login-story > p { max-width: 44ch; font-size: var(--t-15); }
-  .login-story > small { font-size: var(--t-12); }
+  .login-story > p { max-width: 480px; margin-bottom: 0; font-size: var(--t-15); line-height: 1.6; text-wrap: pretty; }
+  .login-graph { opacity: 0.28; }
 
   /* Tickets --------------------------------------------------------------- */
 
@@ -1334,13 +1334,19 @@
   .ways-to-answer p { margin: 0; color: var(--c-ink-2); }
   .personal :is(.ai-tile-label, .ai-tile-action, .ai-task small) { font-size: 13px; }
 
-  /* Signing in: one example of what an answer looks like. */
-  .login-story .login-example { max-width: 480px; margin: var(--s-6) 0; padding: var(--s-4) var(--s-5); border: 1px solid rgb(255 255 255 / 22%); border-radius: var(--r-lg); background: rgb(255 255 255 / 7%); }
-  .login-example figcaption { margin: 0 0 var(--s-2); color: #c8d3e6; font-size: 14px; }
-  .login-story .example-question { margin: 0 0 var(--s-3); color: #fff; font-size: 17px; font-weight: 650; }
-  .login-example blockquote { margin: 0 0 var(--s-3); padding: 0 0 0 var(--s-3); border: 0; border-left: 3px solid #e4b84f; background: none; color: #eef2f9; font-size: 16px; line-height: 1.5; }
-  .login-example mark { padding: 1px 2px; background: #ffe69a; color: #2c2410; }
-  .login-story .example-source { display: flex; align-items: center; gap: var(--s-2); margin: 0; color: #c8d3e6; font-size: 14px; }
+  /* Signing in: what Digital Brain is used for, a line for each kind of work. */
+  .login-uses { display: grid; gap: var(--s-4); max-width: 480px; margin: var(--s-5) 0; padding: var(--s-5) 0; border: solid rgb(255 255 255 / 18%); border-width: 1px 0; list-style: none; }
+  .login-uses li { display: flex; align-items: flex-start; gap: var(--s-3); }
+  .login-uses svg { flex: none; margin-top: 1px; color: #aab6f5; }
+  .login-uses strong { display: block; color: #fff; font-size: 15px; font-weight: 650; }
+  .login-uses span { display: block; color: #c8d3e6; font-size: 14px; line-height: 1.5; text-wrap: pretty; }
+  .login-story > small { font-size: 13px; }
+  /* A short window keeps the whole of it in view: less air, and a smaller first line. */
+  @media (max-height: 700px) {
+    .login-story { padding-block: var(--s-5); }
+    .login-story h1 { font-size: 26px; }
+    .login-uses { gap: var(--s-3); margin: var(--s-3) 0; padding: var(--s-4) 0; }
+  }
 
   .setup-flow { max-width: 680px; }
   .setup-flow .setup-step { margin: 0 0 var(--s-3); color: var(--c-ink-2); font-weight: 600; }
