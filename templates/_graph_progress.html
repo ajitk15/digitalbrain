@@ -1,17 +1,19 @@
-{% comment %}
-Live progress for a graph run. The stage text is written by rebuild() at each real
-transition, so this reports where the run actually is rather than animating a
-percentage that cannot be computed - a provider call is one opaque block.
+{% load icons %}{% comment %}
+A graph run in flight, from graph_progress.card. Its steps are written at each real
+transition and its bar is passages counted, one paid call each, so nothing here is
+an estimate.
 
-data-document-pending puts this block on the existing poll, so it refreshes itself.
-{% endcomment %}
-<div class="graph-progress" data-document-pending role="status" aria-live="polite">
-<div class="graph-progress-head"><span class="spinner" aria-hidden="true"></span><strong>{{ run.stage|default:"Queued" }}</strong></div>
-<dl class="graph-progress-facts">
-<dt>Model</dt><dd>{{ run_model }}</dd>
-<dt>Sources</dt><dd>{{ source_count }}</dd>
-<dt>Started</dt><dd>{% if run.started_at %}{{ run.started_at|timesince }} ago{% else %}just now{% endif %}</dd>
-</dl>
-<p class="muted">This page refreshes itself. Leaving it does not stop the run, and starting another is blocked until this one finishes.</p>
-{% if application and grant.role == 'owner' or application and grant.role == 'contributor' %}<form method="post" action="{% url 'graph' application.pk %}" class="graph-stop">{% csrf_token %}<button class="button secondary" name="action" value="stop">Stop this run</button><small class="muted">Stops before the next model call. A call already in progress finishes and is recorded; answers already paid for are kept.</small></form>{% endif %}
+The part that moves carries a data-live key, so documents.js swaps it in place and a
+reader keeps their place in the graph below; the Stop form is outside it, so a focused
+button never holds the figures still. data-live-ends: once the run is over the fresh
+page has no such part, and the page is loaded again, or says so if the reader is busy.
+{% endcomment %}<section class="graph-run" aria-label="Graph run" data-live-ends>
+<div class="graph-run-now" data-live="graph-run" data-live-pending data-live-every="5000">
+<header class="graph-run-head">{% if card.queued %}{% icon "history" 18 %}{% else %}<span class="spinner" aria-hidden="true"></span>{% endif %}<div><h2>{{ run.stage|default:"Queued" }}</h2><p>{% if card.queued %}It starts once the worker is free{% else %}Step {{ card.number }} of {{ card.of }}{% endif %}{% if run.started_at %} &middot; {% if card.queued %}asked for{% else %}started{% endif %} {{ run.started_at|timesince }} ago{% endif %}</p></div>{% if card.figures %}<p class="graph-run-share"><strong>{{ card.figures.percent }}%</strong> <span>read</span></p>{% endif %}</header>
+<ol class="graph-run-steps">{% for step in card.steps %}<li class="is-{{ step.state }}"{% if step.state == 'active' %} aria-current="step"{% endif %}><span class="graph-run-mark" aria-hidden="true">{% if step.state == 'done' %}{% icon "check" 12 %}{% else %}{{ forloop.counter }}{% endif %}</span><span>{{ step.label }}{% if step.state == 'done' %}<span class="sr-only"> (done)</span>{% endif %}</span></li>{% endfor %}</ol>
+{% with figures=card.figures %}{% if figures %}<div class="graph-run-bar"><progress value="{{ figures.read }}" max="{{ figures.total }}" aria-label="Passages read">{{ figures.percent }}%</progress><p><strong>{{ figures.read }} of {{ figures.total }}</strong> passage{{ figures.total|pluralize }} read{% if figures.reading %} &middot; reading number {{ figures.reading }} now{% endif %}</p></div>{% endif %}
+<dl class="graph-run-facts"><div><dt>Model</dt><dd>{{ run_model }}</dd></div><div><dt>Sources</dt><dd>{{ source_count }}</dd></div>{% if figures %}<div><dt>Relationships proposed</dt><dd>{{ figures.found }}</dd></div>{% if figures.reused %}<div><dt>Already read, no charge</dt><dd>{{ figures.reused }}</dd></div>{% endif %}{% if figures.later %}<div><dt>Left for a later run</dt><dd>{{ figures.later }}</dd></div>{% endif %}{% endif %}</dl>{% endwith %}
 </div>
+<footer class="graph-run-foot"><p>You can leave this page: the run carries on. Another cannot start until it ends.{% if can_write %} Stopping lets the call in progress finish, and keeps every answer already paid for.{% endif %}</p>{% if can_write %}<form method="post" action="{% url 'graph' application.pk %}">{% csrf_token %}<button class="button secondary" name="action" value="stop">Stop this run</button></form>{% endif %}</footer>
+<p class="graph-run-ended" role="status" data-live-ended hidden>This run has ended. <a href="{{ request.get_full_path }}">Show the result</a></p>
+</section><p class="sr-only" role="status" data-announce="{{ card.label }}"></p>

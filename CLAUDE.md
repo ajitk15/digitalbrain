@@ -1815,6 +1815,14 @@ run card, audited `graph.generation_stopped`) fails the row with who stopped it;
 notices between model calls (`enrich_graph`'s `should_stop`), never inside one, and saves no
 version. Answers already paid for are cached, so the next run reads them free.
 
+**The run card shows counts, never an estimate** (`graph_progress.py`, `KnowledgeGraph.progress`,
+migration 0138, `_graph_progress.html`). A call is opaque but a run makes one a passage, so
+`enrich_graph(on_progress=)` says how many it reads, has read, reused and leaves for later, and the
+card draws its steps and a bar from those. The row holds numbers and a step's key, never a source's
+title, and somebody with hidden sources is shown the step alone. It is swapped in place
+(`data-live`); when the run ends `data-live-ends` loads the page again, or offers a link to a reader
+who is exploring the graph.
+
 `graph_snapshot(app_id, version=None)` resolves to the **latest published** revision, never
 the working graph. Chat and Code Factory both go through it. No published revision is an
 error, not a silent fallback to a draft. A conversation may still pin a specific version.

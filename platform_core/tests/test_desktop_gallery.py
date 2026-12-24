@@ -12,6 +12,7 @@ import json
 import os
 import statistics
 import time
+from datetime import timedelta
 from pathlib import Path
 from unittest import skipUnless
 
@@ -19,8 +20,9 @@ from django.db import connection
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 
-from platform_core.models import ApplicationGrant, KnowledgeEntry, User
+from platform_core.models import ApplicationGrant, KnowledgeEntry, KnowledgeGraph, User
 
 from . import test_documents
 from .desktop_fixture import Workspace
@@ -137,6 +139,25 @@ class DesktopGalleryTests(BrowserTestCase):
         """Open a popup as a person does, and wait until its form is in it."""
         self.page.click(link)
         self.page.wait_for_selector("dialog[open] h1, dialog[open] h2")
+
+    def test_a_graph_run_is_photographed_as_it_moves(self):
+        """A queued run, one reading and one saving; and a phone's width."""
+        runs = KnowledgeGraph.objects.filter(application=self.work.app)
+        read = {"to_read": 25, "found": 143, "reused": 31, "later": 6}
+        for name, status, stage, progress in (
+            ("run-queued", "queued", "Queued", None),
+            ("run-reading", "building", "Extracting relationships with claude-sonnet-5-5",
+             {"step": "extract", "read": 11, **read}),
+            ("run-saving", "building", "Saving version", {"step": "save", "read": 25, **read}),
+        ):
+            runs.update(
+                status=status, stage=stage, progress=progress, updated_at=timezone.now(),
+                requested_model="claude-sonnet-5-5",
+                started_at=timezone.now() - timedelta(minutes=4),
+            )
+            for size in {**WINDOWS, "390x844": (390, 844)}.items():
+                self.shot(name, size, "graph", self.work.app.pk, ready=".graph-run")
+        self.assertNoScriptErrors()
 
     def draft(self):
         """Chat as a question typed on the home opens it, before Send."""

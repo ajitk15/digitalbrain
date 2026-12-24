@@ -15,6 +15,16 @@
 // listened to separately; a reload mid-exploration would discard zoom and pan.
 const LIVE_INTERVAL = 2500;
 
+// A heavy page may ask to be fetched less often (data-live-every, milliseconds).
+// The part in most of a hurry decides, so one that says nothing keeps its pace.
+function liveInterval() {
+  const asked = Array.from(
+    document.querySelectorAll("[data-live-pending]"),
+    (node) => Number(node.dataset.liveEvery) || LIVE_INTERVAL
+  );
+  return asked.length ? Math.min(...asked) : LIVE_INTERVAL;
+}
+
 // Anything the reader has changed and not yet sent: typed text, a ticked box.
 function dirty(node) {
   return Array.from(node.querySelectorAll("input, textarea, select")).some((field) =>
@@ -51,6 +61,36 @@ function liveKeys(root) {
   return new Map(
     Array.from(root.querySelectorAll("[data-live]"), (node) => [node.dataset.live, node])
   );
+}
+
+// Set once the reader starts working on the page: typing, choosing, or moving in
+// the graph, where a reload would discard zoom, pan and the node they opened.
+let exploring = false;
+["input", "change"].forEach((name) =>
+  document.addEventListener(name, () => { exploring = true; }, { once: true })
+);
+const explored = document.getElementById("graph-canvas");
+if (explored) {
+  ["pointerdown", "wheel", "keydown"].forEach((name) =>
+    explored.addEventListener(name, () => { exploring = true; }, { once: true, passive: true })
+  );
+}
+
+// Work whose card the fresh page no longer draws is over ([data-live-ends]), and
+// what it made is all over the page: load it again. A reader who is exploring or
+// typing is told instead, with a link that does the same when they are ready.
+function liveEnded(incoming) {
+  document.querySelectorAll("[data-live-ends]").forEach((card) => {
+    const part = card.querySelector("[data-live]");
+    if (!part || incoming.has(part.dataset.live)) return;
+    if (!exploring && !document.querySelector("[data-live-touched], dialog[open]")) {
+      window.location.reload();
+      return;
+    }
+    Array.from(card.children).forEach((child) => {
+      child.hidden = !child.hasAttribute("data-live-ended");
+    });
+  });
 }
 
 // What one refresh found: "pending" (keep going), "done", or "failed" (the
@@ -120,6 +160,7 @@ async function refreshLive() {
     note.textContent = now.dataset.announce;
   });
   localTimes(document);
+  liveEnded(incoming);
   // Markup that arrived in place is new to every enhancement bound at load.
   if (changed) document.dispatchEvent(new CustomEvent("live:updated"));
   return fresh.querySelector("[data-live-pending]") !== null || waiting ? "pending" : "done";
@@ -187,9 +228,9 @@ if (document.querySelector("[data-live-pending]")) {
       lastGood = new Date();
       liveStatus("");
     }
-    if (result === "pending") window.setTimeout(tick, LIVE_INTERVAL);
+    if (result === "pending") window.setTimeout(tick, liveInterval());
   };
-  window.setTimeout(tick, LIVE_INTERVAL);
+  window.setTimeout(tick, liveInterval());
 }
 
 if (document.querySelector("[data-document-pending]")) {

@@ -1299,6 +1299,49 @@
     .personal .simple-map #graph-inspector { max-height: max(360px, calc(100dvh - 206px)); }
   }
 
+  /* A graph run in flight: which step it is on, then what it has counted. */
+  .graph-run { margin: 0 0 var(--s-4); border: 1px solid var(--c-line); border-radius: var(--r-lg); background: var(--c-surface); overflow: hidden; }
+  .graph-run [hidden] { display: none; }
+  .graph-run-now { display: grid; gap: var(--s-4); padding: var(--s-4) var(--s-5); }
+  .graph-run-head { display: flex; align-items: center; gap: var(--s-3); }
+  .graph-run-head > svg { flex: none; color: var(--c-ink-3); }
+  .graph-run-head .spinner { width: 20px; height: 20px; }
+  .graph-run-head > div { flex: 1; min-width: 0; }
+  .graph-run-head :is(h2, p) { margin: 0; }
+  .graph-run-head h2 { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+  .graph-run-head p { color: var(--c-ink-3); font-size: var(--t-13); }
+  .graph-run-head .graph-run-share { flex: none; }
+  .graph-run-share strong { color: var(--c-ink); font-size: 24px; font-variant-numeric: tabular-nums; line-height: 1; }
+  .graph-run-steps { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin: 0; padding: 0; list-style: none; }
+  .graph-run-steps li { position: relative; display: grid; gap: 6px; padding-right: var(--s-3); color: var(--c-ink-3); font-size: var(--t-13); }
+  .graph-run-steps li:not(:last-child)::after { content: ""; position: absolute; top: 11px; right: 6px; left: 30px; height: 2px; border-radius: 1px; background: var(--c-line-strong); }
+  .graph-run-steps li.is-done:not(:last-child)::after { background: var(--c-ok); }
+  .graph-run-mark { display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--c-line-strong); border-radius: 50%; background: var(--c-surface); font-size: 12px; font-weight: 650; }
+  .graph-run-steps .is-done { color: var(--c-ink-2); }
+  .graph-run-steps .is-done .graph-run-mark { border-color: var(--c-ok); background: var(--c-ok); color: #fff; }
+  .graph-run-steps .is-active { color: var(--c-ink); font-weight: 650; }
+  .graph-run-steps .is-active .graph-run-mark { border-color: var(--c-brand); background: var(--c-brand); color: #fff; box-shadow: 0 0 0 4px var(--c-brand-tint); }
+  .graph-run-bar progress { display: block; width: 100%; height: 8px; border: 0; border-radius: var(--r-pill); background: var(--c-line-soft); overflow: hidden; appearance: none; }
+  .graph-run-bar progress::-webkit-progress-bar { background: var(--c-line-soft); }
+  .graph-run-bar progress::-webkit-progress-value { border-radius: var(--r-pill); background: var(--c-brand); }
+  .graph-run-bar progress::-moz-progress-bar { border-radius: var(--r-pill); background: var(--c-brand); }
+  .graph-run-bar p { margin: var(--s-2) 0 0; color: var(--c-ink-2); font-size: var(--t-13); font-variant-numeric: tabular-nums; }
+  .graph-run-facts { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-6); margin: 0; }
+  .graph-run-facts dt { color: var(--c-ink-3); font-size: 12px; }
+  .graph-run-facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .graph-run-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--s-5); border-top: 1px solid var(--c-line-soft); background: var(--c-subtle); }
+  .graph-run-foot :is(p, form) { margin: 0; }
+  .graph-run-foot p { max-width: 90ch; color: var(--c-ink-3); font-size: var(--t-13); }
+  .graph-run-foot form { flex: none; }
+  .graph-run-ended { margin: 0; padding: var(--s-4) var(--s-5); }
+  @media (max-width: 640px) {
+    .graph-run-now, .graph-run-foot { padding-inline: var(--s-4); }
+    .graph-run-steps { grid-auto-flow: row; gap: var(--s-2); }
+    .graph-run-steps li { grid-template-columns: 24px 1fr; align-items: center; }
+    .graph-run-steps li::after { display: none; }
+    .graph-run-foot { flex-direction: column; align-items: flex-start; }
+  }
+
   /* AI settings: what is free and always there, beside what is paid and chosen. */
   .ways-to-answer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 var(--s-4); border: 1px solid var(--c-line); border-radius: var(--r-lg); background: var(--c-surface); }
   .ways-to-answer > div { padding: var(--s-3) var(--s-4); }
