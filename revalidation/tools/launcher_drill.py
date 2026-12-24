@@ -27,17 +27,20 @@ asked for the page. The tab it leaves is of a site that has stopped: close it.
 """
 
 import argparse
+import base64
+import hashlib
+import hmac
 import json
 import os
 import re
 import shutil
 import socket
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
-from types import SimpleNamespace
 from urllib.request import urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -54,6 +57,14 @@ def free_port():
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         return probe.getsockname()[1]
+
+
+def code_now(key):
+    """What an authenticator app shows now for this key (RFC 6238)."""
+    seed = base64.b32decode(key + "=" * (-len(key) % 8))
+    digest = hmac.new(seed, struct.pack(">Q", int(time.time() // 30)), hashlib.sha1).digest()
+    at = digest[-1] & 15
+    return str((struct.unpack(">I", digest[at:at + 4])[0] & 0x7FFFFFFF) % 10**6).zfill(6)
 
 
 class Drill:
@@ -313,25 +324,43 @@ class Drill:
 
     def first_visit(self):
         """Signing in for the first time, adding the authenticator, and the first note."""
-        from demo_rehearsal import Rehearsal, Walk
         from playwright.sync_api import sync_playwright
 
-        shots = self.folder.parent / "visit"
-        shots.mkdir()
-        person = SimpleNamespace(port=self.port, password=PASSWORD, who=NAME)
+        began, presses = time.monotonic(), 0
         with sync_playwright() as play:
             browser = play.chromium.launch(channel="chrome")
             page = browser.new_page(viewport={"width": 1366, "height": 768})
-            walk = Walk(page, False, shots, "visit")
-            Rehearsal.sign_in(person, page, walk)
-            signed_in = walk.result()
-            Rehearsal.first_use(person, page, walk)
-            found = walk.result()
+
+            def press(selector):
+                nonlocal presses
+                page.click(selector)
+                presses += 1
+
+            page.goto(f"http://localhost:{self.port}/")
+            page.fill("input[name=username]", NAME)
+            page.fill("input[name=password]", PASSWORD)
+            press("main button[type=submit], main form button")
+            press("button:has-text('Add an authenticator app')")
+            page.fill("input[name=code]", code_now(page.inner_text("ol code").strip()))
+            press("button:has-text('Turn it on')")
+            press("text=I have saved them, continue")
+            page.wait_for_selector("text=Find answers in your own notes and files.")
+            signed_in, enrolled = round(time.monotonic() - began, 1), presses
+            press("text=Start with my notes")
+            page.fill("input[name=title]", "Spare key")
+            page.fill("textarea[name=text]", "The spare key is under the blue pot.")
+            press("text=Save note")
+            page.fill("#home-question", "Where is the key?")
+            press(".home-ask .button")
+            page.wait_for_selector(".chat-assistant >> text=blue pot")
+            press(".chat-assistant .source-chip >> nth=0")
+            page.wait_for_selector("dialog[open] #passage >> text=blue pot")
             browser.close()
-        self.note("first signed-in visit", found["machine_seconds"], signed_in=True, found=True)
+        self.note("first signed-in visit", round(time.monotonic() - began, 1),
+                  signed_in=True, found=True)
         self.steps[-1].update(
-            seconds_to_sign_in_and_enrol=signed_in["machine_seconds"],
-            presses_to_sign_in_and_enrol=signed_in["clicks"], presses=found["clicks"],
+            seconds_to_sign_in_and_enrol=signed_in,
+            presses_to_sign_in_and_enrol=enrolled, presses=presses,
         )
 
     def a_real_browser(self):

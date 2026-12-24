@@ -371,31 +371,21 @@ def simple_home(request, app, grant):
     """
     import uuid
 
-    from . import personal, presenting
+    from . import personal
     from .documents import NoteForm
 
-    sample = personal.is_sample(app)
-    checklist = (
-        presenting.checklist(request, app)
-        if presenting.active(request) and not request.session.get(presenting.HIDDEN)
-        else []
-    )
     return render(
         request,
         "personal_home.html",
         {
             "application": app,
             "grant": grant,
-            "sample": sample,
-            "standing": personal.standing(app) if sample else None,
             "note_form": NoteForm(),
             "submission": uuid.uuid4(),
             # Its own key: a suggestion pressed after a question is another send.
             "starter_submission": uuid.uuid4(),
             "ai_answers": chat_ai_enabled(app),
             "starters": personal.starters(app, request.user),
-            "checklist": checklist,
-            "next_demo_step": next((step for step in checklist if not step["done"]), None),
             **personal.home(app, grant, request.user),
         },
     )
@@ -525,7 +515,7 @@ def overview_page(request, landing=False):
             "attention_total": len(waiting),
             # Offered, never assumed: see `personal.may_create`.
             "may_create": personal.may_create(request.user),
-            "own_workspace": personal.mine(request.user, personal.OWN, applications),
+            "own_workspace": personal.mine(request.user, applications),
         },
     )
 

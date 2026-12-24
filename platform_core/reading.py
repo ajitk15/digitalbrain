@@ -23,7 +23,7 @@ from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_GET
 
-from . import attention, personal, presenting
+from . import attention, personal
 from .models import ChatMessage, KnowledgeEntry
 from .workbench import access
 
@@ -200,9 +200,6 @@ def source_read(request, pk, entry_id):
     start, end = span or (0, 0)
     drawn = [block for block in found if block.end > start - BEFORE and block.start < end + AFTER]
     personal.source_opened(request.user, app)
-    if answer is not None and span is not None:
-        # Checking an answer is opening what it quoted, not any source from anywhere.
-        presenting.note(request, "source")
     from .source_library import entry_origin
 
     return render(
@@ -230,6 +227,6 @@ def source_read(request, pk, entry_id):
             "cut_before": bool(drawn and found and drawn[0] is not found[0]),
             "cut_after": bool(drawn and found and drawn[-1] is not found[-1]),
             "limited": entry.access_principals is not None,
-            "can_manage": attention.writes(grant) and not presenting.active(request),
+            "can_manage": attention.writes(grant),
         },
     )

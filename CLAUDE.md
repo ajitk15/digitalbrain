@@ -1656,12 +1656,12 @@ the org admin who creates it still gets no access to it: `policy.applications_fo
 requires an explicit grant, and `test_security` pins the 404. The create form's
 "Also grant me owner access" checkbox records a real grant rather than implying one.
 
-## Personal workspaces and the sample
+## Personal workspaces
 
 **A personal workspace is asked for, never inferred** (`personal.py`, `Application.personal_to`/
 `personal_kind`/`simple_view`, migration 0137). Where `personal_workspaces = true` (off unless written
 down, on in development, accepted in production), a platform administrator - who could make the four
-levels by hand - is offered **Start with my notes** and **Explore the sample**; anybody else is
+levels by hand - is offered **Start with my notes**; anybody else is
 told whom to ask (`may_create`). Never draw one from a single grant, a demonstration setting, development
 mode or a role. One press makes organization, portfolio, product, application and owner grant in one
 transaction, every paid AI task off, and a second press finds the first. `test_runner` pins the setting off.
@@ -1670,9 +1670,11 @@ first, everything else under More, each screen keeping its own check. `NothingLo
 link of both views and fails on a page or an action only the full one reaches. Its Home shows what waits
 on this person (`attention.items(cycle=False)`), never setup or publishing. An owner switches it for any
 application (`application-simple`). The full workspace draws as it did, the Library's columns included
-(`?columns=all|brief` asks for either). Personal styling is scoped `body.personal`/`body.presenting` at the
+(`?columns=all|brief` asks for either). Personal styling is scoped `body.personal` at the
 end of `enterprise.css`. A source has **one** current state (`source_library.source_state`), "waiting" says
 so when no intake lane is beating, and chat's starters come from readable sources alone (`personal.starters`).
+**The sample workspace and presenting it were removed, deliberately** (2026-12-24): the owner did not want them.
+A row that still says `personal_kind = "sample"` is an ordinary application; nothing writes that value.
 
 **The simple view's words and sizes are one set** (`test_desktop_nine`, Chrome and Edge). **Find files**
 filters the Library, **Find a passage** searches the words in sources, **Open draft** hands words to
@@ -1687,19 +1689,6 @@ holds the boxes, which is what the tests read. The full workspace draws as it di
 **A citation opens its source at the passage** (`reading.py`, `source-read`): the address names the answer
 and which citation, never the words, and only its asker's answer marks anything. Managing a source is the
 page it always was, behind Manage.
-
-**Presenting is enforced here, not by a stylesheet** (`presenting.py`, `PresentingMiddleware`).
-While a session presents, `policy.applications_for` and `organizations_for` hold the person's sample and
-nothing else, and a route outside `ROUTES`/`SAMPLE_ROUTES` is a 404: **a new page is not shown while
-presenting until it is named there**, so ask first what it reads. It is the session's state, the session key
-changes on the way in and out, and nothing of theirs is written. The sample is three fictional notes put
-through the real ingestion, graph, release check and retrieval, and is ready only once its own question was
-answered (`prepare`); restarting deletes only an application marked as that person's sample. The Kyoto
-script is `templates/demo_script.html`. **A step of the walk is ticked by what happened** (`presenting.said`,
-`found_again`): the suggested question once answered with its passage, a new note once it was found, never by a
-page that was near it; nothing asked is kept. `revalidation/tools/demo_rehearsal.py --out <folder>` walks it
-against a real server with every outside connection refused, timing pages and pauses apart; it never stands
-in for a person.
 
 **A popup's "Saved" is kept for the page it leads to** (`PopupMessagesMiddleware`): `modal.js` follows the
 redirect once to learn the address, and that reading used to use the message up.
@@ -1726,8 +1715,11 @@ added to it.
 administrators, deliberately**: an administrator can disable and delete any level of the
 tree. Their password still signs them in - the way in that always works is unchanged - but a
 session a password started for an administrator with no app is held to the Authenticator
-screen (`RequireAuthenticatorMiddleware`, `REQUIRED_KEY`, only `authenticator` and `logout`
-open) until one is added, and they cannot remove their own. Microsoft sign-in is not held:
+screen (`RequireAuthenticatorMiddleware`, `REQUIRED_KEY`, only `authenticator`, `logout` and
+the logo open) until one is added, and they cannot remove their own. **Development and a demonstration
+offer "Set up later", deliberately** (`may_put_off`, `DEMONSTRATION_ALLOWED`): it frees that
+session only, audited `account.authenticator_put_off`, and the next password sign-in asks again;
+an enterprise deployment shows no such button and refuses the request. Microsoft sign-in is not held:
 the directory runs its own check. The flag is set only by the password sign-in, so
 `force_login` in tests and sessions from before the change are not held.
 RFC 6238 by hand (SHA-1, 30 s, six digits, one step of drift), each code accepted once

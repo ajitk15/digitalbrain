@@ -6,6 +6,9 @@ database and demo data were not touched; every test used a throwaway database or
 **All 16 items are built and their automated checks pass. One thing is pending: no person has
 tried it yet**, so "understands it in 30 seconds" and "useful within five minutes" are not proven.
 
+**Since this report (24 December 2026):** the sample workspace, its five-minute walk and
+`demo_rehearsal.py` were removed. What is said about them below is the record of that day.
+
 An [independent review](PERSONAL_DESKTOP_REVALIDATION.md) found two faults that this report had
 marked verified. Both are fixed; see [After the independent review](#after-the-independent-review).
 

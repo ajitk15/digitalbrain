@@ -224,7 +224,7 @@ try {
         $Install = [switch]$true
         Write-Host 'Digital Brain is not set up on this computer yet. This does it, in four steps.'
         Write-Host 'You will be asked once, for the name and password you want to sign in with.'
-        Write-Host 'Have your phone near: the first sign-in adds an authenticator app.'
+        Write-Host 'The first sign-in offers to add an authenticator app on your phone. It can wait.'
     }
     $about = if ($firstRun) { @(
         'Downloads Python and the parts Digital Brain is built from, into this folder.',

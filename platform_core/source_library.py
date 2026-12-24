@@ -77,8 +77,6 @@ def searchable_suffixes():
 
 #: Where a note somebody wrote here says it came from (`documents.save_note`).
 NOTE_PREFIX = "note://"
-#: And where the sample workspace's own notes do (`personal.FIXTURES`).
-SAMPLE_PREFIX = "sample://kyoto/"
 
 
 @dataclass(frozen=True)
@@ -265,8 +263,6 @@ def entry_origin(app, entry, index=None):
         return {"label": "Knowledge record", "kind": None, "connector": None}
     if entry.source.startswith(NOTE_PREFIX):
         return {"label": "Note", "kind": None, "connector": None}
-    if entry.source.startswith(SAMPLE_PREFIX):
-        return {"label": "Sample note", "kind": None, "connector": None}
     kind, connector = connector_of(entry.source, connector_index(app) if index is None else index)
     return {"label": imported_label(kind, connector), "kind": kind, "connector": connector}
 

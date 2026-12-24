@@ -64,8 +64,6 @@
 @media (max-width: 1199px) { :root { --w-sidebar: 208px; --page-pad: 16px; } }
 @media (min-width: 701px) { :root.sidebar-collapsed, :root.focus-mode { --w-sidebar: var(--w-rail); } }
 :root.focus-mode { --h-topbar: 0px; }
-/* The sample's bar holds its name and the way out, so it stays in focus mode too. */
-:root.focus-mode:has(body.presenting) { --h-topbar: 52px; }
 @media (max-width: 700px) { :root { --h-topbar: 0px; --page-pad: 12px; } }
 
 @layer enterprise {
@@ -901,10 +899,9 @@
   /* A workspace drawn simply -------------------------------------------- *
    *
    * `body.personal` is one person's own workspace or any application its owner
-   * chose to draw simply (`Application.simple_view`), and `body.presenting` is
-   * the sample while it is shown to somebody. Nothing here reaches a page of the
-   * full workspace. The type scale is moved up a step by its own tokens, so the
-   * components above are the same ones, read from a little further away.
+   * chose to draw simply (`Application.simple_view`). Nothing here reaches a page
+   * of the full workspace. The type scale is moved up a step by its own tokens, so
+   * the components above are the same ones, read from a little further away.
    */
   body.personal {
     --t-11: 13px; --t-12: 13px; --t-13: 14px; --t-14: 15px; --t-15: 16px; --t-17: 18px;
@@ -940,8 +937,7 @@
   .workspace-picker .switcher-results .is-here { box-shadow: inset 3px 0 var(--c-brand); background: var(--c-brand-tint-2); }
   .picker-places { align-self: start; padding-left: var(--s-4); border-left: 1px solid var(--c-line); }
   .picker-places > p { margin: 0 0 var(--s-1); padding: 0 var(--s-2); color: var(--c-ink-3); font-size: 14px; }
-  .picker-places :is(a, .text-button) { display: flex; align-items: center; width: 100%; min-height: 36px; padding: 4px var(--s-2); font-size: 14px; text-align: left; white-space: normal; }
-  .picker-places form { margin: 0; }
+  .picker-places a { display: flex; align-items: center; width: 100%; min-height: 36px; padding: 4px var(--s-2); font-size: 14px; text-align: left; white-space: normal; }
   @media (max-width: 700px) {
     .workspace-picker > .nav-popover { grid-template-columns: minmax(0, 1fr); }
     .picker-places { margin-top: var(--s-3); padding: var(--s-3) 0 0; border-top: 1px solid var(--c-line); border-left: 0; }
@@ -985,15 +981,6 @@
   :is(.sidebar-collapsed, .focus-mode) .rail-more > summary::after { display: none; }
   :is(.sidebar-collapsed, .focus-mode) .rail-more > summary span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   :is(.sidebar-collapsed, .focus-mode) .rail-more :is(h2, .rail-full) { display: none; }
-
-  /* Presenting: the way out never leaves the screen, focus mode or not. */
-  .focus-mode .presenting .topbar { display: flex; }
-  .presenting .topbar { background: #fff7e6; border-bottom-color: #e8cf9a; }
-  .demo-badge { display: flex; flex: none; align-items: baseline; gap: 6px; margin: 0; padding: 4px 10px; border: 1px solid #c99a3a; border-radius: var(--r-md); background: #fff; color: #5e430b; white-space: nowrap; }
-  .demo-badge span { font-size: 13px; }
-  .presenting .top-actions { display: flex; align-items: center; gap: var(--s-2); }
-  .presenting .top-actions form { margin: 0; }
-  @media (max-width: 1199px) { .demo-badge span, .presenting .demo-checklist-show { display: none; } }
 
   /* Page. */
   .personal main { max-width: 1240px; }
@@ -1044,7 +1031,7 @@
   .row-list li { display: flex; align-items: center; gap: var(--s-3); padding: 0 var(--s-4) 0 0; }
   .row-list li + li { border-top: 1px solid var(--c-line-soft); }
   .row-list li:hover { background: var(--c-subtle); }
-  .row-list li > a, .row-plain { display: flex; flex: 1; align-items: center; gap: var(--s-3); min-width: 0; padding: 9px 0 9px var(--s-4); color: var(--c-ink); }
+  .row-list li > a { display: flex; flex: 1; align-items: center; gap: var(--s-3); min-width: 0; padding: 9px 0 9px var(--s-4); color: var(--c-ink); }
   .row-list li > a:hover { text-decoration: none; }
   .row-list li > a:hover strong { color: var(--c-brand-strong); text-decoration: underline; text-underline-offset: 3px; }
   .row-list svg { flex: none; color: var(--c-ink-faint); }
@@ -1066,14 +1053,10 @@
   .first-run { max-width: 800px; margin: max(var(--s-6), 7vh) auto; text-align: center; }
   .first-run h1 { margin: 0 0 var(--s-3); font-size: 28px; line-height: 1.2; letter-spacing: -0.01em; }
   .first-run > p { max-width: 60ch; margin: 0 auto; color: var(--c-ink-2); font-size: 16px; }
-  .first-run-ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); margin: var(--s-6) 0; text-align: left; }
-  .first-run-ways form { display: flex; flex-direction: column; margin: 0; padding: var(--s-5) var(--s-6) var(--s-6); }
-  .first-run-ways h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-1); }
-  .first-run-ways h2 svg { color: var(--c-ink-3); }
-  .first-run-ways p { flex: 1; margin: 0 0 var(--s-4); color: var(--c-ink-2); }
-  .first-run-ways .button { justify-content: center; width: 100%; min-height: 44px; font-size: 16px; }
+  .first-run-start { margin: var(--s-6) auto; }
+  .first-run-start .button { justify-content: center; min-width: 260px; min-height: 44px; font-size: 16px; }
+  .first-run-start p { margin: var(--s-3) auto 0; color: var(--c-ink-2); font-size: 15px; }
   .first-run > .first-run-other { margin-top: var(--s-2); color: var(--c-ink-3); font-size: 15px; }
-  @media (max-width: 700px) { .first-run-ways { grid-template-columns: minmax(0, 1fr); } }
   .own-offer { display: flex; align-items: center; gap: var(--s-3); margin: 0 0 var(--s-4); padding: 8px var(--s-4); border: 1px solid var(--c-line); border-radius: var(--r-lg); background: var(--c-surface); }
   .own-offer > span { flex: 1; min-width: 0; color: var(--c-ink-2); }
   .own-offer form { flex: none; margin: 0; }
@@ -1171,7 +1154,7 @@
   .read-head h1:focus { outline: 0; }
   /* Over another page it is a panel of that page, and its title is a panel's. */
   dialog .read-head h1 { font-size: 20px; }
-  :is(.demo-script, main:has(.setup-flow)) h1 { font-size: 24px; }
+  main:has(.setup-flow) h1 { font-size: 24px; }
   .read-head h1 { margin: 0; padding: 0; font-size: 24px; line-height: 1.25; letter-spacing: 0; overflow-wrap: anywhere; }
   .read-about { display: flex; flex-wrap: wrap; gap: 0 var(--s-4); margin: 2px 0 0; color: var(--c-ink-3); font-size: 14px; }
   .read-limit { display: inline-flex; align-items: center; gap: 5px; color: var(--c-ink-2); }
@@ -1350,33 +1333,6 @@
   .ways-to-answer .state { font-family: var(--f-sans); font-size: var(--t-13); font-weight: 500; }
   .ways-to-answer p { margin: 0; color: var(--c-ink-2); }
   .personal :is(.ai-tile-label, .ai-tile-action, .ai-task small) { font-size: 13px; }
-
-  /* The rehearsal, and the page that says what to say. */
-  .demo-steps { margin-bottom: var(--s-4); }
-  .demo-steps .panel-head form { margin: 0; }
-  .demo-next { display: flex; align-items: center; gap: var(--s-3); margin: 0; padding: var(--s-3) var(--s-4); background: var(--c-brand-tint-2); }
-  .demo-at { flex: none; align-self: flex-start; width: 36px; padding-top: 1px; color: var(--c-ink-3); font-size: 14px; font-variant-numeric: tabular-nums; }
-  .demo-what { flex: 1; min-width: 0; }
-  .demo-what > * { display: block; }
-  .demo-what strong { font-size: 16px; }
-  .demo-what strong .sr-only { display: inline; }
-  .demo-what > span { color: var(--c-ink-2); }
-  .demo-next .button { flex: none; }
-  .demo-steps ol { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); margin: 0; padding: var(--s-2) var(--s-4) 0; list-style: none; }
-  .demo-steps li { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; font-size: 14px; }
-  .demo-steps li a { color: var(--c-ink-2); }
-  .demo-number { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border: 1px solid var(--c-line-strong); border-radius: 50%; color: var(--c-ink-2); font-size: 13px; }
-  .demo-steps .is-done { color: var(--c-ok); }
-  .demo-steps .is-done a { color: var(--c-ink-3); }
-  .demo-steps .is-next a { color: var(--c-ink); font-weight: 650; }
-  .demo-steps .is-next .demo-number { border-color: var(--c-brand); background: var(--c-brand); color: #fff; }
-  .demo-leaving { margin: 0; padding: var(--s-1) var(--s-4) var(--s-2); color: var(--c-ink-3); font-size: 14px; }
-  .demo-script { max-width: 760px; }
-  .demo-script ol { display: grid; gap: var(--s-4); padding: 0; list-style: none; }
-  .demo-script li { padding-top: var(--s-3); border-top: 1px solid var(--c-line); }
-  .demo-script h2 { display: flex; gap: var(--s-3); margin: 0 0 var(--s-1); }
-  .demo-script h2 span { width: 48px; color: var(--c-ink-3); font-variant-numeric: tabular-nums; font-weight: 500; }
-  .demo-script li p { margin: 0 0 var(--s-1) 60px; }
 
   /* Signing in: one example of what an answer looks like. */
   .login-story .login-example { max-width: 480px; margin: var(--s-6) 0; padding: var(--s-4) var(--s-5); border: 1px solid rgb(255 255 255 / 22%); border-radius: var(--r-lg); background: rgb(255 255 255 / 7%); }

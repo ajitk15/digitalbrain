@@ -16,7 +16,6 @@ from urllib.parse import parse_qs, urlsplit
 from django.urls import reverse
 from django.utils import timezone
 
-from platform_core import personal
 from platform_core.graphs import rebuild
 from platform_core.models import (
     Application,
@@ -485,8 +484,7 @@ class ScreenTests(PersonalBrowserCase):
             self.at((width, height))
             self.home()
             # Both ways in together, and nothing to scroll for either.
-            self.in_view(".first-run-ways form:nth-child(1) button",
-                         ".first-run-ways form:nth-child(2) button")
+            self.in_view(".first-run-start button")
         app = self.own()
         for width, height in SIZES.values():
             self.at((width, height))
@@ -528,8 +526,7 @@ class ScreenTests(PersonalBrowserCase):
         for route, args, query in (
             ("application", [app.pk], ""), ("documents", [app.pk], ""),
             ("chat", [app.pk], f"?{conversation}"), ("graph", [app.pk], ""),
-            ("source-read", [app.pk, entry.pk], "?q=pressure"), ("demo-script", [], ""),
-            ("authenticator", [], ""),
+            ("source-read", [app.pk, entry.pk], "?q=pressure"), ("authenticator", [], ""),
         ):
             self.ready(route, *args, query=query)
             found = self.page.evaluate(SCALE)
@@ -548,7 +545,7 @@ class ScreenTests(PersonalBrowserCase):
 
     def test_a_control_shows_focus_work_success_and_failure(self):
         self.home()
-        start = self.page.locator(".first-run-ways button").first
+        start = self.page.locator(".first-run-start button").first
         before = start.bounding_box()
         start.focus()
         ring = start.evaluate("(el) => parseFloat(getComputedStyle(el).outlineWidth)")
@@ -609,12 +606,9 @@ class ScreenTests(PersonalBrowserCase):
         for check in (CONTRAST, UNNAMED, CLIPPED):
             self.assertEqual(page.evaluate(check), [])
 
-    def test_either_way_in_is_chosen_with_the_keyboard(self):
+    def test_the_way_in_is_chosen_with_the_keyboard(self):
         self.home()
-        self.page.locator(".first-run-ways button").first.focus()
-        self.page.keyboard.press("Tab")
-        self.assertIn("Explore the sample", self.page.evaluate("document.activeElement.innerText"))
-        self.page.keyboard.press("Shift+Tab")
+        self.page.locator(".first-run-start button").focus()
         self.page.keyboard.press("Enter")
         self.page.wait_for_selector(".first-note")
         self.assertNoScriptErrors()
@@ -822,18 +816,35 @@ class LibraryScreenTests(PersonalBrowserCase):
         self.assertEqual(wrong, [])
 
 
+#: Three notes about one booking, so an answer has one source and the Map one link.
+BOOKING = "KYOTO-24"
+TOUR = (
+    ("Kyoto studio tour itinerary",
+     f"# Kyoto studio tour itinerary\n\n## {BOOKING} Studio tour booking\n\n"
+     "A half-day visit to three small workshops in Kyoto, for six people.\n\n"
+     "- 09:30 Meet Haru at the north gate of the garden.\n"
+     "- 11:30 Paper workshop, where each person makes two sheets.\n"),
+    ("Packing note for the studio tour",
+     f"# What to bring on the Kyoto studio tour\n\nFor booking {BOOKING}.\n\n"
+     "Bring a sketchbook and a bottle of water. The dyeing studio has no photography, so "
+     "a sketchbook is the only way to keep a pattern you like.\n"),
+    ("Meeting point update",
+     f"# Meeting point update\n\nChange to booking {BOOKING}.\n\n"
+     "The north gate is closed for repairs. Meet Haru at the east gate at 09:15.\n"),
+)
+PACKING_QUESTION = "What should I bring on the Kyoto studio tour?"
+
+
 class AnswerScreenTests(PersonalBrowserCase):
     """The passage and its source come first (U07)."""
 
     def test_the_first_passage_and_its_source_are_on_screen_at_1280(self):
-        personal.create(self.owner, personal.SAMPLE)
-        app = Application.objects.get(personal_kind="sample")
-        personal.prepare(self.owner, app)
+        app = self.own(*TOUR)
         for width, height in ((1280, 720), (1366, 768), (1093, 614)):
             self.page.set_viewport_size({"width": width, "height": height})
             self.open("application", app.pk)
             self.page.wait_for_load_state("networkidle")
-            self.ask(personal.CHECK_QUESTION)
+            self.ask(PACKING_QUESTION)
             marked = self.page.locator(".passage.is-first mark").first
             marked.wait_for()
             self.page.wait_for_load_state("networkidle")
@@ -943,9 +954,9 @@ class MapScreenTests(PersonalBrowserCase):
             last = places
         self.fail("the map never came to rest")
 
-    def sample(self):
-        app = personal.create(self.owner, personal.SAMPLE)[0]
-        personal.prepare(self.owner, app)
+    def tour(self):
+        app = self.own(*TOUR)
+        rebuild(app.pk)
         return app
 
     def dense(self):
@@ -958,7 +969,7 @@ class MapScreenTests(PersonalBrowserCase):
         return app
 
     def test_four_dots_have_their_whole_names_at_every_size_and_scaling(self):
-        app = self.sample()
+        app = self.tour()
         titles = set(KnowledgeEntry.objects.filter(application=app, active=True)
                      .values_list("title", flat=True))
         for scale in (1, 1.25, 1.5):
@@ -975,24 +986,24 @@ class MapScreenTests(PersonalBrowserCase):
                 self.assertEqual(drawn["wrong"], [], where)
                 self.assertEqual(
                     {name["text"] for name in drawn["names"]},
-                    titles | {personal.SHARED_REFERENCE}, where,
+                    titles | {BOOKING}, where,
                 )
                 context.close()
 
     def test_choosing_the_shared_booking_shows_its_three_passages(self):
-        app = self.sample()
+        app = self.tour()
         self.open("graph", app.pk)
         self.settled()
-        self.page.fill("#graph-search", personal.SHARED_REFERENCE)
-        self.page.wait_for_selector(f"#graph-inspector h2:has-text('{personal.SHARED_REFERENCE}')")
+        self.page.fill("#graph-search", BOOKING)
+        self.page.wait_for_selector(f"#graph-inspector h2:has-text('{BOOKING}')")
         drawn = self.settled()
         chosen = [name for name in drawn["names"] if name["chosen"]]
-        self.assertEqual([name["text"] for name in chosen], [personal.SHARED_REFERENCE])
+        self.assertEqual([name["text"] for name in chosen], [BOOKING])
         self.assertGreaterEqual(chosen[0]["size"], 16)
         inspector = self.page.locator("#graph-inspector")
         self.assertEqual(inspector.locator("a").count(), 3)
         self.assertEqual(inspector.locator("blockquote, .graph-quote, q").count() >= 3
-                         or inspector.inner_text().count(personal.SHARED_REFERENCE) >= 4, True)
+                         or inspector.inner_text().count(BOOKING) >= 4, True)
         # The list under "Show as a list" names the same three.
         listed = self.page.locator("#map-list").text_content()
         for title in inspector.locator("a").all_inner_texts():
@@ -1047,7 +1058,7 @@ class MapScreenTests(PersonalBrowserCase):
         self.assertNotIn(SENTINEL, self.page.content())
 
     def test_with_less_motion_it_is_still_and_named_at_once(self):
-        app = self.sample()
+        app = self.tour()
         self.page.emulate_media(reduced_motion="reduce")
         self.open("graph", app.pk)
         drawn = self.settled()

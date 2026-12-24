@@ -2,9 +2,9 @@
 
 `test_personal_gallery` photographs pages as somebody first meets them. This one
 photographs them in use: the workspace list open, a library with files in every state,
-an answer made of several passages, a map of four dots and of forty, the sample half way
-through. It runs unchanged in a checkout from before this work and in this one, so two
-pictures of one name are a pair. A state only one side has is named in `NEW`.
+an answer made of several passages, a map of forty dots. It runs
+unchanged in a checkout from before this work and in this one, so two pictures of one name
+are a pair. A state only one side has is named in `NEW`.
 
 Same switches as `test_personal_gallery`: `REVALIDATION_EVIDENCE`, `PAIR_SIDE` and
 `GALLERY_BROWSER`.
@@ -14,7 +14,6 @@ from datetime import UTC, datetime, timedelta
 
 from django.utils import timezone
 
-from platform_core import personal
 from platform_core.graphs import rebuild
 from platform_core.models import Document, KnowledgeEntry, KnowledgeSource
 from platform_core.workbench import add_knowledge
@@ -117,43 +116,6 @@ class PersonalStatesGalleryTests(PersonalGalleryTests):
         self.at(LAPTOP, "documents", app.pk, query="?q=Workshop")
         self.shot("26-library-times")
         self.keep("states-library")
-
-    def test_the_sample_part_way_through(self):
-        personal.create(self.owner, personal.SAMPLE)
-        self.at(LAPTOP)
-        self.page.evaluate(
-            "() => [...document.querySelectorAll('form[action*=\"sample\"]')][0].submit()"
-        )
-        self.page.wait_for_selector(".demo-badge")
-        self.page.wait_for_load_state("networkidle")
-        self.shot("27-sample-home")
-        self.page.click(f".home-starters >> text={personal.CHECK_QUESTION}")
-        self.page.wait_for_selector(".chat-assistant .source-chip")
-        self.page.wait_for_load_state("networkidle")
-        self.shot("28-sample-answer")
-        self.page.locator(".chat-assistant .source-chip").first.click()
-        self.page.wait_for_selector("dialog[open] #passage")
-        self.shot("29-sample-evidence")
-        self.page.keyboard.press("Escape")
-        self.page.wait_for_selector("dialog[open]", state="hidden")
-        self.page.set_viewport_size({"width": WIDE[0], "height": WIDE[1]})
-        self.page.click(".application-menu >> text=Map")
-        self.page.wait_for_selector("#graph-canvas[data-state='settled']")
-        self.shot("30-sample-map")
-        self.page.fill("#graph-search", personal.SHARED_REFERENCE)
-        self.page.wait_for_selector(f"#graph-inspector h2:has-text('{personal.SHARED_REFERENCE}')")
-        self.page.wait_for_selector("#graph-canvas[data-state='settled']")
-        self.shot("31-sample-map-chosen")
-        self.page.click(".application-menu >> text=Home")
-        self.page.wait_for_selector(".demo-steps")
-        self.shot("32-sample-half-way")
-        self.page.locator(".demo-steps").screenshot(
-            path=str(self.folder / "32b-steps-only.png")
-        )
-        self.page.click("text=Restart sample")
-        self.page.wait_for_selector("dialog[open]")
-        self.shot("33-sample-restart")
-        self.keep("states-sample")
 
     def test_a_map_of_forty(self):
         app = self.own()

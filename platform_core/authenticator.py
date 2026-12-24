@@ -12,6 +12,11 @@ password started for an administrator with no app is held to this screen
 cannot remove their own; a lost phone is a recovery code, or the host's
 `manage.py remove_authenticator`, after which the next sign-in asks again.
 
+**Development and a demonstration may put it off** (`may_put_off`): "Set up
+later" lets that session go on without an app, audited, and the next password
+sign-in asks again. A production deployment that is no demonstration offers no
+such button and refuses the request.
+
 **The codes** are RFC 6238 time-based one-time passwords: HMAC-SHA1, 30-second
 steps, six digits, one step either side for clock drift - what every
 authenticator app produces. A code is accepted once: `last_step` remembers the
@@ -84,8 +89,9 @@ MAX_TRIES = 3
 PENDING_KEY = "second_step"
 #: Set on a session a password started for someone who must add an app first.
 REQUIRED_KEY = "authenticator_required"
-#: The only pages such a session may open.
-REQUIRED_ALLOWS = frozenset({"authenticator", "logout"})
+#: All such a session may open: its own screen, the way out, and the logo that the
+#: sign-in page shows to anyone.
+REQUIRED_ALLOWS = frozenset({"authenticator", "logout", "logo"})
 HKDF_INFO = b"digitalbrain.authenticator.seed"
 
 
@@ -145,16 +151,24 @@ def required(user):
     return bool(getattr(user, "is_platform_admin", False))
 
 
-def hold_for_setup(request):
-    """After a password sign-in: keep this session on the Authenticator screen."""
-    request.session[REQUIRED_KEY] = True
+def may_put_off():
+    """Whether adding a required app may wait: never on a real deployment."""
+    return settings.DEMONSTRATION_ALLOWED
+
+
+def hold_for_setup(request, next_url):
+    """After a password sign-in: keep this session on the Authenticator screen.
+
+    `next_url`, already checked by the sign-in view, is where "Set up later" goes.
+    """
+    request.session[REQUIRED_KEY] = next_url
 
 
 class RequireAuthenticatorMiddleware:
     """Send a session held by `hold_for_setup` to the Authenticator screen.
 
     Reads the session flag first, so every other request costs nothing. The flag
-    goes once an app is added, or when the session no longer has a user.
+    goes once an app is added or put off, or when the session no longer has a user.
     """
 
     def __init__(self, get_response):
@@ -373,6 +387,17 @@ def manage(request):
     action = request.POST.get("action") if request.method == "POST" else None
     form = CodeForm(request.POST if action in {"confirm", "codes", "remove"} else None)
     context = {"form": form}
+    held = request.session.get(REQUIRED_KEY)
+    if action == "later" and held and may_put_off():
+        del request.session[REQUIRED_KEY]
+        audit(user, "account.authenticator_put_off", user.pk)
+        messages.info(
+            request,
+            "You can add an authenticator app any time under Account. "
+            "You will be asked again the next time you sign in.",
+        )
+        # A session held before this choice existed kept only True.
+        return redirect(held if isinstance(held, str) else settings.LOGIN_REDIRECT_URL)
     if action == "start" and not enrolled(user):
         start(user)
     elif action == "confirm" and form.is_valid():
@@ -412,6 +437,8 @@ def manage(request):
             "uri": provisioning_uri(user, seed) if seed else "",
             "left": codes_left(user),
             "required": required(user),
+            "held": bool(request.session.get(REQUIRED_KEY)),
+            "may_put_off": may_put_off(),
         }
     )
     return render(request, "authenticator.html", context)

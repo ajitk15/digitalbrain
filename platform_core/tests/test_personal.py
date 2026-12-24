@@ -1,4 +1,4 @@
-"""Personal workspaces, the sample, and presenting it to other people."""
+"""Personal workspaces and the simple view."""
 
 from datetime import timedelta
 from decimal import Decimal
@@ -8,7 +8,6 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import TestCase, override_settings
@@ -20,20 +19,17 @@ from platform_core import personal
 from platform_core.chat_views import chat_starters
 from platform_core.graphs import rebuild
 from platform_core.models import (
-    AIAdmission,
     AIBudget,
     AIConfiguration,
     AIUsage,
     Application,
     ApplicationFeature,
     ApplicationGrant,
-    ApplicationShortcut,
     AuditEvent,
     ChatConversation,
     ChatMessage,
     Document,
     FactoryRun,
-    GraphRevision,
     KnowledgeEntry,
     KnowledgeGraph,
     LaneHeartbeat,
@@ -70,21 +66,17 @@ class PersonalCase(TestCase):
         return user
 
     def own(self):
-        return personal.create(self.user, personal.OWN)[0]
-
-    def sample(self):
-        return personal.create(self.user, personal.SAMPLE)[0]
+        return personal.create(self.user)[0]
 
     def page(self, name, *args, **query):
         return self.client.get(reverse(name, args=args), query)
 
 
 class CreatingTests(PersonalCase):
-    def test_signing_in_to_nothing_offers_two_ways_in(self):
+    def test_signing_in_to_nothing_offers_one_way_in(self):
         page = self.page("dashboard")
         self.assertContains(page, "Find answers in your own notes and files.")
         self.assertContains(page, "Start with my notes")
-        self.assertContains(page, "Explore the sample")
         self.assertContains(page, "Already have a workspace?")
         self.assertContains(page, "Advanced setup")
         self.assertNotContains(page, "portfolio")
@@ -117,7 +109,7 @@ class CreatingTests(PersonalCase):
         with patch("platform_core.personal.ApplicationGrant.objects.create",
                    side_effect=RuntimeError("stopped")):
             with self.assertRaises(RuntimeError):
-                personal.create(self.user, personal.OWN)
+                personal.create(self.user)
         for model in (Organization, Portfolio, Product, Application, OrganizationMember):
             self.assertFalse(model.objects.exists(), model.__name__)
 
@@ -147,7 +139,6 @@ class CreatingTests(PersonalCase):
         self.assertContains(page, "ben")
         self.assertContains(page, "administrator")
         self.assertEqual(self.client.post(reverse("workspace-create")).status_code, 403)
-        self.assertEqual(self.client.post(reverse("sample-open")).status_code, 403)
         self.assertFalse(Application.objects.exists())
 
     @override_settings(PERSONAL_WORKSPACES=False)
@@ -176,7 +167,7 @@ class CreatingTests(PersonalCase):
         self.assertContains(self.page("overview"), "<h1>Overview</h1>", html=True)
 
     def test_it_opens_nothing_else_and_to_nobody_else(self):
-        theirs = personal.create(self.another("cleo", admin=True), personal.OWN)[0]
+        theirs = personal.create(self.another("cleo", admin=True))[0]
         app = self.own()
         self.assertEqual(list(applications_for(self.user)), [app])
         self.assertEqual(self.page("application", theirs.pk).status_code, 404)
@@ -185,6 +176,18 @@ class CreatingTests(PersonalCase):
         app = self.own()
         self.assertFalse(AIConfiguration.objects.filter(application=app, enabled=True).exists())
         self.assertFalse(AIUsage.objects.exists())
+
+    def test_a_sample_made_before_it_was_removed_is_an_ordinary_workspace(self):
+        app = self.own()
+        Application.objects.filter(pk=app.pk).update(personal_kind="sample", name="Sample: Kyoto")
+        page = self.page("application", app.pk)
+        self.assertContains(page, "Write your first note")
+        self.assertContains(page, "Add code, tickets or incidents")
+        for gone in ("Fictional content", "Explore the sample", "Restart", "Exit demo"):
+            self.assertNotContains(page, gone)
+        self.assertEqual(self.client.get("/sample/").status_code, 404)
+        # It is not taken for the workspace they keep their own notes in.
+        self.assertNotEqual(personal.create(self.user)[0].pk, app.pk)
 
     def test_a_workspace_switched_off_is_said_and_not_made_again(self):
         app = self.own()
@@ -232,7 +235,6 @@ class SimpleHomeTests(PersonalCase):
         self.assertNotContains(home, offer)
         for tool in ("Code Repos", "Code Factory", "ServiceOps", "Setup checklist"):
             self.assertContains(home, tool)
-        self.assertNotContains(self.page("application", self.sample().pk), offer)
 
     def test_a_note_is_searchable_at_once_and_said_apart_from_the_map(self):
         landed = self.client.post(
@@ -837,244 +839,3 @@ class ReadingTests(PersonalCase):
             page = self.page("source-read", self.app.pk, self.entry.pk, line=wrong)
             self.assertEqual(page.status_code, 200)
             self.assertNotContains(page, 'id="passage"')
-
-
-class SampleTests(PersonalCase):
-    def test_it_is_made_once_of_real_notes_and_tried_before_it_is_called_ready(self):
-        app = self.sample()
-        self.assertEqual(self.sample().pk, app.pk)
-        self.assertEqual(
-            KnowledgeEntry.objects.filter(application=app, active=True).count(), 3
-        )
-        version = GraphRevision.objects.get(application=app)
-        self.assertIsNotNone(version.published_at)
-        self.assertTrue(version.release)
-        self.assertEqual(personal.standing(app).state, "ready")
-        self.assertFalse(AIConfiguration.objects.filter(application=app).exists())
-        self.assertFalse(AIUsage.objects.exists())
-        self.assertFalse(AIAdmission.objects.exists())
-
-    def test_it_needs_no_network_and_no_model(self):
-        with (
-            patch("socket.create_connection", side_effect=AssertionError("network")),
-            patch("platform_core.ai.invoke_ai", side_effect=AssertionError("model")),
-            patch("platform_core.embeddings.embed", side_effect=AssertionError("model")),
-        ):
-            self.assertEqual(personal.standing(self.sample()).state, "ready")
-
-    def test_a_map_that_fails_leaves_search_and_says_so(self):
-        with patch("platform_core.personal._map", side_effect=RuntimeError("no map")):
-            app = self.sample()
-        standing = personal.standing(app)
-        self.assertIn(standing.state, ("search-only", "preparing"))
-        self.assertTrue(standing.searchable)
-        self.assertTrue(personal._answers(self.user, app))
-
-    def test_notes_that_cannot_be_found_are_not_called_ready(self):
-        from django.core.exceptions import ValidationError
-
-        with patch("platform_core.personal._answers", return_value=False):
-            with self.assertRaises(ValidationError):
-                self.sample()
-
-    def test_a_missing_fixture_is_an_actionable_failure(self):
-        app = self.sample()
-        KnowledgeEntry.objects.filter(application=app, source="sample://kyoto/packing").update(
-            active=False
-        )
-        standing = personal.standing(app)
-        self.assertEqual(standing.state, "incomplete")
-        self.assertIn("Restart the sample", standing.detail)
-
-    def test_it_is_never_prepared_for_another_workspace(self):
-        with self.assertRaises(PermissionDenied):
-            personal.prepare(self.user, self.own())
-
-
-class PresentingTests(PersonalCase):
-    def setUp(self):
-        super().setUp()
-        self.app = self.own()
-        self.secret = add_knowledge(
-            self.user, self.app.pk, f"Private {SENTINEL}", f"The {SENTINEL} key is under the mat."
-        )
-        self.client.post(
-            reverse("chat", args=[self.app.pk]),
-            {"mode": "search", "question": f"Where is the {SENTINEL} key?",
-             "submission": "55555555-5555-4555-8555-555555555555"},
-        )
-        self.talk = ChatConversation.objects.get(application=self.app)
-        ApplicationShortcut.objects.update_or_create(
-            user=self.user, application=self.app, defaults={"pinned_at": timezone.now()}
-        )
-        self.before = self.snapshot()
-        self.client.post(reverse("sample-open"))
-        self.shown = Application.objects.get(personal_kind="sample")
-
-    def snapshot(self):
-        """Everything of theirs a demonstration must leave exactly as it was."""
-        rows = {}
-        for model in (KnowledgeEntry, ChatConversation, ChatMessage, ApplicationFeature,
-                      AIConfiguration, Document, GraphRevision):
-            rows[model.__name__] = list(
-                model.objects.filter(application=self.app).order_by("pk").values()
-            )
-        rows["shortcut"] = list(
-            ApplicationShortcut.objects.filter(application=self.app).values("pk", "pinned_at")
-        )
-        rows["application"] = Application.objects.filter(pk=self.app.pk).values().get()
-        return rows
-
-    def test_no_page_shows_anything_of_theirs(self):
-        sample = self.shown.pk
-        pages = [
-            ("application", [sample], {}),
-            ("documents", [sample], {}),
-            ("documents", [sample], {"q": SENTINEL}),
-            ("chat", [sample], {}),
-            ("chat", [sample], {"new": "1"}),
-            ("graph", [sample], {}),
-            ("applications", [], {}),
-            ("applications", [], {"q": "My"}),
-            ("demo-script", [], {}),
-            ("demo-restart", [], {}),
-            ("source-add", [sample], {}),
-        ]
-        for name, args, query in pages:
-            page = self.client.get(reverse(name, args=args), query)
-            self.assertEqual(page.status_code, 200, name)
-            # What was typed into the box comes back in it; nothing else may.
-            body = page.content.decode()
-            if query.get("q") == SENTINEL:
-                self.assertContains(page, "No matching sources")
-                body = body.replace(SENTINEL, "")
-            for theirs in (SENTINEL, "under the mat", "My workspace", str(self.app.pk),
-                           "Personal workspace of"):
-                self.assertNotIn(theirs, body, name)
-            self.assertIn("Sample workspace", body, name)
-            self.assertIn("Exit demo", body, name)
-            self.assertNotIn("Account</summary>", body, name)
-
-    def test_typed_addresses_are_not_found(self):
-        theirs = [
-            reverse("application", args=[self.app.pk]),
-            reverse("documents", args=[self.app.pk]),
-            reverse("chat", args=[self.app.pk]) + f"?conversation={self.talk.pk}",
-            reverse("graph", args=[self.app.pk]),
-            reverse("source-read", args=[self.app.pk, self.secret.pk]),
-            reverse("source-read", args=[self.shown.pk, self.secret.pk]),
-            reverse("knowledge-detail", args=[self.app.pk, self.secret.pk]),
-            reverse("chat", args=[self.shown.pk]) + f"?conversation={self.talk.pk}",
-            reverse("portfolio-search") + f"?q={SENTINEL}",
-            reverse("audit"),
-            reverse("my-access"),
-            reverse("platform-console"),
-            reverse("users"),
-            reverse("portfolio-health"),
-            reverse("password"),
-            reverse("ai-settings", args=[self.shown.pk]),
-            reverse("credentials", args=[self.shown.pk]),
-        ]
-        for address in theirs:
-            page = self.client.get(address)
-            self.assertEqual(page.status_code, 404, address)
-            self.assertNotContains(page, SENTINEL, status_code=404)
-
-    def test_home_addresses_go_to_the_sample(self):
-        for name in ("dashboard", "overview"):
-            self.assertRedirects(self.page(name), reverse("application", args=[self.shown.pk]))
-
-    def test_another_browser_is_not_presenting(self):
-        other = self.client_class()
-        other.force_login(self.user)
-        self.assertContains(other.get(reverse("application", args=[self.app.pk])), SENTINEL)
-
-    def test_exit_brings_everything_back_unchanged(self):
-        self.client.post(reverse("demo-exit"))
-        self.assertEqual(self.snapshot(), self.before)
-        self.assertContains(self.page("application", self.app.pk), SENTINEL)
-
-    def test_restart_asks_removes_only_the_sample_and_stays_in_the_demo(self):
-        self.client.post(
-            reverse("source-add", args=[self.shown.pk]),
-            {"action": "note", "title": "Haru's number", "text": "On the booking card."},
-        )
-        asked = self.page("demo-restart")
-        self.assertContains(asked, "1 note added during the demo")
-        self.assertContains(asked, "are not touched")
-        # Looking changed nothing.
-        self.assertTrue(Application.objects.filter(pk=self.shown.pk).exists())
-        for _ in range(2):
-            landed = self.client.post(reverse("demo-restart"), follow=True)
-            self.assertEqual(landed.status_code, 200)
-            self.assertContains(landed, "Exit demo")
-        fresh = Application.objects.get(personal_kind="sample")
-        self.assertNotEqual(fresh.pk, self.shown.pk)
-        self.assertEqual(
-            KnowledgeEntry.objects.filter(application=fresh, active=True).count(), 3
-        )
-        self.assertFalse(ChatConversation.objects.filter(application=fresh).exists())
-        self.client.post(reverse("demo-exit"))
-        self.assertEqual(self.snapshot(), self.before)
-
-    def test_restart_deletes_nothing_but_a_row_marked_as_their_sample(self):
-        others = personal.create(self.another("cleo", admin=True), personal.SAMPLE)[0]
-        self.client.post(reverse("demo-restart"))
-        self.assertTrue(Application.objects.filter(pk=others.pk).exists())
-        self.assertTrue(Application.objects.filter(pk=self.app.pk).exists())
-        removed = Application.everything.filter(deleted_at__isnull=False)
-        self.assertEqual([app.pk for app in removed], [self.shown.pk])
-
-    def test_the_session_key_changes_on_the_way_in_and_out(self):
-        first = self.client.session.session_key
-        self.client.post(reverse("demo-exit"))
-        self.assertNotEqual(self.client.session.session_key, first)
-
-    def test_pages_are_not_kept_for_the_back_button(self):
-        page = self.page("application", self.shown.pk)
-        self.assertIn("no-store", page["Cache-Control"])
-
-    def test_the_checklist_ticks_what_happened_and_goes_away(self):
-        home = self.page("application", self.shown.pk)
-        self.assertContains(home, "Five-minute walk-through")
-        self.assertContains(home, 'class="is-done"', count=1)
-        self.client.post(
-            reverse("chat", args=[self.shown.pk]),
-            {"mode": "search", "question": personal.CHECK_QUESTION,
-             "submission": "66666666-6666-4666-8666-666666666666"},
-        )
-        self.page("graph", self.shown.pk)
-        self.assertContains(
-            self.page("application", self.shown.pk), 'class="is-done"', count=3
-        )
-        self.client.post(reverse("demo-checklist"))
-        self.assertNotContains(
-            self.page("application", self.shown.pk), "Five-minute walk-through"
-        )
-        self.client.post(reverse("demo-checklist"), {"show": "1"})
-        self.assertContains(self.page("application", self.shown.pk), "Five-minute walk-through")
-
-    def test_the_presenters_question_is_answered_with_its_passage(self):
-        page = self.client.post(
-            reverse("chat", args=[self.shown.pk]),
-            {"mode": "search", "question": personal.CHECK_QUESTION,
-             "submission": "77777777-7777-4777-8777-777777777777"},
-            follow=True,
-        )
-        self.assertContains(page, "sketchbook")
-        self.assertContains(page, "bottle of water")
-        self.assertContains(page, "Packing note for the studio tour")
-        self.assertNotContains(page, "AI answer<")
-
-    def test_the_map_lists_what_shares_the_booking(self):
-        page = self.page("graph", self.shown.pk)
-        row = next(
-            row for row in page.context["map_list"] if row["label"] == personal.SHARED_REFERENCE
-        )
-        self.assertEqual(len(row["sources"]), 3)
-        for source in row["sources"]:
-            read = self.page(
-                "source-read", self.shown.pk, source["knowledge_id"], line=source["line"]
-            )
-            self.assertContains(read, "<mark>", msg_prefix=source["label"])
-            self.assertContains(read, personal.SHARED_REFERENCE)

@@ -64,8 +64,8 @@ SERVICEOPS_TEST_AUTOMATION = DEMONSTRATION_ALLOWED
 #: Off unless written down, and `load_config` has already refused it under
 #: production unless the instance is a demonstration; forced off here as well.
 ALLOW_DEMO_RESET = bool(CONFIG.get("allow_demo_reset", False)) and DEMONSTRATION_ALLOWED
-#: Offer "Start with my notes" and "Explore the sample" to somebody who may
-#: create an organization (platform_core/personal.py). Off unless written down, and
+#: Offer "Start with my notes" to somebody who may create an organization
+#: (platform_core/personal.py). Off unless written down, and
 #: an offer only: no workspace is made, or drawn simply, until a person asks.
 PERSONAL_WORKSPACES = bool(CONFIG.get("personal_workspaces", False))
 # Internal hosts an operator permits link import to reach. Everything else is
@@ -253,9 +253,6 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "axes.middleware.AxesMiddleware",
     "platform_core.middleware.ResponsePolicyMiddleware",
-    # While a presenter shows the sample workspace, nothing else of theirs can be
-    # reached in that session (platform_core/presenting.py).
-    "platform_core.presenting.PresentingMiddleware",
     # Remembers the application a page just opened, for the switcher's recents
     # (shortcuts.py). Last, so it only sees what the view itself answered.
     "platform_core.shortcuts.VisitMiddleware",

@@ -211,7 +211,8 @@ link below is shown once and handed over by whoever issued it:
 - Anyone may add an authenticator app under **Account → Authenticator app**.
   It is optional for everyone except platform administrators: an administrator
   who signs in by password without one is held on that screen until they add
-  it (Microsoft sign-in is not held; the directory runs its own check). The
+  it (Microsoft sign-in is not held; the directory runs its own check). In demo
+  mode the screen also offers **Set up later**, which asks again at the next sign-in. The
   user ID and password sign-in keeps working without Microsoft. For a platform
   administrator's own lost phone, or their password:
 

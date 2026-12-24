@@ -57,15 +57,13 @@ def whereabouts(app, user):
 
     The three levels above somebody's own workspace are made for it and named after it
     (`personal.NAMES`), so they say nothing: what it is says more."""
-    from .personal import is_sample
-
     if app.personal_to_id is None:
         product = app.product
         portfolio = product.portfolio
         return f"{portfolio.organization.name} / {portfolio.name} / {product.name}"
     if app.personal_to_id != user.pk:
         return app.product.portfolio.organization.name
-    return "Made-up notes to practise on" if is_sample(app) else "Your own"
+    return "Your own"
 
 
 def marks(user):

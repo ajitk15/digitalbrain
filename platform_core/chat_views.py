@@ -25,7 +25,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import agent_catalog, metrics, presenting, usage_surface
+from . import agent_catalog, metrics, usage_surface
 from .agent_runtime import streaming
 from .models import AIConfiguration, ChatConversation, ChatMessage, KnowledgeEntry
 from .services import audit
@@ -137,7 +137,6 @@ def chat(request, pk):
         starter = request.GET.get("q", "").strip()
         offered = chat_starters(app, request.user) if starter else []
         form = QuestionForm(initial={"question": starter if starter in offered else ""})
-        presenting.returned(request, app, conversation)
     setup = answer_setup(app, conversation, request)
     _, ai_enabled, graph_ai_enabled, mode = setup
     if request.method == "POST" and form.is_valid():

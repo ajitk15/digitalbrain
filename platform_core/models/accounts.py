@@ -136,10 +136,11 @@ class Application(NamedResource):
     #: fingerprint read it with the application row and cost no query of their
     #: own. Blank - no capability mapped - leaves extraction exactly as it was.
     capability_names = models.TextField(blank=True, default="", db_default="")
-    #: Whose personal workspace this is, and which: the one they keep their own
-    #: notes in, or the disposable sample (`personal.py`). Written only when a
-    #: person presses one of those two buttons - never worked out from a grant, a
-    #: mode or a role - and it opens nothing: the owner grant made beside it does.
+    #: Whose personal workspace this is: the one they keep their own notes in
+    #: (`personal.py`). Written only when a person presses that button - never
+    #: worked out from a grant, a mode or a role - and it opens nothing: the owner
+    #: grant made beside it does. "sample" is what rows from before the sample
+    #: workspace was removed may still hold; nothing writes or reads it now.
     personal_to = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,

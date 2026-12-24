@@ -10,8 +10,8 @@
 | 4 | Name prompt: press **Enter** for `siteadmin@db.com`, type your own, or type **LATER** to finish setup another time |
 | 5 | Password prompt: type a strong password twice (hidden, never saved to a file). A mistake is asked again, up to three times |
 | 6 | Your browser opens **http://127.0.0.1:8000** when it is ready. Sign in |
-| 7 | First sign-in only: have your phone ready, add an authenticator app and keep the ten recovery codes. An administrator account needs one |
-| 8 | Choose **Start with my notes** for your own notes and files, or **Explore the sample** |
+| 7 | First sign-in: add an authenticator app on your phone and keep the ten recovery codes, or choose **Set up later** to carry on. An administrator without one is asked again at each sign-in |
+| 8 | Choose **Start with my notes** for your own notes and files |
 
 Searching your own notes needs no AI and no key, so setup does not ask for one. To add AI
 answers later, use **More -> AI settings**, or run `start-all.cmd -ConfigureAI`.
@@ -26,14 +26,7 @@ Nothing needs to be installed first: setup installs `uv` and builds `.venv` itse
 
 **Start with my notes** makes a private, empty workspace. Write a note, ask about it, open
 the source. It needs no AI key, no Docker and no network. If you already have other
-workspaces, the same two choices are on **Overview**.
-
-### For a demonstration
-
-**Explore the sample** (also in the workspace menu at the top) starts with three made-up
-notes and shows nothing else of yours until **Exit demo**. The page shows the next step of a
-five-minute walk and has a script. **Restart sample** clears only the sample. Stop sharing
-your screen before **Exit demo**: it brings your own workspaces back.
+workspaces, the same button is on **Overview**.
 
 ## 2. All options
 
