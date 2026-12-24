@@ -190,17 +190,15 @@ class SettingTests(SimpleTestCase):
     @override_settings(OCR_ENABLED=False, TESSERACT_PATH=__file__)
     def test_off_means_no_binary_even_when_one_is_named(self):
         self.assertEqual(processing.tesseract_path(), "")
-        self.assertFalse(processing.ocr_ready())
 
     @override_settings(OCR_ENABLED=True, TESSERACT_PATH=__file__)
     def test_on_uses_the_named_binary(self):
         self.assertEqual(processing.tesseract_path(), __file__)
-        self.assertTrue(processing.ocr_ready())
 
     @override_settings(OCR_ENABLED=True, TESSERACT_PATH="")
     def test_on_without_a_binary_is_not_ready(self):
         with patch("platform_core.processing.shutil.which", return_value=None):
-            self.assertFalse(processing.ocr_ready())
+            self.assertEqual(processing.tesseract_path(), "")
 
 
 def in_process(read):

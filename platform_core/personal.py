@@ -1,4 +1,4 @@
-"""A personal workspace, and a sample one to practise and present with.
+"""A personal workspace: one person's own notes and files, drawn simply.
 
 Digital Brain files everything under an organization, a portfolio and a product,
 which is right for a company and three decisions too many for one person with a
@@ -14,28 +14,21 @@ deployment that wrote `personal_workspaces = true` (`may_create`).
 **The simple view is how a page is drawn, never who may open it.** It puts Home,
 Library, Conversations and Map first and everything else under More; an owner
 switches it on or off for any application, and every screen keeps its own check.
-
-The sample workspace is made of three short, fictional notes about a studio tour
-in Kyoto, kept in this file. They go through `workbench.add_knowledge`, the graph
-is built by `graphs.rebuild` and published by `release.publish`, and answers come
-from `workbench.retrieve`: the same code as anything else, with no model, no
-credential and no network. `prepare` then asks it the question the presenter will
-ask and looks for the link the Map will show, so "ready" is something that was
-tried. Restarting it deletes that application and makes another; it never touches
-anything else (`restart`).
 """
 
-import logging
 import re
-import time
 from dataclasses import dataclass
 from datetime import timedelta
 
 from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from .models import (
     AIConfiguration,
@@ -43,121 +36,28 @@ from .models import (
     ApplicationFeature,
     ApplicationGrant,
     ApplicationShortcut,
-    ChatConversation,
     ChatMessage,
     Document,
     KnowledgeEntry,
-    KnowledgeGraph,
     Organization,
     OrganizationMember,
     Portfolio,
     Product,
     User,
 )
-from .policy import applications_for, presenting
+from .policy import application_for, applications_for
 from .services import FEATURES, audit, feature_enabled
-from .source_library import SAMPLE_PREFIX
 
-logger = logging.getLogger(__name__)
-
-OWN, SAMPLE = "own", "sample"
+#: `Application.personal_kind` of a workspace made here. Rows from before the sample
+#: workspace was removed may hold "sample": those are ordinary applications now.
+OWN = "own"
 
 #: What a personal workspace starts with. The rest of the product - code, tickets,
 #: incidents, connectors, the API - is one tick away on Settings → Features.
-STARTS_WITH = {
-    OWN: {"document_uploads", "chat", "knowledge", "usage_reports"},
-    SAMPLE: {"chat", "knowledge"},
-}
+STARTS_WITH = {"document_uploads", "chat", "knowledge", "usage_reports"}
 #: (organization, portfolio, product, application) as each is named. Nobody is asked
 #: for them, and the simple view never shows the first three.
-NAMES = {
-    OWN: ("Personal workspace of {user}", "Personal", "Personal", "My workspace"),
-    SAMPLE: ("Sample workspace of {user}", "Sample", "Sample", "Sample: Kyoto studio tour"),
-}
-
-# ── the sample ────────────────────────────────────────────────────────────────
-
-#: What all three notes are about, so the Map has a link that means something.
-SHARED_REFERENCE = "KYOTO-24"
-#: Each paragraph is one line: an excerpt keeps a source's own line breaks.
-#: Fictional, and the same every time. (key, title, text); the key is part of the
-#: source address, which is how a fixture is told from a note somebody added.
-FIXTURES = (
-    (
-        "itinerary",
-        "Kyoto studio tour itinerary",
-        f"""# Kyoto studio tour itinerary
-
-## {SHARED_REFERENCE} Studio tour booking
-
-A half-day visit to three small workshops in Kyoto, for six people.
-
-## Plan for the day
-
-- 09:30 Meet Haru at the north gate of the garden.
-- 10:00 Indigo dyeing studio. You may draw, but not photograph, the pattern books.
-- 11:30 Paper workshop, where each person makes two sheets.
-- 12:45 Lunch at the noodle shop beside the canal.
-- 14:00 The tour ends at the canal bridge.
-
-## Cost
-
-The tour is paid for. Lunch is not included, so carry some cash.
-""",
-    ),
-    (
-        "packing",
-        "Packing note for the studio tour",
-        f"""# What to bring on the Kyoto studio tour
-
-For booking {SHARED_REFERENCE}.
-
-Bring a sketchbook and a bottle of water. The dyeing studio has no photography, so \
-a sketchbook is the only way to keep a pattern you like, and there is nowhere to \
-buy a drink before lunch.
-
-Wear shoes that slip off easily: two of the three workshops have tatami floors. \
-Leave large bags at the hotel.
-""",
-    ),
-    (
-        "meeting-point",
-        "Meeting point update",
-        f"""# Meeting point update
-
-Change to booking {SHARED_REFERENCE}.
-
-The north gate is closed for repairs. Meet Haru at the east gate, beside the \
-ticket office, at 09:15 instead of 09:30.
-
-Everything after the first stop is unchanged.
-""",
-    ),
-)
-#: Asked while the sample is prepared, and offered to the presenter first.
-CHECK_QUESTION = "What should I bring on the Kyoto studio tour?"
-#: Words the passage that answers it must hold.
-CHECK_WORDS = ("sketchbook", "water")
-#: How long the sample waits for a build another worker has already claimed.
-MAP_TRIES, MAP_WAIT = 20, 0.25
-SAMPLE_STARTERS = (
-    CHECK_QUESTION,
-    "Where do we meet, and at what time?",
-    f"What is booking {SHARED_REFERENCE}?",
-)
-
-
-@dataclass(frozen=True)
-class Standing:
-    """Where the sample stands, in one word the page can draw and act on."""
-
-    #: "ready", "preparing", "search-only" or "incomplete".
-    state: str
-    detail: str
-
-    @property
-    def searchable(self):
-        return self.state in {"ready", "preparing", "search-only"}
+NAMES = ("Personal workspace of {user}", "Personal", "Personal", "My workspace")
 
 
 # ── who, and which ────────────────────────────────────────────────────────────
@@ -172,34 +72,30 @@ def may_create(user):
     return bool(settings.PERSONAL_WORKSPACES and user.is_active and user.is_platform_admin)
 
 
-def mine(user, kind, applications=None):
-    """This person's own or sample workspace, if they may open it now."""
+def mine(user, applications=None):
+    """This person's own workspace, if they may open it now."""
     if applications is not None:
         return next(
             (
                 app
                 for app in applications
-                if app.personal_to_id == user.pk and app.personal_kind == kind
+                if app.personal_to_id == user.pk and app.personal_kind == OWN
             ),
             None,
         )
-    return applications_for(user).filter(personal_to=user, personal_kind=kind).first()
-
-
-def is_sample(app):
-    return app.personal_kind == SAMPLE
+    return applications_for(user).filter(personal_to=user, personal_kind=OWN).first()
 
 
 def landing(user, applications):
     """Where signing in goes: their own workspace, while they keep the simple view."""
-    app = mine(user, OWN, applications)
+    app = mine(user, applications)
     return app if app is not None and app.simple_view else None
 
 
 # ── making one ────────────────────────────────────────────────────────────────
 
 
-def create(user, kind=OWN):
+def create(user):
     """(application, whether it was made now). Pressing the button twice makes one."""
     if not may_create(user):
         raise PermissionDenied("You may not create a workspace here.")
@@ -207,28 +103,22 @@ def create(user, kind=OWN):
         with transaction.atomic():
             # Two presses at once: the second waits here, then finds the first's.
             User.objects.select_for_update().get(pk=user.pk)
-            app, made = _existing(user, kind), False
+            app, made = _existing(user), False
             if app is None:
-                app, made = _make(user, kind), True
+                app, made = _make(user), True
     except IntegrityError:
         # A database with no row locks: the unique constraint chose between them.
-        app, made = _existing(user, kind), False
+        app, made = _existing(user), False
         if app is None:
             raise
-    if kind == SAMPLE:
-        if presenting(user):
-            # Restarted while it was being shown: this session may reach one
-            # application, and it is the new one from here on.
-            user.presenting_only = app.pk
-        prepare(user, app)
     return app, made
 
 
-def _existing(user, kind):
-    app = Application.objects.filter(personal_to=user, personal_kind=kind).first()
+def _existing(user):
+    app = Application.objects.filter(personal_to=user, personal_kind=OWN).first()
     if app is None:
         return None
-    found = mine(user, kind)
+    found = mine(user)
     if found is None:
         raise ValidationError(
             "You have this workspace already, but it is switched off or your access to it "
@@ -237,45 +127,41 @@ def _existing(user, kind):
     return found
 
 
-def _make(user, kind):
-    names = [name.format(user=user.username)[:120] for name in NAMES[kind]]
-    product = _product_kept(user, kind)
+def _make(user):
+    names = [name.format(user=user.username)[:120] for name in NAMES]
+    product = _product_kept(user)
     if product is None:
         organization = Organization.objects.create(name=names[0])
         OrganizationMember.objects.create(organization=organization, user=user, is_admin=True)
         portfolio = Portfolio.objects.create(organization=organization, name=names[1])
         product = Product.objects.create(portfolio=portfolio, name=names[2])
-        audit(user, "organization.created", organization.pk, organization, {"personal": kind})
+        audit(user, "organization.created", organization.pk, organization, {"personal": OWN})
         audit(user, "portfolio.created", portfolio.pk, organization)
         audit(user, "product.created", product.pk, organization)
     organization = product.portfolio.organization
     app = Application.objects.create(
-        product=product, name=names[3], personal_to=user, personal_kind=kind, simple_view=True
+        product=product, name=names[3], personal_to=user, personal_kind=OWN, simple_view=True
     )
     ApplicationGrant.objects.create(application=app, user=user, role="owner", can_approve=True)
     ApplicationFeature.objects.bulk_create(
         ApplicationFeature(application=app, key=key, enabled=False)
         for key in FEATURES
-        if key not in STARTS_WITH[kind]
+        if key not in STARTS_WITH
     )
-    audit(user, "application.created", app.pk, organization, details={"personal": kind})
-    if kind == OWN:
-        from .ai import seed_application_ai
+    audit(user, "application.created", app.pk, organization, details={"personal": OWN})
+    from .ai import seed_application_ai
 
-        # The provider chosen at setup is ready to switch on, and off until it is:
-        # search needs no model, and nothing here may spend before somebody asks.
-        seed_application_ai(user, app)
-        AIConfiguration.objects.filter(application=app).update(enabled=False)
-    else:
-        # No configuration, no credential: no task here has a model to call.
-        KnowledgeGraph.objects.create(application=app, auto_refresh_declined=True)
+    # The provider chosen at setup is ready to switch on, and off until it is:
+    # search needs no model, and nothing here may spend before somebody asks.
+    seed_application_ai(user, app)
+    AIConfiguration.objects.filter(application=app).update(enabled=False)
     return app
 
 
-def _product_kept(user, kind):
-    """Where the last one of this kind was, so a restarted sample makes no new tree."""
+def _product_kept(user):
+    """Where a deleted one was filed, so making it again makes no second tree."""
     last = (
-        Application.everything.filter(personal_to=user, personal_kind=kind)
+        Application.everything.filter(personal_to=user, personal_kind=OWN)
         .select_related("product__portfolio__organization")
         .order_by("-created_at")
         .first()
@@ -289,138 +175,6 @@ def _product_kept(user, kind):
         organization=product.portfolio.organization, user=user
     ).exists()
     return product if kept and belongs else None
-
-
-# ── preparing the sample ──────────────────────────────────────────────────────
-
-
-def prepare(user, app):
-    """Store the three notes, build and publish the Map, then try both. Safe to repeat.
-
-    The notes come first and are enough to search: a Map that cannot be built is
-    logged and said (`standing`), and takes nothing away from them.
-    """
-    from .workbench import add_knowledge
-
-    if not is_sample(app) or app.personal_to_id != user.pk:
-        raise PermissionDenied("Only a sample workspace can be prepared.")
-    with transaction.atomic():
-        held = _fixtures(app)
-        for key, title, text in FIXTURES:
-            if SAMPLE_PREFIX + key not in held:
-                add_knowledge(user, app.pk, title, text, source=SAMPLE_PREFIX + key)
-    if not _answers(user, app):
-        raise ValidationError(
-            "The sample notes were stored, but a search does not find them. Restart the "
-            "sample; if it happens again, see the server log."
-        )
-    try:
-        _map(user, app)
-    except Exception as failure:
-        logger.warning(
-            "sample_map_failed",
-            extra={"event": "sample_map_failed", "exception_type": type(failure).__name__},
-        )
-    return standing(app)
-
-
-def _fixtures(app):
-    return set(
-        KnowledgeEntry.objects.filter(
-            application=app, active=True, source__startswith=SAMPLE_PREFIX
-        ).values_list("source", flat=True)
-    )
-
-
-def _answers(user, app):
-    """Whether the presenter's question finds the passage that answers it."""
-    from .workbench import retrieve
-
-    return any(
-        all(word in passage.casefold() for word in CHECK_WORDS)
-        for _, _, passage in retrieve(app, CHECK_QUESTION, user)
-    )
-
-
-def _map(user, app):
-    from .graphs import published_revision, rebuild
-    from .models import GraphRevision
-    from .release import publish
-
-    if published_revision(app.pk) is not None:
-        return
-    # Storing the notes asked the graph lane for a build too. Whichever claims it
-    # first does it, so the other waits for its version rather than failing.
-    version = None
-    for _ in range(MAP_TRIES):
-        rebuild(app.pk)
-        version = GraphRevision.objects.filter(application=app).order_by("-number").first()
-        if version is not None:
-            break
-        time.sleep(MAP_WAIT)
-    if version is None:
-        raise RuntimeError("no version was saved")
-    sources = {
-        edge["knowledge_id"]
-        for edge in version.data.get("edges", [])
-        if edge.get("reference") and SHARED_REFERENCE in edge.get("evidence", "")
-    }
-    if len(sources) < len(FIXTURES):
-        raise RuntimeError("the shared reference does not join the sample notes")
-    publish(user, app, version.number, "The sample workspace's first version.")
-    audit(user, "graph.published", app.pk, app.product.portfolio.organization,
-          details={"version": version.number, "personal": SAMPLE})
-
-
-def standing(app):
-    """What works in this sample now, from what is stored."""
-    from .graphs import published_revision
-
-    if len(_fixtures(app)) < len(FIXTURES):
-        return Standing(
-            "incomplete", "Some of the sample notes are missing. Restart the sample to put "
-            "them back."
-        )
-    if published_revision(app.pk) is not None:
-        return Standing("ready", "Search and the Map are ready.")
-    status = (
-        KnowledgeGraph.objects.filter(application=app).values_list("status", flat=True).first()
-    )
-    if status in {"queued", "building"}:
-        return Standing("preparing", "Search is ready. The Map is still being drawn.")
-    return Standing(
-        "search-only",
-        "Search is ready. The Map could not be drawn, so this demo is running without it.",
-    )
-
-
-def restart(user):
-    """Delete this person's sample and make it again. Returns the new application.
-
-    Not the organization reset (`demo_reset`), which keeps documents and settings:
-    a sample is disposable, so it goes whole, and nothing but the application this
-    person's row marks as their sample is ever handed to `hierarchy.delete`.
-    """
-    from . import hierarchy
-
-    if not may_create(user):
-        raise PermissionDenied("You may not restart the sample workspace.")
-    app = Application.objects.filter(personal_to=user, personal_kind=SAMPLE).first()
-    if app is not None:
-        # Outside any transaction of ours: files are removed after its commit.
-        hierarchy.delete(user, app, app.name, require_disabled=False)
-    return create(user, SAMPLE)[0]
-
-
-def held(app, user):
-    """What restarting the sample removes, counted for the confirmation."""
-    entries = KnowledgeEntry.objects.filter(application=app, active=True)
-    added = entries.exclude(source__startswith=SAMPLE_PREFIX).count()
-    return {
-        "fixtures": len(FIXTURES),
-        "added": added,
-        "questions": ChatConversation.objects.filter(application=app).count(),
-    }
 
 
 # ── the simple view ───────────────────────────────────────────────────────────
@@ -438,6 +192,35 @@ def set_simple(user, app, on):
         app.pk,
         app.product.portfolio.organization,
     )
+
+
+@login_required
+@require_POST
+def create_workspace(request):
+    """"Start with my notes": one press, then its home with a note to write."""
+    try:
+        app, _ = create(request.user)
+    except ValidationError as refused:
+        messages.error(request, " ".join(refused.messages))
+        return redirect("overview")
+    if not app.simple_view:
+        set_simple(request.user, app, True)
+    return redirect("application", pk=app.pk)
+
+
+@login_required
+@require_POST
+def simple_view(request, pk):
+    """An owner draws their application simply, or in full. Nothing else changes."""
+    app, _ = application_for(request.user, pk, owner=True)
+    set_simple(request.user, app, request.POST.get("simple") == "1")
+    messages.success(
+        request,
+        "This workspace now shows Home, Library, Conversations and Map first."
+        if app.simple_view
+        else "The full workspace is shown. Settings → Appearance brings the simple view back.",
+    )
+    return redirect("application", pk=app.pk)
 
 
 @dataclass(frozen=True)
@@ -504,8 +287,6 @@ def starters(app, user):
     """
     from django.db.models.functions import Substr
 
-    if is_sample(app):
-        return list(SAMPLE_STARTERS) if _fixtures(app) else []
     recent = (
         KnowledgeEntry.objects.filter(application=app)
         .answerable()

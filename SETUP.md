@@ -6,27 +6,27 @@
 |---|---|
 | 1 | *(Optional)* Install and start **Docker Desktop** - see section 3 |
 | 2 | Open the project folder and **double-click `start-all.cmd`** (or run it in a terminal) |
-| 3 | Sign-in ID prompt: press **Enter** for `siteadmin@db.com`, or type your own |
-| 4 | Password prompt: type a strong password twice (hidden, never saved to a file) |
-| 5 | AI provider prompt: pick **Claude** (this machine's Claude Code login, or paste an API key or `claude setup-token` token) or **OpenAI** (paste the key), or press Enter to skip |
+| 3 | The window names each of its four steps and how long it took. The first one downloads Python and the packages, so it needs the internet once and takes a few minutes |
+| 4 | Name prompt: press **Enter** for `siteadmin@db.com`, type your own, or type **LATER** to finish setup another time |
+| 5 | Password prompt: type a strong password twice (hidden, never saved to a file). A mistake is asked again, up to three times |
 | 6 | Your browser opens **http://127.0.0.1:8000** when it is ready. Sign in |
-| 7 | First sign-in only: add an authenticator app and keep the recovery codes. An administrator account needs one |
-| 8 | Choose **Create my workspace** for your own notes and files, or **Try the sample workspace** |
+| 7 | First sign-in: add an authenticator app on your phone and keep the ten recovery codes, or choose **Set up later** to carry on. An administrator without one is asked again at each sign-in |
+| 8 | Choose **Start with my notes** for your own notes and files |
+
+Searching your own notes needs no AI and no key, so setup does not ask for one. To add AI
+answers later, use **More -> AI settings**, or run `start-all.cmd -ConfigureAI`.
+
+If a step fails, the window says which one and why. Press **Enter** to try again or **Q** to
+close it. Nothing you had is changed by either.
 
 Use `start-all.cmd`, not `start-all.ps1` - Windows blocks `.ps1` files by default.
 Nothing needs to be installed first: setup installs `uv` and builds `.venv` itself.
 
 ### For your own notes
 
-**Create my workspace** makes a private, empty workspace. Write a note, ask about it, open
+**Start with my notes** makes a private, empty workspace. Write a note, ask about it, open
 the source. It needs no AI key, no Docker and no network. If you already have other
-workspaces, the same two choices are on **Overview**.
-
-### For a demonstration
-
-**Try the sample workspace** (or **Open the sample workspace** in the workspace menu at the
-top) opens three made-up notes and shows nothing else of yours until **Exit demo**. The
-page has a checklist and a five-minute script. **Restart sample** clears only the sample.
+workspaces, the same button is on **Overview**.
 
 ## 2. All options
 
@@ -35,8 +35,8 @@ page has a checklist and a five-minute script. **Restart sample** clears only th
 | `start-all.cmd` | First run, and every normal start |
 | `start-all.cmd -Install` | Setup must run again (e.g. no administrator was created) |
 | `start-all.cmd -Install -Demo` | First run **with** the CarePath demo data |
-| `start-all.cmd -Demo` | Add or refresh the demo on an existing setup (safe to repeat) |
-| `start-all.cmd -ConfigureAI` | Change or add the AI provider key only |
+| `start-all.cmd -Demo` | Add or refresh the demo on an existing setup (safe to repeat). Restarts the site if it is running |
+| `start-all.cmd -ConfigureAI` | Add or change the AI provider: **Claude** (this machine's Claude Code login, or an API key or `claude setup-token` token) or **OpenAI**. Restarts the site if it is running |
 | `start-all.cmd -NoBrowser` | Start without opening a browser |
 | `start-all.cmd -NoDocker` | Run on SQLite even though Docker is running |
 | `start-all.cmd -Mode enterprise` | Switch this machine to enterprise settings and restart: no reset, no code written or tests run here, no extra agent tools, two people for every change |
@@ -118,7 +118,8 @@ Other users' passwords: sign in as siteadmin, **Administration -> People**, issu
 |---|---|
 | Port 8000 is already in use | `start-all.cmd -Port 8123` |
 | Digital Brain is already running | Open the printed URL, or `stop-all.cmd` first |
-| Nobody can sign in yet | `stop-all.cmd`, then `start-all.cmd -Install` |
+| Nobody can sign in yet | Double-click `start-all.cmd` again: it asks for a name and a password. Nothing has to be stopped first |
+| Digital Brain stopped at step N of 4 | Read the reason under it, then press Enter to try again. `.runtime\start.log` holds the details |
 | AI provider setup did not complete | `start-all.cmd -ConfigureAI` |
 | The demo did not finish | `start-all.cmd -Demo` again; it picks up where it stopped |
 | Docker is not running, so starting without it | Start Docker Desktop, then `stop-all.cmd` and `start-all.cmd` |

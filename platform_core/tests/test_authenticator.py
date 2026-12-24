@@ -179,7 +179,7 @@ class SignInTests(TestCase):
         seed = authenticator.pending_seed(bob)
         code = authenticator.code_at(seed, authenticator.current_step())
         done = self.client.post(url, {"action": "confirm", "code": code})
-        self.assertContains(done, "Your recovery codes")
+        self.assertContains(done, "Save your recovery codes")
         self.assertTrue(authenticator.enrolled(bob))
         self.assertNotContains(self.client.get(url), "otpauth://")
 
@@ -234,16 +234,89 @@ class SignInTests(TestCase):
             self.assertRedirects(
                 self.client.get(page), reverse("authenticator"), fetch_redirect_response=False
             )
-        self.assertContains(
-            self.client.get(reverse("authenticator")), "this is the only page you can open"
-        )
+        self.assertEqual(self.client.get(reverse("logo")).status_code, 200)
         url = reverse("authenticator")
+        with override_settings(DEMONSTRATION_ALLOWED=False):
+            self.assertContains(self.client.get(url), "this is the only page you can open")
         self.client.post(url, {"action": "start"})
         code = authenticator.code_at(authenticator.pending_seed(root), authenticator.current_step())
         self.assertContains(self.client.post(url, {"action": "confirm", "code": code}),
-                            "Your recovery codes")
+                            "Save your recovery codes")
         self.assertNotIn(authenticator.REQUIRED_KEY, self.client.session)
         self.assertEqual(self.client.get(reverse("platform-console")).status_code, 200)
+
+    def test_an_enrolment_left_half_way_is_taken_up_again_and_nothing_is_on(self):
+        root = self.administrator()
+        url = reverse("authenticator")
+        self.password("root")
+        before = self.client.get(url)
+        # What is needed is said before anything is asked for.
+        for said in ("Have these ready", "Your phone", "ten recovery codes", "Step 1 of 3"):
+            self.assertContains(before, said)
+        self.client.post(url, {"action": "start"})
+        self.assertContains(self.client.get(url), "Step 2 of 3")
+        wrong = self.client.post(url, {"action": "confirm", "code": "000000"})
+        self.assertContains(wrong, "Nothing has been changed.")
+        self.assertFalse(authenticator.enrolled(root))
+        # The browser is closed there, and the person comes back another day.
+        self.client.logout()
+        self.assertRedirects(self.password("root"), url, fetch_redirect_response=False)
+        again = self.client.get(url)
+        self.assertEqual(again.status_code, 200)
+        self.assertContains(again, "Step 2 of 3")
+        self.client.post(url, {"action": "cancel"})
+        self.assertContains(self.client.get(url), "Step 1 of 3")
+        self.assertFalse(authenticator.enrolled(root))
+        self.assertRedirects(self.client.get("/"), url, fetch_redirect_response=False)
+
+    def test_a_demonstration_lets_an_administrator_set_it_up_later(self):
+        root = self.administrator()
+        url = reverse("authenticator")
+        console = reverse("platform-console")
+        self.client.post(f"{reverse('login')}?next={console}",
+                         {"username": "root", "password": PASSWORD, "next": console})
+        self.assertRedirects(self.client.get("/"), url, fetch_redirect_response=False)
+        self.assertContains(self.client.get(url), "Set up later")
+        # Half way through setting it up is no trap either.
+        self.assertContains(self.client.post(url, {"action": "start"}), "Set up later")
+        # On to the page that was asked for, and every other opens too.
+        self.assertRedirects(self.client.post(url, {"action": "later"}), console)
+        self.assertEqual(self.client.get("/").status_code, 200)
+        self.assertFalse(authenticator.enrolled(root))
+        event = AuditEvent.objects.get(action="account.authenticator_put_off")
+        self.assertEqual(event.actor, root)
+        # The page still offers to add one, and has nothing left to put off.
+        self.client.post(url, {"action": "cancel"})
+        later = self.client.get(url)
+        self.assertContains(later, "Add an authenticator app")
+        self.assertNotContains(later, "Set up later")
+        # For this session only: the next sign-in asks again.
+        self.client.logout()
+        self.assertRedirects(self.password("root"), url, fetch_redirect_response=False)
+        self.assertRedirects(self.client.get("/"), url, fetch_redirect_response=False)
+
+    def test_a_session_held_before_the_choice_existed_can_take_it(self):
+        self.administrator()
+        self.password("root")
+        session = self.client.session
+        session[authenticator.REQUIRED_KEY] = True
+        session.save()
+        self.assertRedirects(
+            self.client.post(reverse("authenticator"), {"action": "later"}),
+            "/", fetch_redirect_response=False,
+        )
+
+    @override_settings(DEMONSTRATION_ALLOWED=False)
+    def test_a_real_deployment_offers_no_later_and_refuses_one(self):
+        self.administrator()
+        self.password("root")
+        url = reverse("authenticator")
+        self.assertNotContains(self.client.get(url), "Set up later")
+        self.client.post(url, {"action": "later"})
+        self.assertRedirects(self.client.get("/"), url, fetch_redirect_response=False)
+        self.assertFalse(
+            AuditEvent.objects.filter(action="account.authenticator_put_off").exists()
+        )
 
     def test_a_held_administrator_can_still_sign_out(self):
         self.administrator()

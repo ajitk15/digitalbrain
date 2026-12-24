@@ -1,10 +1,8 @@
-"""A personal workspace and the sample, used as a person uses them (P01-V06).
+"""A personal workspace, used as a person uses it (P01-V06).
 
 Each journey starts with nothing stored and makes what it needs on screen: a first
-note written, asked about and checked; a file taken through the real conversion; the
-sample opened, asked, mapped, restarted and left, with a private note in the next
-workspace that must never appear. Then the same pages at five desktop sizes, with
-names as long as the form allows.
+note written, asked about and checked; a file taken through the real conversion. Then
+the same pages at five desktop sizes, with names as long as the form allows.
 
 `REVALIDATION_EVIDENCE` names a folder for a picture of each step. Edge repeats the
 whole module where it is installed.
@@ -15,7 +13,6 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from django.test import override_settings
-from django.urls import reverse
 from django.utils import timezone
 
 from platform_core import personal
@@ -23,7 +20,6 @@ from platform_core.document_worker import process_next_document
 from platform_core.models import (
     Application,
     ApplicationFeature,
-    ChatConversation,
     ChatMessage,
     Document,
     FactoryRun,
@@ -91,7 +87,7 @@ class PersonalBrowserCase(BrowserTestCase):
         self.page.goto(self.live_server_url)
 
     def own(self, *notes):
-        app = personal.create(self.owner, personal.OWN)[0]
+        app = personal.create(self.owner)[0]
         for title, text in notes:
             add_knowledge(self.owner, app.pk, title, text)
         return app
@@ -111,8 +107,8 @@ class FirstNoteTests(PersonalBrowserCase):
         )
         self.shot("01-first-run")
         # One press from signed in to somewhere to write.
-        self.page.click("text=Create my workspace")
-        self.page.wait_for_selector("#first-note-heading")
+        self.page.click("text=Start with my notes")
+        self.page.wait_for_selector(".first-note")
         self.assertEqual(self.page.locator("main .button:not(.secondary)").count(), 1)
         self.shot("02-first-note")
         self.page.fill("input[name=title]", "Boiler")
@@ -201,7 +197,7 @@ class FirstNoteTests(PersonalBrowserCase):
         context.add_cookies(self.context.cookies())
         page = context.new_page()
         page.goto(self.live_server_url)
-        page.click("text=Create my workspace")
+        page.click("text=Start with my notes")
         page.fill("input[name=title]", "Boiler")
         page.fill("textarea[name=text]", "The pressure should read 1.4 bar.")
         page.click("text=Save note")
@@ -302,176 +298,6 @@ class FileTests(PersonalBrowserCase):
         self.page.wait_for_selector("tbody tr >> nth=7")
 
 
-class SampleTourTests(PersonalBrowserCase):
-    def setUp(self):
-        super().setUp()
-        self.app = self.own(
-            (f"Private {SENTINEL}", f"The {SENTINEL} key is under the mat.")
-        )
-        self.before = list(
-            KnowledgeEntry.objects.filter(application=self.app).values()
-        )
-
-    def nothing_of_theirs(self):
-        body = self.page.content()
-        for theirs in (SENTINEL, "under the mat", str(self.app.pk), "My workspace"):
-            self.assertNotIn(theirs, body, self.page.url)
-        self.assertTrue(self.page.locator(".demo-badge").is_visible())
-        self.assertTrue(self.page.locator("#demo-exit").is_visible())
-
-    def test_the_five_minute_walk_with_nothing_private_on_screen(self):
-        # Their own workspace first: its page, its draft and its settings are theirs.
-        self.open("application", self.app.pk)
-        self.page.click(".workspace-picker > summary")
-        self.page.wait_for_selector("#switcher-q")
-        self.shot("20-picker")
-        self.page.click("text=Open the sample workspace")
-        # 0:00
-        self.page.wait_for_selector(".demo-badge")
-        self.assertIn("Sample workspace", self.page.inner_text(".demo-badge"))
-        self.assertTrue(self.page.locator(".home-starters button").first.is_visible())
-        self.assertTrue(self.page.locator(".demo-steps").is_visible())
-        self.nothing_of_theirs()
-        self.shot("21-sample-home")
-        # 0:30
-        self.page.click(f".home-starters >> text={personal.CHECK_QUESTION}")
-        self.page.wait_for_selector(".chat-assistant .source-chip")
-        answer = self.page.inner_text(".chat-assistant")
-        self.assertIn("sketchbook", answer)
-        self.assertIn("water", answer)
-        # On screen as it opens, not scrolled past.
-        quoted = self.page.locator(".chat-assistant >> text=Bring a sketchbook").first
-        box = quoted.bounding_box()
-        composer = self.page.locator("#id_question").bounding_box()
-        self.assertTrue(52 < box["y"] < box["y"] + box["height"] < composer["y"], box)
-        self.nothing_of_theirs()
-        self.shot("22-sample-answer")
-        # 1:20
-        self.page.fill("#id_question", "Where do we meet")
-        self.page.click(".chat-assistant .source-chip >> nth=0")
-        self.page.wait_for_selector("dialog[open] #passage")
-        self.assertIn("sketchbook", self.page.inner_text("dialog .read-text"))
-        self.assertEqual(self.page.locator("dialog >> text=Manage source").count(), 0)
-        self.shot("23-sample-source")
-        self.page.keyboard.press("Escape")
-        self.page.wait_for_selector("dialog[open]", state="hidden")
-        self.assertEqual(self.page.input_value("#id_question"), "Where do we meet")
-        # 2:00
-        self.page.click(".application-menu >> text=Map")
-        self.page.wait_for_selector("#graph-canvas")
-        top = self.page.locator("#graph-canvas").bounding_box()["y"]
-        self.assertLessEqual(top, 230)
-        self.page.fill("#graph-search", personal.SHARED_REFERENCE)
-        self.page.wait_for_selector(f"#graph-inspector h2:has-text('{personal.SHARED_REFERENCE}')")
-        told = self.page.inner_text("#graph-inspector")
-        self.assertIn("Joins 3 of your sources", told)
-        for title in ("itinerary", "Packing note", "Meeting point"):
-            self.assertIn(title, told)
-        self.nothing_of_theirs()
-        self.shot("24-sample-map")
-        self.page.click("#graph-inspector .graph-evidence a >> nth=0")
-        self.page.wait_for_selector("dialog[open] #passage")
-        self.assertIn(personal.SHARED_REFERENCE, self.page.inner_text("dialog #passage"))
-        self.page.keyboard.press("Escape")
-        self.page.wait_for_selector("dialog[open]", state="hidden")
-        # 3:00
-        self.page.click(".application-menu >> text=Library")
-        self.page.click("text=Add note or file")
-        self.page.wait_for_selector("dialog[open] textarea[name=text]")
-        self.page.fill("dialog input[name=title]", "Call with Haru")
-        self.page.fill("dialog textarea[name=text]", "Haru will carry a yellow umbrella.")
-        self.page.press("dialog textarea[name=text]", "Control+Enter")
-        self.page.wait_for_selector("tr:has-text('Call with Haru')")
-        self.shot("25-sample-library")
-        self.page.click(".application-menu >> text=Home")
-        self.ask("What will Haru carry?")
-        self.assertIn("yellow umbrella", self.page.inner_text(".chat-assistant"))
-        # 4:15
-        self.page.click(".application-menu >> text=Home")
-        self.page.click(".home-lists a:has-text('What should I bring')")
-        self.page.wait_for_selector(".chat-assistant")
-        self.page.click(".application-menu >> text=Home")
-        self.assertEqual(self.page.locator(".demo-steps .is-done").count(), 6)
-        self.nothing_of_theirs()
-        self.shot("26-sample-done")
-        self.page.click("text=Restart sample")
-        self.page.wait_for_selector("dialog[open] >> text=Restart the sample?")
-        self.assertIn("not touched", self.page.inner_text("dialog"))
-        self.shot("27-restart")
-        self.page.click("dialog >> text=Cancel")
-        self.page.wait_for_selector("dialog[open]", state="hidden")
-        self.assertEqual(ChatConversation.objects.filter(application__personal_kind="sample")
-                         .count(), 2)
-        self.page.click("text=Restart sample")
-        self.page.click("dialog button:has-text('Restart the sample')")
-        self.page.wait_for_selector(".notice-success")
-        self.assertEqual(self.page.locator("#continue-heading ~ a").count(), 0)
-        self.nothing_of_theirs()
-        self.page.click("#demo-exit")
-        self.page.wait_for_selector(".home-ask")
-        self.assertIn(SENTINEL, self.page.content())
-        self.assertEqual(
-            list(KnowledgeEntry.objects.filter(application=self.app).values()), self.before
-        )
-        self.assertNoScriptErrors()
-
-    def test_back_after_exit_and_after_entering_shows_the_right_side(self):
-        self.open("application", self.app.pk)
-        self.page.click(".workspace-picker > summary")
-        self.page.click("text=Open the sample workspace")
-        self.page.wait_for_selector(".demo-badge")
-        self.page.go_back()
-        # What was theirs is asked for again, and is not there.
-        self.page.wait_for_load_state("networkidle")
-        self.assertNotIn(SENTINEL, self.page.content())
-        self.script_errors.clear()
-        self.home()
-        self.page.wait_for_selector(".demo-badge")
-        self.page.click("#demo-exit")
-        self.page.wait_for_selector(".home-ask")
-        self.assertEqual(self.page.locator(".demo-badge").count(), 0)
-
-    def test_escape_finds_the_way_out_and_focus_mode_keeps_it(self):
-        self.client.force_login(self.owner)
-        self.home()
-        self.page.click(".workspace-picker > summary")
-        self.page.click("text=Open the sample workspace")
-        self.page.wait_for_selector("#demo-exit")
-        self.page.keyboard.press("Escape")
-        self.assertEqual(self.page.evaluate("document.activeElement.id"), "demo-exit")
-        self.page.click("#focus-toggle")
-        self.page.wait_for_selector(":root.focus-mode")
-        self.nothing_of_theirs()
-        bar = self.page.locator(".topbar").bounding_box()
-        self.assertEqual(bar["y"], 0)
-        heading = self.page.locator("main h1").bounding_box()
-        self.assertGreaterEqual(heading["y"], bar["height"])
-        self.shot("28-sample-focus")
-        self.page.keyboard.press("Escape")
-        self.page.wait_for_selector(":root:not(.focus-mode)")
-        # Their own choice of focus mode is not the demonstration's.
-        self.page.click("#focus-toggle")
-        self.page.click("#demo-exit")
-        self.page.wait_for_selector(".home-ask")
-        self.assertEqual(self.page.locator(":root.focus-mode").count(), 0)
-
-    def test_the_walk_needs_no_script_to_be_private(self):
-        context = self.browser.new_context(java_script_enabled=False, viewport=LAPTOP)
-        self.addCleanup(context.close)
-        context.add_cookies(self.context.cookies())
-        page = context.new_page()
-        page.goto(f"{self.live_server_url}{reverse('application', args=[self.app.pk])}")
-        page.click(".workspace-picker > summary")
-        page.click("text=Open the sample workspace")
-        page.click(".application-menu >> text=Map")
-        self.assertIn(personal.SHARED_REFERENCE, page.inner_text("#map-list"))
-        self.assertNotIn(SENTINEL, page.content())
-        page.click("text=Restart sample")
-        page.click("button:has-text('Restart the sample')")
-        page.click("#demo-exit")
-        self.assertIn(SENTINEL, page.content())
-
-
 class EveryDesktopSizeTests(PersonalBrowserCase):
     """The same pages at five sizes, with names as long as the form allows."""
 
@@ -509,7 +335,6 @@ class EveryDesktopSizeTests(PersonalBrowserCase):
             ("read", "source-read", [app.pk, entry.pk], "?line=3"),
             ("add", "source-add", [app.pk], ""),
             ("overview", "overview", [], ""),
-            ("script", "demo-script", [], ""),
         ]
         problems = []
         for size, (width, height) in SIZES.items():
@@ -978,10 +803,6 @@ class EdgeFirstNoteTests(Edge, FirstNoteTests):
 
 
 class EdgeFileTests(Edge, FileTests):
-    pass
-
-
-class EdgeSampleTourTests(Edge, SampleTourTests):
     pass
 
 

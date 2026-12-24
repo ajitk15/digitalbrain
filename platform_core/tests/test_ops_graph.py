@@ -19,7 +19,7 @@ from platform_core.ops_graph import (
     neighbourhood,
     rebuild,
 )
-from platform_core.serviceops import create_manual_incident, precedent_rows, related_open_rows
+from platform_core.serviceops import create_manual_incident, precedent_rows
 from platform_core.workbench import add_knowledge
 
 from . import test_documents
@@ -132,9 +132,9 @@ class OperationsGraphTests(Fixtures, TestCase):
         similar = {edge.target.entry_id for edge in node.outgoing.filter(relation="similar")}
         duplicate = {edge.target.entry_id for edge in node.outgoing.filter(relation="duplicate")}
         self.assertEqual(similar, {row["entry"].pk for row in precedent_rows(self.app, current)})
-        self.assertEqual(
-            duplicate, {row["entry"].pk for row in related_open_rows(self.app, current)}
-        )
+        related = neighbourhood(self.app, current)["related"]
+        self.assertEqual(duplicate, {row["entry"].pk for row in related})
+        self.assertEqual({row["entry"].title for row in related}, {"Clinic C export timing out"})
 
     def test_another_application_never_appears(self):
         self.scenario()

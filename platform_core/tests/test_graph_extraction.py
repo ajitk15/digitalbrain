@@ -21,7 +21,7 @@ from platform_core.graph_ai import (
     enrich_graph,
 )
 from platform_core.graphs import build_graph, sources_for
-from platform_core.models import KnowledgeEntry
+from platform_core.models import DocumentAIResult, KnowledgeEntry
 from platform_core.workbench import add_knowledge
 
 from . import test_documents
@@ -138,6 +138,32 @@ class PerSourceExtractionTests(TestCase):
             data, quality = enrich_graph(self.app.pk, self.config, entries, data, quality)
         self.assertEqual(again.call_count, 1)
         self.assertEqual(quality["semantic_relationships"], 2)
+
+    def test_a_run_counts_what_it_read_as_it_goes(self):
+        """One count before the first call and one after each, an unreadable reply included."""
+        entries = list(sources_for(self.app.pk))
+        answers = [
+            "I could not find a relationship here.",
+            self.answer(self.second, self.second.content, "Service Gamma", "Service Alpha"),
+        ]
+        said = []
+
+        def run(replies):
+            said.clear()
+            data, quality = build_graph(entries, len(entries))
+            with patch("platform_core.ai.invoke_ai", side_effect=replies):
+                enrich_graph(
+                    self.app.pk, self.config, entries, data, quality,
+                    on_progress=lambda **figures: said.append(figures),
+                )
+            return [(f["read"], f["to_read"], f["found"], f["reused"], f["later"]) for f in said]
+
+        self.assertEqual(run(answers), [(0, 2, 0, 0, 0), (1, 2, 0, 0, 0), (2, 2, 1, 0, 0)])
+        # The next run reads the one left over and charges nothing for the other.
+        self.assertEqual(run(answers[:1])[0], (0, 1, 0, 1, 0))
+        DocumentAIResult.objects.all().delete()
+        with patch("platform_core.graph_ai.MAX_EXTRACTION_SOURCES", 1):
+            self.assertEqual(run(answers[1:])[0], (0, 1, 0, 0, 1))
 
     def test_a_reply_with_a_sentence_around_its_object_is_read(self):
         wrapped = (

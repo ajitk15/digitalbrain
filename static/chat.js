@@ -424,6 +424,8 @@
     renameToggle.hidden = false;
     renameToggle.addEventListener("click", () => {
       renameForm.classList.toggle("collapsed");
+      const menu = renameToggle.closest(".nav-disclosure");
+      if (menu) menu.open = false;
       if (!renameForm.classList.contains("collapsed")) {
         const field = renameForm.querySelector("input[type=text]");
         field.focus();
@@ -477,7 +479,7 @@
       button.addEventListener("click", async () => {
         const body = button.closest(".chat-message").querySelector(".message-body");
         try {
-          await navigator.clipboard.writeText(body.textContent.trim());
+          await navigator.clipboard.writeText(button.dataset.plain || body.textContent.trim());
           const original = button.textContent;
           button.textContent = "Copied";
           window.setTimeout(() => { button.textContent = original; }, 1500);

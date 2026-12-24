@@ -2,7 +2,7 @@
 
 20 December 2026 · Windows desktop · original `a2c981b` → current `8a92459`
 
-[Explore the screenshots](PERSONAL_DESKTOP_REVALIDATION.html) · [Claude follow-up](CLAUDE_PERSONAL_DESKTOP_FOLLOWUP.md) · [Original acceptance criteria](CLAUDE_PERSONAL_DESKTOP_HANDOFF.md)
+[Explore the screenshots](https://github.com/ajitk15/digitalbrain/blob/fa9f9cf/PERSONAL_DESKTOP_REVALIDATION.html) · [Claude follow-up](CLAUDE_PERSONAL_DESKTOP_FOLLOWUP.md) · [Original acceptance criteria](CLAUDE_PERSONAL_DESKTOP_HANDOFF.md)
 
 **Ready for personal use and a rehearsed demonstration.** All 16 changes are implemented. I verified 13, found two partial items and left one awaiting a human trial. The new desktop is visibly easier to use. A new owner can capture a note immediately and check a search result without creating a hierarchy or choosing connectors. The most useful improvement for a presenter is the short, highlighted source dialog.
 
@@ -34,14 +34,14 @@ Both code versions were exercised with the same browser gallery test, sample dat
 
 | View | Before | After |
 |---|---|---|
-| [First session](PERSONAL_DESKTOP_REVALIDATION.html#s2) | No organization membership | Create my workspace or try the sample |
-| [First note](PERSONAL_DESKTOP_REVALIDATION.html#s3) | Connector setup, engineering and operations choices | Write or paste immediately, with three milestones |
-| [Passage](PERSONAL_DESKTOP_REVALIDATION.html#s9) | 8 visible dialog controls, management tasks in view | 2 controls, title and highlighted passage together |
-| [Returning Home](PERSONAL_DESKTOP_REVALIDATION.html#s10) | Setup prominent, last question at bottom right | Continue and Recently added next to each other |
-| [Library](PERSONAL_DESKTOP_REVALIDATION.html#s12) | First row at y=326 | First row at y=222, 104 px higher |
-| [Map](PERSONAL_DESKTOP_REVALIDATION.html#s14) | Canvas at y=357 | Canvas at y=172, 185 px higher, inside the 230 px target |
-| [Settings](PERSONAL_DESKTOP_REVALIDATION.html#s17) | Models and spend first | Local excerpts and optional paid AI explained first. More link clipped |
-| [Demo](PERSONAL_DESKTOP_REVALIDATION.html#s18) | No equivalent personal tour | Fictional Kyoto sample with checklist, restart and exit |
+| [First session](https://github.com/ajitk15/digitalbrain/blob/fa9f9cf/PERSONAL_DESKTOP_REVALIDATION.html#s2) | No organization membership | Create my workspace or try the sample |
+| [First note](https://github.com/ajitk15/digitalbrain/blob/fa9f9cf/PERSONAL_DESKTOP_REVALIDATION.html#s3) | Connector setup, engineering and operations choices | Write or paste immediately, with three milestones |
+| [Passage](https://github.com/ajitk15/digitalbrain/blob/fa9f9cf/PERSONAL_DESKTOP_REVALIDATION.html#s9) | 8 visible dialog controls, management tasks in view | 2 controls, title and highlighted passage together |
+| [Returning Home](https://github.com/ajitk15/digitalbrain/blob/fa9f9cf/PERSONAL_DESKTOP_REVALIDATION.html#s10) | Setup prominent, last question at bottom right | Continue and Recently added next to each other |
+| [Library](https://github.com/ajitk15/digitalbrain/blob/fa9f9cf/PERSONAL_DESKTOP_REVALIDATION.html#s12) | First row at y=326 | First row at y=222, 104 px higher |
+| [Map](https://github.com/ajitk15/digitalbrain/blob/fa9f9cf/PERSONAL_DESKTOP_REVALIDATION.html#s14) | Canvas at y=357 | Canvas at y=172, 185 px higher, inside the 230 px target |
+| [Settings](https://github.com/ajitk15/digitalbrain/blob/fa9f9cf/PERSONAL_DESKTOP_REVALIDATION.html#s17) | Models and spend first | Local excerpts and optional paid AI explained first. More link clipped |
+| [Demo](https://github.com/ajitk15/digitalbrain/blob/fa9f9cf/PERSONAL_DESKTOP_REVALIDATION.html#s18) | No equivalent personal tour | Fictional Kyoto sample with checklist, restart and exit |
 
 The row and canvas measurements refer to the matched 1093 × 614 and 1366 × 768 fixtures respectively. Both browsers agreed. The canvas figure is measured in this fixture, not the earlier reported 184 px. The matched gallery only shows a queued upload. The separate FileTests exercised the complete conversion, search and citation path.
 

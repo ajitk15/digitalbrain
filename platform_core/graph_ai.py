@@ -158,25 +158,6 @@ def extract_relationships(app_id, config, citation, receipt=None, domain=None):
     return found
 
 
-#: Why an extracted relationship was refused, in the order they are checked.
-REJECTIONS = (
-    "malformed",
-    "unknown source",
-    "quote too long",
-    "quote not in source",
-    "name too long",
-    "subject not in quote",
-    "object not in quote",
-    "outside the ontology",
-    # A pack's own relations and person types only (`Ontology.refusal`).
-    "negated quote",
-    "unmasked person",
-)
-
-
-#: What a source can itself be, so may be the subject of what it says, under
-#: the core registry; a pack adds its own (`Ontology.self_types`).
-SELF_TYPES = frozenset(CORE.self_types)
 _KEY = re.compile(r"[A-Z][A-Z0-9]+-\d+")
 #: An imported record's own name in its header: a Jira key (`Key: KAN-8`), or
 #: a ServiceNow number (`Number: INC0010001`), whose title never carries it.
@@ -407,6 +388,7 @@ class Asked:
 
 def _ask(
     app_id, config, unanswered, cached, proposals, legacy, domain, should_stop, limit=None,
+    on_progress=None,
 ):
     """Ask the model about each window with no cached answer, caching each as it arrives.
 
@@ -422,6 +404,19 @@ def _ask(
     run = Asked()
     calls_at_most = limit or MAX_EXTRACTION_SOURCES
     proposals_at_most = limit * RELATIONSHIPS_PER_SOURCE if limit else MAX_RELATIONSHIPS
+    # Counted once each, as they are asked: two sources may hold the same text.
+    waiting = len({key for _, key, _ in unanswered})
+    to_read = min(waiting, calls_at_most)
+    reused = len(cached) + len(legacy)
+
+    def report():
+        if on_progress is not None and config is not None:
+            on_progress(
+                to_read=to_read, read=run.calls + len(run.unusable), found=run.fresh,
+                reused=reused, later=waiting - to_read,
+            )
+
+    report()
     for entry, key, text in unanswered if config is not None else []:
         if key in cached:
             # The same text in another source, answered earlier in this run.
@@ -454,6 +449,7 @@ def _ask(
             # Not cached, so the next run asks it again; it still counts against
             # the run's calls, since it was paid for.
             run.unusable.append(entry.title)
+            report()
             continue
         except (BudgetExceeded, ValidationError) as failure:
             # What was already extracted is paid for and cached: keep it, and
@@ -480,6 +476,7 @@ def _ask(
         )
         cached[key] = (result, None)
         proposals.extend((item, False, str(entry.pk)) for item in found)
+        report()
     return run
 
 
@@ -605,7 +602,9 @@ class GenerationStopped(Exception):
     """A person stopped the run (`graphs.stop_generation`) between two model calls."""
 
 
-def enrich_graph(app_id, config, entries, data, quality, should_stop=None, answered_by=None):
+def enrich_graph(
+    app_id, config, entries, data, quality, should_stop=None, answered_by=None, on_progress=None
+):
     """Typed, quote-checked AI relationships on top of the structural graph.
 
     Every answer is cached per window as soon as it arrives (`DocumentAIResult`,
@@ -633,6 +632,10 @@ def enrich_graph(app_id, config, entries, data, quality, should_stop=None, answe
     later rebuilds carry the new model's answers forward. A passage the run did
     not reach keeps its old answer in this version, and the version says how
     many did.
+
+    `on_progress` is told what was counted, before the first call and after each:
+    `to_read` passages this run asks about, `read` so far, relationships `found`,
+    passages `reused` from earlier answers, and those left for `later`.
     """
     if config is not None and not config.configured_by_id:
         raise ValidationError("Save graph generation settings as an application owner first.")
@@ -688,7 +691,7 @@ def enrich_graph(app_id, config, entries, data, quality, should_stop=None, answe
     ]
     run = _ask(
         app_id, config, unanswered, cached, proposals, legacy, domain, should_stop,
-        limit=READ_AGAIN_CALLS if answered_by else None,
+        limit=READ_AGAIN_CALLS if answered_by else None, on_progress=on_progress,
     )
     calls, asked, stopped, unusable, capped = (
         run.calls, run.asked, run.stopped, run.unusable, run.capped

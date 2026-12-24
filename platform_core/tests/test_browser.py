@@ -34,6 +34,7 @@ from platform_core.models import (
     ChatConversation,
     ChatMessage,
     GraphRevision,
+    KnowledgeGraph,
     TriageRun,
 )
 from platform_core.workbench import add_knowledge
@@ -691,6 +692,40 @@ class KnowledgeGraphCanvasTests(BrowserTestCase):
         self.assertGreater(found["edges"], 0, found)
         self.assertGreater(found["painted"], 100, found)
         self.assertIn(f"{found['total']} of {found['total']} nodes shown", found["count"])
+        self.assertNoScriptErrors()
+
+    def run_at(self, status="building", **progress):
+        KnowledgeGraph.objects.filter(application=self.app).update(
+            status=status, stage="Extracting relationships with claude-sonnet-5-5",
+            started_at=timezone.now(), updated_at=timezone.now(),
+            requested_model="claude-sonnet-5-5", progress=progress or None,
+        )
+
+    def test_a_runs_card_moves_in_place_and_the_page_loads_once_it_ends(self):
+        self.run_at(step="extract", to_read=8, read=2, found=9)
+        self.open("graph", self.app.pk)
+        self.page.wait_for_selector(".graph-run-bar progress[value='2']")
+        self.page.evaluate("() => { window.sameDocument = true; }")
+        self.run_at(step="extract", to_read=8, read=5, found=20)
+        self.page.wait_for_selector(".graph-run-bar progress[value='5']")
+        self.assertTrue(self.page.evaluate("() => window.sameDocument === true"))
+        self.run_at(status="ready")
+        self.page.wait_for_selector(".graph-run", state="detached")
+        self.assertFalse(self.page.evaluate("() => window.sameDocument === true"))
+        self.assertNoScriptErrors()
+
+    def test_a_run_that_ends_never_reloads_a_graph_somebody_is_exploring(self):
+        self.run_at(step="extract", to_read=8, read=2, found=9)
+        self.open("graph", self.app.pk)
+        self.page.wait_for_selector("#graph-canvas[data-state='settled']")
+        self.page.locator("#graph-canvas").click(position={"x": 60, "y": 200})
+        self.page.evaluate("() => { window.sameDocument = true; }")
+        self.run_at(status="ready")
+        self.page.wait_for_selector(".graph-run-ended:not([hidden])")
+        self.assertTrue(self.page.locator(".graph-run-now").is_hidden())
+        self.assertTrue(self.page.evaluate("() => window.sameDocument === true"))
+        self.page.click(".graph-run-ended a")
+        self.page.wait_for_selector(".graph-run", state="detached")
         self.assertNoScriptErrors()
 
     def test_related_code_opens_file_and_returns_to_the_selected_node(self):

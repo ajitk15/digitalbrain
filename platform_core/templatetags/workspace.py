@@ -164,15 +164,11 @@ def workspace_menu(context):
 
 @register.simple_tag(takes_context=True)
 def shell(context):
-    """How this page is framed: "presenting", "personal", or "" for the full workspace.
+    """How this page is framed: "personal", or "" for the full workspace.
 
-    The frame only. Which pages may be opened is `policy` and `presenting`, and a
-    simple frame still links everything else under More.
+    The frame only. Which pages may be opened is `policy`, and a simple frame
+    still links everything else under More.
     """
-    from platform_core.presenting import active
-
-    if active(context["request"]):
-        return "presenting"
     app = context.get("application")
     return "personal" if app is not None and app.simple_view else ""
 
@@ -203,12 +199,8 @@ def personal_menu(context):
     are on, the settings screens this grant may reach, what reads across
     workspaces - so nothing is lost by drawing a workspace simply.
     """
-    from platform_core.personal import is_sample
-    from platform_core.presenting import active
-
     app = context["application"]
     request = context["request"]
-    shown = active(request)
     match = request.resolver_match
     current = match.url_name if match else ""
     tab = request.GET.get("tab", "") if current == "graph" else ""
@@ -223,8 +215,6 @@ def personal_menu(context):
         for label, route, name, routes in SIMPLE_MENU
         if route == "application" or (chats if route == "chat" else knows)
     ]
-    if shown:
-        return {"application": app, "items": items, "presenting": True, "groups": []}
     grant = page_grant(context, app, request.user)
 
     def link(label, route, name, current_on=None, query=""):
@@ -255,7 +245,7 @@ def personal_menu(context):
     # A workspace of one's own starts without these, and a menu that only lists what
     # is on reads as though they had gone.
     if (
-        grant is not None and grant.role == "owner" and not is_sample(app)
+        grant is not None and grant.role == "owner"
         and not all(feature_enabled(key, app) for key in MORE_TOOLS)
     ):
         work.append({
@@ -270,20 +260,11 @@ def personal_menu(context):
     return {
         "application": app,
         "items": items,
-        "presenting": False,
         "groups": [group for group in groups if group["items"]],
         "open": any(item["current"] for group in groups for item in group["items"]),
         "owner": grant is not None and grant.role == "owner",
         "request": request,
     }
-
-
-@register.simple_tag(takes_context=True)
-def may_try_sample(context):
-    """Whether this person is offered the sample workspace."""
-    from platform_core.personal import may_create
-
-    return may_create(context["request"].user)
 
 
 @register.inclusion_tag("application_menu.html", takes_context=True)

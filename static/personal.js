@@ -1,7 +1,7 @@
-/* A workspace drawn simply, and the sample while it is presented.
+/* A workspace drawn simply.
 
    Finding a workspace and finding notes are two boxes here, and the first is in
-   a panel, so Ctrl+K opens it. While presenting, Escape finds the way out. */
+   a panel, so Ctrl+K opens it. */
 (() => {
   const picker = document.querySelector(".workspace-picker");
   const box = picker && picker.querySelector("input[type=search]");
@@ -29,15 +29,4 @@
     document.querySelectorAll("form[data-fresh] input[name=submission]")
       .forEach((field) => { field.value = crypto.randomUUID(); });
   });
-
-  const exit = document.getElementById("demo-exit");
-  if (exit) {
-    document.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      if (document.querySelector("dialog[open]")) return;
-      if (document.documentElement.classList.contains("focus-mode")) return;
-      if (event.target.closest("input, textarea, select, details[open]")) return;
-      exit.focus();
-    });
-  }
 })();

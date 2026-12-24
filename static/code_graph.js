@@ -14,7 +14,6 @@
   const CARD_W = 220;
   const CARD_H = 68;
   const GAP_X = 120; // ranksep
-  const GAP_Y = 48; // nodesep
   const MARGIN = 60;
   const LABEL_MIN_ZOOM = 0.75;
   const SUB_COL_GAP = 46;

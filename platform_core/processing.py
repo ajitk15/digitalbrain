@@ -88,12 +88,6 @@ def tesseract_path():
     return str(found)
 
 
-def ocr_ready():
-    """Whether scanned pages would be read right now, the way `scanning_ready` asks
-    about the scanner: OCR switched on and its binary present."""
-    return bool(tesseract_path())
-
-
 def scan_file(path):
     """clamscan's exit code for this file: 0 clean, 1 infected, anything else unscanned.
 

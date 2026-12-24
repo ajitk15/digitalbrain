@@ -67,7 +67,7 @@ authorized on its own or reads only what its caller already may.
 | Management commands, migrations, `apply_migrations` | operator tools on the host | access to the host |
 | A lane choosing its next row (`jobs.claim`, `document_worker`, the run, triage, review and index lanes) | finding work reads every queue | binds to the claimed row's application for the step (`tenancy.scoped`) |
 | The maintenance lane's sweeps (retention, leases, rescans, vector fill, partitions) | each sweep is per table, not per application | nothing a person asks for; counts are logged, never rows |
-| Platform administration (`console.py`, Structure) | the operator's view of the tree | `is_platform_admin`, and an authenticator app is required; it shows names, states and counts only, and opens no application |
+| Platform administration (`console.py`, Structure) | the operator's view of the tree | `is_platform_admin`, and an authenticator app is required (a demonstration or development may put it off for a session); it shows names, states and counts only, and opens no application |
 | The overview and Attention | lists the person's own applications | `policy.applications_for` |
 | Portfolio search | across the person's applications | `applications_for` plus `access(..., "knowledge")`, each searched under `tenancy.scoped`, audited with counts |
 | Sign-in, SSO, SCIM | before an application exists in the request | their own authentication |

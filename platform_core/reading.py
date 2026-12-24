@@ -23,7 +23,7 @@ from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.views.decorators.http import require_GET
 
-from . import attention, personal, presenting
+from . import attention, personal
 from .models import ChatMessage, KnowledgeEntry
 from .workbench import access
 
@@ -155,6 +155,16 @@ def line_asked(request, content):
     return start, start + len(lines[number - 1].rstrip("\r\n"))
 
 
+def words_sought(request, content):
+    """(start, end) of the first place the words a list was searched for are, `?q=`."""
+    sought = request.GET.get("q", "").strip()[:200]
+    at = content.casefold().find(sought.casefold()) if sought else -1
+    # Folding can lengthen a letter ("ß"), and then the places no longer agree.
+    if at < 0 or content[at : at + len(sought)].casefold() != sought.casefold():
+        return None
+    return at, at + len(sought)
+
+
 def mark(found, span, question):
     """Say which blocks were quoted, and which of those is nearest the question."""
     from .ranking import query_terms, terms
@@ -182,13 +192,14 @@ def source_read(request, pk, entry_id):
     span = passage(entry.content, excerpt) or (
         line_asked(request, entry.content) if excerpt is None else None
     )
+    sought = None if span or excerpt is not None else words_sought(request, entry.content)
+    span = span or sought
     found = blocks(entry.content)
     if span:
         mark(found, span, question)
     start, end = span or (0, 0)
     drawn = [block for block in found if block.end > start - BEFORE and block.start < end + AFTER]
     personal.source_opened(request.user, app)
-    presenting.note(request, "source")
     from .source_library import entry_origin
 
     return render(
@@ -205,7 +216,10 @@ def source_read(request, pk, entry_id):
                 else entry_origin(app, entry)["label"]
             ),
             "answer": answer,
-            "from_map": answer is None and span is not None,
+            "from_map": answer is None and span is not None and sought is None,
+            # What the Library was searched for, so Close goes back to that list.
+            "sought": request.GET.get("q", "").strip()[:200] if sought else "",
+            "searched": request.GET.get("q", "").strip()[:200],
             "blocks": drawn,
             "passage": span,
             # The answer quoted something that is not here any more.
@@ -213,6 +227,6 @@ def source_read(request, pk, entry_id):
             "cut_before": bool(drawn and found and drawn[0] is not found[0]),
             "cut_after": bool(drawn and found and drawn[-1] is not found[-1]),
             "limited": entry.access_principals is not None,
-            "can_manage": attention.writes(grant) and not presenting.active(request),
+            "can_manage": attention.writes(grant),
         },
     )

@@ -15,6 +15,7 @@ from platform_core.models import (
     Document,
     FeatureSwitch,
     GraphRevision,
+    KnowledgeEntry,
     KnowledgeGraph,
 )
 from platform_core.workbench import add_knowledge
@@ -368,9 +369,51 @@ class GraphRunTests(TestCase):
         )
         response = self.client.get(self.url)
         self.assertContains(response, "Extracting relationships with claude-sonnet-5")
-        self.assertContains(response, "data-document-pending")
+        self.assertContains(response, 'data-live="graph-run" data-live-pending')
         # No button that would start a second paid run while this one is live.
         self.assertNotContains(response, 'value="retry"')
+
+    def running(self, step, **figures):
+        KnowledgeGraph.objects.filter(application=self.app).update(
+            status="building", stage="Working", progress={"step": step, **figures}
+        )
+        return self.client.get(self.url)
+
+    def test_the_run_card_shows_what_was_counted(self):
+        self.generate()
+        response = self.running("extract", to_read=8, read=3, found=21, reused=5, later=2)
+        self.assertContains(response, '<progress value="3" max="8"')
+        self.assertContains(response, "reading number 4 now")
+        self.assertContains(response, "Step 2 of 3")
+        for label, value in (
+            ("Relationships proposed", 21), ("Already read, no charge", 5),
+            ("Left for a later run", 2),
+        ):
+            self.assertContains(response, f"<dt>{label}</dt><dd>{value}</dd>")
+        # Read to the end, and saving: nothing is being read any more.
+        response = self.running("save", to_read=8, read=8)
+        self.assertContains(response, "Step 3 of 3")
+        self.assertNotContains(response, "reading number")
+
+    def test_a_queued_run_never_shows_the_last_runs_figures(self):
+        self.generate()
+        KnowledgeGraph.objects.filter(application=self.app).update(
+            progress={"step": "save", "to_read": 8, "read": 8}
+        )
+        response = self.client.get(self.url)
+        self.assertContains(response, "It starts once the worker is free")
+        self.assertNotContains(response, "<progress value=\"8\"")
+
+    def test_somebody_with_hidden_sources_is_told_the_step_and_no_figures(self):
+        self.generate()
+        entry = KnowledgeEntry.objects.filter(application=self.app).first()
+        KnowledgeEntry.objects.filter(pk=entry.pk).update(
+            access_principals=[], access_checked_at=timezone.now()
+        )
+        response = self.running("extract", to_read=8, read=3, found=21)
+        self.assertContains(response, "Step 2 of 3")
+        self.assertNotContains(response, "Relationships proposed")
+        self.assertNotContains(response, "of 8")
 
     def test_a_regenerate_keeps_the_last_good_graph_on_screen(self):
         """Requesting a rebuild must not blank the workspace, or a failure strands you."""
@@ -383,7 +426,7 @@ class GraphRunTests(TestCase):
         self.generate()
         response = self.client.get(self.url)
         # The run is reported in a banner...
-        self.assertContains(response, "run-banner")
+        self.assertContains(response, "graph-run")
         self.assertContains(response, "claude-sonnet-5")
         # ...and the published graph is still rendered beneath it, not replaced.
         self.assertContains(response, 'id="graph-canvas"')

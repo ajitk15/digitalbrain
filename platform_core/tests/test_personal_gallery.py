@@ -130,7 +130,7 @@ class PersonalGalleryTests(BrowserTestCase):
     def own(self, name="My workspace"):
         if personal is None:
             return self.ordinary(name)
-        app = personal.create(self.owner, personal.OWN)[0]
+        app = personal.create(self.owner)[0]
         Application.objects.filter(pk=app.pk).update(name=name)
         app.refresh_from_db()
         return app

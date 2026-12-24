@@ -23,6 +23,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_http_methods
 
+from . import graph_progress
 from . import references as reference_rules
 from .graph_ai import MAX_EXTRACTION_SOURCES, rubric
 from .hierarchy import is_live
@@ -831,6 +832,7 @@ def rebuild(app_id):
         status="building",
         fingerprint=before,
         stage="Reading sources",
+        progress=None,
         started_at=graph.started_at or timezone.now(),
         updated_at=timezone.now(),
     )
@@ -867,6 +869,7 @@ def _build(app_id, graph, before, requested, ours):
         )
         return True
     data, quality = build_graph(entries)
+    figures = {}
     # AI enrichment runs only for a run someone asked for, with the model they
     # chose. A background rebuild keeps the structural graph current and never
     # incurs provider charges on its own.
@@ -878,7 +881,12 @@ def _build(app_id, graph, before, requested, ours):
     if config and entries:
         from .graph_ai import GenerationStopped, enrich_graph
 
+        def counted(**latest):
+            figures.update(latest)
+            graph_progress.write(ours, graph_progress.EXTRACT, **figures)
+
         set_stage(app_id, f"Extracting relationships with {config.model}")
+        counted()
         try:
             # Asked between calls, never during one: a call in flight is
             # finished and recorded, and every answer is already cached.
@@ -894,6 +902,7 @@ def _build(app_id, graph, before, requested, ours):
                 answered_by=graph.read_again_model
                 if graph.read_again_model == config.model
                 else None,
+                on_progress=counted,
             )
         except GenerationStopped:
             # Someone pressed Stop; `stop_generation` already said so on the row.
@@ -918,6 +927,7 @@ def _build(app_id, graph, before, requested, ours):
             # nothing. A failure here costs the version its vectors, never the
             # relationships it has already paid for.
             set_stage(app_id, "Embedding for search")
+            graph_progress.write(ours, graph_progress.EMBED, **figures)
             try:
                 quality["embeddings"] = embeddings.index(
                     graph.requested_by or config.configured_by,
@@ -957,6 +967,7 @@ def _build(app_id, graph, before, requested, ours):
             )
             quality.setdefault("warnings", []).append(f"Built without AI: {reason}")
     set_stage(app_id, "Saving version")
+    graph_progress.write(ours, graph_progress.SAVE, **figures)
     with transaction.atomic():
         locked = KnowledgeGraph.objects.select_for_update().get(pk=graph.pk)
         if fingerprint(app_id) != before:
@@ -1989,9 +2000,6 @@ def graph_view(request, pk):
             else "There is no failed or interrupted generation to retry.",
         )
         return redirect("graph", pk=pk)
-    from .presenting import note
-
-    note(request, "map")
     active_graph = KnowledgeGraph.objects.filter(application=app).first()
     graph = active_graph
     current = bool(graph and graph.status == "ready" and graph.fingerprint == fingerprint(pk))
@@ -2188,6 +2196,9 @@ def graph_view(request, pk):
             # Progress for a live run, and whether a retry is even possible: the
             # page must not offer a button that would start a second paid run.
             "run": active_graph if run_in_flight(active_graph) else None,
+            "run_card": graph_progress.card(active_graph, counted=not hidden)
+            if run_in_flight(active_graph)
+            else None,
             "run_model": (active_graph.requested_model or "structural only")
             if active_graph
             else "",

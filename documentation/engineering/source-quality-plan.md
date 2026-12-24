@@ -196,7 +196,7 @@ image fails as unconvertible; and in a mixed PDF the scanned pages disappear wit
 a word.
 
 **Engine: Tesseract, local and opt-in.**
-- `ocr = true` in the config; off by default. `processing.ocr_ready()` reports a
+- `ocr = true` in the config; off by default. `processing.tesseract_path()` reports a
   missing binary the way `scanning_ready()` reports a missing scanner.
 - Runs inside `scripts/extract_text.py`, the same subprocess whose network calls are
   already refused, so "conversion never touches the network" still holds.

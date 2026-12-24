@@ -63,10 +63,14 @@
       const place = document.createElement("small");
       row.id = `switcher-option-${at}`;
       row.href = link.getAttribute("href");
+      const here = row.getAttribute("href") === form.dataset.current;
+      if (here) row.classList.add("is-here");
       row.tabIndex = -1;
       row.setAttribute("role", "option");
       name.textContent = link.textContent.trim();
-      place.textContent = (link.hasAttribute("data-pinned") ? "Pinned · " : "") + link.dataset.place;
+      place.textContent = [
+        here ? "Open now" : "", link.hasAttribute("data-pinned") ? "Pinned" : "", link.dataset.place,
+      ].filter(Boolean).join(" · ");
       row.append(name, place);
       panel.append(row);
     });

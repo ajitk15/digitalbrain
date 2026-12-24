@@ -1656,12 +1656,12 @@ the org admin who creates it still gets no access to it: `policy.applications_fo
 requires an explicit grant, and `test_security` pins the 404. The create form's
 "Also grant me owner access" checkbox records a real grant rather than implying one.
 
-## Personal workspaces and the sample
+## Personal workspaces
 
 **A personal workspace is asked for, never inferred** (`personal.py`, `Application.personal_to`/
 `personal_kind`/`simple_view`, migration 0137). Where `personal_workspaces = true` (off unless written
 down, on in development, accepted in production), a platform administrator - who could make the four
-levels by hand - is offered **Create my workspace** and **Try the sample workspace**; anybody else is
+levels by hand - is offered **Start with my notes**; anybody else is
 told whom to ask (`may_create`). Never draw one from a single grant, a demonstration setting, development
 mode or a role. One press makes organization, portfolio, product, application and owner grant in one
 transaction, every paid AI task off, and a second press finds the first. `test_runner` pins the setting off.
@@ -1670,24 +1670,25 @@ first, everything else under More, each screen keeping its own check. `NothingLo
 link of both views and fails on a page or an action only the full one reaches. Its Home shows what waits
 on this person (`attention.items(cycle=False)`), never setup or publishing. An owner switches it for any
 application (`application-simple`). The full workspace draws as it did, the Library's columns included
-(`?columns=all|brief` asks for either). Personal styling is scoped `body.personal`/`body.presenting` at the
+(`?columns=all|brief` asks for either). Personal styling is scoped `body.personal` at the
 end of `enterprise.css`. A source has **one** current state (`source_library.source_state`), "waiting" says
 so when no intake lane is beating, and chat's starters come from readable sources alone (`personal.starters`).
+**The sample workspace and presenting it were removed, deliberately** (2026-12-24): the owner did not want them.
+A row that still says `personal_kind = "sample"` is an ordinary application; nothing writes that value.
+
+**The simple view's words and sizes are one set** (`test_desktop_nine`, Chrome and Edge). **Find files**
+filters the Library, **Find a passage** searches the words in sources, **Open draft** hands words to
+Conversations unsent, **Send** asks. Headings are 24 to 28 px, nothing is under 13, one button a screen is
+filled, and what is pressable never moves as names or counts arrive. The Library lists every file once, narrowed
+by `?state=` and `?origin=` beside `?q=` (`of_standing`, by the rules `source_state` draws with); two sources of
+one name say what differs (`tell_apart`). An answer that is passages is drawn from its own citations
+(`chat_views.lay_out`), only while they are what the stored answer says, in the order answered. The Map
+measures each name before painting it and leaves one out rather than lay it on another: `canvas.paintedLabels`
+holds the boxes, which is what the tests read. The full workspace draws as it did.
 
 **A citation opens its source at the passage** (`reading.py`, `source-read`): the address names the answer
 and which citation, never the words, and only its asker's answer marks anything. Managing a source is the
 page it always was, behind Manage.
-
-**Presenting is enforced here, not by a stylesheet** (`presenting.py`, `PresentingMiddleware`).
-While a session presents, `policy.applications_for` and `organizations_for` hold the person's sample and
-nothing else, and a route outside `ROUTES`/`SAMPLE_ROUTES` is a 404: **a new page is not shown while
-presenting until it is named there**, so ask first what it reads. It is the session's state, the session key
-changes on the way in and out, and nothing of theirs is written. The sample is three fictional notes put
-through the real ingestion, graph, release check and retrieval, and is ready only once its own question was
-answered (`prepare`); restarting deletes only an application marked as that person's sample. The Kyoto
-script is `templates/demo_script.html`. `revalidation/tools/demo_rehearsal.py --out <folder>` walks it
-against a real server with every outside connection refused, timing pages and pauses apart; it never stands
-in for a person.
 
 **A popup's "Saved" is kept for the page it leads to** (`PopupMessagesMiddleware`): `modal.js` follows the
 redirect once to learn the address, and that reading used to use the message up.
@@ -1696,7 +1697,11 @@ redirect once to learn the address, and that reading used to use the message up.
 started by a person, also when already running, never with `-NoBrowser` or redirected output. It opens
 nothing when nobody can sign in yet, and prints the address when the browser will not open.
 `DIGITAL_BRAIN_OPEN_WITH` names a stand-in for tests; `revalidation/tools/launcher_drill.py` runs the whole
-thing in a folder of its own.
+thing in a folder of its own, some steps in a real console (`console.py`); `--cold` downloads everything.
+It names four steps and which one failed, offers Enter to try again (`start-all.cmd` loops on exit 4), and
+asks for an account wherever there is none. Asked of a script, with nobody at the window, it asks nothing.
+**What a program prints inside a function that returns a value is returned with it**, unseen: send it to
+`Out-Host`, and put what must be read before an answer in the question itself (`bootstrap_admin`).
 
 ## People and access
 
@@ -1710,8 +1715,11 @@ added to it.
 administrators, deliberately**: an administrator can disable and delete any level of the
 tree. Their password still signs them in - the way in that always works is unchanged - but a
 session a password started for an administrator with no app is held to the Authenticator
-screen (`RequireAuthenticatorMiddleware`, `REQUIRED_KEY`, only `authenticator` and `logout`
-open) until one is added, and they cannot remove their own. Microsoft sign-in is not held:
+screen (`RequireAuthenticatorMiddleware`, `REQUIRED_KEY`, only `authenticator`, `logout` and
+the logo open) until one is added, and they cannot remove their own. **Development and a demonstration
+offer "Set up later", deliberately** (`may_put_off`, `DEMONSTRATION_ALLOWED`): it frees that
+session only, audited `account.authenticator_put_off`, and the next password sign-in asks again;
+an enterprise deployment shows no such button and refuses the request. Microsoft sign-in is not held:
 the directory runs its own check. The flag is set only by the password sign-in, so
 `force_login` in tests and sessions from before the change are not held.
 RFC 6238 by hand (SHA-1, 30 s, six digits, one step of drift), each code accepted once
@@ -1798,6 +1806,14 @@ application whose worker died stayed locked that long. Stop (owners and contribu
 run card, audited `graph.generation_stopped`) fails the row with who stopped it; the run
 notices between model calls (`enrich_graph`'s `should_stop`), never inside one, and saves no
 version. Answers already paid for are cached, so the next run reads them free.
+
+**The run card shows counts, never an estimate** (`graph_progress.py`, `KnowledgeGraph.progress`,
+migration 0138, `_graph_progress.html`). A call is opaque but a run makes one a passage, so
+`enrich_graph(on_progress=)` says how many it reads, has read, reused and leaves for later, and the
+card draws its steps and a bar from those. The row holds numbers and a step's key, never a source's
+title, and somebody with hidden sources is shown the step alone. It is swapped in place
+(`data-live`); when the run ends `data-live-ends` loads the page again, or offers a link to a reader
+who is exploring the graph.
 
 `graph_snapshot(app_id, version=None)` resolves to the **latest published** revision, never
 the working graph. Chat and Code Factory both go through it. No published revision is an
@@ -2041,7 +2057,7 @@ most it can cost (the gateway's `estimate` at the entered rates), who pays or
 takes a ticked box. The release report adds a note, never a check, when a version's AI
 follows a different pack from the published one's (`release._domains`).
 
-**A source may be the subject of what it says** (`graph_ai.own_names`, `SELF_TYPES`). A
+**A source may be the subject of what it says** (`graph_ai.own_names`, `Ontology.self_types`). A
 ticket's body never repeats its own key, so under the exact-quote rule "CARE-401 violates
 BR-05" could never verify: the drift check found 11 of 16 proposals were exactly that,
 refused, while the prompt asked for "what a ticket affects". The subject may now be the

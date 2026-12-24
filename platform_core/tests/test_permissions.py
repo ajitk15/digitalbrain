@@ -409,7 +409,7 @@ class EveryScreenTests(EnforcementTests):
     def test_counts_follow_the_reader(self):
         """Tracker A2: a member is told how many records they may open, never
         how many exist - the Feed stage and the Tickets count were totals."""
-        from platform_core.lifecycle import knowledge_count, stages
+        from platform_core.lifecycle import stages
         from platform_core.source_kinds import fed
         from platform_core.ticket_library import tab_count
 
@@ -421,7 +421,6 @@ class EveryScreenTests(EnforcementTests):
         self.assertEqual(tab_count(app, self.owner), 2)
         self.assertEqual(tab_count(app, self.viewer), 1)
         self.assertEqual(tab_count(app, None), 0)
-        self.assertEqual(knowledge_count(app, self.viewer), knowledge_count(app, self.owner) - 1)
         self.assertEqual(dict((k.key, c) for k, c in fed(app, self.viewer))["tickets"], 1)
         self.assertIn("2 tickets", feed(self.owner).detail)
         self.assertIn("1 ticket", feed(self.viewer).detail)

@@ -123,8 +123,8 @@ def development(root):
         (
             "personal_workspaces",
             "true",
-            "Offer an administrator a personal workspace and a sample one to practise\n"
-            "# with. Nothing is made until somebody presses the button.",
+            "Offer an administrator a personal workspace for their own notes and\n"
+            "# files. Nothing is made until somebody presses the button.",
         ),
         (
             "code_graph_local_roots",

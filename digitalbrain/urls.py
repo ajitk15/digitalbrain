@@ -24,8 +24,8 @@ from platform_core import (
     knowledge_views,
     learning,
     mirror,
+    personal,
     portfolio_search,
-    presenting,
     reading,
     release,
     rules,
@@ -153,14 +153,9 @@ urlpatterns = [
         name="source-remove",
     ),
     path(
-        "applications/<uuid:pk>/simple-view/", presenting.simple_view, name="application-simple"
+        "applications/<uuid:pk>/simple-view/", personal.simple_view, name="application-simple"
     ),
-    path("workspace/new/", presenting.create_workspace, name="workspace-create"),
-    path("sample/", presenting.open_sample, name="sample-open"),
-    path("sample/exit/", presenting.exit_demo, name="demo-exit"),
-    path("sample/restart/", presenting.restart_demo, name="demo-restart"),
-    path("sample/script/", presenting.script, name="demo-script"),
-    path("sample/checklist/", presenting.put_away, name="demo-checklist"),
+    path("workspace/new/", personal.create_workspace, name="workspace-create"),
     path(
         "applications/<uuid:pk>/knowledge/<uuid:entry_id>/rules/",
         rules.mark_view,

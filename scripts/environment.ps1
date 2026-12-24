@@ -191,5 +191,5 @@ function Initialize-Environment {
     # environment is complete. Importing every hard dependency is the check: a
     # half-installed venv otherwise passes startup and fails later, at chat time.
     Invoke-Checked $PythonExecutable @('-c',
-        'import django, waitress, axes, PIL, argon2, pypdf, defusedxml, markitdown, agents, claude_agent_sdk')
+        'import django, waitress, axes, PIL, argon2, pypdf, markitdown, agents, claude_agent_sdk')
 }

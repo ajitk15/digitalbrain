@@ -382,11 +382,14 @@ def readable_evidence(citations):
     parts = ["Here is what your sources say, word for word:"]
     for index, citation in enumerate(citations, 1):
         # Extractive fallback: preserve source wording rather than invent a synthesis.
-        excerpt = citation["excerpt"].strip()
-        if len(excerpt) > 650:
-            excerpt = excerpt[:650].rsplit(" ", 1)[0] + "…"
-        parts.append(f"**{citation['title']} [{index}]**\n\n{excerpt}")
+        parts.append(f"**{citation['title']} [{index}]**\n\n{shortened(citation['excerpt'])}")
     return "\n\n".join(parts)
+
+
+def shortened(excerpt):
+    """A quoted passage as an answer shows it: its own words, cut at a space."""
+    excerpt = excerpt.strip()
+    return excerpt if len(excerpt) <= 650 else excerpt[:650].rsplit(" ", 1)[0] + "…"
 
 
 def conversation_context(conversation, app, user, before=None):
